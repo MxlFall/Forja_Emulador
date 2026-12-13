@@ -285,3 +285,12 @@ assert.equal(c71.comboSpec71({...mixed72,joins:[true]},allowed71),null);
 assert.equal(JSON.stringify(c71.comboSpec71({...spec71,inputs:['A','A']},allowed71).stages),'[["A"]]');
 assert.equal(JSON.stringify(c71.comboSpec71({...spec71,mode:'Sequencial (ordem estrita)',inputs:['A','A']},allowed71).stages),'[["A"],["A"]]');
 console.log('Combos mistos: grupos simultâneos, ordem estrita, repetição e validação de ligações.');
+
+const ms73=source.indexOf('// BEGIN mouse state'),me73=source.indexOf('// END mouse state',ms73);
+assert.ok(ms73>=0&&me73>ms73);
+const release73=vm.runInNewContext(source.slice(ms73,me73)+';mouseRelease73');
+const held73=new Map([['1:0',{id:1,button:0}],['1:2',{id:1,button:2}],['2:0',{id:2,button:0}]]);
+assert.equal(release73(held73,1,0).length,1);assert.equal(held73.size,2);
+assert.equal(release73(held73,1,0).length,0);assert.equal(release73(held73,1).length,1);
+assert.equal(release73(held73).length,1);assert.equal(held73.size,0);
+console.log('Mouse: soltura individual, cancelamento por ponteiro e limpeza global.');
