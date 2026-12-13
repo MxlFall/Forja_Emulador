@@ -1,0 +1,35 @@
+# Forja — Progresso e continuidade
+
+Atualização: 13/12/2026.
+
+## Referências oficiais
+- Novo Android: MxlFall/Forja_Emulador (público, branch main).
+- Antigo Android: MxlFall/Forja (fonte futura dos motores; não modificar sem autorização).
+- Hatchable v50: https://forja-emulador.hatchable.site/?v=50 — referência visual definitiva, projeto proj_gVcoCF1h81MA.
+
+## Regras permanentes
+Nome Forja, pacote com.mxlfall.forjaemulador, Android 10/API 29 mínimo inicialmente. Aplicativo independente do antigo. Usar HTML/CSS/JS originais do Hatchable, sem redesenhar ou simplificar. Preservar os cinco temas, 43 plataformas e 494 desenhos dos controles; priorizar Moto E7. Suporte planejado para celular/tablet/TV, toque, teclado, mouse e até quatro controles físicos, perfis e combos. Todos os APKs distribuídos com a mesma chave permanente e versionCode crescente; nunca expor chave ou senhas. GitHub Actions, manter cinco versões recentes quando necessário limpar artefatos. Capas de fabricantes e consoles adiadas. Nenhum motor nesta fase.
+
+## Etapa atual — base Android, sem motores
+- [x] Repositório criado e acesso de leitura/escrita confirmado.
+- [x] Importação da base HTML/CSS/JS e estilos originais do Hatchable v50; bundle único e catálogo/494 desenhos copiados.
+- [x] Estrutura Gradle, Activity WebView local e manifesto inicial, ícone VectorDrawable, preparação de assinatura release.
+- [ ] Recuperar os PNGs do ícone e forja-original.webp (conector não retornou bytes). Confirmar licença de distribuição da Saltblack Combat e reinserir SVG original em private-assets/forja-wordmark.svg; release bloqueada enquanto faltar. Ver docs/MIGRACAO.md.
+- [ ] Configurar workflow de compilação e nova chave permanente com backup seguro. Ainda não há APK nem teste de compilação confirmado.
+- [ ] Validar interface lado a lado em Android 10; preservar visual do Hatchable, não criar interface alternativa.
+- [ ] Integrar gerenciador de arquivos nativo e permissões, biblioteca e reconhecimento de jogos, configurações gerais/console/jogo, controles virtuais e físicos, perfis, combos, multiplayer local, capas, favoritos e histórico; verificar orientação e TV.
+- [ ] Testes e aprovação da fase sem motores.
+
+## Próxima tarefa
+Preparar validação de compilação Android e recuperar recursos gráficos faltantes sem violar licenças; depois validar fidelidade visual e implementar funções nativas sem motores. Verificar estado real do repositório antes de alterar. Não distribuir APK de debug ou sem assinatura permanente.
+
+## Histórico confirmado
+- f0782ec: iniciar novo Forja Android.
+- d517751: importar interface original (primeiro lote).
+- fc302d1: completar estilos e pacote de controles.
+- c12d9fd: base Android offline e configuração de assinatura, sem motores.
+
+## Etapa futura
+Após aprovação da base, migrar Visual Novel e RPG Maker e tradução offline/IA do antigo Forja. Depois motores retro, priorizando NES, SNES, N64, PS1, PSP. Não integrar antes da aprovação.
+
+Atualizar este arquivo a cada etapa concluída com commits, testes efetivamente executados, pendências e próxima tarefa. Não declarar funções prontas sem validação.
