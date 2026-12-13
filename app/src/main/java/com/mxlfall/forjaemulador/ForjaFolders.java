@@ -263,7 +263,7 @@ public final class ForjaFolders {
                     }
                     if(groups.length()>=1000)break;
                 }
-                result.put("groups",groups);result.put("partial",limit.partial);
+                result.put("groups",groups);result.put("partial",limit.partial || limit.remaining<=0 || groups.length()>=1000);
             } catch(Exception ex) {
                 try {result.put("error","Autorize a pasta .Forja e confira a permissão de leitura antes de escanear.");}catch(Exception ignored){}
             }

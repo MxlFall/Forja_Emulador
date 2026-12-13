@@ -1403,7 +1403,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   window.ForjaNativeFolderChanged=function(error){
     nativeFolderError51=error||'';
-    if(!error)resetNative51();
+    if(!error){resetNative51();scanRequest53='';scanCandidates53=[];scanUpdates54=[];}
     if(page==='browser')render();
   };
   currentFolder21=function(){
@@ -1446,7 +1446,33 @@ if(typeof window.ForjaFolders!=='undefined'){
     return page==='browser'?h.replace('</div>',menuRow('Atualizar pasta','restart','nativeRefresh51')+menuRow('Nova pasta','folder','nativeNew52')+(!folderPath21.length?menuRow('Preparar estrutura do Forja','folder','nativeInit52'):'')+'</div>'):h;
   };
   // Explicit local library scan: keep original documents, preserve existing records.
-  let scanRequest53='',scanCandidates53=[],scanPartial53=false;
+  let scanRequest53='',scanCandidates53=[],scanPartial53=false,scanUpdates54=[];
+  // BEGIN native library reconciliation
+  function planNativeLibrary54(records,candidates,partial){
+    const byId=new Map(),byEntry=new Map();
+    const entryKey=g=>JSON.stringify([g.system,g.entryUri53]);
+    for(const g of records){
+      if(!byId.has(g.id))byId.set(g.id,g);
+      if(g.entryUri53&&!byEntry.has(entryKey(g)))byEntry.set(entryKey(g),g);
+    }
+    const added=[],updates=[],seen=new Set();
+    const fields=['engine','filename','entry','folder','sourceUri53','entryUri53','size','fileCount','evidence'];
+    for(const g of candidates){
+      const key=entryKey(g);
+      if(!g.entryUri53||seen.has(key))continue;
+      seen.add(key);
+      const old=byId.get(g.id)||byEntry.get(key);
+      if(!old){added.push(g);continue}
+      // A partially examined directory may report an incorrect size or file count.
+      if(partial||!old.sourceUri53)continue;
+      const patch={};
+      for(const f of fields)if(JSON.stringify(old[f])!==JSON.stringify(g[f]))patch[f]=g[f];
+      if(Object.keys(patch).length)updates.push({record:old,patch});
+    }
+    return {added,updates};
+  }
+  // END native library reconciliation
+
   function pcEvidence53(files,system){
     const paths=files.map(f=>String(f.path).toLowerCase());
     const has=re=>paths.some(p=>re.test(p));
@@ -1463,7 +1489,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(!sys||!files.length||!group.uri)return [];
     const ext=f=>String(f.name).split('.').pop().toLowerCase();
     const pc=['vn','rpgm','construct','tyrano','twine','html5','electron'];
-    const build=(entry,name,uri,engine='',evidence=[])=>({id:'saf53:'+sys.id+':'+uri,name,system:sys.id,engine,filename:entry.name,entry:entry.path,folder:group.name,sourceUri53:uri,entryUri53:entry.uri,size:group.dir?files.reduce((n,f)=>n+(Number(f.size)||0),0):Number(entry.size)||0,fileCount:group.dir?files.length:1,evidence,storage28:'reference'});
+    const build=(entry,name,uri,engine='',evidence=[])=>({id:'saf53:'+sys.id+':'+uri,name,system:sys.id,engine,filename:entry.name,entry:entry.path,folder:group.name,sourceUri53:uri,entryUri53:entry.uri,size:group.dir&&uri===group.uri?files.reduce((n,f)=>n+(Number(f.size)||0),0):Number(entry.size)||0,fileCount:group.dir&&uri===group.uri?files.length:1,evidence,storage28:'reference'});
     if(pc.includes(sys.id)){
       if(!group.dir && ['vn','rpgm'].includes(sys.id))return [];
       if(!pcEvidence53(files,sys.id))return [];
@@ -1483,20 +1509,19 @@ if(typeof window.ForjaFolders!=='undefined'){
     scanRequest53='';
     if(data.error){modal=null;render();toast(data.error);return}
     scanPartial53=!!data.partial;
-    const seen=new Set(games.map(g=>g.id));
-    scanCandidates53=[];
-    for(const group of data.groups||[])for(const g of scanCandidate53(group)){
-      if(seen.has(g.id)||games.some(old=>old.system===g.system&&old.entryUri53===g.entryUri53))continue;
-      seen.add(g.id);scanCandidates53.push(g);
-    }
-    const n=scanCandidates53.length;
-    dlg10('Jogos encontrados',note10(n+' novo(s) jogo(s) reconhecido(s). Os arquivos originais permanecem no local.')+(scanPartial53?note10('A busca atingiu um limite de segurança. Alguns arquivos podem não ter sido examinados. Escaneie por console.'):'' )+scanCandidates53.slice(0,100).map(g=>note10(g.name+' · '+(systems.find(s=>s.id===g.system)?.name||g.system))).join('')+(n>100?note10('Mais '+(n-100)+' jogos reconhecidos.'):''),'<button data-act="dismiss">Fechar</button>'+(n?'<button data-act="nativeScanImport53">Adicionar '+n+'</button>':''));
+    const candidates=[];
+    for(const group of data.groups||[])for(const g of scanCandidate53(group))candidates.push(g);
+    const plan=planNativeLibrary54(games,candidates,scanPartial53);
+    scanCandidates53=plan.added;scanUpdates54=plan.updates;
+    const n=scanCandidates53.length,u=scanUpdates54.length;
+    dlg10('Jogos encontrados',note10(n+' novo(s) jogo(s) reconhecido(s) · '+u+' registro(s) para atualizar. Os arquivos originais permanecem no local.')+(scanPartial53?note10('A busca atingiu um limite de segurança. Registros existentes não serão atualizados nesta busca. Escaneie por console.'):'' )+scanCandidates53.slice(0,100).map(g=>note10(g.name+' · '+(systems.find(s=>s.id===g.system)?.name||g.system))).join('')+(n>100?note10('Mais '+(n-100)+' jogos reconhecidos.'):'')+(u?note10('Nomes personalizados, favoritos, histórico, capas e configurações serão preservados.'):'') ,'<button data-act="dismiss">Fechar</button>'+((n||u)?'<button data-act="nativeScanImport53">'+(u?'Sincronizar':'Adicionar '+n)+'</button>':''));
   };
   function startNativeScan53(){
     if(scanRequest53){toast('Busca em andamento.');return}
     const target=page==='category'?category:null,aliases={'Sony':'Sony','Celular antigo':'Celular'};
     const config=systems.filter(s=>!target||s.id===target).map(s=>({id:s.id,brand:aliases[s.brand]||s.brand,folder:s.id==='html5'?'HTML5 - JavaScript':safeName21(s.name)}));
     if(!config.length)return;
+    scanCandidates53=[];scanUpdates54=[];
     scanRequest53=String(++nativeSerial51);
     modal=null;render();toast('Reconhecendo jogos na pasta .Forja…');
     try{window.ForjaFolders.scanGames(JSON.stringify(config),scanRequest53)}catch(e){scanRequest53='';toast('Não foi possível escanear.')}
@@ -1504,9 +1529,10 @@ if(typeof window.ForjaFolders!=='undefined'){
   const nativeAct51=act;
   act=function(a){
     if(a==='nativeScanImport53'){
-      let n=0;
+      let n=0,u=0;
       for(const g of scanCandidates53)if(!games.some(old=>old.id===g.id||old.system===g.system&&old.entryUri53===g.entryUri53)){games.push(g);n++}
-      scanCandidates53=[];save();modal=null;render();toast(n+' jogo(s) adicionados');return
+      for(const change of scanUpdates54)if(games.includes(change.record)){Object.assign(change.record,change.patch);u++}
+      scanCandidates53=[];scanUpdates54=[];save();modal=null;render();toast(n+' adicionado(s) · '+u+' atualizado(s)');return
     }
     if(a==='pickfolder'&&page!=='browser'){
       dlg10('Escanear pasta',note10('Buscar jogos nas pastas de consoles da .Forja autorizada no gerenciador de arquivos. Nenhum arquivo será modificado.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeScanConfirm53">Escanear</button>');return
