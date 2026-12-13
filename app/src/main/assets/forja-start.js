@@ -1597,7 +1597,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   // BEGIN native ZIP recognition
   function archiveCandidate60(group,sys){
     const files=group.files||[];
-    if(!group.archive||!group.uri||!files.length||files.length>3000)return [];
+    if(!group.archive||!group.uri||!files.length||files.length>12000)return [];
     const ext=f=>String(f.name).split('.').pop().toLowerCase();
     const pc=['vn','rpgm','construct','tyrano','twine','html5','electron'];
     let entry,engine='',evidence=[];
@@ -1856,7 +1856,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   // BEGIN extract result binding
   function bindExtract61(g,expected,result){
-    if(!g||g.id!==expected.id||g.sourceUri53!==expected.uri||g.archiveMember60!==expected.member||result.member!==expected.member||typeof result.root!=='string'||!/^game-[0-9a-f-]{36}$/.test(result.root)||!Number.isSafeInteger(result.bytes)||result.bytes<0||result.bytes>512*1024*1024||!Number.isSafeInteger(result.files)||result.files<1||result.files>3000)return false;
+    if(!g||g.id!==expected.id||g.sourceUri53!==expected.uri||g.archiveMember60!==expected.member||result.member!==expected.member||typeof result.root!=='string'||!/^game-[0-9a-f-]{36}$/.test(result.root)||!Number.isSafeInteger(result.bytes)||result.bytes<0||!Number.isSafeInteger(result.files)||result.files<1||result.files>12000)return false;
     g.extractedRoot61=result.root;g.extractedEntry61=result.member;g.extractedBytes61=result.bytes;g.extractedUri64=expected.uri;g.extractedSourceSize64=Number(result.archiveSize)||0;g.extractedSourceModified64=Number(result.archiveModified)||0;return true;
   }
   // END extract result binding
@@ -2422,7 +2422,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(!g?.archiveMember60||!g.sourceUri53)return;
       if(g.extractedRoot61){toast('Este jogo já possui uma cópia extraída registrada.');return}
       if(recoverRequest65||sourceVersion65(g,sourceStatus56.get(g.id))==='changed'){toast('Aguarde a recuperação ou atualize a biblioteca.');return}
-      dlg10('Extrair ZIP',note10('Criar uma cópia no armazenamento privado do Forja, sem alterar o ZIP original. Limites: 128 MiB compactados e 512 MiB extraídos. O jogo ainda não será executado.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeExtractConfirm61">Extrair</button>');return
+      dlg10('Extrair ZIP',note10('Criar uma cópia no armazenamento privado do Forja, sem alterar o ZIP original. É necessário espaço interno para o ZIP temporário e para a extração completa, além de uma reserva de segurança. O jogo ainda não será executado.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeExtractConfirm61">Extrair</button>');return
     }
     if(a==='nativeExtractConfirm61'){
       if(extractRequest61||copyRequest62||scanRequest53)return;

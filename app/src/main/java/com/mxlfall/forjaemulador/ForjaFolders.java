@@ -221,7 +221,6 @@ public final class ForjaFolders {
     private static final class ScanLimit {
         int remaining=20000;
         boolean partial;
-        long zipBudget=256L*1024*1024;
         int zipAttempts,zipInspected,zipSkipped,otherArchives;
     }
     private java.util.List<ScanEntry> scanChildren(Uri tree,String parent,ScanLimit limit) {
@@ -256,19 +255,20 @@ public final class ForjaFolders {
     }
     /** Index only: never extract, and never write to the user-authorized tree. */
     private JSONArray inspectZip(Uri tree,ScanEntry row,ScanLimit limit) throws Exception {
-        final long cap=128L*1024*1024;
-        if(limit.zipAttempts>=4||row.size>cap||limit.zipBudget<=0||row.size>limit.zipBudget) throw new IllegalArgumentException();
+        if(limit.zipAttempts>=4||!ZipExtraction.fits(activity.getCacheDir().getUsableSpace(),Math.max(0,row.size))) throw new IllegalArgumentException();
         limit.zipAttempts++;
         java.io.File tmp=java.io.File.createTempFile("forja-index-",".zip",activity.getCacheDir());
         try {
             Uri uri=DocumentsContract.buildDocumentUriUsingTree(tree,row.id);
             try(java.io.InputStream in=activity.getContentResolver().openInputStream(uri);java.io.OutputStream out=new java.io.FileOutputStream(tmp)) {
                 if(in==null)throw new java.io.IOException();
-                byte[] buffer=new byte[32768];long copied=0;int n;
+                byte[] buffer=new byte[65536];long copied=0,nextSpaceCheck=0;int n;
                 while((n=in.read(buffer))!=-1) {
-                    if(closed||copied+n>cap||n>limit.zipBudget)throw new java.io.IOException();
-                    copied+=n;limit.zipBudget-=n;out.write(buffer,0,n);
+                    if(closed||row.size>0&&n>row.size-copied)throw new java.io.IOException();
+                    if(copied>=nextSpaceCheck){if(!ZipExtraction.fits(tmp.getUsableSpace(),Math.max(n,row.size-copied)))throw new java.io.IOException();nextSpaceCheck=copied+8L*1024*1024;}
+                    copied+=n;out.write(buffer,0,n);
                 }
+                if(row.size>0&&copied!=row.size)throw new java.io.IOException();
             }
             JSONArray files=new JSONArray();
             java.util.Set<String> names=new java.util.HashSet<>();
@@ -276,7 +276,7 @@ public final class ForjaFolders {
             try(java.util.zip.ZipFile zip=new java.util.zip.ZipFile(tmp)){
                 java.util.Enumeration<? extends java.util.zip.ZipEntry> items=zip.entries();
                 while(items.hasMoreElements()){
-                    if(closed||++count>3000||limit.remaining--<=0)throw new IllegalArgumentException();
+                    if(closed||++count>ZipExtraction.MAX_ENTRIES||limit.remaining--<=0)throw new IllegalArgumentException();
                     java.util.zip.ZipEntry e=items.nextElement();
                     String name=e.getName();
                     if(e.isDirectory()&&name.endsWith("/"))name=name.substring(0,name.length()-1);
@@ -288,7 +288,7 @@ public final class ForjaFolders {
                     if(e.isDirectory())continue;
                     if(!names.add(name.toLowerCase(java.util.Locale.ROOT)))throw new IllegalArgumentException();
                     long size=e.getSize();
-                    if(size<0||size>4L*1024*1024*1024-declared)throw new IllegalArgumentException();
+                    if(size<0||size>Long.MAX_VALUE-declared)throw new IllegalArgumentException();
                     declared+=size;
                     if(e.getMethod()!=java.util.zip.ZipEntry.STORED&&e.getMethod()!=java.util.zip.ZipEntry.DEFLATED)throw new IllegalArgumentException();
                     JSONObject file=new JSONObject();
@@ -601,19 +601,21 @@ public final class ForjaFolders {
                 for(ScanEntry row:scanChildren(tree,console,limit)){
                     if(!row.directory()&&row.name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")&&DocumentsContract.buildDocumentUriUsingTree(tree,row.id).equals(source)){match=row;break;}
                 }
-                if(match==null||match.size>128L*1024*1024)throw new IllegalArgumentException("Origem inválida ou acima do limite");
+                if(match==null||!ZipExtraction.fits(activity.getCacheDir().getUsableSpace(),Math.max(0,match.size)))throw new IllegalArgumentException("Origem inválida ou espaço insuficiente");
                 if(data.optLong("archiveModified",-1)>0&&match.modified>0&&data.optLong("archiveModified")!=match.modified||data.optLong("archiveSize",-1)>0&&match.size>0&&data.optLong("archiveSize")!=match.size){result.put("changed",true);throw new java.io.IOException("ZIP alterado");}
                 if(extractionCancelled(request))throw new java.io.IOException();
                 extractProgress(request,"copy",0,match.size);
                 tmp=java.io.File.createTempFile("forja-extract-",".zip",activity.getCacheDir());
                 try(java.io.InputStream in=activity.getContentResolver().openInputStream(source);java.io.OutputStream out=new java.io.FileOutputStream(tmp)){
                     if(in==null)throw new java.io.IOException();
-                    byte[] buffer=new byte[32768];long copied=0,last=0;int n;
+                    byte[] buffer=new byte[65536];long copied=0,last=0,nextSpaceCheck=0;int n;
                     while((n=in.read(buffer))!=-1){
-                        if(extractionCancelled(request)||copied+n>128L*1024*1024)throw new java.io.IOException("Extração interrompida ou ZIP acima do limite");
+                        if(extractionCancelled(request)||match.size>0&&n>match.size-copied)throw new java.io.IOException("Extração interrompida ou origem alterada");
+                        if(copied>=nextSpaceCheck){if(!ZipExtraction.fits(tmp.getUsableSpace(),Math.max(n,match.size-copied)))throw new java.io.IOException("Espaço insuficiente");nextSpaceCheck=copied+8L*1024*1024;}
                         out.write(buffer,0,n);copied+=n;
                         if(android.os.SystemClock.elapsedRealtime()-last>=250){last=android.os.SystemClock.elapsedRealtime();extractProgress(request,"copy",copied,match.size);}
                     }
+                    if(match.size>0&&copied!=match.size)throw new java.io.IOException("Origem alterada");
                 }
                 java.io.File parent=new java.io.File(activity.getFilesDir(),"extracted-games");
                 if(!parent.isDirectory()&&!parent.mkdirs())throw new java.io.IOException();
@@ -642,7 +644,7 @@ public final class ForjaFolders {
                 }catch(Exception ex){try{ZipExtraction.remove(dest);}catch(RuntimeException ignored){}throw ex;}
                 result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);result.put("archiveSize",match.size);result.put("archiveModified",match.modified);
             }catch(Exception ex){
-                try{if(extractionCancelled(request))result.put("cancelled",true);else result.put("error","Não foi possível extrair o ZIP. Confira a origem, o espaço livre, a integridade e os limites de 128 MiB compactados / 512 MiB extraídos.");}catch(Exception ignored){}
+                try{if(extractionCancelled(request))result.put("cancelled",true);else result.put("error","Não foi possível extrair o ZIP. Confira a origem, o espaço livre e a integridade. O ZIP temporário e a extração precisam caber na memória interna.");}catch(Exception ignored){}
             }finally{
                 if(stage!=null&&stage.exists())try{ZipExtraction.remove(stage);}catch(RuntimeException ignored){}
                 if(tmp!=null&&!tmp.delete())android.util.Log.w("Forja","Temporary extraction ZIP could not be removed");

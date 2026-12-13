@@ -7,8 +7,10 @@ import java.util.zip.*;
 
 /** Bounded ZIP extraction into a new, app-owned staging directory. No archive entry is executed. */
 final class ZipExtraction {
-    static final long MAX_BYTES=512L*1024*1024;
-    static final int MAX_ENTRIES=3000;
+    static final long MAX_BYTES=Long.MAX_VALUE;
+    static final long SPACE_RESERVE=64L*1024*1024;
+    static boolean fits(long available,long bytes){return bytes>=0&&available>=SPACE_RESERVE&&bytes<=available-SPACE_RESERVE;}
+    static final int MAX_ENTRIES=12000;
     static final class Result {
         final long bytes; final int files;
         Result(long bytes,int files){this.bytes=bytes;this.files=files;}
@@ -63,8 +65,8 @@ final class ZipExtraction {
                 entries.add(entry);
             }
             if(!found)throw new IOException("Entrada do jogo não encontrada");
-            if(root.getUsableSpace()<total+16L*1024*1024)throw new IOException("Espaço insuficiente");
-            byte[] buffer=new byte[32768];long written=0;int files=0;
+            if(!fits(root.getUsableSpace(),total))throw new IOException("Espaço insuficiente");
+            byte[] buffer=new byte[65536];long written=0,nextSpaceCheck=0;int files=0;
             progress.update(0,total);
             for(ZipEntry entry:entries){
                 if(cancelled.getAsBoolean())throw new IOException("Extração interrompida");
@@ -82,6 +84,7 @@ final class ZipExtraction {
                     int n;
                     while((n=in.read(buffer))!=-1){
                         if(cancelled.getAsBoolean()||n>entry.getSize()-count||n>MAX_BYTES-written)throw new IOException("Limite de extração");
+                        if(written>=nextSpaceCheck){if(!fits(root.getUsableSpace(),total-written))throw new IOException("Espaço insuficiente");nextSpaceCheck=written+8L*1024*1024;}
                         out.write(buffer,0,n);crc.update(buffer,0,n);count+=n;written+=n;progress.update(written,total);
                     }
                 }

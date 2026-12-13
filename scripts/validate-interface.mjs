@@ -342,3 +342,7 @@ console.log('Backup completo: manifesto de capas, identidade, duplicatas, format
 const recovery80=controlHelper74('// BEGIN restore recovery decision','// END restore recovery decision','restoreRecovery80');
 assert.equal(recovery80(null,'old'),'none');assert.equal(recovery80({target:'new',previous:{}},'new'),'commit');assert.equal(recovery80({target:'new',previous:{}},'old'),'rollback');assert.equal(recovery80({target:'new',previous:{}},null),'rollback');assert.throws(()=>recovery80({target:'new',previous:[]},'new'));
 console.log('Restauração interrompida: decisão de confirmar ou reverter antes de inicializar.');
+
+const bigGame81={id:'big',sourceUri53:'uri',archiveMember60:'game.bin'};
+assert.equal(bind61(bigGame81,{id:'big',uri:'uri',member:'game.bin'},{root:'game-12345678-1234-1234-1234-123456789abc',member:'game.bin',bytes:5*1024*1024*1024,files:4000}),true);
+console.log('ZIP grande: vínculo com tamanho superior a 4 GiB sem truncamento.');
