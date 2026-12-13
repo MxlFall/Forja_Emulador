@@ -24,6 +24,7 @@ public final class MainActivity extends Activity {
     private static final String HOME = "https://" + HOST + "/index.html";
     private static final int PICK_FILES = 40;
     private WebView web;
+    private ForjaFolders folders;
     private ValueCallback<Uri[]> pendingPicker;
 
     @Override public void onCreate(Bundle state) {
@@ -67,6 +68,8 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
+        folders = new ForjaFolders(this, web);
+        web.addJavascriptInterface(folders, "ForjaFolders");
         setContentView(web);
         if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
     }
@@ -90,6 +93,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == ForjaFolders.REQUEST && folders != null) { folders.selected(result, data); return; }
         if (request == PICK_FILES && pendingPicker != null) {
             ValueCallback<Uri[]> cb = pendingPicker;
             pendingPicker = null;
@@ -103,7 +107,8 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) { if (web != null) web.saveState(state); super.onSaveInstanceState(state); }
     @Override protected void onDestroy() {
         if (pendingPicker != null) { pendingPicker.onReceiveValue(null); pendingPicker = null; }
-        if (web != null) { web.destroy(); web = null; }
+        if (folders != null) { folders.close(); folders = null; }
+        if (web != null) { web.removeJavascriptInterface("ForjaFolders"); web.destroy(); web = null; }
         super.onDestroy();
     }
 }
