@@ -1,0 +1,50 @@
+name: Validar assinatura permanente
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-signing.yml'
+      - 'scripts/VerifySigning.java'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: forja-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Conferir chave privada e certificado sem publicar APK
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.FORJA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.FORJA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.FORJA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.FORJA_KEY_PASSWORD }}
+          FORJA_CERT_SHA256: ${{ vars.FORJA_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" || -z "$FORJA_CERT_SHA256" ]]; then
+            echo "Configuração incompleta: confira os quatro secrets e a variável do certificado."
+            exit 1
+          fi
+          key="$(mktemp "$RUNNER_TEMP/forja-signing-XXXXXXXX")"
+          trap 'rm -f "$key"' EXIT
+          if ! printf '%s' "$KEYSTORE_B64" | base64 --decode > "$key" 2>/dev/null; then
+            echo "Base64 da chave inválido."
+            exit 1
+          fi
+          unset KEYSTORE_B64
+          java scripts/VerifySigning.java "$key"
