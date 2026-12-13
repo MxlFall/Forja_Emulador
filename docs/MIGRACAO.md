@@ -12,3 +12,6 @@ A interface é a implementação original HTML/CSS/JS, não uma recriação Andr
 
 ## Revisão da referência v50 (CI 55 / grupo 7A)
 Comparação direta dos conteúdos entre Hatchable e GitHub: 15 CSS, index.html, app-icon.svg, forja-buttons.json e manifest.webmanifest são idênticos, total de 19 arquivos. O JS de referência tem 369 funções declaradas e 295 identificadores literais de ação, todos presentes no JS Android; as extensões Android mudam comportamentos e exigem testes funcionais. A referência registrada em scripts/hatchable-v50-reference.json fixa os hashes publicados pelo Hatchable e os símbolos, sem copiar marca privada ou binários faltantes. O contrato não comprova fidelidade de renderização, acesso SAF físico ou funcionamento de ações ocultas. Ainda pendentes comparação em Android 10 (retrato/paisagem/TV), testes de menus e configurações, recuperação de PNG/WebP, licenças e assinatura.
+
+## Compatibilidade Android TV (grupo 7B)
+Manifesto com launcher móvel e Leanback separados; touchscreen e gamepad não são obrigatórios. Banner provisório usa o ícone Android existente, sem alterar os arquivos visuais do Hatchable. Validação estática adicionada ao CI; requer teste de instalação/launcher, controle remoto, foco e orientação em TV física. O banner não substitui os recursos gráficos originais pendentes.

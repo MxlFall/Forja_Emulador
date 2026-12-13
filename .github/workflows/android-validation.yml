@@ -35,6 +35,7 @@ jobs:
       - name: Validar interface e recursos
         run: |
           node scripts/validate-interface.mjs
+          python3 scripts/validate-android-launchers.py
           mkdir -p /tmp/forja-zip-tests
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/ZipExtraction.java scripts/ZipExtractionTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.ZipExtractionTest

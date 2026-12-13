@@ -1,0 +1,23 @@
+"""Check Android launcher declarations, without changing the Hatchable UI."""
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+root = Path(__file__).resolve().parents[1]
+ns = "{http://schemas.android.com/apk/res/android}"
+manifest = ET.parse(root / "app/src/main/AndroidManifest.xml").getroot()
+features = {f.get(ns + "name"): f.get(ns + "required") for f in manifest.findall("uses-feature")}
+for feature in ("android.software.leanback", "android.hardware.touchscreen", "android.hardware.gamepad"):
+    assert features.get(feature) == "false", feature
+app = manifest.find("application")
+assert app is not None and app.get(ns + "banner") == "@drawable/forja_tv_banner"
+activity = next(a for a in app.findall("activity") if a.get(ns + "name") == ".MainActivity")
+assert activity.get(ns + "exported") == "true"
+filters = [{c.get(ns + "name") for c in f.findall("category")} for f in activity.findall("intent-filter") if any(a.get(ns + "name") == "android.intent.action.MAIN" for a in f.findall("action"))]
+assert {"android.intent.category.LAUNCHER"} in filters
+assert {"android.intent.category.LEANBACK_LAUNCHER"} in filters
+assert activity.get(ns + "screenOrientation") is None
+banner = ET.parse(root / "app/src/main/res/drawable/forja_tv_banner.xml").getroot()
+assert banner.tag == "layer-list"
+assert any(i.get(ns + "drawable") == "@drawable/ic_forja" for i in banner.findall("item"))
+assert any(i.get(ns + "width") == "320dp" and i.get(ns + "height") == "180dp" for i in banner.findall("item"))
+print("Android: launchers móveis/TV, touchscreen e gamepad opcionais, orientação livre e banner.")
