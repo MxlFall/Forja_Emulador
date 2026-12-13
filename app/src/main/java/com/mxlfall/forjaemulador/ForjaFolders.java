@@ -21,7 +21,7 @@ public final class ForjaFolders {
     private byte[] pendingBackup79;
     private volatile java.io.File pendingLargeBackup90;
     private BackupTransfer90 upload90;
-    private String uploadRequest90,uploadMode90;
+    private String uploadRequest90,uploadMode90,uploadTree90;
     private java.io.File download90;
     private String downloadRequest90,downloadName90;
     private long downloadOffset90;
@@ -1067,7 +1067,7 @@ public final class ForjaFolders {
         evaluate("window.ForjaBackupChunk90 && window.ForjaBackupChunk90("+JSONObject.quote(request)+","+result.toString()+")");
     }
     private void clearUpload90(){
-        if(upload90!=null)upload90.close();upload90=null;uploadRequest90=null;uploadMode90=null;
+        if(upload90!=null)upload90.close();upload90=null;uploadRequest90=null;uploadMode90=null;uploadTree90=null;
     }
     private void clearDownload90(){
         if(download90!=null)download90.delete();download90=null;downloadRequest90=null;downloadName90=null;downloadOffset90=0;
@@ -1085,6 +1085,7 @@ public final class ForjaFolders {
                 if(pendingBackupRequest79!=null)throw new java.io.IOException();
                 clearUpload90();clearDownload90();
                 upload90=new BackupTransfer90(activity.getCacheDir(),length);uploadRequest90=request;uploadMode90=mode;
+                uploadTree90="folder".equals(mode)?writableTree().toString():null;
                 backupChunkResult90(request,new JSONObject().put("offset",0));
             }catch(Exception ex){clearUpload90();failChunk90(request);}
         });
@@ -1126,8 +1127,9 @@ public final class ForjaFolders {
             JSONObject result=new JSONObject();Uri created=null;java.io.File file=null;
             try{
                 if(upload90==null||!request.equals(uploadRequest90))throw new java.io.IOException();
-                upload90.verify();file=upload90.file;String mode=uploadMode90;
-                upload90=null;uploadRequest90=null;uploadMode90=null;
+                upload90.verify();String mode=uploadMode90;
+                if("folder".equals(mode)&&!writableTree().toString().equals(uploadTree90))throw new java.io.IOException("Pasta autorizada mudou");
+                file=upload90.file;upload90=null;uploadRequest90=null;uploadMode90=null;uploadTree90=null;
                 if("file".equals(mode)){
                     final java.io.File staged=file;file=null;
                     activity.runOnUiThread(()->{

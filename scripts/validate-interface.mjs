@@ -324,8 +324,10 @@ console.log('Controles: retorno do arrasto à origem e soltura/neutralização i
 
 const versions76=controlHelper74('// BEGIN backup version selection','// END backup version selection','backupVersions76');
 const name76='backup-1760000000000-12345678-1234-1234-1234-123456789abc.json',new76=name76.replace('1760000000000','1760000000001');
-const list76=versions76([{filename:name76,size:100},{filename:new76,size:200},{filename:name76,size:100},{filename:'../'+name76,size:10},{filename:name76.replace('1760000000000','1760000000002'),size:9*1024*1024}]);
-assert.equal(list76.length,2);assert.equal(list76[0].filename,new76);assert.equal(versions76(null).length,0);
+const large76=name76.replace('1760000000000','1760000000002'),max76=name76.replace('1760000000000','1760000000003'),over76=name76.replace('1760000000000','1760000000004');
+const list76=versions76([{filename:name76,size:100},{filename:new76,size:200},{filename:name76,size:100},{filename:'../'+name76,size:10},{filename:large76,size:9*1024*1024},{filename:max76,size:32*1024*1024},{filename:over76,size:32*1024*1024+1}]);
+assert.equal(list76.length,4);assert.equal(list76[0].filename,max76);assert.equal(list76[1].filename,large76);assert.equal(list76[2].filename,new76);assert.equal(versions76(null).length,0);
+assert.equal(versions76([{filename:large76,size:9*1024*1024}],8*1024*1024).length,0);
 console.log('Versões de backup: nomes seguros, ordenação, duplicatas e limites.');
 
 const gameList77=controlHelper74('// BEGIN individual version selection','// END individual version selection','gameVersionsList77');

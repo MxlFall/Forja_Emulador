@@ -1676,7 +1676,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     dlg10('Jogos encontrados',note10(n+' novo(s) jogo(s) reconhecido(s) · '+u+' registro(s) para atualizar. Os arquivos originais permanecem no local.')+(scanPartial53?note10('A busca atingiu um limite de segurança. Registros existentes não serão atualizados nesta busca. Escaneie por console.'):'' )+(!automatic&&(data.zipInspected||data.zipSkipped||data.otherArchives)?note10((data.zipInspected||0)+' compactado(s) inspecionado(s); '+zipUnrecognized+' sem jogo único reconhecido; '+(data.zipSkipped||0)+' não inspecionado(s) por erro ou limite; '+(data.otherArchives||0)+' pacote(s) de outro formato. Nenhum pacote foi extraído.'):'' )+scanCandidates53.slice(0,100).map(g=>note10(g.name+' · '+(systems.find(s=>s.id===g.system)?.name||g.system)+(g.archiveMember60?' · Compactado (referência)':''))).join('')+(n>100?note10('Mais '+(n-100)+' jogos reconhecidos.'):'')+(u?note10('Nomes personalizados, favoritos, histórico, capas e configurações serão preservados.'):'')+(!automatic&&scanRetry87.length?note10('Compactados não inspecionados: tente novamente com senha se necessário (RAR5 protegido e cabeçalhos RAR4 protegidos não suportados).')+scanRetry87.map((r,i)=>item(r.name,'lock','','nativeScanPassword87:'+i)).join(''):'') ,'<button data-act="dismiss">Fechar</button>'+((n||u)?'<button data-act="nativeScanImport53">'+(u?'Sincronizar':'Adicionar '+n)+'</button>'+(scanCandidates53.some(extractable82)?'<button data-act="nativeScanExtract82">Adicionar e extrair compactados</button>':''):''));
   };
   function startNativeScan53(){
-    if(scanRequest53||extractRequest61||copyRequest62){toast('Aguarde a operação atual.');return}
+    if(scanRequest53||extractRequest61||copyRequest62||storageRequest89||generalBusy78||generalRequest67){toast('Aguarde a operação atual.');return}
     const target=page==='category'?category:null,aliases={'Sony':'Sony','Celular antigo':'Celular'};
     const config=systems.filter(s=>!target||s.id===target).map(s=>({id:s.id,brand:aliases[s.brand]||s.brand,folder:s.id==='html5'?'HTML5 - JavaScript':safeName21(s.name)}));
     if(!config.length)return;
@@ -1701,7 +1701,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   // END global discovery rotation
   function autoCategory57(){
-    if(!['category','home','library'].includes(page)||modal||document.hidden||scanRequest53||sourceRequest56||nativeWriting52||nativeDataRequest55||extractRequest61||copyRequest62||recoverRequest65)return;
+    if(!['category','home','library'].includes(page)||modal||document.hidden||scanRequest53||sourceRequest56||nativeWriting52||nativeDataRequest55||extractRequest61||copyRequest62||recoverRequest65||storageRequest89||generalBusy78||generalRequest67)return;
     const now=Date.now();
     let sys;
     if(page==='category'){sys=systems.find(s=>s.id===category);if(!sys||!autoDue57(autoLast57.get(sys.id),autoGlobal57,now))return;}
@@ -1723,7 +1723,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   render=function(){beforeRenderNative57();scheduleAuto57()};
   // BEGIN native source check
   function sourceBatch56(records,offset,max=32){
-    const eligible=records.filter(g=>!g.demo&&typeof g.entryUri53==='string'&&g.entryUri53.length>0&&g.entryUri53.length<=2048&&typeof g.id==='string'&&g.id.length<=4096);
+    const eligible=records.filter(g=>!g.demo&&!g.originalRemoved83&&typeof g.entryUri53==='string'&&g.entryUri53.length>0&&g.entryUri53.length<=2048&&typeof g.id==='string'&&g.id.length<=4096);
     if(!eligible.length)return {items:[],next:0};
     const start=offset%eligible.length,end=Math.min(start+max,eligible.length);
     return {items:eligible.slice(start,end).map(g=>({id:g.id,uri:g.entryUri53})),next:end%eligible.length};
@@ -1732,9 +1732,9 @@ if(typeof window.ForjaFolders!=='undefined'){
   let sourceOffset56=0,sourceLast56=0,sourceRequest56='',sourcePending56=new Map();
   const sourceStatus56=new Map();
   function refreshSources56(){
-    if(document.hidden||sourceRequest56||scanRequest53||nativeWriting52||nativeDataRequest55||extractRequest61||copyRequest62||Date.now()-sourceLast56<300000)return;
+    if(document.hidden||sourceRequest56||scanRequest53||nativeWriting52||nativeDataRequest55||extractRequest61||copyRequest62||storageRequest89||generalBusy78||generalRequest67||Date.now()-sourceLast56<300000)return;
     const batch=sourceBatch56(games,sourceOffset56);
-    if(!batch.items.length)return;
+    if(!batch.items.length){sourceLast56=Date.now();return}
     sourceOffset56=batch.next;sourceLast56=Date.now();
     sourceRequest56=String(++nativeSerial51);
     sourcePending56=new Map(batch.items.map(g=>[g.id,g.uri]));
@@ -2073,7 +2073,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
       const offset=state.offset;state.offset+=bytes.length;
       window.ForjaFolders.appendBackup90(request,offset,btoa(binary));
-    }catch(e){if(backupTransfer90===state)abortBackupTransfer90(e.message||'Backup inválido.');else{generalRequest67='';generalAuto78=null;toast(e.message||'Backup inválido.')}}
+    }catch(e){if(backupTransfer90===state)abortBackupTransfer90(e.message||'Backup inválido.');else if(generalRequest67===request){generalRequest67='';generalAuto78=null;toast(e.message||'Backup inválido.')}}
   };
   async function generalBackup67(mode='folder'){
     if(backupBusy78())return;
@@ -2667,7 +2667,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(a==='nativeScanPasswordCancel87'){scanOnly87=null;modal=null;render();return}
     if(a==='nativeScanPasswordConfirm87'){
       const row=scanOnly87,sys=systems.find(x=>x.id===row?.system),input=document.getElementById('scanPassword87');
-      if(!sys||!input||scanRequest53||extractRequest61||copyRequest62)return;
+      if(!sys||!input||scanRequest53||extractRequest61||copyRequest62||storageRequest89||generalBusy78||generalRequest67)return;
       const secret=input.value;input.value='';
       const config=[{id:sys.id,brand:sys.brand==='Celular antigo'?'Celular':sys.brand,folder:sys.id==='html5'?'HTML5 - JavaScript':safeName21(sys.name),onlyUri87:row.uri}];
       autoTarget57='';scanRequest53=String(++nativeSerial51);modal=null;render();
