@@ -36,3 +36,6 @@ Após interrupção do renderer WebView, a Activity encerra as pontes e apresent
 
 ## RAR4 protegido
 O candidato usa AES/CBC e SHA-1 do provedor Java, sem biblioteca adicional. Cabeçalhos clássicos são normalizados em cópia privada temporária, preservando dados compactados/cifrados e original. Junrar verifica extração, e Forja confere CRC e conteúdo de destino. Há custo de espaço adicional para o temporário e custo de derivação por cabeçalho. Variantes multipartes, flag de versão de criptografia e RAR5 cifrado continuam rejeitadas. Fixtures sintéticas Python/OpenSSL não substituem testes com arquivos reais e Android. Aguardando CI.
+
+## RAR5 protegido — candidato
+Normalizador AES-256/PBKDF2 usa API criptográfica Java e verifica senha, cabeçalhos e checksums protegidos por HMAC, antes/depois da leitura do decoder nativo. Dados armazenados, cabeçalhos cifrados e combinação têm fixtures sintéticas independentes. Dados comprimidos cifrados dependem de aceitação do padding pelo decoder e conferência do conteúdo, sem fixture de compressor real nesta rodada. Sem multipartes ou variantes especiais; custo KDF limitado a log 20, espaço adicional temporário e cancelamento. Nenhum APK distribuído. RAR4 clássico passou na execução 49152606407.

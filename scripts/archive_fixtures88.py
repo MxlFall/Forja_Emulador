@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Deterministic stored RAR4/RAR5 and ZIP64 fixtures, no proprietary compressor."""
-import pathlib, struct, sys, zlib, zipfile, hashlib, subprocess
+import pathlib, struct, sys, zlib, zipfile, hashlib, subprocess, hmac
 root=pathlib.Path(sys.argv[1]); root.mkdir(parents=True,exist_ok=True)
 name=b'Game/game.bin'; data=b'Forja archive test\n'*8
 (root/'payload.bin').write_bytes(data)
@@ -82,6 +82,52 @@ def rar5_blake(hash_value):
 (root/'rar5-blake.rar').write_bytes(rar5_blake(blake2sp(data)))
 bad=bytearray(blake2sp(data));bad[0]^=1
 (root/'rar5-blake-bad.rar').write_bytes(rar5_blake(bad))
+# Independent RAR5 PBKDF2/AES fixtures (stored data; no proprietary compressor).
+def r5_keys(salt,log=10):
+    pw=b'forja-fixture-88';rounds=1<<log
+    key=hashlib.pbkdf2_hmac('sha256',pw,salt,rounds)
+    hashkey=hashlib.pbkdf2_hmac('sha256',pw,salt,rounds+16)
+    final=hashlib.pbkdf2_hmac('sha256',pw,salt,rounds+32)
+    check=bytes(final[i]^final[i+8]^final[i+16]^final[i+24] for i in range(8))
+    return key,hashkey,check
+def r5_encrypt(raw,key,iv):
+    raw=raw+b'\0'*((-len(raw))%16)
+    return subprocess.run(['openssl','enc','-aes-256-cbc','-K',key.hex(),'-iv',iv.hex(),'-nopad'],input=raw,stdout=subprocess.PIPE,check=True).stdout
+def r5_crypto(salt,iv=None,mac=False):
+    key,hashkey,check=r5_keys(salt)
+    body=v(0)+v(3 if mac else 1)+bytes([10])+salt+(iv or b'')+check+hashlib.sha256(check).digest()[:4]
+    return body,key,hashkey,check
+def r5_fold(crc,hashkey):
+    digest=hmac.digest(hashkey,le(crc),'sha256')
+    result=0
+    for i in range(0,32,4):result^=int.from_bytes(digest[i:i+4],'little')
+    return result
+salt5=b'0123456789abcdef';iv5=b'fedcba9876543210'
+crypto,key5,hash5,check5=r5_crypto(salt5,iv5,True)
+(root/'rar5-key.bin').write_bytes(key5+hash5+check5)
+packed5=r5_encrypt(data,key5,iv5)
+def r5_record(t,raw):return v(len(v(t))+len(raw))+v(t)+raw
+def r5_file(extra,packed,crc5):
+    body=v(len(extra))+v(len(packed))+v(4)+v(len(data))+v(0x20)+le(crc5)+v(0)+v(0)+v(len(name))+name+extra
+    return r5head(2,3,body)
+magic5=b'Rar!\x1a\x07\x01\x00'
+file_extra=r5_record(1,crypto)+r5_record(2,v(0)+hmac.digest(hash5,blake2sp(data),'sha256'))
+file5=r5_file(file_extra,packed5,r5_fold(crc(data),hash5))
+main5=r5head(1,0,v(0));end5=r5head(5,0,v(0))
+secret5=magic5+main5+file5+packed5+end5
+(root/'rar5-secret-data.rar').write_bytes(secret5)
+bad5=bytearray(secret5);bad5[len(magic5)+len(main5)+len(file5)]^=1
+(root/'rar5-secret-corrupt.rar').write_bytes(bad5)
+header_crypto,header_key,_,_=r5_crypto(b'abcdefghijklmnop')
+def enc_header(raw,index):
+    iv=bytes([index])*16
+    return iv+r5_encrypt(raw,header_key,iv)
+secret_headers=magic5+r5head(4,0,header_crypto)+enc_header(main5,1)+enc_header(file5,2)+packed5+enc_header(end5,3)
+(root/'rar5-secret-headers.rar').write_bytes(secret_headers)
+(root/'rar5-secret-truncated.rar').write_bytes(secret_headers[:-3])
+# Header-only protection with unencrypted payload.
+plain_header=r5head(2,2,v(len(data))+v(4)+v(len(data))+v(0x20)+le(crc(data))+v(0)+v(0)+v(len(name))+name)
+(root/'rar5-secret-header-only.rar').write_bytes(magic5+r5head(4,0,header_crypto)+enc_header(main5,1)+enc_header(plain_header,2)+data+enc_header(end5,3))
 # Deliberately corrupt payloads without recomputing archive CRCs.
 for label, raw in [('rar4', r4), ('rar5', r5)]:
     damaged=bytearray(raw)

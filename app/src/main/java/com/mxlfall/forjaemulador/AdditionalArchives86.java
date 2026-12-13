@@ -65,9 +65,10 @@ final class AdditionalArchives86 {
     }
 
     static final class Entry{
-        final String path;final boolean directory;final long size,crc;final byte[] blake97;
+        final String path;final boolean directory;final long size,crc;final byte[] blake97,mac99;
         Entry(String p,boolean d,long s,long c)throws IOException{this(p,d,s,c,null);}
-        Entry(String p,boolean d,long s,long c,byte[] blake)throws IOException{path=ZipExtraction.path(p,d);directory=d;size=s;crc=c;blake97=blake==null?null:blake.clone();if(s<0||d&&s!=0||blake!=null&&blake.length!=32)throw new IOException("Tamanho inválido");}
+        Entry(String p,boolean d,long s,long c,byte[] blake)throws IOException{this(p,d,s,c,blake,null);}
+        Entry(String p,boolean d,long s,long c,byte[] blake,byte[] mac)throws IOException{path=ZipExtraction.path(p,d);directory=d;size=s;crc=c;blake97=blake==null?null:blake.clone();mac99=mac==null?null:mac.clone();if(s<0||d&&s!=0||blake!=null&&blake.length!=32||mac!=null&&mac.length!=32)throw new IOException("Tamanho inválido");}
     }
     static Entry entry(FileHeader h)throws IOException{
         if(h.isSplitBefore()||h.isSplitAfter())throw new IOException("RAR dividido");
@@ -124,7 +125,7 @@ final class AdditionalArchives86 {
     }
     static List<Entry> inspect(File f,String format,char[] password,BooleanSupplier stop)throws Exception{
         List<Entry> out;
-        if("rar".equals(format)){if(ForjaRar5Import.matches(f))out=ForjaRar5Import.inspect(f,stop);else{try(Rar4Headers98.Prepared prepared=Rar4Headers98.prepare(f,password,stop)){preflight(prepared.file.getCanonicalFile(),stop);try(Archive ar=rar(prepared.file,password)){out=entries(ar,stop);}}}}
+        if("rar".equals(format)){if(ForjaRar5Import.matches(f)){try(Rar5Protection99.Prepared prepared=Rar5Protection99.prepare(f,password,stop)){out=new ArrayList<>();for(Entry e:prepared.plan)out.add(new Entry(e.path,e.directory,e.size,e.crc,e.blake97));}}else{try(Rar4Headers98.Prepared prepared=Rar4Headers98.prepare(f,password,stop)){preflight(prepared.file.getCanonicalFile(),stop);try(Archive ar=rar(prepared.file,password)){out=entries(ar,stop);}}}}
         else if("7z".equals(format)){try(SevenZFile ar=seven(f,password)){out=entries(ar,stop);}}
         else if("zip".equals(format)){try(net.lingala.zip4j.ZipFile ar=zip(f,password)){out=zipEntries(ar,stop);}}
         else throw new IOException("Formato inválido");
@@ -144,7 +145,10 @@ final class AdditionalArchives86 {
                 }
             });
         }
-        if(count[0]!=e.size||e.crc>=0&&crc.getValue()!=e.crc||blake!=null&&!java.security.MessageDigest.isEqual(blake.finish(),e.blake97))throw new IOException("Integridade inválida");
+        long actualCrc=e.mac99==null?crc.getValue():Rar5Protection99.keyedCrc(crc.getValue(),e.mac99);
+        byte[] actualHash=blake==null?null:blake.finish();
+        if(actualHash!=null&&e.mac99!=null)actualHash=Rar5Protection99.hmac(e.mac99,actualHash);
+        if(count[0]!=e.size||e.crc>=0&&actualCrc!=e.crc||actualHash!=null&&!java.security.MessageDigest.isEqual(actualHash,e.blake97))throw new IOException("Integridade inválida");
         try(InputStream in=sink.read(e.path)){if(in==null||!ZipExtraction.hex83(hash.digest()).equals(ZipExtraction.digest83(in,stop)))throw new IOException("Gravação incompleta");}
         return count[0];
     }
@@ -160,9 +164,9 @@ final class AdditionalArchives86 {
                 }
             }
         }else if("rar".equals(format)&&ForjaRar5Import.matches(f)){
-            if(password!=null&&password.length>0)throw new IOException("Leitor RAR5 sem suporte a senha");
-            List<Entry> plan=ForjaRar5Import.inspect(f,stop);long total=validate(plan,member);progress.update(0,total);
-            try(ForjaRar5Import ar=new ForjaRar5Import(f)){
+            try(Rar5Protection99.Prepared prepared=Rar5Protection99.prepare(f,password,stop)){
+            List<Entry> plan=prepared.plan;long total=validate(plan,member);progress.update(0,total);
+            try(ForjaRar5Import ar=new ForjaRar5Import(prepared.file)){
                 byte[] buffer=new byte[65536];int i=0;Entry e;
                 while((e=ar.next(stop))!=null){
                     if(i>=plan.size())throw new IOException("Índice alterado");
@@ -172,6 +176,7 @@ final class AdditionalArchives86 {
                     else{written+=write(prior,sink,out->ar.readTo(out,buffer,stop),stop,progress,written,total);files++;}
                 }
                 if(i!=plan.size())throw new IOException("Índice incompleto");
+            }
             }
         }else if("rar".equals(format)){
             try(Rar4Headers98.Prepared prepared=Rar4Headers98.prepare(f,password,stop)){

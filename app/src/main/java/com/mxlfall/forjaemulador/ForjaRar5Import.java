@@ -145,6 +145,9 @@ final class ForjaRar5Import implements AutoCloseable {
     }
     static List<AdditionalArchives86.Entry> inspect(File file,BooleanSupplier stop)throws Exception{
         List<AdditionalArchives86.Entry> planned=headers(file,stop);
+        verifyIndex(file,planned,stop);return planned;
+    }
+    static void verifyIndex(File file,List<AdditionalArchives86.Entry> planned,BooleanSupplier stop)throws Exception{
         try(ForjaRar5Import ar=new ForjaRar5Import(file)){
             AdditionalArchives86.Entry e;int i=0;
             while((e=ar.next(stop))!=null){
@@ -154,7 +157,6 @@ final class ForjaRar5Import implements AutoCloseable {
             }
             if(i!=planned.size())throw new IOException("Índice RAR5 incompleto");
         }
-        return planned;
     }
     @Override public void close(){long h=handle;handle=0;if(h!=0)Native.close(h);}
 }

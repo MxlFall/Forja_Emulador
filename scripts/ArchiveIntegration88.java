@@ -94,6 +94,18 @@ public final class ArchiveIntegration88 {
         }
         reject(root,new File(root,"rar4-secret-truncated.rar"),"rar",PASSWORD,MEMBER,false);
         try(java.util.stream.Stream<Path> files=Files.list(root.toPath())){check(files.noneMatch(x->x.getFileName().toString().startsWith("forja-extract-")),"RAR4 temporary cleanup");}
+        try(Rar5Protection99.Key key99=Rar5Protection99.derive(PASSWORD,"0123456789abcdef".getBytes(java.nio.charset.StandardCharsets.US_ASCII),10,()->false)){
+            byte[] vector=Files.readAllBytes(new File(root,"rar5-key.bin").toPath());
+            check(Arrays.equals(Arrays.copyOfRange(vector,0,32),key99.aes)&&Arrays.equals(Arrays.copyOfRange(vector,32,64),key99.hash)&&Arrays.equals(Arrays.copyOfRange(vector,64,72),key99.check),"RAR5 independent PBKDF2 vector");
+        }
+        for(String name:new String[]{"rar5-secret-data.rar","rar5-secret-headers.rar","rar5-secret-header-only.rar"}){
+            File secret=new File(root,name);checkArchive(root,secret,"rar",PASSWORD,payload);
+            reject(root,secret,"rar","wrong".toCharArray(),MEMBER,false);
+            reject(root,secret,"rar",null,MEMBER,false);reject(root,secret,"rar",PASSWORD,MEMBER,true);
+        }
+        for(String name:new String[]{"rar5-secret-corrupt.rar","rar5-secret-truncated.rar"})reject(root,new File(root,name),"rar",PASSWORD,MEMBER,false);
+        checkArchive(root,new File(root,"rar5.rar"),"rar",PASSWORD,payload);
+        try(java.util.stream.Stream<Path> files=Files.list(root.toPath())){check(files.noneMatch(x->x.getFileName().toString().startsWith("forja-extract-")),"RAR5 temporary cleanup");}
         checkArchive(root,new File(root,"rar5-blake.rar"),"rar",null,payload);
         reject(root,new File(root,"rar5-blake-bad.rar"),"rar",null,MEMBER,false);
         for(String name:new String[]{"rar4-crc.rar","rar5-crc.rar","rar5-header.rar","rar5-no-crc.rar"})reject(root,new File(root,name),"rar",null,MEMBER,false);
