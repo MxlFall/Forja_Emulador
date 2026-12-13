@@ -1577,6 +1577,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       // A partially examined directory may report an incorrect size or file count.
       if(partial||!old.sourceUri53)continue;
       const patch={};
+      if(old.originalRemoved83&&g.archiveMember60)patch.originalRemoved83=false;
       for(const f of fields)if(JSON.stringify(old[f])!==JSON.stringify(g[f]))patch[f]=g[f];
       if(Object.keys(patch).length)updates.push({record:old,patch});
     }
@@ -1912,7 +1913,11 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(result.cancelled){extractQueue82=[];toast('Extração cancelada. compactado original preservado.');return}
     if(result.changed){extractQueue82=[];toast('O compactado original mudou. Atualize a biblioteca antes de extrair.');return}
     if(result.error){extractQueue82=[];toast(result.error);return}
-    if(result.publicPath85){dlg10('Extração pública concluída',note10(result.publicPath85)+note10(result.files+' arquivo(s) verificado(s). O compactado original foi preservado. A pasta é independente do aplicativo.'));return}
+    if(result.publicPath85){
+      const g=games.find(x=>x.id===expected?.id);
+      if(g&&g.sourceUri53===expected.uri&&g.archiveMember60===expected.member){g.lastPublicExtraction88={path:result.publicPath85,bytes:result.bytes,files:result.files,date:Date.now()};save()}
+      dlg10('Extração pública concluída',note10(result.publicPath85)+note10(result.files+' arquivo(s) verificado(s). O compactado original foi preservado. A pasta é independente do aplicativo.'));return
+    }
     const g=games.find(x=>x.id===expected?.id);
     if(expected&&bindExtract61(g,expected,result)){save();if(!modal)render();toast(result.storage82==='sd'?'Compactado extraído na pasta privada do cartão SD.':'Compactado extraído para o armazenamento privado do Forja.')}
     else toast('Extração concluída, mas o registro do jogo mudou.');
@@ -2526,7 +2531,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       const version=archiveVersion64(g),versionInfo=version==='changed'?note10('O compactado registrado mudou desde a extração. A cópia antiga foi preservada; verifique e remova a cópia antes de extrair novamente.'):version==='unknown'?note10('Versão da cópia não confirmada pelos metadados disponíveis.'):'';
       const running=extractRequest61?item('Extração em andamento','info','','nativeExtract61'):'';
       const copyInfo=g.extractedRoot61?note10('Cópia privada ('+(g.extractedStorage82==='sd'?'cartão SD':'memória interna')+'): '+(verified?(verified.status==='available'?'Localizada':'Incompleta ou alterada')+' · '+(verified.bytes/1048576).toFixed(1)+' MiB · '+verified.files+' arquivo(s)':'Aguardando verificação')+'.')+item('Verificar cópia','info','','nativeCopyCheck62')+(verified?.owned?item('Remover cópia extraída','trash','','nativeCopyRemove62'):'')+(canExport84(g,verified)?item('Exportar arquivos extraídos','upload','','nativePublicExport84'):'')+(canRemoveOriginal83(g,verified,games)?item('Apagar compactado original','trash','','nativeOriginalOnly83')+item('Apagar ambos','trash','','nativeOriginalBoth83'):''):'';
-      dlg10('Pasta do jogo',note10(g.folder||g.filename||'Pasta registrada')+(g.archiveMember60?note10('Entrada no compactado: '+g.archiveMember60+(g.extractedRoot61?' · cópia privada registrada.':' · ainda não extraído.')):'')+note10(msg)+liveInfo+versionInfo+copyInfo+recoverInfo+running,'<button data-act="dismiss">Fechar</button><button data-act="nativeCheckNow56">Verificar</button>'+(g.archiveMember60&&!g.extractedRoot61&&!g.originalRemoved83?'<button data-act="nativeExtract61">Extrair compactado</button>':''));return
+      dlg10('Pasta do jogo',note10(g.folder||g.filename||'Pasta registrada')+(g.archiveMember60?note10('Entrada no compactado: '+g.archiveMember60+(g.extractedRoot61?' · cópia privada registrada.':' · ainda não extraído.')):'')+note10(msg)+liveInfo+versionInfo+copyInfo+(g.lastPublicExtraction88?.path?note10('Última extração pública (local registrado, sem verificação atual): '+g.lastPublicExtraction88.path):'')+recoverInfo+running,'<button data-act="dismiss">Fechar</button><button data-act="nativeCheckNow56">Verificar</button>'+(g.archiveMember60&&!g.extractedRoot61&&!g.originalRemoved83?'<button data-act="nativeExtract61">Extrair compactado</button>':''));return
     }
     if(a==='nativeCheckNow56'){
       const g=selected;

@@ -19,7 +19,9 @@ final class ZipExtraction {
         String name=raw;
         if(directory&&name.endsWith("/"))name=name.substring(0,name.length()-1);
         if(name.isEmpty()||name.length()>1024||name.indexOf('\\')>=0)throw new IOException("Caminho inválido");
-        for(String part:name.split("/",-1)){
+        String[] parts=name.split("/",-1);
+        if(parts.length>40)throw new IOException("Caminho muito profundo");
+        for(String part:parts){
             if(part.isEmpty()||part.length()>120||".".equals(part)||"..".equals(part)||!part.equals(part.trim()))throw new IOException("Caminho inválido");
             for(int i=0;i<part.length();i++)if(part.charAt(i)<32||"<>:\"|?*".indexOf(part.charAt(i))>=0)throw new IOException("Caminho inválido");
         }
@@ -89,6 +91,7 @@ final class ZipExtraction {
                     boolean directory=i<parts.length-1||entry.isDirectory();
                     String previous=spelling.putIfAbsent(key,prefix);
                     Boolean old=types.putIfAbsent(key,directory);
+                    if(types.size()>MAX_ENTRIES*4)throw new IOException("Limite de diretórios implícitos");
                     if(previous!=null&&!previous.equals(prefix)||old!=null&&old!=directory)throw new IOException("Conflito de caminhos");
                 }
                 if(!explicit.add(name.toLowerCase(Locale.ROOT)))throw new IOException("Entrada duplicada");
@@ -197,10 +200,10 @@ final class ZipExtraction {
         return hex83(digest.digest());
     }
     static void remove(File root){
-        if(root.isDirectory()){
+        if(!java.nio.file.Files.isSymbolicLink(root.toPath())&&root.isDirectory()){
             File[] children=root.listFiles();
             if(children!=null)for(File child:children)remove(child);
         }
-        if(root.exists()&&!root.delete())throw new IllegalStateException("Não foi possível remover área temporária");
+        if((root.exists()||java.nio.file.Files.isSymbolicLink(root.toPath()))&&!root.delete())throw new IllegalStateException("Não foi possível remover área temporária");
     }
 }

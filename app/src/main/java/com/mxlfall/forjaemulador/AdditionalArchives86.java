@@ -82,6 +82,7 @@ final class AdditionalArchives86 {
             for(int i=0;i<parts.length;i++){
                 prefix+=(i==0?"":"/")+parts[i];String key=prefix.toLowerCase(Locale.ROOT);boolean dir=i<parts.length-1||e.directory;
                 String prior=spelling.putIfAbsent(key,prefix);Boolean type=types.putIfAbsent(key,dir);
+                if(types.size()>ZipExtraction.MAX_ENTRIES*4)throw new IOException("Limite de diretórios implícitos");
                 if(prior!=null&&!prior.equals(prefix)||type!=null&&type!=dir)throw new IOException("Conflito de caminhos");
             }
             if(e.size>Long.MAX_VALUE-total)throw new IOException("Tamanho inválido");
@@ -101,7 +102,7 @@ final class AdditionalArchives86 {
         return password==null||password.length==0?new SevenZFile(f,opts):new SevenZFile(f,password,opts);
     }
     static Archive rar(File f,char[] password)throws Exception{return password==null||password.length==0?new Archive(f):new Archive(f,new String(password));}
-    static net.lingala.zip4j.ZipFile zip(File f,char[] password){return password==null||password.length==0?new net.lingala.zip4j.ZipFile(f):new net.lingala.zip4j.ZipFile(f,password);}
+    static net.lingala.zip4j.ZipFile zip(File f,char[] password)throws IOException{ZipMetadata88.check(f);return password==null||password.length==0?new net.lingala.zip4j.ZipFile(f):new net.lingala.zip4j.ZipFile(f,password);}
     static List<Entry> zipEntries(net.lingala.zip4j.ZipFile zip,BooleanSupplier stop)throws Exception{
         if(zip.isSplitArchive())throw new IOException("ZIP multipartes não suportado");
         List<Entry> out=new ArrayList<>();

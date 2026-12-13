@@ -59,6 +59,7 @@ public final class ForjaFolders {
     }
     private void cleanOldExtractionStages(){
         cleanExtractionParent82(internalExtraction82());
+        cleanExtractionParent82(activity.getCacheDir());
         try{cleanExtractionParent82(sdExtraction82(null));}catch(Exception ignored){}
     }
     private void cleanExtractionParent82(java.io.File parent){
@@ -68,7 +69,7 @@ public final class ForjaFolders {
         for(java.io.File file:files){
             if(closed)return;
             String name=file.getName();
-            if((name.matches("game-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.partial")||name.matches("forja-extract-[0-9]+\\.(zip|rar|7z)"))&&file.lastModified()>0&&file.lastModified()<cutoff){
+            if((name.matches("game-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.partial")||name.matches("forja-(extract|index)-[0-9]+\\.(zip|rar|7z)"))&&file.lastModified()>0&&file.lastModified()<cutoff){
                 try{if(file.getCanonicalFile().equals(new java.io.File(parent.getCanonicalFile(),name)))ZipExtraction.remove(file);}catch(Exception ignored){}
             }
         }
@@ -292,10 +293,14 @@ public final class ForjaFolders {
                 byte[] buffer=new byte[65536];long copied=0,nextSpaceCheck=0;int n;
                 while((n=in.read(buffer))!=-1) {
                     if(closed||row.size>0&&n>row.size-copied)throw new java.io.IOException();
-                    if(copied>=nextSpaceCheck){if(!ZipExtraction.fits(tmp.getUsableSpace(),Math.max(n,row.size-copied)))throw new java.io.IOException();nextSpaceCheck=copied+8L*1024*1024;}
+                    if(row.size<=0||copied>=nextSpaceCheck){if(!ZipExtraction.fits(tmp.getUsableSpace(),Math.max(n,row.size-copied)))throw new java.io.IOException();nextSpaceCheck=copied+8L*1024*1024;}
                     copied+=n;out.write(buffer,0,n);
                 }
                 if(row.size>0&&copied!=row.size)throw new java.io.IOException();
+            }
+            // Reject changed source metadata after reading the archive.
+            try(Cursor c=activity.getContentResolver().query(uri,new String[]{DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED},null,null,null)){
+                if(c==null||!c.moveToFirst()||row.size>0&&!c.isNull(0)&&row.size!=c.getLong(0)||row.modified>0&&!c.isNull(1)&&row.modified!=c.getLong(1))throw new java.io.IOException("Origem alterada");
             }
             JSONArray files=new JSONArray();
             for(AdditionalArchives86.Entry e:AdditionalArchives86.inspect(tmp,format,password,()->closed)){
@@ -632,7 +637,7 @@ public final class ForjaFolders {
                     byte[] buffer=new byte[65536];long copied=0,last=0,nextSpaceCheck=0;int n;
                     while((n=in.read(buffer))!=-1){
                         if(extractionCancelled(request)||match.size>0&&n>match.size-copied)throw new java.io.IOException("Extração interrompida ou origem alterada");
-                        if(copied>=nextSpaceCheck){if(!ZipExtraction.fits(tmp.getUsableSpace(),Math.max(n,match.size-copied)))throw new java.io.IOException("Espaço insuficiente");nextSpaceCheck=copied+8L*1024*1024;}
+                        if(match.size<=0||copied>=nextSpaceCheck){if(!ZipExtraction.fits(tmp.getUsableSpace(),Math.max(n,match.size-copied)))throw new java.io.IOException("Espaço insuficiente");nextSpaceCheck=copied+8L*1024*1024;}
                         out.write(buffer,0,n);archiveDigest83.update(buffer,0,n);copied+=n;
                         if(android.os.SystemClock.elapsedRealtime()-last>=250){last=android.os.SystemClock.elapsedRealtime();extractProgress(request,"copy",copied,match.size);}
                     }

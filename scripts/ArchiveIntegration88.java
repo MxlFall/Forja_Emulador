@@ -1,0 +1,78 @@
+package com.mxlfall.forjaemulador;
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import org.apache.commons.compress.archivers.sevenz.*;
+import net.lingala.zip4j.model.ZipParameters;
+import net.lingala.zip4j.model.enums.EncryptionMethod;
+
+public final class ArchiveIntegration88 {
+    static final String MEMBER="Game/game.bin";
+    static final char[] PASSWORD="forja-fixture-88".toCharArray();
+    static void check(boolean ok,String message){if(!ok)throw new AssertionError(message);}
+    static void checkArchive(File root,File archive,String format,char[] password,byte[] payload)throws Exception{
+        List<AdditionalArchives86.Entry> entries=AdditionalArchives86.inspect(archive,format,password,()->false);
+        check(entries.stream().anyMatch(e->e.path.equals(MEMBER)&&e.size==payload.length),"Index "+archive);
+        File dest=new File(root,"extracted-"+UUID.randomUUID());
+        ZipExtraction.Result result=AdditionalArchives86.extractPrivate(archive,format,dest,MEMBER,password,()->false,(done,total)->{check(done>=0&&done<=total,"Progress");});
+        check(result.bytes==payload.length&&result.files==1,"Totals "+archive);
+        check(Arrays.equals(payload,Files.readAllBytes(new File(dest,MEMBER).toPath())),"Payload "+archive);
+        check(archive.isFile(),"Original preserved");
+        String hash=ZipExtraction.treeDigest83(dest,()->false);
+        Files.write(new File(dest,MEMBER).toPath(),new byte[]{1});
+        check(!hash.equals(ZipExtraction.treeDigest83(dest,()->false)),"Tree digest detects modification");
+        ZipExtraction.remove(dest);
+        System.out.println("Verified "+archive.getName());
+    }
+    static void reject(File root,File archive,String format,char[] password,String member,boolean cancel)throws Exception{
+        File dest=new File(root,"reject-"+UUID.randomUUID());
+        try{AdditionalArchives86.extractPrivate(archive,format,dest,member,password,()->cancel,(done,total)->{});throw new AssertionError("Invalid extraction accepted: "+archive);}
+        catch(Exception expected){check(!dest.exists(),"Partial extraction removed");check(archive.exists(),"Original preserved");}
+    }
+    static void createZip(File root,String name,EncryptionMethod method,byte[] payload)throws Exception{
+        try(net.lingala.zip4j.ZipFile z=new net.lingala.zip4j.ZipFile(new File(root,name),PASSWORD)){
+            ZipParameters params=new ZipParameters();params.setFileNameInZip(MEMBER);params.setEncryptFiles(true);params.setEncryptionMethod(method);
+            z.addStream(new ByteArrayInputStream(payload),params);
+        }
+    }
+    static void checkLarge(File archive)throws Exception{
+        final long size=3L*1024*1024*1024;final long[] count={0};
+        ZipExtraction.PublicSink85 sink=new ZipExtraction.PublicSink85(){
+            public void directory(String path){}
+            public OutputStream open(String path){return new OutputStream(){public void write(int b){if(b!=0)throw new AssertionError();count[0]++;}public void write(byte[] b,int off,int n){count[0]+=n;}};}
+            public InputStream read(String path){return new InputStream(){long remaining=size;public int read(){if(remaining==0)return -1;remaining--;return 0;}public int read(byte[] b,int off,int len){if(remaining==0)return -1;int n=(int)Math.min(remaining,len);Arrays.fill(b,off,off+n,(byte)0);remaining-=n;return n;}};}
+        };
+        ZipExtraction.Result result=AdditionalArchives86.extract(archive,"zip",MEMBER,null,()->false,(done,total)->check(total==size&&done<=size,"Large progress"),sink);
+        check(result.bytes==size&&count[0]==size&&result.files==1,"3 GiB stream");
+        System.out.println("3 GiB ZIP stream verified");
+    }
+    public static void main(String[] args)throws Exception{
+        File root=new File(args[0]);byte[] payload=Files.readAllBytes(new File(root,"payload.bin").toPath());
+        for(String name:new String[]{"rar4.rar","rar5.rar","zip64.zip"})checkArchive(root,new File(root,name),name.endsWith(".rar")?"rar":"zip",null,payload);
+        File seven=new File(root,"plain.7z");
+        try(SevenZOutputFile out=new SevenZOutputFile(seven)){
+            SevenZArchiveEntry e=new SevenZArchiveEntry();e.setName(MEMBER);e.setSize(payload.length);out.putArchiveEntry(e);out.write(payload);out.closeArchiveEntry();out.finish();
+        }
+        checkArchive(root,seven,"7z",null,payload);
+        for(EncryptionMethod m:new EncryptionMethod[]{EncryptionMethod.AES,EncryptionMethod.ZIP_STANDARD}){
+            String name=m.name()+".zip";createZip(root,name,m,payload);File zip=new File(root,name);
+            checkArchive(root,zip,"zip",PASSWORD,payload);
+            reject(root,zip,"zip","wrong".toCharArray(),MEMBER,false);
+            reject(root,zip,"zip",null,MEMBER,false);
+        }
+        File secret7z=new File(root,"protected.7z");
+        if(secret7z.isFile()){checkArchive(root,secret7z,"7z",PASSWORD,payload);reject(root,secret7z,"7z","wrong".toCharArray(),MEMBER,false);}
+        else System.out.println("Encrypted 7z fixture unavailable; not tested.");
+        for(String name:new String[]{"rar4.rar","rar5.rar","zip64.zip","plain.7z"}){
+            File f=new File(root,name);String fmt=AdditionalArchives86.format(name);
+            reject(root,f,fmt,null,"missing.bin",false);reject(root,f,fmt,null,MEMBER,true);
+        }
+        File outside=new File(root,"outside");Files.createDirectories(outside.toPath());Files.write(new File(outside,"keep").toPath(),payload);
+        File partial=new File(root,"partial");Files.createDirectories(partial.toPath());Files.createSymbolicLink(new File(partial,"link").toPath(),outside.toPath());
+        ZipExtraction.remove(partial);check(new File(outside,"keep").isFile(),"Cleanup must not follow symlinks");
+        check(ZipExtraction.fits(5L<<30,4L<<30),"Long space arithmetic");
+        check(!ZipExtraction.fits(3L<<30,4L<<30),"Insufficient space");
+        File large=new File(root,"large.zip");if(large.isFile())checkLarge(large);
+        System.out.println("Archive integration checks complete.");
+    }
+}

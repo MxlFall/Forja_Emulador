@@ -82,3 +82,24 @@ dependencies {
 tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
     doFirst { throw new GradleException('Distribuição bloqueada: concluir auditoria de licenças e segurança dos leitores de compactados.') }
 }
+
+configurations { archiveValidation { extendsFrom implementation } }
+tasks.register('compileArchiveValidation', JavaCompile) {
+    source files('src/main/java/com/mxlfall/forjaemulador/AdditionalArchives86.java',
+                 'src/main/java/com/mxlfall/forjaemulador/ZipExtraction.java',
+                 'src/main/java/com/mxlfall/forjaemulador/ZipMetadata88.java',
+                 'src/main/java/com/mxlfall/forjaemulador/ForjaRar5Import.java',
+                 '../scripts/ArchiveIntegration88.java')
+    classpath = configurations.archiveValidation
+    destinationDirectory.set(layout.buildDirectory.dir('archiveValidation/classes'))
+    options.encoding = 'UTF-8'
+    sourceCompatibility = '17'
+    targetCompatibility = '17'
+}
+tasks.register('validateArchiveReaders', JavaExec) {
+    dependsOn tasks.named('compileArchiveValidation')
+    mainClass.set('com.mxlfall.forjaemulador.ArchiveIntegration88')
+    classpath = files(layout.buildDirectory.dir('archiveValidation/classes')) + configurations.archiveValidation
+    jvmArgs ('-Djava.library.path=' + (System.getenv('FORJA_HOST_RAR5') ?: ''))
+    args (System.getenv('FORJA_ARCHIVE_FIXTURES') ?: '')
+}

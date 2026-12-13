@@ -75,11 +75,22 @@ jobs:
           git -C "$src" checkout --detach FETCH_HEAD
           bash scripts/build_rar5.sh "$src" "$RUNNER_TEMP/forja-rar5-build" "$PWD/app/build/generated/rar5Jni" android
           for abi in arm64-v8a armeabi-v7a x86_64; do test -s "app/build/generated/rar5Jni/$abi/libforja_rar5.so"; done
+          bash scripts/build_rar5.sh "$src" "$RUNNER_TEMP/forja-rar5-build" "$RUNNER_TEMP/forja-host-rar5" host
+          echo "FORJA_HOST_RAR5=$RUNNER_TEMP/forja-host-rar5" >> "$GITHUB_ENV"
+          fixtures="$RUNNER_TEMP/forja-archive-fixtures"
+          python3 scripts/archive_fixtures88.py "$fixtures" --large
+          mkdir -p "$fixtures/Game"
+          cp "$fixtures/payload.bin" "$fixtures/Game/game.bin"
+          seven="$(command -v 7z || command -v 7zz || true)"
+          if [[ -n "$seven" ]]; then
+            (cd "$fixtures" && "$seven" a -t7z -pforja-fixture-88 -mhe=on protected.7z Game/game.bin)
+          fi
+          echo "FORJA_ARCHIVE_FIXTURES=$fixtures" >> "$GITHUB_ENV"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
       - name: Compilar internamente, sem publicar APK
-        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+        run: gradle --no-daemon :app:validateArchiveReaders :app:assembleDebug :app:lintDebug
       - name: Confirmar APK de validação
         run: |
           test -s app/build/outputs/apk/debug/app-debug.apk
