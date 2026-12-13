@@ -294,3 +294,24 @@ assert.equal(release73(held73,1,0).length,1);assert.equal(held73.size,2);
 assert.equal(release73(held73,1,0).length,0);assert.equal(release73(held73,1).length,1);
 assert.equal(release73(held73).length,1);assert.equal(held73.size,0);
 console.log('Mouse: soltura individual, cancelamento por ponteiro e limpeza global.');
+
+// Rodada 3F: isolated regression checks for all three control areas.
+function controlHelper74(begin,end,name){
+ const a=source.indexOf(begin),b=source.indexOf(end,a);assert.ok(a>=0&&b>a);
+ return vm.runInNewContext(source.slice(a,b)+';'+name);
+}
+const appearance74=controlHelper74('// BEGIN profile appearance isolation','// END profile appearance isolation','applyProfileAppearance74');
+const pref74={'global|Aparência dos controles|Estilo de botões':'Branco','console:n64|Aparência dos controles|Estilo de botões':'Dourado','console:n64|Aparência dos controles|Modelo de joystick':'2','console:n64|Aparência dos controles|Opacidade dos botões (%)':70};
+appearance74(pref74,'console:n64',{'Modelo de direcional':'3'});
+assert.equal(pref74['console:n64|Aparência dos controles|Estilo de botões'],undefined);assert.equal(pref74['console:n64|Aparência dos controles|Modelo de joystick'],undefined);assert.equal(pref74['global|Aparência dos controles|Estilo de botões'],'Branco');assert.equal(pref74['console:n64|Aparência dos controles|Opacidade dos botões (%)'],70);assert.equal(pref74['console:n64|Aparência dos controles|Modelo de direcional'],'3');
+const drag74=controlHelper74('// BEGIN editor drag bounds','// END editor drag bounds','editorDrag74');
+assert.equal(drag74(50,50,1,1,100,100),null);assert.equal(drag74(50,50,10,10,0,100),null);assert.equal(JSON.stringify(drag74(50,50,-100,100,100,100)),'[0,100]');
+const assign74=controlHelper74('// BEGIN multiplayer stable assignment','// END multiplayer stable assignment','assignPads74');
+const pads74=[{index:1,descriptor:'same'},{index:2,descriptor:'same'},{index:3,descriptor:'third'},{index:4,descriptor:'fourth'}], amb74=new Set();
+let result74=assign74(pads74,{},new Map(),amb74);
+assert.equal(result74.size,4);assert.equal(result74.get(2),2);
+const prior74=new Map(pads74.map(p=>['android|'+p.descriptor+'|'+p.index,result74.get(p.index)]));
+result74=assign74(pads74.slice(1),{},prior74,amb74);assert.equal(result74.get(2),2);assert.equal(result74.get(3),3);
+result74=assign74(pads74.slice(1),{1:'android|same|1',2:'android|same|2'},new Map(),amb74);assert.equal(result74.get(2),2);assert.ok(![...result74.values()].includes(1));
+result74=assign74(pads74,{1:'android|same',2:'off'},new Map(),amb74);assert.ok(!result74.has(1)&&!result74.has(2));assert.ok(![...result74.values()].includes(2));
+console.log('Perfis, editor e multiplayer: herança de aparência, limites de arrasto, quatro jogadores e identidade de controles.');
