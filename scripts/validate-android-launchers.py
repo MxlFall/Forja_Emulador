@@ -21,3 +21,13 @@ assert banner.tag == "layer-list"
 assert any(i.get(ns + "drawable") == "@drawable/ic_forja" for i in banner.findall("item"))
 assert any(i.get(ns + "width") == "320dp" and i.get(ns + "height") == "180dp" for i in banner.findall("item"))
 print("Android: launchers móveis/TV, touchscreen e gamepad opcionais, orientação livre e banner.")
+
+# Android Back must not be injected as a remappable or unbalanced keyboard key.
+activity_source = (root / "app/src/main/java/com/mxlfall/forjaemulador/MainActivity.java").read_text(encoding="utf-8")
+back_method = activity_source.split("public void onBackPressed()", 1)[1].split("@Override", 1)[0]
+assert "backNav15()" in back_method
+assert "KeyboardEvent" not in back_method
+assert "super.onBackPressed()" in back_method
+js = (root / "app/src/main/assets/forja-start.js").read_text(encoding="utf-8")
+assert "function backNav15()" in js
+print("Android: botão Voltar nativo separado da tecla Escape mapeável.")

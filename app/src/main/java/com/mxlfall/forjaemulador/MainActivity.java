@@ -114,7 +114,9 @@ public final class MainActivity extends Activity {
     @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){return gamepads!=null&&gamepads.motion(event)||super.dispatchGenericMotionEvent(event);}
     @Override public void onBackPressed() {
         if (web == null) { super.onBackPressed(); return; }
-        web.evaluateJavascript("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))", null);
+        // System Back is navigation, not a keyboard key that a game can remap or hold.
+        // Reuse the original UI's remote navigation logic, including the virtual keyboard.
+        web.evaluateJavascript("if(typeof backNav15==='function')backNav15();", null);
     }
     @Override protected void onSaveInstanceState(Bundle state) { if (web != null) web.saveState(state); super.onSaveInstanceState(state); }
     @Override protected void onDestroy() {

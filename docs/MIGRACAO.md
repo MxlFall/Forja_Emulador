@@ -15,3 +15,6 @@ Comparação direta dos conteúdos entre Hatchable e GitHub: 15 CSS, index.html,
 
 ## Compatibilidade Android TV (grupo 7B)
 Manifesto com launcher móvel e Leanback separados; touchscreen e gamepad não são obrigatórios. Banner provisório usa o ícone Android existente, sem alterar os arquivos visuais do Hatchable. Validação estática adicionada ao CI; requer teste de instalação/launcher, controle remoto, foco e orientação em TV física. O banner não substitui os recursos gráficos originais pendentes.
+
+## Navegação nativa (grupo 7C)
+Botão Voltar do Android invoca diretamente a função de navegação original backNav15, sem simular Escape. O teclado físico continua no fluxo de mapeamento existente. Teste estático incluído; requer validação física de modal, editor, teclado e tela de jogo. CI do grupo 7B aprovada (49142155503).
