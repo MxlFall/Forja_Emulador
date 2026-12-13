@@ -20,6 +20,12 @@ def r5head(typ,flags,body):
     return le(crc(h))+h
 r5=b'Rar!\x1a\x07\x01\x00'+r5head(1,0,v(0))+r5head(2,2,v(len(data))+v(4)+v(len(data))+v(0x20)+le(crc(data))+v(0)+v(0)+v(len(name))+name)+data+r5head(5,0,v(0))
 (root/'rar5.rar').write_bytes(r5)
+# Metadata corruption must also be detected independently.
+bad_header=bytearray(r5);bad_header[8]^=1
+(root/'rar5-header.rar').write_bytes(bad_header)
+# Nonempty file with no independent CRC32 is intentionally unsupported.
+no_crc=b'Rar!\x1a\x07\x01\x00'+r5head(1,0,v(0))+r5head(2,2,v(len(data))+v(0)+v(len(data))+v(0x20)+v(0)+v(0)+v(len(name))+name)+data+r5head(5,0,v(0))
+(root/'rar5-no-crc.rar').write_bytes(no_crc)
 # Deliberately corrupt payloads without recomputing archive CRCs.
 for label, raw in [('rar4', r4), ('rar5', r5)]:
     damaged=bytearray(raw)

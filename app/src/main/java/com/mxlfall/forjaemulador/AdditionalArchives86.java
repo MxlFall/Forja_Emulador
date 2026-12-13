@@ -163,7 +163,7 @@ final class AdditionalArchives86 {
                     Entry prior=plan.get(i++);
                     if(!e.path.equals(prior.path)||e.size!=prior.size||e.directory!=prior.directory)throw new IOException("Índice alterado");
                     if(e.directory){ar.readTo(new OutputStream(){public void write(int v)throws IOException{throw new IOException("Pasta com conteúdo");}},buffer,stop);sink.directory(e.path);}
-                    else{written+=write(e,sink,out->ar.readTo(out,buffer,stop),stop,progress,written,total);files++;}
+                    else{written+=write(prior,sink,out->ar.readTo(out,buffer,stop),stop,progress,written,total);files++;}
                 }
                 if(i!=plan.size())throw new IOException("Índice incompleto");
             }

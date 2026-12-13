@@ -49,7 +49,7 @@ public final class ArchiveIntegration88 {
     public static void main(String[] args)throws Exception{
         File root=new File(args[0]);byte[] payload=Files.readAllBytes(new File(root,"payload.bin").toPath());
         for(String name:new String[]{"rar4.rar","rar5.rar","zip64.zip"})checkArchive(root,new File(root,name),name.endsWith(".rar")?"rar":"zip",null,payload);
-        for(String name:new String[]{"rar4-crc.rar","rar5-crc.rar"})reject(root,new File(root,name),"rar",null,MEMBER,false);
+        for(String name:new String[]{"rar4-crc.rar","rar5-crc.rar","rar5-header.rar","rar5-no-crc.rar"})reject(root,new File(root,name),"rar",null,MEMBER,false);
         File seven=new File(root,"plain.7z");
         try(SevenZOutputFile out=new SevenZOutputFile(seven)){
             SevenZArchiveEntry e=new SevenZArchiveEntry();e.setName(MEMBER);e.setSize(payload.length);out.putArchiveEntry(e);out.write(payload);out.closeArchiveEntry();out.finish();

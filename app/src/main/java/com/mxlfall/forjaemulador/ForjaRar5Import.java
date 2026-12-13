@@ -46,16 +46,88 @@ final class ForjaRar5Import implements AutoCloseable {
             out.write(buffer,0,n);
         }
     }
-    static List<AdditionalArchives86.Entry> inspect(File file,BooleanSupplier stop)throws Exception{
+    // RAR5 block headers: checksum covers the encoded header size plus the header body.
+    // Verify the stored payload CRC independently of libarchive's return status.
+    private static long u32(DataInput in)throws IOException{
+        return (long)in.readUnsignedByte()|((long)in.readUnsignedByte()<<8)|((long)in.readUnsignedByte()<<16)|((long)in.readUnsignedByte()<<24);
+    }
+    private static long vint(DataInput in,java.util.zip.CRC32 checksum)throws IOException{
+        long result=0;
+        for(int i=0;i<9;i++){
+            int b=in.readUnsignedByte();
+            if(checksum!=null)checksum.update(b);
+            result|=(long)(b&127)<<(7*i);
+            if((b&128)==0)return result;
+        }
+        throw new IOException("Inteiro RAR5 fora do limite");
+    }
+    private static long vint(DataInput in)throws IOException{return vint(in,null);}
+    private static String name(byte[] raw)throws IOException{
+        return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(raw)).toString().replace('\\','/');
+    }
+    static List<AdditionalArchives86.Entry> headers(File file,BooleanSupplier stop)throws Exception{
+        if(!matches(file))throw new IOException("Assinatura RAR5 inválida");
         List<AdditionalArchives86.Entry> out=new ArrayList<>();
-        try(ForjaRar5Import ar=new ForjaRar5Import(file)){
-            AdditionalArchives86.Entry e;
-            while((e=ar.next(stop))!=null){
-                if(out.size()>=ZipExtraction.MAX_ENTRIES)throw new IOException("Limite de entradas");
-                out.add(e);
+        try(RandomAccessFile in=new RandomAccessFile(file,"r")){
+            in.seek(8);
+            boolean main=false,end=false;long metadata=0;int blocks=0;
+            while(in.getFilePointer()<in.length()){
+                AdditionalArchives86.check(stop);
+                if(++blocks>ZipExtraction.MAX_ENTRIES*2+100)throw new IOException("Limite de registros RAR5");
+                long expected=u32(in);
+                java.util.zip.CRC32 crc=new java.util.zip.CRC32();
+                long len=vint(in,crc);
+                if(len<2||len>2L*1024*1024||len>in.length()-in.getFilePointer()||(metadata+=len)>32L*1024*1024)throw new IOException("Limite de cabeçalhos RAR5");
+                byte[] raw=new byte[(int)len];in.readFully(raw);crc.update(raw);
+                if(crc.getValue()!=expected)throw new IOException("CRC do cabeçalho RAR5 inválido");
+                ByteArrayInputStream bytes=new ByteArrayInputStream(raw);
+                DataInputStream h=new DataInputStream(bytes);
+                long type=vint(h),flags=vint(h),extra=(flags&1)!=0?vint(h):0,packed=(flags&2)!=0?vint(h):0;
+                if((flags&0x18)!=0||extra>bytes.available()||packed>in.length()-in.getFilePointer())throw new IOException("RAR5 dividido ou inválido");
+                if(!main&&type!=1)throw new IOException("Cabeçalho principal RAR5 ausente");
+                if(type==1){
+                    if(main||packed!=0||(vint(h)&1)!=0)throw new IOException("RAR5 multipartes não suportado");
+                    main=true;
+                }else if(type==2){
+                    long fileFlags=vint(h),size=vint(h);vint(h); // attributes
+                    boolean directory=(fileFlags&1)!=0;
+                    if((fileFlags&8)!=0)throw new IOException("Tamanho RAR5 desconhecido");
+                    if((fileFlags&2)!=0)u32(h); // optional mtime
+                    long dataCrc=(fileFlags&4)!=0?u32(h):-1;
+                    vint(h);vint(h); // compression info, host OS
+                    long nameLen=vint(h);
+                    if(nameLen<1||nameLen>4096||nameLen>bytes.available()-extra||out.size()>=ZipExtraction.MAX_ENTRIES)throw new IOException("Nome RAR5 inválido");
+                    byte[] n=new byte[(int)nameLen];h.readFully(n);
+                    // Fail closed until a separate BLAKE2sp verifier is available.
+                    // Empty files have no payload to corrupt.
+                    if(!directory&&size>0&&dataCrc<0)throw new IOException("RAR5 sem CRC32 verificável");
+                    out.add(new AdditionalArchives86.Entry(name(n),directory,size,dataCrc));
+                }else if(type==3){
+                    // Service records are not extracted, but the following data is bounded.
+                }else if(type==4){
+                    throw new IOException("RAR5 com cabeçalhos criptografados não suportado");
+                }else if(type==5){
+                    if(packed!=0||(vint(h)&1)!=0)throw new IOException("RAR5 multipartes ou inválido");
+                    end=true;break;
+                }else if((flags&4)==0)throw new IOException("Cabeçalho RAR5 desconhecido");
+                in.seek(in.getFilePointer()+packed);
             }
+            if(!main||!end)throw new IOException("RAR5 incompleto");
         }
         return out;
+    }
+    static List<AdditionalArchives86.Entry> inspect(File file,BooleanSupplier stop)throws Exception{
+        List<AdditionalArchives86.Entry> planned=headers(file,stop);
+        try(ForjaRar5Import ar=new ForjaRar5Import(file)){
+            AdditionalArchives86.Entry e;int i=0;
+            while((e=ar.next(stop))!=null){
+                if(i>=planned.size())throw new IOException("Índice RAR5 inconsistente");
+                AdditionalArchives86.Entry prior=planned.get(i++);
+                if(!e.path.equals(prior.path)||e.size!=prior.size||e.directory!=prior.directory)throw new IOException("Índice RAR5 inconsistente");
+            }
+            if(i!=planned.size())throw new IOException("Índice RAR5 incompleto");
+        }
+        return planned;
     }
     @Override public void close(){long h=handle;handle=0;if(h!=0)Native.close(h);}
 }
