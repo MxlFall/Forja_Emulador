@@ -178,9 +178,13 @@ final class ZipExtraction {
         while((n=in.read(buffer))!=-1){if(cancelled.getAsBoolean())throw new IOException("Verificação interrompida");digest.update(buffer,0,n);}
         return hex83(digest.digest());
     }
+    static boolean matchesCopy94(File root,Result measured,long bytes,int files,String expected,BooleanSupplier cancelled)throws Exception{
+        if(cancelled.getAsBoolean()||measured.bytes!=bytes||measured.files!=files||expected==null||!expected.matches("[0-9a-f]{64}"))return false;
+        return expected.equals(treeDigest83(root,cancelled))&&!cancelled.getAsBoolean();
+    }
     static String treeDigest83(File root,BooleanSupplier cancelled) throws Exception {
         java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
-        if(!root.isDirectory())throw new IOException("Raiz inválida");
+        if(!root.isDirectory()||java.nio.file.Files.isSymbolicLink(root.toPath()))throw new IOException("Raiz inválida");
         root=root.getCanonicalFile();
         ArrayDeque<File> queue=new ArrayDeque<>();queue.add(root);int entries=0;
         while(!queue.isEmpty()){

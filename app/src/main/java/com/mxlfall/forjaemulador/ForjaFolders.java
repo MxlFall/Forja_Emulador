@@ -723,8 +723,6 @@ public final class ForjaFolders {
                 ZipExtraction.Result extracted=AdditionalArchives86.extractPrivate(tmp,format,stage,data.getString("member"),password,()->extractionCancelled(request),progress86);
                 String treeHash83=ZipExtraction.treeDigest83(stage,()->extractionCancelled(request));
                 if(extractionCancelled(request))throw new java.io.IOException();
-                if(dest.exists()||!stage.renameTo(dest))throw new java.io.IOException("Não foi possível finalizar");
-                stage=null;
                 JSONObject owner=new JSONObject();
                 owner.put("gameId",data.getString("gameId"));owner.put("system",data.getString("system"));owner.put("uri",source.toString());owner.put("member",data.getString("member"));owner.put("bytes",extracted.bytes);owner.put("files",extracted.files);owner.put("archiveSize",match.size);owner.put("archiveModified",match.modified);owner.put("volume82",volume82);owner.put("archiveHash83",ZipExtraction.hex83(archiveDigest83.digest()));owner.put("treeHash83",treeHash83);
                 try{
@@ -733,9 +731,12 @@ public final class ForjaFolders {
                     try{
                         if(manifest.exists()||!pending.createNewFile())throw new java.io.IOException();
                         try(java.io.FileOutputStream out=new java.io.FileOutputStream(pending)){out.write(owner.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));out.getFD().sync();}
+                        if(extractionCancelled(request))throw new java.io.IOException("Extração cancelada");
+                        if(dest.exists()||!stage.renameTo(dest))throw new java.io.IOException("Não foi possível finalizar");
+                        stage=null;
                         if(manifest.exists()||!pending.renameTo(manifest))throw new java.io.IOException("Manifesto não finalizado");
                     }finally{if(pending.exists())pending.delete();}
-                }catch(Exception ex){try{ZipExtraction.remove(dest);}catch(RuntimeException ignored){}throw ex;}
+                }catch(Exception ex){if(stage==null)try{ZipExtraction.remove(dest);}catch(RuntimeException ignored){}throw ex;}
                 result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);result.put("archiveSize",match.size);result.put("archiveModified",match.modified);result.put("storage82",volume82.isEmpty()?"internal":"sd");
                 }
             }catch(Exception ex){
@@ -769,14 +770,8 @@ public final class ForjaFolders {
                 if(!root.exists()){
                     result.put("status","missing");
                 }else{
-                    boolean owned=false;JSONObject owner=null;
-                    if(manifest.isFile()&&manifest.length()<=32768){
-                        java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
-                        try(java.io.InputStream in=new java.io.FileInputStream(manifest)){
-                            byte[] buf=new byte[4096];int n;
-                            while((n=in.read(buf))!=-1){if(bytes.size()+n>32768)throw new java.io.IOException();bytes.write(buf,0,n);}
-                        }
-                        owner=new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
+                    boolean owned=false;JSONObject owner=recorded;
+                    if(owner!=null){
                         owned=data.getString("gameId").equals(owner.optString("gameId"))&&data.getString("system").equals(owner.optString("system"))&&data.getString("uri").equals(owner.optString("uri"))&&member.equals(owner.optString("member"));
                         if(!owned)throw new SecurityException();
                     }
@@ -788,9 +783,9 @@ public final class ForjaFolders {
                     }else{
                         ZipExtraction.Result measured=ZipExtraction.measure(root,()->closed);
                         boolean present=ZipExtraction.hasEntry(root,member);
-                        boolean same=owner==null||owner.optLong("bytes",-1)==measured.bytes&&owner.optInt("files",-1)==measured.files;
-                        result.put("status",present&&same?"available":"incomplete");
-                        result.put("bytes",measured.bytes);result.put("files",measured.files);result.put("owned",owned);result.put("deletable83",owned&&present&&same&&owner.optString("archiveHash83").matches("[0-9a-f]{64}")&&owner.optString("treeHash83").matches("[0-9a-f]{64}"));
+                        boolean same=owned&&present&&ZipExtraction.matchesCopy94(root,measured,owner.optLong("bytes",-1),owner.optInt("files",-1),owner.optString("treeHash83"),()->closed);
+                        result.put("status",same?"available":"incomplete");
+                        result.put("bytes",measured.bytes);result.put("files",measured.files);result.put("owned",owned);result.put("deletable83",same&&owner.optString("archiveHash83").matches("[0-9a-f]{64}"));
                     }
                 }
             }catch(Exception ex){try{result.put("error","Não foi possível verificar ou remover a cópia privada. Nenhum compactado original foi alterado.");}catch(Exception ignored){}}
@@ -876,7 +871,7 @@ public final class ForjaFolders {
                 ZipExtraction.Result expected=ZipExtraction.measure(source,()->exportCancelled84(request));
                 if(expected.bytes!=owner.optLong("bytes",-1)||expected.files!=owner.optInt("files",-1)||!ZipExtraction.hasEntry(source,owner.getString("member")))throw new java.io.IOException("Cópia incompleta");
                 String baseline=ZipExtraction.treeDigest83(source,()->exportCancelled84(request));
-                if(owner.has("treeHash83")&&!baseline.equals(owner.getString("treeHash83")))throw new java.io.IOException("Cópia alterada");
+                if(!owner.optString("treeHash83").matches("[0-9a-f]{64}")||!baseline.equals(owner.getString("treeHash83")))throw new java.io.IOException("Cópia alterada ou sem verificação");
                 Uri tree=writableTree();String parent=backupRoot(tree);
                 String brand=validName(data.getString("brand")),console=validName(data.getString("console"));
                 parent=ensureDirectory(tree,parent,brand);parent=ensureDirectory(tree,parent,console);parent=ensureDirectory(tree,parent,"- Dados dos Jogos");

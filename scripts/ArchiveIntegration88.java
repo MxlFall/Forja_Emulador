@@ -19,6 +19,15 @@ public final class ArchiveIntegration88 {
         check(Arrays.equals(payload,Files.readAllBytes(new File(dest,MEMBER).toPath())),"Payload "+archive);
         check(archive.isFile(),"Original preserved");
         String hash=ZipExtraction.treeDigest83(dest,()->false);
+        ZipExtraction.Result measured=ZipExtraction.measure(dest,()->false);
+        check(ZipExtraction.matchesCopy94(dest,measured,result.bytes,result.files,hash,()->false),"Verified private copy");
+        check(!ZipExtraction.matchesCopy94(dest,measured,result.bytes,result.files,"",()->false),"Missing hash");
+        check(!ZipExtraction.matchesCopy94(dest,measured,result.bytes+1,result.files,hash,()->false),"Wrong bytes");
+        check(!ZipExtraction.matchesCopy94(dest,measured,result.bytes,result.files+1,hash,()->false),"Wrong file count");
+        check(!ZipExtraction.matchesCopy94(dest,measured,result.bytes,result.files,hash,()->true),"Cancelled verification");
+        byte[] changed=payload.clone();changed[0]^=1;
+        Files.write(new File(dest,MEMBER).toPath(),changed);
+        check(!ZipExtraction.matchesCopy94(dest,measured,result.bytes,result.files,hash,()->false),"Same-size corruption");
         Files.write(new File(dest,MEMBER).toPath(),new byte[]{1});
         check(!hash.equals(ZipExtraction.treeDigest83(dest,()->false)),"Tree digest detects modification");
         ZipExtraction.remove(dest);
