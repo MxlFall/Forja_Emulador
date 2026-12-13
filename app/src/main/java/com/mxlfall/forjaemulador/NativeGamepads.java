@@ -87,23 +87,27 @@ final class NativeGamepads implements InputManager.InputDeviceListener {
         InputDevice.MotionRange r=device.getMotionRange(axis,e.getSource());
         if(r==null)return 0;
         float raw=e.getAxisValue(axis),min=r.getMin(),max=r.getMax();
-        if(!Float.isFinite(raw)||max<=min)return 0;
-        if(trigger)return Math.max(0,Math.min(1,(raw-min)/(max-min)));
-        if(Math.abs(raw)<=r.getFlat())return 0;
-        float scale=raw<0?-min:max;
-        return scale<=0?0:Math.max(-1,Math.min(1,raw/scale));
+        return GamepadMotion.normalize(raw,min,max,r.getFlat(),trigger);
     }
     boolean motion(MotionEvent event){
         if(!active||event.getAction()!=MotionEvent.ACTION_MOVE||(event.getSource()&InputDevice.SOURCE_JOYSTICK)!=InputDevice.SOURCE_JOYSTICK||!supports(event.getDevice()))return false;
         Pad p=pad(event.getDeviceId());if(p==null)return false;
         InputDevice device=event.getDevice();if(device==null)return false;
+        int beforeDigital=GamepadMotion.digital(p.hatX,p.hatY,p.left,p.right);
+        float oldX=p.axes[0],oldY=p.axes[1],oldZ=p.axes[2],oldR=p.axes[3];
+        float oldHatX=p.hatX,oldHatY=p.hatY,oldLeft=p.left,oldRight=p.right;
         p.axes[0]=axis(event,device,MotionEvent.AXIS_X,false);p.axes[1]=axis(event,device,MotionEvent.AXIS_Y,false);
         p.axes[2]=axis(event,device,device.getMotionRange(MotionEvent.AXIS_Z,event.getSource())!=null?MotionEvent.AXIS_Z:MotionEvent.AXIS_RX,false);
         p.axes[3]=axis(event,device,device.getMotionRange(MotionEvent.AXIS_RZ,event.getSource())!=null?MotionEvent.AXIS_RZ:MotionEvent.AXIS_RY,false);
         p.hatX=axis(event,device,MotionEvent.AXIS_HAT_X,false);p.hatY=axis(event,device,MotionEvent.AXIS_HAT_Y,false);
         p.left=Math.max(axis(event,device,MotionEvent.AXIS_LTRIGGER,true),axis(event,device,MotionEvent.AXIS_BRAKE,true));
         p.right=Math.max(axis(event,device,MotionEvent.AXIS_RTRIGGER,true),axis(event,device,MotionEvent.AXIS_GAS,true));
-        schedule();return true;
+        int afterDigital=GamepadMotion.digital(p.hatX,p.hatY,p.left,p.right);
+        if(beforeDigital!=afterDigital){
+            handler.removeCallbacks(pendingMotion);queued=false;publish();
+        }else if(oldX!=p.axes[0]||oldY!=p.axes[1]||oldZ!=p.axes[2]||oldR!=p.axes[3]||
+                 oldHatX!=p.hatX||oldHatY!=p.hatY||oldLeft!=p.left||oldRight!=p.right)schedule();
+        return true;
     }
     private void schedule(){if(!active||queued)return;queued=true;handler.postDelayed(pendingMotion,32);}
     void publish(){
