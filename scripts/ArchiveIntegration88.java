@@ -71,8 +71,19 @@ public final class ArchiveIntegration88 {
         check(!ZipExtraction.publicMatches96(hash96,4,1,hash96,5,1),"Public byte count changed");
         check(!ZipExtraction.publicMatches96(hash96,4,1,hash96,4,2),"Public file count changed");
         check(!ZipExtraction.publicMatches96("",4,1,"",4,1),"Unverified public record");
-        File root=new File(args[0]);byte[] payload=Files.readAllBytes(new File(root,"payload.bin").toPath());
+        File root=new File(args[0]);
+        for(int size:new int[]{0,1,63,64,65,511,512,513,4097,65537}){
+            byte[] input=new byte[size];for(int i=0;i<size;i++)input[i]=(byte)(i%251);
+            byte[] expected=Files.readAllBytes(new File(root,"blake-"+size+".bin").toPath());
+            for(int chunk:new int[]{1,63,64,513,65536}){
+                Blake2sp97 digest=new Blake2sp97();
+                for(int at=0;at<size;at+=chunk)digest.update(input,at,Math.min(chunk,size-at));
+                check(Arrays.equals(expected,digest.finish()),"BLAKE2sp independent vector "+size+"/"+chunk);
+            }
+        }byte[] payload=Files.readAllBytes(new File(root,"payload.bin").toPath());
         for(String name:new String[]{"rar4.rar","rar5.rar","zip64.zip","plain.zip"})checkArchive(root,new File(root,name),name.endsWith(".rar")?"rar":"zip",null,payload);
+        checkArchive(root,new File(root,"rar5-blake.rar"),"rar",null,payload);
+        reject(root,new File(root,"rar5-blake-bad.rar"),"rar",null,MEMBER,false);
         for(String name:new String[]{"rar4-crc.rar","rar5-crc.rar","rar5-header.rar","rar5-no-crc.rar"})reject(root,new File(root,name),"rar",null,MEMBER,false);
         for(String name:new String[]{"rar4-header.rar","rar4-encrypted-header.rar","rar5-encrypted-header.rar","rar5-encrypted-data.rar","rar5-redirect.rar","rar5-invalid-extra.rar","rar5-empty-extra-record.rar"}){
             File f=new File(root,name);

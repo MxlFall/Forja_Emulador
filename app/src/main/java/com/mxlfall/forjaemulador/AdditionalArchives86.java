@@ -65,8 +65,9 @@ final class AdditionalArchives86 {
     }
 
     static final class Entry{
-        final String path;final boolean directory;final long size,crc;
-        Entry(String p,boolean d,long s,long c)throws IOException{path=ZipExtraction.path(p,d);directory=d;size=s;crc=c;if(s<0||d&&s!=0)throw new IOException("Tamanho inválido");}
+        final String path;final boolean directory;final long size,crc;final byte[] blake97;
+        Entry(String p,boolean d,long s,long c)throws IOException{this(p,d,s,c,null);}
+        Entry(String p,boolean d,long s,long c,byte[] blake)throws IOException{path=ZipExtraction.path(p,d);directory=d;size=s;crc=c;blake97=blake==null?null:blake.clone();if(s<0||d&&s!=0||blake!=null&&blake.length!=32)throw new IOException("Tamanho inválido");}
     }
     static Entry entry(FileHeader h)throws IOException{
         if(h.isSplitBefore()||h.isSplitAfter())throw new IOException("RAR dividido");
@@ -132,18 +133,18 @@ final class AdditionalArchives86 {
     interface Writer{void write(OutputStream out)throws Exception;}
     static long write(Entry e,ZipExtraction.PublicSink85 sink,Writer writer,BooleanSupplier stop,ZipExtraction.Progress progress,long before,long total)throws Exception{
         check(stop);if(e.directory){sink.directory(e.path);return 0;}
-        CRC32 crc=new CRC32();java.security.MessageDigest hash=java.security.MessageDigest.getInstance("SHA-256");long[] count={0};
+        CRC32 crc=new CRC32();java.security.MessageDigest hash=java.security.MessageDigest.getInstance("SHA-256");long[] count={0};Blake2sp97 blake=e.blake97==null?null:new Blake2sp97();
         try(OutputStream target=sink.open(e.path)){
             if(target==null)throw new IOException("Destino indisponível");
             writer.write(new OutputStream(){
                 @Override public void write(int b)throws IOException{write(new byte[]{(byte)b},0,1);}
                 @Override public void write(byte[] b,int off,int len)throws IOException{
                     check(stop);if(len<0||len>e.size-count[0])throw new IOException("Tamanho extraído inválido");
-                    target.write(b,off,len);count[0]+=len;crc.update(b,off,len);hash.update(b,off,len);progress.update(before+count[0],total);
+                    target.write(b,off,len);count[0]+=len;crc.update(b,off,len);hash.update(b,off,len);if(blake!=null)blake.update(b,off,len);progress.update(before+count[0],total);
                 }
             });
         }
-        if(count[0]!=e.size||e.crc>=0&&crc.getValue()!=e.crc)throw new IOException("Integridade inválida");
+        if(count[0]!=e.size||e.crc>=0&&crc.getValue()!=e.crc||blake!=null&&!java.security.MessageDigest.isEqual(blake.finish(),e.blake97))throw new IOException("Integridade inválida");
         try(InputStream in=sink.read(e.path)){if(in==null||!ZipExtraction.hex83(hash.digest()).equals(ZipExtraction.digest83(in,stop)))throw new IOException("Gravação incompleta");}
         return count[0];
     }

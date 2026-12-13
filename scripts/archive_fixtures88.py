@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Deterministic stored RAR4/RAR5 and ZIP64 fixtures, no proprietary compressor."""
-import pathlib, struct, sys, zlib, zipfile
+import pathlib, struct, sys, zlib, zipfile, hashlib
 root=pathlib.Path(sys.argv[1]); root.mkdir(parents=True,exist_ok=True)
 name=b'Game/game.bin'; data=b'Forja archive test\n'*8
 (root/'payload.bin').write_bytes(data)
@@ -38,6 +38,24 @@ def r5_extra_archive(extra):
 for label,extra in [('encrypted-data',v(1)+v(1)),('redirect',v(1)+v(5)),('invalid-extra',v(9)+v(2)),('empty-extra-record',v(0)),('unknown-extra',v(1)+v(127))]:
     (root/('rar5-'+label+'.rar')).write_bytes(r5_extra_archive(extra))
 (root/'rar5-encrypted-header.rar').write_bytes(b'Rar!\x1a\x07\x01\x00'+r5head(4,0,v(0)))
+# Independent reference implementation from Python's hashlib tree parameters.
+def blake2sp(data):
+    leaves=[hashlib.blake2s(digest_size=32,fanout=8,depth=2,node_offset=i,node_depth=0,inner_size=32,last_node=i==7) for i in range(8)]
+    for at in range(0,len(data),64):
+        leaves[(at//64)%8].update(data[at:at+64])
+    root=hashlib.blake2s(digest_size=32,fanout=8,depth=2,node_offset=0,node_depth=1,inner_size=32,last_node=True)
+    for leaf in leaves:root.update(leaf.digest())
+    return root.digest()
+for size in (0,1,63,64,65,511,512,513,4097,65537):
+    vec=bytes(i%251 for i in range(size))
+    (root/('blake-'+str(size)+'.bin')).write_bytes(blake2sp(vec))
+def rar5_blake(hash_value):
+    extra=v(34)+v(2)+v(0)+hash_value
+    body=v(len(extra))+v(len(data))+v(0)+v(len(data))+v(0x20)+v(0)+v(0)+v(len(name))+name+extra
+    return b'Rar!\x1a\x07\x01\x00'+r5head(1,0,v(0))+r5head(2,3,body)+data+r5head(5,0,v(0))
+(root/'rar5-blake.rar').write_bytes(rar5_blake(blake2sp(data)))
+bad=bytearray(blake2sp(data));bad[0]^=1
+(root/'rar5-blake-bad.rar').write_bytes(rar5_blake(bad))
 # Deliberately corrupt payloads without recomputing archive CRCs.
 for label, raw in [('rar4', r4), ('rar5', r5)]:
     damaged=bytearray(raw)

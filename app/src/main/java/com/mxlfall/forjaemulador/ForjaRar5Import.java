@@ -66,8 +66,9 @@ final class ForjaRar5Import implements AutoCloseable {
         return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(raw)).toString().replace('\\','/');
     }
     // RAR5 file extra records: each length includes the type and its data.
-    private static void checkFileExtras(byte[] raw,int length,BooleanSupplier stop)throws IOException{
-        if(length==0)return;
+    private static byte[] checkFileExtras(byte[] raw,int length,BooleanSupplier stop)throws IOException{
+        if(length==0)return null;
+        byte[] blake=null;
         ByteArrayInputStream bytes=new ByteArrayInputStream(raw,raw.length-length,length);
         DataInputStream in=new DataInputStream(bytes);
         int records=0;
@@ -82,8 +83,16 @@ final class ForjaRar5Import implements AutoCloseable {
             if(used>size)throw new IOException("Tipo extra RAR5 inválido");
             if(kind==1)throw new IOException("RAR5 com dados criptografados não suportado");
             if(kind==5)throw new IOException("Redirecionamento RAR5 não suportado");
-            if(in.skipBytes((int)size-used)!=(int)size-used)throw new EOFException("Registro extra RAR5 incompleto");
+            byte[] field=new byte[(int)size-used];in.readFully(field);
+            if(kind==2){
+                DataInputStream hash=new DataInputStream(new ByteArrayInputStream(field));
+                if(vint(hash)==0){
+                    if(blake!=null||hash.available()!=32)throw new IOException("Hash BLAKE2sp RAR5 inválido");
+                    blake=new byte[32];hash.readFully(blake);
+                }
+            }
         }
+        return blake;
     }
     static List<AdditionalArchives86.Entry> headers(File file,BooleanSupplier stop)throws Exception{
         if(!matches(file))throw new IOException("Assinatura RAR5 inválida");
@@ -119,11 +128,9 @@ final class ForjaRar5Import implements AutoCloseable {
                     long nameLen=vint(h);
                     if(nameLen<1||nameLen>4096||nameLen>bytes.available()-extra||out.size()>=ZipExtraction.MAX_ENTRIES)throw new IOException("Nome RAR5 inválido");
                     byte[] n=new byte[(int)nameLen];h.readFully(n);
-                    checkFileExtras(raw,(int)extra,stop);
-                    // Fail closed until a separate BLAKE2sp verifier is available.
-                    // Empty files have no payload to corrupt.
-                    if(!directory&&size>0&&dataCrc<0)throw new IOException("RAR5 sem CRC32 verificável");
-                    out.add(new AdditionalArchives86.Entry(name(n),directory,size,dataCrc));
+                    byte[] blake=checkFileExtras(raw,(int)extra,stop);
+                    if(!directory&&size>0&&dataCrc<0&&blake==null)throw new IOException("RAR5 sem CRC32 ou BLAKE2sp verificável");
+                    out.add(new AdditionalArchives86.Entry(name(n),directory,size,dataCrc,blake));
                 }else if(type==3){
                     // Service records are not extracted, but the following data is bounded.
                 }else if(type==5){
