@@ -833,7 +833,7 @@ public final class ForjaFolders {
             evaluate("window.ForjaNativeGeneralBackup67 && window.ForjaNativeGeneralBackup67("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
-    @JavascriptInterface public void readGeneralBackup(String request){
+    @JavascriptInterface public void listGeneralBackups76(String request){
         if(closed||request==null||request.length()>40)return;
         worker.execute(()->{
             JSONObject result=new JSONObject();
@@ -842,11 +842,47 @@ public final class ForjaFolders {
                 if(stored==null)throw new SecurityException();
                 Uri tree=Uri.parse(stored);String root=backupRoot(tree);
                 String parent=findDirectory(tree,root,"- Dados");parent=findDirectory(tree,parent,"Backups");
-                ScanLimit limit=new ScanLimit();ScanEntry latest=null;
+                ScanLimit limit=new ScanLimit();
+                java.util.TreeMap<String,Long> versions=new java.util.TreeMap<>(java.util.Collections.reverseOrder());
+                java.util.HashSet<String> duplicate=new java.util.HashSet<>();
                 for(ScanEntry row:scanChildren(tree,parent,limit)){
-                    if(row.directory()||!row.name.matches("backup-[0-9]{13}-[0-9a-f-]{36}\\.json"))continue;
-                    if(latest==null||row.name.compareTo(latest.name)>0)latest=row;
+                    if(row.directory()||!validBackupName76(row.name))continue;
+                    if(versions.containsKey(row.name))duplicate.add(row.name);
+                    versions.put(row.name,row.size);
                 }
+                if(limit.partial)throw new java.io.IOException();
+                org.json.JSONArray items=new org.json.JSONArray();
+                for(java.util.Map.Entry<String,Long> entry:versions.entrySet()){
+                    if(duplicate.contains(entry.getKey())||entry.getValue()>512*1024)continue;
+                    if(items.length()>=50)break;
+                    items.put(new JSONObject().put("filename",entry.getKey()).put("size",entry.getValue()));
+                }
+                result.put("versions",items);
+            }catch(Exception ex){try{result.put("error","Não foi possível listar os backups da pasta Forja.");}catch(Exception ignored){}}
+            evaluate("window.ForjaNativeBackupVersions76 && window.ForjaNativeBackupVersions76("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
+    private static boolean validBackupName76(String name){return name!=null&&name.matches("backup-[0-9]{13}-[0-9a-f-]{36}\\.json");}
+    @JavascriptInterface public void readGeneralBackup(String request){readGeneralBackup76("",request);}
+    @JavascriptInterface public void readGeneralBackup76(String filename,String request){
+        if(closed||request==null||request.length()>40)return;
+        worker.execute(()->{
+            JSONObject result=new JSONObject();
+            try{
+                String stored=activity.getPreferences(0).getString("forjaTree",null);
+                if(stored==null)throw new SecurityException();
+                Uri tree=Uri.parse(stored);String root=backupRoot(tree);
+                String parent=findDirectory(tree,root,"- Dados");parent=findDirectory(tree,parent,"Backups");
+                if(filename==null||(!filename.isEmpty()&&!validBackupName76(filename)))throw new SecurityException();
+                ScanLimit limit=new ScanLimit();ScanEntry latest=null;int matches=0;
+                for(ScanEntry row:scanChildren(tree,parent,limit)){
+                    if(row.directory()||!validBackupName76(row.name))continue;
+                    if(!filename.isEmpty()){
+                        if(filename.equals(row.name)){latest=row;matches++;}
+                    }else if(latest==null||row.name.compareTo(latest.name)>0){latest=row;matches=1;}
+                    else if(row.name.equals(latest.name))matches++;
+                }
+                if(matches!=1)throw new java.io.IOException();
                 if(limit.partial||latest==null||latest.size>512*1024)throw new java.io.IOException();
                 java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
                 try(java.io.InputStream in=activity.getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree,latest.id))){

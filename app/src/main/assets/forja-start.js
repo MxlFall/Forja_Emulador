@@ -1462,7 +1462,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   window.ForjaNativeFolderChanged=function(error){
     nativeFolderError51=error||'';
-    if(!error){resetNative51();generalRequest67='';generalPending67=null;coverRequest66='';coverExpected66=null;restoreRequest58='';restoreGame58=null;restoreConfig58=null;scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoSignatures57.clear();autoLast57.clear();autoGlobal57=0;autoCursor65=0;autoPage65='';sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
+    if(!error){resetNative51();generalRequest67='';generalPending67=null;generalVersions76=[];coverRequest66='';coverExpected66=null;restoreRequest58='';restoreGame58=null;restoreConfig58=null;scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoSignatures57.clear();autoLast57.clear();autoGlobal57=0;autoCursor65=0;autoPage65='';sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
     if(page==='browser')render();
   };
   currentFolder21=function(){
@@ -1862,7 +1862,18 @@ if(typeof window.ForjaFolders!=='undefined'){
     return true;
   }
   // END general backup validation
-  let generalRequest67='',generalPending67=null;
+  let generalRequest67='',generalPending67=null,generalVersions76=[];
+  // BEGIN backup version selection
+  function backupVersions76(rows){if(!Array.isArray(rows))return [];const seen=new Set();return rows.filter(row=>{const n=row?.filename;if(typeof n!=='string'||!/^backup-[0-9]{13}-[0-9a-f-]{36}\.json$/.test(n)||seen.has(n)||!Number.isFinite(row.size)||row.size>512*1024)return false;seen.add(n);return true}).sort((a,b)=>b.filename.localeCompare(a.filename)).slice(0,50)}
+  // END backup version selection
+  window.ForjaNativeBackupVersions76=function(request,result){
+    if(request!==generalRequest67)return;generalRequest67='';
+    if(result.error){toast(result.error);return}
+    if(document.hidden||page!=='Gerenciar dados de jogos'||modal)return;
+    generalVersions76=backupVersions76(result.versions);
+    if(!generalVersions76.length){toast('Nenhuma versão acessível.');return}
+    dlg10('Versões do backup',note10('Até 50 cópias recentes. Os arquivos originais não serão alterados.')+generalVersions76.map((v,i)=>item(new Date(Number(v.filename.slice(7,20))).toLocaleString('pt-BR'),'history',v.filename,'nativeGeneralVersion76:'+i)).join(''),'<button data-act="dismiss">Cancelar</button>');
+  };
   function generalBackup67(){
     if(generalRequest67||layoutTx14)return;
     try{
@@ -2189,8 +2200,15 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(a==='nativeGeneralPick67'){modal=null;render();nativeAct51('restorePC');return}
     if(a==='nativeGeneralRead67'){
       if(generalRequest67)return;
-      generalPending67=null;generalRequest67=String(++nativeSerial51);modal=null;render();
-      try{window.ForjaFolders.readGeneralBackup(generalRequest67)}catch(e){generalRequest67='';toast('Não foi possível acessar o backup.')}return
+      generalPending67=null;generalVersions76=[];generalRequest67=String(++nativeSerial51);modal=null;render();
+      try{window.ForjaFolders.listGeneralBackups76(generalRequest67)}catch(e){generalRequest67='';toast('Não foi possível acessar o backup.')}return
+    }
+    if(a.startsWith('nativeGeneralVersion76:')){
+      if(generalRequest67||page!=='Gerenciar dados de jogos')return;
+      const i=Number(a.slice('nativeGeneralVersion76:'.length)),v=Number.isInteger(i)?generalVersions76[i]:null;
+      if(!v)return;
+      generalVersions76=[];generalPending67=null;generalRequest67=String(++nativeSerial51);modal=null;render();
+      try{window.ForjaFolders.readGeneralBackup76(v.filename,generalRequest67)}catch(e){generalRequest67='';toast('Não foi possível acessar a versão.')}return
     }
     if(a==='nativeGeneralApply67'||a==='restoreConfirmPC'){
       const data=a==='nativeGeneralApply67'?generalPending67:restoreData10;

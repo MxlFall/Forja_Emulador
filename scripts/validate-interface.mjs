@@ -321,3 +321,9 @@ const release75=controlHelper74('// BEGIN gamepad release state','// END gamepad
 const events75=release75(9,{player:3,held:['A','B'],axesCount:4});
 assert.equal(events75.length,4);assert.equal(events75[0].player,3);assert.equal(events75[0].pressed,false);assert.equal(JSON.stringify(events75[2].axes),'[0,0,0,0]');assert.equal(events75[3].type,'cancel-device');assert.equal(release75(9,{held:['A']}).length,0);
 console.log('Controles: retorno do arrasto à origem e soltura/neutralização individual do gamepad.');
+
+const versions76=controlHelper74('// BEGIN backup version selection','// END backup version selection','backupVersions76');
+const name76='backup-1760000000000-12345678-1234-1234-1234-123456789abc.json',new76=name76.replace('1760000000000','1760000000001');
+const list76=versions76([{filename:name76,size:100},{filename:new76,size:200},{filename:name76,size:100},{filename:'../'+name76,size:10},{filename:name76.replace('1760000000000','1760000000002'),size:999999}]);
+assert.equal(list76.length,2);assert.equal(list76[0].filename,new76);assert.equal(versions76(null).length,0);
+console.log('Versões de backup: nomes seguros, ordenação, duplicatas e limites.');
