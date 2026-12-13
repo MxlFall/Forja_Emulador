@@ -17,6 +17,9 @@ import java.util.concurrent.Executors;
 /** Storage Access Framework browsing and folder creation, restricted to a user-authorized tree. */
 public final class ForjaFolders {
     static final int REQUEST = 41;
+    static final int BACKUP_EXPORT_REQUEST79 = 42;
+    private byte[] pendingBackup79;
+    private String pendingBackupRequest79;
     private final Activity activity;
     private final WebView web;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -826,6 +829,57 @@ public final class ForjaFolders {
         return root;
     }
     private static final int GENERAL_BACKUP_LIMIT78=8*1024*1024;
+    private void backupExportResult79(String request,String error,boolean cancelled){
+        JSONObject result=new JSONObject();
+        try{if(error!=null)result.put("error",error);result.put("cancelled",cancelled);}catch(Exception ignored){}
+        evaluate("window.ForjaNativeBackupExport79 && window.ForjaNativeBackupExport79("+JSONObject.quote(request)+","+result.toString()+")");
+    }
+    @JavascriptInterface public void exportGeneralBackup79(String json,String request){
+        if(closed||request==null||request.length()>40)return;
+        if(json==null||json.length()>GENERAL_BACKUP_LIMIT78){backupExportResult79(request,"Backup acima do limite de 8 MiB.",false);return;}
+        worker.execute(()->{
+            try{
+                byte[] bytes=json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                JSONObject b=new JSONObject(json);
+                if(bytes.length>GENERAL_BACKUP_LIMIT78||!"forja-backup".equals(b.optString("format"))||b.optInt("version")!=2||b.getJSONObject("data").optJSONArray("games")==null)throw new java.io.IOException();
+                activity.runOnUiThread(()->{
+                    if(closed)return;
+                    if(pendingBackupRequest79!=null){backupExportResult79(request,"Já existe uma exportação em andamento.",false);return;}
+                    pendingBackup79=bytes;pendingBackupRequest79=request;
+                    try{
+                        Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.setType("application/json");
+                        intent.putExtra(Intent.EXTRA_TITLE,"forja-backup-"+System.currentTimeMillis()+".json");
+                        activity.startActivityForResult(intent,BACKUP_EXPORT_REQUEST79);
+                    }catch(RuntimeException ex){pendingBackup79=null;pendingBackupRequest79=null;backupExportResult79(request,"Não foi possível abrir o seletor de arquivos.",false);}
+                });
+            }catch(Exception ex){backupExportResult79(request,"Backup inválido ou acima do limite.",false);}
+        });
+    }
+    void backupExportSelected79(int result,Intent data){
+        final byte[] bytes=pendingBackup79;final String request=pendingBackupRequest79;
+        pendingBackup79=null;pendingBackupRequest79=null;
+        if(closed||request==null||bytes==null)return;
+        if(result!=Activity.RESULT_OK||data==null||data.getData()==null){backupExportResult79(request,null,true);return;}
+        final Uri uri=data.getData();
+        if(!"content".equals(uri.getScheme())){backupExportResult79(request,"Destino não autorizado.",false);return;}
+        worker.execute(()->{
+            try{
+                try(java.io.OutputStream out=activity.getContentResolver().openOutputStream(uri,"wt")){
+                    if(out==null)throw new java.io.IOException();out.write(bytes);
+                }
+                java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
+                byte[] expected=digest.digest(bytes),buffer=new byte[32768];long total=0;
+                try(java.io.InputStream in=activity.getContentResolver().openInputStream(uri)){
+                    if(in==null)throw new java.io.IOException();int n;
+                    while((n=in.read(buffer))!=-1){total+=n;if(closed||total>bytes.length)throw new java.io.IOException();digest.update(buffer,0,n);}
+                }
+                if(total!=bytes.length||!java.security.MessageDigest.isEqual(expected,digest.digest()))throw new java.io.IOException();
+                backupExportResult79(request,null,false);
+            }catch(Exception ex){backupExportResult79(request,"Não foi possível confirmar a gravação do arquivo escolhido. Confira o destino.",false);}
+        });
+    }
     @JavascriptInterface public void writeGeneralBackup(String json,String request){
         if(closed||request==null||request.length()>40)return;
         worker.execute(()->{
@@ -928,5 +982,5 @@ public final class ForjaFolders {
     }
     private void notifyChange(String error) { evaluate("window.ForjaNativeFolderChanged && window.ForjaNativeFolderChanged("+JSONObject.quote(error)+")"); }
     private void evaluate(String script) { activity.runOnUiThread(() -> { if(!closed) web.evaluateJavascript(script,null); }); }
-    void close() { closed=true;worker.shutdownNow(); }
+    void close() { closed=true;pendingBackup79=null;pendingBackupRequest79=null;worker.shutdownNow(); }
 }

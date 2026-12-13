@@ -1941,7 +1941,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     try{
       const b=await buildBackup78();
       if(epoch!==nativeEpoch51)throw Error('A pasta autorizada mudou.');
-      if(mode==='file'){download11(new Blob([b.json],{type:'application/json'}),'forja-backup.json');return}
+      if(mode==='file'){generalRequest67=String(++nativeSerial51);window.ForjaFolders.exportGeneralBackup79(b.json,generalRequest67);return}
       if(mode==='auto'){
         const cfg=backupAutoSettings78();if(!cfg.enabled)return;
         if(cfg.hash===b.integrity){backupAutoWrite78({...cfg,last:Date.now()});return}
@@ -1952,6 +1952,11 @@ if(typeof window.ForjaFolders!=='undefined'){
     }catch(e){generalRequest67='';generalAuto78=null;if(mode!=='auto')toast(e.message||'Não foi possível criar backup.')}
     finally{generalBusy78=false}
   }
+  window.ForjaNativeBackupExport79=function(request,result){
+    if(request!==generalRequest67)return;generalRequest67='';
+    if(result.cancelled)return;
+    toast(result.error||'Backup exportado e verificado.');
+  };
   window.ForjaNativeGeneralBackup67=function(request,result){
     if(request!==generalRequest67)return;
     generalRequest67='';const hash=generalAuto78;generalAuto78=null;

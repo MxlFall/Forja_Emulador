@@ -97,6 +97,7 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == ForjaFolders.REQUEST && folders != null) { folders.selected(result, data); return; }
+        if (request == ForjaFolders.BACKUP_EXPORT_REQUEST79 && folders != null) { folders.backupExportSelected79(result, data); return; }
         if (request == PICK_FILES && pendingPicker != null) {
             ValueCallback<Uri[]> cb = pendingPicker;
             pendingPicker = null;
