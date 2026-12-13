@@ -127,6 +127,7 @@ tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
 configurations { archiveValidation { extendsFrom implementation } }
 tasks.register('compileArchiveValidation', JavaCompile) {
     source files('src/main/java/com/mxlfall/forjaemulador/AdditionalArchives86.java',
+                 'src/main/java/com/mxlfall/forjaemulador/Rar4Headers98.java',
                  'src/main/java/com/mxlfall/forjaemulador/Blake2sp97.java',
                  'src/main/java/com/mxlfall/forjaemulador/ZipExtraction.java',
                  'src/main/java/com/mxlfall/forjaemulador/ZipMetadata88.java',

@@ -124,7 +124,7 @@ final class AdditionalArchives86 {
     }
     static List<Entry> inspect(File f,String format,char[] password,BooleanSupplier stop)throws Exception{
         List<Entry> out;
-        if("rar".equals(format)){if(ForjaRar5Import.matches(f))out=ForjaRar5Import.inspect(f,stop);else{preflight(f.getCanonicalFile(),stop);try(Archive ar=rar(f,password)){out=entries(ar,stop);}}}
+        if("rar".equals(format)){if(ForjaRar5Import.matches(f))out=ForjaRar5Import.inspect(f,stop);else{try(Rar4Headers98.Prepared prepared=Rar4Headers98.prepare(f,password,stop)){preflight(prepared.file.getCanonicalFile(),stop);try(Archive ar=rar(prepared.file,password)){out=entries(ar,stop);}}}}
         else if("7z".equals(format)){try(SevenZFile ar=seven(f,password)){out=entries(ar,stop);}}
         else if("zip".equals(format)){try(net.lingala.zip4j.ZipFile ar=zip(f,password)){out=zipEntries(ar,stop);}}
         else throw new IOException("Formato inválido");
@@ -174,9 +174,11 @@ final class AdditionalArchives86 {
                 if(i!=plan.size())throw new IOException("Índice incompleto");
             }
         }else if("rar".equals(format)){
-            preflight(f.getCanonicalFile(),stop);try(Archive ar=rar(f,password)){
+            try(Rar4Headers98.Prepared prepared=Rar4Headers98.prepare(f,password,stop)){
+            preflight(prepared.file.getCanonicalFile(),stop);try(Archive ar=rar(prepared.file,password)){
                 List<Entry> plan=entries(ar,stop);long total=validate(plan,member);progress.update(0,total);int i=0;
                 for(FileHeader h:ar.getFileHeaders()){Entry e=plan.get(i++);if(h.isEncrypted()&&(password==null||password.length==0))throw new IOException("Senha necessária");written+=write(e,sink,out->ar.extractFile(h,out),stop,progress,written,total);if(!e.directory)files++;}
+            }
             }
         }else if("7z".equals(format)){
             try(SevenZFile ar=seven(f,password)){

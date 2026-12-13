@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Deterministic stored RAR4/RAR5 and ZIP64 fixtures, no proprietary compressor."""
-import pathlib, struct, sys, zlib, zipfile, hashlib
+import pathlib, struct, sys, zlib, zipfile, hashlib, subprocess
 root=pathlib.Path(sys.argv[1]); root.mkdir(parents=True,exist_ok=True)
 name=b'Game/game.bin'; data=b'Forja archive test\n'*8
 (root/'payload.bin').write_bytes(data)
@@ -25,6 +25,32 @@ bad_r4=bytearray(r4);bad_r4[7]^=1
 (root/'rar4-header.rar').write_bytes(bad_r4)
 # A syntactically valid RAR4 main header declaring encrypted headers.
 (root/'rar4-encrypted-header.rar').write_bytes(b'Rar!\x1a\x07\x00'+r4head(0x73,0x80,b'\0'*6)+r4head(0x7b,0x4000,b''))
+# Independent classic RAR3/4 AES test vectors; OpenSSL encrypts synthetic stored payloads.
+def rar4_key(password,salt):
+    raw=password.encode('utf-16le')+salt
+    sha=hashlib.sha1()
+    iv=bytearray()
+    for i in range(0x40000):
+        sha.update(raw);sha.update(i.to_bytes(3,'little'))
+        if i%0x4000==0:iv.append(sha.copy().digest()[19])
+    digest=sha.digest()
+    return b''.join(digest[i:i+4][::-1] for i in range(0,16,4)),bytes(iv)
+def rar4_encrypt(payload,salt):
+    key,iv=rar4_key('forja-fixture-88',salt)
+    payload=payload+b'\0'*((-len(payload))%16)
+    return subprocess.run(['openssl','enc','-aes-128-cbc','-K',key.hex(),'-iv',iv.hex(),'-nopad'],input=payload,stdout=subprocess.PIPE,check=True).stdout
+salt=b'12345678'
+key,iv=rar4_key('forja-fixture-88',salt)
+(root/'rar4-key.bin').write_bytes(key+iv)
+packed=rar4_encrypt(data,salt)
+file_header=r4head(0x74,0x8404,struct.pack('<IIBIIBBHI',len(packed),len(data),2,crc(data),0x58210000,29,0x30,len(name),0x20)+name+salt)
+end_header=r4head(0x7b,0x4000,b'')
+magic=b'Rar!\x1a\x07\x00'
+(root/'rar4-secret-data.rar').write_bytes(magic+r4head(0x73,0,b'\0'*6)+file_header+packed+end_header)
+hs=b'ABCDEFGH';es=b'abcdefgh'
+secret=magic+r4head(0x73,0x80,b'\0'*6)+hs+rar4_encrypt(file_header,hs)+packed+es+rar4_encrypt(end_header,es)
+(root/'rar4-secret-headers.rar').write_bytes(secret)
+(root/'rar4-secret-truncated.rar').write_bytes(secret[:-5])
 # Metadata corruption must also be detected independently.
 bad_header=bytearray(r5);bad_header[8]^=1
 (root/'rar5-header.rar').write_bytes(bad_header)

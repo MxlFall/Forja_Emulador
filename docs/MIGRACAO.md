@@ -33,3 +33,6 @@ A partir de uma exportação original local do Hatchable, executar `python3 scri
 
 ## Fechamento — recuperação e licenças
 Após interrupção do renderer WebView, a Activity encerra as pontes e apresenta opção explícita de reabertura; dados já gravados permanecem, operações em andamento podem ser interrompidas. Testar no dispositivo com pouca RAM. A tarefa collectDependencyNotices inclui inventário de módulos resolvidos, hashes dos artefatos e avisos disponíveis em META-INF no APK de validação. Ausência de aviso em um JAR não implica ausência de obrigações: revisar termos originais e transitivos antes de liberar distribuição. O bloqueio de release permanece. BLAKE2sp validado na execução 49151223808.
+
+## RAR4 protegido
+O candidato usa AES/CBC e SHA-1 do provedor Java, sem biblioteca adicional. Cabeçalhos clássicos são normalizados em cópia privada temporária, preservando dados compactados/cifrados e original. Junrar verifica extração, e Forja confere CRC e conteúdo de destino. Há custo de espaço adicional para o temporário e custo de derivação por cabeçalho. Variantes multipartes, flag de versão de criptografia e RAR5 cifrado continuam rejeitadas. Fixtures sintéticas Python/OpenSSL não substituem testes com arquivos reais e Android. Aguardando CI.

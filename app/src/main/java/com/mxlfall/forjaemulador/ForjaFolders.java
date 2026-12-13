@@ -746,7 +746,7 @@ public final class ForjaFolders {
                 result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);result.put("archiveSize",match.size);result.put("archiveModified",match.modified);result.put("storage82",volume82.isEmpty()?"internal":"sd");
                 }
             }catch(Exception ex){
-                try{if(extractionCancelled(request))result.put("cancelled",true);else result.put("error","Não foi possível extrair. Confira a senha, integridade, formato e espaço livre. RAR5 criptografado e cabeçalhos RAR4 criptografados não são suportados neste leitor.");}catch(Exception ignored){}
+                try{if(extractionCancelled(request))result.put("cancelled",true);else result.put("error","Não foi possível extrair. Confira a senha, integridade, formato e espaço livre. RAR5 criptografado ainda não é suportado; algumas variantes antigas de RAR4 também podem ser incompatíveis.");}catch(Exception ignored){}
             }finally{
                 java.util.Arrays.fill(password,'\0');
                 if(publicStage85!=null)try{if(!DocumentsContract.deleteDocument(activity.getContentResolver(),publicStage85))result.put("error","Extração pública incompleta; confira a pasta Extraídos. Original preservado.");}catch(Exception ignored){try{result.put("error","Extração pública incompleta; confira a pasta Extraídos. Original preservado.");}catch(Exception ignored2){}}
