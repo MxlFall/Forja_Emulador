@@ -9,7 +9,7 @@ le=lambda x:struct.pack('<I',x)
 def r4head(typ,flags,body):
     header=struct.pack('<BHH',typ,flags,len(body)+7)+body
     return struct.pack('<H',crc(header)&0xffff)+header
-r4=b'Rar!\x1a\x07\x00'+r4head(0x73,0,b'\0'*6)+r4head(0x74,0x8000,struct.pack('<IIBIIBBHI',len(data),len(data),2,crc(data),0x58210000,20,0x30,len(name),0x20)+name)+data+r4head(0x7b,0,b'')
+r4=b'Rar!\x1a\x07\x00'+r4head(0x73,0,b'\0'*6)+r4head(0x74,0x8000,struct.pack('<IIBIIBBHI',len(data),len(data),2,crc(data),0x58210000,20,0x30,len(name),0x20)+name)+data+r4head(0x7b,0x4000,b'')
 (root/'rar4.rar').write_bytes(r4)
 def v(n):
     out=bytearray()
@@ -20,6 +20,12 @@ def r5head(typ,flags,body):
     return le(crc(h))+h
 r5=b'Rar!\x1a\x07\x01\x00'+r5head(1,0,v(0))+r5head(2,2,v(len(data))+v(4)+v(len(data))+v(0x20)+le(crc(data))+v(0)+v(0)+v(len(name))+name)+data+r5head(5,0,v(0))
 (root/'rar5.rar').write_bytes(r5)
+# Deliberately corrupt payloads without recomputing archive CRCs.
+for label, raw in [('rar4', r4), ('rar5', r5)]:
+    damaged=bytearray(raw)
+    pos=raw.index(data)
+    damaged[pos]^=0xff
+    (root/(label+'-crc.rar')).write_bytes(damaged)
 zipfile.ZIP64_LIMIT=100
 with zipfile.ZipFile(root/'zip64.zip','w',allowZip64=True) as z:
     z.writestr(name.decode(),data)

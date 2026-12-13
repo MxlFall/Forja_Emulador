@@ -16,3 +16,5 @@ Zip4j 2.11.5 (licença declarada Apache-2.0, conferir artefato e segurança ante
 
 ## Validação unificada 5I
 Testes JVM com fixtures geradas de RAR4/RAR5 armazenados, 7z, ZIP64 e ZIP criptografado. A CI compila o adaptador JNI também para host e executa a mesma rotina de leitura, inclusive fluxo ZIP de 3 GiB em destino de teste sem gravar arquivo extraído e teste 7z com senha quando o gerador de amostra estiver disponível. Os testes não equivalem à validação SAF física nem cobrem todos os métodos RAR. A revisão de avisos de segurança atuais não foi realizada (busca externa indisponível), a release continua bloqueada. Sem novo leitor de RAR5 criptografado.
+
+CI 50: falha em CorruptHeaderException (Invalid End Archive Header) da fixture RAR4. Corrigido ENDARC_HEAD com flag 0x4000 e CRC correspondente. Amostras normais RAR4 e RAR5 foram lidas localmente pela libarchive até EOF e o conteúdo conferiu byte a byte; Junrar e os demais testes aguardam nova CI. Adicionados casos de CRC alterado nos dois RARs. O teste de 3 GiB refere-se ao tamanho descompactado em fluxo, não a um compactado físico de 3 GiB.
