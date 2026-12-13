@@ -547,7 +547,7 @@ let editorPicker12=false;
 function picker12(){let allowed=[...new Set([...buttons(),...functions12.filter(b=>!['Menu','Forja'].includes(b)),'D-pad','Analógico 1','Analógico 2',...Array.from({length:12},(_,i)=>'Personalizável '+(i+1)),...['Circular','Quadrado','Retangular','Oval horizontal','Oval vertical','Triangular','Pentagonal','Hexagonal','Octogonal'].map(s=>'Contorno '+s)])];let q=filter12.toLowerCase();dlg10('Adicionar botão','<div class="picker12" style="--preview12:'+artColor12()+'"><input id="pickerSearch12" class="field" placeholder="Pesquisar botão" value="'+esc(filter12)+'"><div class="catalog-grid12" id="pickerGrid12">'+allowed.filter(b=>b.toLowerCase().includes(q)).map(b=>'<button class="catalog-item12" data-act="pickerAdd12:'+esc(b)+'">'+preview12(b)+'<small>'+esc(b)+'</small></button>').join('')+'</div></div>');let inp=$('#pickerSearch12');if(inp)inp.oninput=()=>{filter12=inp.value;$('#pickerGrid12').innerHTML=allowed.filter(b=>b.toLowerCase().includes(filter12.toLowerCase())).map(b=>'<button class="catalog-item12" data-act="pickerAdd12:'+esc(b)+'">'+preview12(b)+'<small>'+esc(b)+'</small></button>').join('')}}
 const oldModal12=renderModal;
 renderModal=function(){oldModal12();let dlg=document.querySelector('.dialog');if(!dlg)return;let sel=dlg.querySelector('#editWhich');if(sel){let l=gameLayout();sel.insertAdjacentHTML('beforebegin','<div id="editPreview12" class="edit-preview12" style="color:'+artColor12()+'">'+preview12(l[Number(sel.value)]?.[0]||'A')+'</div>');sel.onchange=()=>{let i=Number(sel.value),st=styles4()[i]||{};$('#editPreview12').innerHTML=preview12(l[i]?.[0]||'A');$('#editSize').value=st.size||100;$('#editOpacity').value=st.opacity??75}}let combo=dlg.querySelector('#comboTarget');if(combo){let opts=['',...new Set([...buttons(),...functions12,'D-pad','Analógico 1','Analógico 2'])];for(let s of [combo,...Array.from({length:6},(_,i)=>$('#comboInput'+i))]){let val=s.value;s.innerHTML=[...new Set([...opts,val])].map(v=>'<option value="'+esc(v)+'" '+(v===val?'selected':'')+'>'+esc(v||'—')+'</option>').join('');let span=document.createElement('span');span.className='combo-preview12';span.style.color=artColor12();span.innerHTML=s.value?preview12(s.value):'';s.insertAdjacentElement('beforebegin',span);s.onchange=()=>span.innerHTML=s.value?preview12(s.value):''}}if(dlg.querySelector('#bindInput4')){dlg.querySelector('h2').insertAdjacentHTML('afterend','<div class="edit-preview12" style="color:'+artColor12()+'">'+preview12(bindTarget4)+'</div>')}};
-const oldCombo12=combo4;combo4=function(){let k=scopeKey4(),cs=V4.combos[k]||[];return '<main class="prefs">'+scopedBar4()+group('Combos',item('Adicionar combo','add','Até seis comandos','comboNew')+cs.map((c,i)=>'<button class="pref combo-row12" data-act="comboOpen:'+i+'"><span class="map-icon11">'+iconFor11(c.target)+'</span><span class="info"><strong>'+esc(c.target)+'</strong><span class="combo-icons12">'+c.inputs.map((b,j)=>(j?'<span>'+ (c.mode==='Simultâneo'?'+':'→')+'</span>':'')+preview12(b)).join('')+'</span><small>'+esc(c.mode)+' · '+(c.delay??80)+' ms</small></span>'+I('chev')+'</button>').join(''))+note10('Combos são configurações de referência. Não enviam comandos a motores.')+'</main>'};
+const oldCombo12=combo4;combo4=function(){let k=scopeKey4(),cs=V4.combos[k]||[];return '<main class="prefs">'+scopedBar4()+group('Combos',item('Adicionar combo','add','Até seis comandos','comboNew')+cs.map((c,i)=>'<button class="pref combo-row12" data-act="comboOpen:'+i+'"><span class="map-icon11">'+iconFor11(c.target)+'</span><span class="info"><strong>'+esc(c.target)+'</strong><span class="combo-icons12">'+c.inputs.map((b,j)=>(j?'<span>'+ (c.mode==='Simultâneo'?'+':'→')+'</span>':'')+preview12(b)).join('')+'</span><small>'+esc(c.mode)+' · '+(c.delay??80)+' ms</small></span>'+I('chev')+'</button>').join(''))+note10('Combos emitem comandos na camada de entrada do Forja. A execução no jogo depende do motor.')+'</main>'};
 const prevRender12=render;render=function(){if(page==='catalog12'){app.innerHTML=top()+catalogPage12();renderModal()}else prevRender12();document.documentElement.style.setProperty('--selected-art12',artColor12())};
 const prevTitle12=title;title=function(){return page==='catalog12'?'Catálogo de botões':prevTitle12()};
 const oldAct12=act;act=function(a){let [cmd,...parts]=a.split(':'),v=parts.join(':');switch(cmd){
@@ -654,7 +654,7 @@ const prevTitle14=title;title=function(){return page==='profileEdit14'?'Editar p
 const prevRender14=render;render=function(){if(page==='profileEdit14'){app.innerHTML=top()+profilePage14();renderModal()}else prevRender14()};
 function drawer14(){document.querySelector('.shade')?.remove();let shade=document.createElement('div');shade.className='shade';shade.innerHTML='<aside class="drawer"><div class="drawer-head">'+I('game')+'<strong>Forja: Emulador</strong></div>'+group('Forja',item('Início','home','','drawerHome14')+item('Todos os jogos','library','','drawerGames14')+item('Arquivos','folder','','browser')+item('Perfis de controle','game','','profiles')+item('Configurações','settings','','settings'))+'</aside>';document.body.appendChild(shade)}
 const prevModal14=renderModal;renderModal=function(){if(modal?.type==='drawer'){drawer14();return}prevModal14()};
-function applyProfile14(n){let k=scopeKey4(),p=V4.profiles[k]?.[n];if(!p)return;let sys=p.system||originalSystem14();if(sys!==originalSystem14()){dlg10('Perfil de outra plataforma',note10('Este perfil pertence a '+profileLabel14(p)+'. Selecione essa plataforma antes de aplicar.'));return}let prefix=k+'|';for(let x of Object.keys(mappings))if(x.startsWith(prefix))delete mappings[x];Object.assign(mappings,clone14(p.mappings||{}));V4.configs['layout:'+k+'|'+sys]=clone14(p.layout||gameLayout());V4.controlStyles[k+'|'+sys]=clone14(p.styles||{});if(Array.isArray(p.combos))V4.combos[k]=clone14(p.combos);if(p.appearance)for(let [field,value] of Object.entries(p.appearance))prefs[k+'|Aparência dos controles|'+field]=value;V4.activeProfiles[k]=n;save();modal=null;render();toast('Perfil aplicado')}
+function applyProfile14(n){let k=scopeKey4(),p=V4.profiles[k]?.[n];if(!p)return;let sys=p.system||originalSystem14();if(sys!==originalSystem14()){dlg10('Perfil de outra plataforma',note10('Este perfil pertence a '+profileLabel14(p)+'. Selecione essa plataforma antes de aplicar.'));return}let prefix=k+'|';for(let x of Object.keys(mappings))if(x.startsWith(prefix))delete mappings[x];Object.assign(mappings,clone14(Object.fromEntries(Object.entries(p.mappings||{}).filter(([key])=>key.startsWith(prefix)))));V4.configs['layout:'+k+'|'+sys]=clone14(p.layout||gameLayout());V4.controlStyles[k+'|'+sys]=clone14(p.styles||{});if(Array.isArray(p.combos))V4.combos[k]=clone14(p.combos);if(p.appearance)for(let [field,value] of Object.entries(p.appearance))prefs[k+'|Aparência dos controles|'+field]=value;V4.activeProfiles[k]=n;save();modal=null;render();toast('Perfil aplicado')}
 const oldAct14=act;
 act=function(a){let [cmd,...ps]=a.split(':'),v=ps.join(':');switch(cmd){
 case'editor':if(!layoutTx14){let sys=system4(),key='layout:'+scopeKey4()+'|'+sys;layoutTx14={...snapshot14(key,sys),profile:false}}break;
@@ -738,8 +738,8 @@ function sendInput34(detail){let z=$('#gamezone');if(z)z.dispatchEvent(new Custo
 const arrows34={up:'↑',down:'↓',left:'←',right:'→'};
 function gameCommand34(command,source='remote',pressed=true,id=''){sendInput34({command,source,pressed,id});if(isDemo20()){let k=source+':'+id+':'+command;if(pressed){demoState20.held.set(k,command);demoPress20(command)}else{demoState20.held.delete(k);updateDemo20(false)}}}
 function remoteKey34(e){let k=e.key,c=e.keyCode||e.which;let dirs={ArrowUp:'up',Up:'up',ArrowDown:'down',Down:'down',ArrowLeft:'left',Left:'left',ArrowRight:'right',Right:'right'};if(dirs[k])return dirs[k];if(['Enter','OK','Select','Accept','NumpadEnter'].includes(k))return 'ok';if(['Escape','GoBack','BrowserBack','Back','Return','Exit','XF86Back'].includes(k))return 'back';if(['ContextMenu','Menu','GamepadStart'].includes(k))return 'menu';if(k==='PageUp')return 'prev';if(k==='PageDown')return 'next';if(!k||k==='Unidentified'||k==='Process'){return ({19:'up',20:'down',21:'left',22:'right',23:'ok',66:'ok',4:'back',461:'back',10009:'back',166:'back',82:'menu',37:'left',38:'up',39:'right',40:'down'})[c]||''}return ''}
-document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey)return;let k=remoteKey34(e);if(!k)return;let bind=$('#bindInput4')||$('#bindInput');if(bind&&document.activeElement===bind&&k!=='back'&&k!=='ok')return;if(editable32(e.target)&&!keyPanel32&&k!=='back')return;if(e.target.matches?.('select')&&!focusMode15&&k!=='back')return;e.preventDefault();e.stopImmediatePropagation();if(k==='back'){if(!e.repeat)backNav15();return}if(k==='menu'){if(!e.repeat&&page==='game')act('gamemenu');return}if(k==='prev'||k==='next'){scrollNav34(k==='prev'?-1:1);return}if(activeGame34()){let command=arrows34[k]||(k==='ok'?(isDemo20()?demoConfirm20():'Enter'):'');if(command)gameCommand34(command,'remote',true,e.code||e.key);return}if(k==='ok'){if(!e.repeat)confirm15()}else moveFocus15(k)},true);
-document.addEventListener('keyup',e=>{let k=remoteKey34(e);if(activeGame34()&&(arrows34[k]||k==='ok'))gameCommand34(arrows34[k]||(isDemo20()?demoConfirm20():'Enter'),'remote',false,e.code||e.key)},true);
+document.addEventListener('keydown',e=>{if(e.defaultPrevented)return;if(window.ForjaPhysicalKey71?.(e,true)){e.preventDefault();e.stopImmediatePropagation();return}if(e.ctrlKey||e.altKey||e.metaKey)return;let k=remoteKey34(e);if(!k)return;let bind=$('#bindInput4')||$('#bindInput');if(bind&&document.activeElement===bind&&k!=='back'&&k!=='ok')return;if(editable32(e.target)&&!keyPanel32&&k!=='back')return;if(e.target.matches?.('select')&&!focusMode15&&k!=='back')return;e.preventDefault();e.stopImmediatePropagation();if(k==='back'){if(!e.repeat)backNav15();return}if(k==='menu'){if(!e.repeat&&page==='game')act('gamemenu');return}if(k==='prev'||k==='next'){scrollNav34(k==='prev'?-1:1);return}if(activeGame34()){let command=arrows34[k]||(k==='ok'?(isDemo20()?demoConfirm20():'Enter'):'');if(command)gameCommand34(command,'remote',true,e.code||e.key);return}if(k==='ok'){if(!e.repeat)confirm15()}else moveFocus15(k)},true);
+document.addEventListener('keyup',e=>{if(window.ForjaPhysicalKey71?.(e,false)){e.preventDefault();e.stopImmediatePropagation();return}let k=remoteKey34(e);if(activeGame34()&&(arrows34[k]||k==='ok'))gameCommand34(arrows34[k]||(isDemo20()?demoConfirm20():'Enter'),'remote',false,e.code||e.key)},true);
 document.addEventListener('focusin',e=>{if((focusMode15||tv15())&&focusCandidates15().includes(e.target)){document.querySelectorAll('.focus15').forEach(x=>x.classList.remove('focus15'));focusEl15=e.target;focusKey15=keyFor15(e.target);e.target.classList.add('focus15')}});
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='mouse'||e.pointerType==='pen'){focusMode15=false;editMove34=false;selectEdit34=null;cursorMode34=false;clearCursor34();document.documentElement.dataset.nav15='0';document.documentElement.dataset.input34=e.pointerType;document.querySelectorAll('.focus15').forEach(x=>x.classList.remove('focus15'))}},true);
 document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons&&(e.movementX||e.movementY)){document.documentElement.dataset.input34='mouse';if(cursorMode34){cursorMode34=false;clearCursor34()}if(focusMode15){focusMode15=false;document.documentElement.dataset.nav15='0';document.querySelectorAll('.focus15').forEach(x=>x.classList.remove('focus15'))}}if(activeGame34()&&e.pointerType==='mouse'&&e.target.closest('.game-screen')){let r=e.target.closest('.game-screen').getBoundingClientRect();sendInput34({source:'mouse',type:'move',x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height})}},true);
@@ -763,11 +763,11 @@ function normalizePads69(rows){
 let nativePads69=null;
 window.ForjaNativePads69=function(rows){nativePads69=normalizePads69(rows);readPad15()};
 function connectedPads50(){if(nativePads69!==null)return nativePads69;try{return Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&p.connected!==false).sort((a,b)=>a.index-b.index)}catch{return []}}
-function padId50(p){return p.descriptor?'android|'+p.descriptor:String(p.index)+'|'+String(p.id||'')}
+function padId50(p){return p.descriptor?'android|'+p.descriptor+(connectedPads50().filter(x=>x.descriptor===p.descriptor).length>1?'|'+p.index:''):String(p.index)+'|'+String(p.id||'')}
 function padLinks50(pads){let result=new Map(),used=new Set(),cfg=prefs['physical.players50']||{};for(let n=1;n<=4;n++){let p=pads.find(p=>padId50(p)===cfg[n]);if(p&&!result.has(p.index)){result.set(p.index,n);used.add(n)}}for(let p of pads){if(result.has(p.index))continue;let n=[1,2,3,4].find(n=>!used.has(n)&&!cfg[n]);if(n){result.set(p.index,n);used.add(n)}}return result}
 function buttonBinding50(b,player){let u=F11.universal,by=u?.byPlayer?.[player],v=by&&Object.prototype.hasOwnProperty.call(by,b)?by[b]:player==='Jogador 1'?u?.values?.[b]:undefined;if(u?.active&&v!==undefined)return {value:v,source:'Universal'};return localMap29(b,player)}
 function matchesPad50(v,index){return (Array.isArray(v)?v:[v]).some(x=>String(x).toLowerCase()==='button '+index)}
-function padCommands34(index,n=1){let sys=system4(),player='Jogador '+n,old=mapMode4;mapMode4='buttons';let list;try{list=buttons().filter(b=>!['Menu','Captura','Ocultar','Teclado'].includes(b))}finally{mapMode4=old}let matches=list.filter(b=>matchesPad50(buttonBinding50(b,player).value,index));if(matches.length)return matches;let ps=['ps1','ps2','psp'].includes(sys),d={0:ps?'×':'A',1:ps?'○':'B',2:ps?'□':'X',3:ps?'△':'Y',4:ps?'L1':'L',5:ps?'R1':'R',6:ps?'L2':'Z',7:ps?'R2':'R',8:'Select',9:'Start',10:'L3',11:'R3',12:'↑',13:'↓',14:'←',15:'→'};if(sys==='ms'||sys==='gg'){d[0]='1';d[1]='2';d[9]=sys==='ms'?'Pausa':'Start'}if(['2600','atari','7800'].includes(sys)){d[0]=sys==='7800'?'Fire 1':'Fire';d[1]='Fire 2'}let b=d[index];return b&&list.includes(b)&&!buttonBinding50(b,player).source?[b]:[]}
+function padCommands34(index,n=1){let sys=system4(),player='Jogador '+n,old=mapMode4;mapMode4='buttons';let list;try{list=buttons().filter(b=>!['Menu','Captura','Ocultar','Teclado'].includes(b))}finally{mapMode4=old}let matches=list.filter(b=>matchesPad50(buttonBinding50(b,player).value,index));if(matches.length)return matches;let ps=['ps1','ps2','psp'].includes(sys),d={0:ps?'×':'A',1:ps?'○':'B',2:ps?'□':'X',3:ps?'△':'Y',4:ps&&sys!=='psp'?'L1':'L',5:ps&&sys!=='psp'?'R1':'R',6:sys==='3ds'?'ZL':ps&&sys!=='psp'?'L2':'Z',7:sys==='3ds'?'ZR':ps&&sys!=='psp'?'R2':'R',8:'Select',9:'Start',10:'L3',11:'R3',12:'↑',13:'↓',14:'←',15:'→'};if(sys==='ms'||sys==='gg'){d[0]='1';d[1]='2';d[9]=sys==='ms'?'Pausa':'Start'}if(['2600','atari','7800'].includes(sys)){d[0]=sys==='7800'?'Fire 1':'Fire';d[1]='Fire 2'}if(sys==='pce'){d[0]='II';d[1]='I';d[9]='Run'}if(sys==='arcade'){d[8]='Coin'}if(sys==='coleco'){d[0]='Fire L';d[1]='Fire R'}if(sys==='vn'||sys==='rpgm'){d[0]='Enter';d[1]='Escape'}let b=d[index];return b&&list.includes(b)&&!buttonBinding50(b,player).source?[b]:[]}
 function menuButton50(i){let b=localMap29('Menu do jogo','Funções do emulador');return b.source?matchesPad50(b.value,i):i===16}
 function emitPad50(p,n,b,pressed){sendInput34({source:'gamepad',id:p,player:n,command:b,pressed})}
 function readPad15(){let pads=document.hidden?[]:connectedPads50(),links=padLinks50(pads),now=performance.now(),present=new Set();for(let p of pads){let n=links.get(p.index),down=p.buttons.map(b=>!!b.pressed),old=padLast15[p.index]||{down:[],d:'',at:0,held:[],player:n},edge=i=>down[i]&&!old.down[i],d=down[12]?'up':down[13]?'down':down[14]?'left':down[15]?'right':Math.abs(p.axes[0]||0)>.6?(p.axes[0]>0?'right':'left'):Math.abs(p.axes[1]||0)>.6?(p.axes[1]>0?'down':'up'):'',next={down,d,at:old.at,held:[],player:n};present.add(p.index);if(old.player!==n){for(let b of old.held||[])emitPad50(p.index,old.player,b,false);old.held=[]}let bind=$('#bindInput4')||$('#bindInput');if(bind&&document.activeElement===bind){let target=/^Jogador ([1-4])$/.exec(mappingTitle),i=down.findIndex((v,i)=>v&&!old.down[i]);if(i>=0&&(!target||Number(target[1])===n)){bind.value='Button '+i;bind.dispatchEvent(new Event('input',{bubbles:true}));enableNav15();let add=document.querySelector('[data-act="bindAdd"],[data-act="bindconfirm"]');if(add)setFocus15(add)}padLast15[p.index]=next;continue}
@@ -1995,13 +1995,83 @@ if(typeof window.ForjaFolders!=='undefined'){
   for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,e=>virtualRelease70(e.pointerId),true);
   window.addEventListener('blur',virtualClear70);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){virtualClear70();readPad15()}});
+  // BEGIN combo and keyboard validation
+  function comboSpec71(c,allowed){
+    if(!c||typeof c.target!=='string'||!allowed.includes(c.target)||!Array.isArray(c.inputs)||c.inputs.length<2||c.inputs.length>6||!['Simultâneo','Sequencial (ordem estrita)'].includes(c.mode)||c.inputs.some(x=>!allowed.includes(x)||x===c.target))return null;
+    return {target:c.target,mode:c.mode,inputs:c.mode==='Simultâneo'?[...new Set(c.inputs)]:[...c.inputs],delay:Math.max(20,Math.min(1000,Number.isFinite(Number(c.delay))?Number(c.delay):80))};
+  }
+  function keyboardMatches71(binding,code,key){
+    return (Array.isArray(binding)?binding:[binding]).some(v=>typeof v==='string'&&(v===code||v.toLowerCase()===String(key).toLowerCase())&&!/^button /i.test(v));
+  }
+  function comboFor71(b,chain,buckets,allowed){
+    for(const k of chain){
+      const found=(Array.isArray(buckets[k])?buckets[k]:[]).find(c=>c?.target===b);
+      if(found)return comboSpec71(found,allowed);
+    }
+    return null;
+  }
+  // END combo and keyboard validation
+  function commands71(){
+    const old=mapMode4;mapMode4='buttons';
+    try{return [...new Set([...buttons(),...gameLayout().map(x=>x[0])])].filter(b=>!['Menu','Forja','Captura','Ocultar','Teclado','D-pad','D-pad 2'].includes(b)&&!/Analógico|Joystick|Cursor|C-Stick/.test(b))}
+    finally{mapMode4=old}
+  }
+  const rawInput71=sendInput34,comboActive71=new Map(),keyboardHeld71=new Map();
+  function comboRelease71(key){
+    const job=comboActive71.get(key);if(!job)return;
+    comboActive71.delete(key);for(const t of job.timers)clearTimeout(t);
+    for(const b of job.held)rawInput71({...job.event,source:'combo',id:key,command:b,pressed:false});
+  }
+  function comboClear71(){for(const key of [...comboActive71.keys()])comboRelease71(key)}
+  sendInput34=function(event){
+    if(!event||typeof event.command!=='string'||typeof event.pressed!=='boolean'||event.source==='combo'){rawInput71(event);return}
+    const key=JSON.stringify([event.source,event.id,event.player||1,event.command]);
+    if(!event.pressed){
+      if(comboActive71.has(key)){comboRelease71(key);return}
+      rawInput71(event);return
+    }
+    if(comboActive71.has(key))return;
+    if(!activeGame34()||document.hidden||!scopeChain29().some(k=>V4.combos[k]?.length)){rawInput71(event);return}
+    const spec=comboFor71(event.command,scopeChain29(),V4.combos,commands71());
+    if(!spec){rawInput71(event);return}
+    const job={event,held:new Set(),timers:[]};comboActive71.set(key,job);
+    const press=b=>{if(comboActive71.get(key)!==job)return;job.held.add(b);rawInput71({...event,source:'combo',id:key,command:b,pressed:true})};
+    const release=b=>{if(job.held.delete(b))rawInput71({...event,source:'combo',id:key,command:b,pressed:false})};
+    if(spec.mode==='Simultâneo')for(const b of spec.inputs)press(b);
+    else spec.inputs.forEach((b,i)=>{job.timers.push(setTimeout(()=>{if(activeGame34()&&!document.hidden)press(b);else comboRelease71(key)},i*(spec.delay+50)));job.timers.push(setTimeout(()=>release(b),i*(spec.delay+50)+50))});
+  };
+  function keyboardClear71(){for(const [id,cmds] of keyboardHeld71){for(const b of cmds)sendInput34({source:'keyboard',id,player:1,command:b,pressed:false})}keyboardHeld71.clear()}
+  window.ForjaPhysicalKey71=function(e,pressed){
+    const id=e.code||e.key;if(!id)return false;
+    if(!pressed&&keyboardHeld71.has(id)){
+      const cmds=keyboardHeld71.get(id);keyboardHeld71.delete(id);
+      for(const b of cmds)sendInput34({source:'keyboard',id,player:1,command:b,pressed:false});return true
+    }
+    if(!pressed||!activeGame34()||document.hidden||editable32(e.target)||e.ctrlKey||e.altKey||e.metaKey)return false;
+    if(keyboardHeld71.has(id))return true;
+    let cmds=commands71().filter(b=>keyboardMatches71(buttonBinding50(b,'Jogador 1').value,id,e.key));
+    if(!cmds.length&&isPC10(system4())){
+      const name={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',' ':'Space',Control:'Ctrl'}[e.key]||String(e.key).toUpperCase();
+      const exact=commands71().find(b=>b===name||b===e.key);
+      if(exact&&!buttonBinding50(exact,'Jogador 1').source)cmds=[exact];
+    }
+    if(!cmds.length)return false;
+    keyboardHeld71.set(id,cmds);
+    for(const b of cmds)sendInput34({source:'keyboard',id,player:1,command:b,pressed:true});return true
+  };
+  window.addEventListener('blur',()=>{keyboardClear71();comboClear71()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){keyboardClear71();comboClear71()}});
   const beforeVirtualRender70=render;
-  render=function(){virtualClear70();beforeVirtualRender70()};
+  render=function(){virtualClear70();keyboardClear71();comboClear71();beforeVirtualRender70()};
   const beforeVirtualModal70=renderModal;
-  renderModal=function(){if(modal)virtualClear70();beforeVirtualModal70()};
+  renderModal=function(){if(modal){virtualClear70();keyboardClear71();comboClear71()}beforeVirtualModal70()};
   const nativeAct51=act;
   act=function(a){
     if(a==='dismiss')resetExpected68=null;
+    if(a.startsWith('comboSave:')){
+      const target=$('#comboTarget')?.value,mode=$('#comboMode')?.value,inputs=Array.from({length:6},(_,i)=>$('#comboInput'+i)?.value).filter(Boolean);
+      if(!comboSpec71({target,mode,inputs,delay:$('#comboDelay11')?.value??80},commands71())){toast('Escolha comandos compatíveis e diferentes do ativador.');return}
+    }
     if(a==='reset'){
       resetDialog68(scopeKey4(),scopeLabel4());return
     }

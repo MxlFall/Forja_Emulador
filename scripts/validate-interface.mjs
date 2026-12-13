@@ -263,3 +263,17 @@ assert.equal(JSON.stringify(virtual70.virtualDirections70(.01,.01)),'[]');
 assert.equal(JSON.stringify(virtual70.virtualDelta70(['←','↑'],['→','↑'])),JSON.stringify({release:['←'],press:['→']}));
 assert.equal(JSON.stringify(virtual70.virtualDelta70(['A'],[])),JSON.stringify({release:['A'],press:[]}));
 console.log('Controles virtuais: zona morta, normalização, diagonais, transições e soltura.');
+
+const comboStart71=source.indexOf('// BEGIN combo and keyboard validation'),comboEnd71=source.indexOf('// END combo and keyboard validation',comboStart71);
+assert.ok(comboStart71>=0&&comboEnd71>comboStart71);
+const c71=vm.runInNewContext(source.slice(comboStart71,comboEnd71)+';({comboSpec71,keyboardMatches71,comboFor71})');
+const allowed71=['A','B','X','Y','Z','↑','↓'];
+const spec71={target:'Z',mode:'Simultâneo',inputs:['A','B'],delay:80};
+assert.equal(c71.comboSpec71(spec71,allowed71).inputs.length,2);
+assert.equal(c71.comboSpec71({...spec71,inputs:['A','Z']},allowed71),null);
+assert.equal(c71.comboSpec71({...spec71,inputs:['A','B','X','Y','↑','↓','B']},allowed71),null);
+assert.equal(c71.comboSpec71({...spec71,mode:'Sequencial (ordem estrita)',inputs:['A','A'],delay:0},allowed71).inputs.length,2);
+assert.equal(c71.comboFor71('Z',['game:a','global'],{'global':[spec71]},allowed71).target,'Z');
+assert.equal(c71.keyboardMatches71(['KeyA','Button 0'],'KeyA','a'),true);
+assert.equal(c71.keyboardMatches71(['Button 0'],'Button 0','Button 0'),false);
+console.log('Combos e teclado: compatibilidade, limite, recursão, herança, repetição sequencial e correspondência.');
