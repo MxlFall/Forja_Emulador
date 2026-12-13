@@ -1,0 +1,152 @@
+name: Gerar APK assinado do Forja
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forja-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    environment: forja-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Conferir autorização documentada de distribuição
+        run: |
+          python3 - <<'PY'
+          import json
+          review=json.load(open('docs/release-review.json'))
+          assert review['reviewer'].strip() and review['reviewDate'].strip()
+          for name in ('archiveSecurity','dependencyLicenses','wordmarkDistribution'):
+              assert review[name]['approved'] is True and review[name]['evidence'].strip(), name+' pendente'
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar interface e recursos
+        run: |
+          node scripts/validate-interface.mjs
+          python3 scripts/validate-android-launchers.py
+          python3 scripts/recover-original-assets.py --check
+          python3 scripts/recover-original-assets.py --self-test
+          mkdir -p /tmp/forja-zip-tests
+          javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/ZipExtraction.java scripts/ZipExtractionTest.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.ZipExtractionTest
+          javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/GamepadMotion.java scripts/GamepadMotionTest.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
+      - name: SDK Android 35
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$manager" ]]; then
+            manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"
+          fi
+          test -x "$manager"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "Usando SDK instalado: $manager"
+          if [[ ! -f "$sdk/platforms/android-35/android.jar" || ! -x "$sdk/build-tools/35.0.0/aapt2" ]]; then
+            "$manager" --sdk_root="$sdk" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          test -f "$sdk/platforms/android-35/android.jar"
+          test -x "$sdk/build-tools/35.0.0/aapt2"
+      - name: Reutilizar bibliotecas nativas verificadas
+        id: rar5-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/build/generated/rar5Jni
+            ${{ runner.temp }}/forja-host-rar5
+          key: forja-rar5-ubuntu2404-${{ runner.arch }}-ndk27.2.12479018-d114ceee6-${{ hashFiles('scripts/build_rar5.sh', 'runtime/rar5/**', '.github/workflows/android-validation.yml') }}
+      - name: Preparar libarchive RAR5 fixada
+        if: steps.rar5-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME"
+          ndk="$sdk/ndk/27.2.12479018"
+          if [[ ! -f "$ndk/build/cmake/android.toolchain.cmake" ]]; then
+            manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+            if [[ ! -x "$manager" ]]; then manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"; fi
+            "$manager" --sdk_root="$sdk" "ndk;27.2.12479018"
+          fi
+          export ANDROID_NDK_HOME="$ndk"
+          src="$RUNNER_TEMP/forja-libarchive"
+          git init "$src"
+          git -C "$src" remote add origin https://github.com/libarchive/libarchive.git
+          git -C "$src" fetch --depth 1 origin d114ceee6de08a7a60ff1209492ba38bf9436f79
+          git -C "$src" checkout --detach FETCH_HEAD
+          bash scripts/build_rar5.sh "$src" "$RUNNER_TEMP/forja-rar5-build" "$PWD/app/build/generated/rar5Jni" android
+          for abi in arm64-v8a armeabi-v7a x86_64; do test -s "app/build/generated/rar5Jni/$abi/libforja_rar5.so"; done
+          bash scripts/build_rar5.sh "$src" "$RUNNER_TEMP/forja-rar5-build" "$RUNNER_TEMP/forja-host-rar5" host
+      - name: Conferir bibliotecas e gerar fixtures a cada validação
+        shell: bash
+        run: |
+          set -euo pipefail
+          for abi in arm64-v8a armeabi-v7a x86_64; do test -s "app/build/generated/rar5Jni/$abi/libforja_rar5.so"; done
+          test -s app/build/generated/rar5Jni/libarchive-COPYING.txt
+          test -s "$RUNNER_TEMP/forja-host-rar5/libforja_rar5.so"
+          echo "FORJA_HOST_RAR5=$RUNNER_TEMP/forja-host-rar5" >> "$GITHUB_ENV"
+          fixtures="$RUNNER_TEMP/forja-archive-fixtures"
+          python3 scripts/archive_fixtures88.py "$fixtures" --large
+          mkdir -p "$fixtures/Game"
+          cp "$fixtures/payload.bin" "$fixtures/Game/game.bin"
+          seven="$(command -v 7z || command -v 7zz || true)"
+          if [[ -n "$seven" ]]; then
+            (cd "$fixtures" && "$seven" a -t7z -pforja-fixture-88 -mhe=on protected.7z Game/game.bin)
+          fi
+          echo "FORJA_ARCHIVE_FIXTURES=$fixtures" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Testar base antes de usar segredos
+        run: gradle --no-daemon :app:validateArchiveReaders :app:lintDebug
+      - name: Preparar chave e marca privadas, gerar APK assinado
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.FORJA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.FORJA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.FORJA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.FORJA_KEY_PASSWORD }}
+          MARK_B64: ${{ secrets.FORJA_WORDMARK_BASE64 }}
+          FORJA_CERT_SHA256: ${{ vars.FORJA_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" && test -n "$MARK_B64"
+          test "${#FORJA_CERT_SHA256}" -eq 64
+          KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/forja-signing-XXXXXXXX")"
+          export KEYSTORE_PATH
+          trap 'rm -f "$KEYSTORE_PATH" private-assets/forja-wordmark.svg' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
+          mkdir -p private-assets
+          printf '%s' "$MARK_B64" | base64 --decode > private-assets/forja-wordmark.svg
+          unset KEYSTORE_B64 MARK_B64
+          python3 scripts/recover-original-assets.py --check
+          gradle --no-daemon :app:assembleRelease :app:lintRelease
+          mkdir -p "$RUNNER_TEMP/forja-release"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/forja-release/Forja.apk"
+          python3 scripts/verify-apk.py --release "$RUNNER_TEMP/forja-release/Forja.apk"
+          (cd "$RUNNER_TEMP/forja-release" && sha256sum Forja.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Forja-assinado
+          path: ${{ runner.temp }}/forja-release/
+          retention-days: 7
+          if-no-files-found: error

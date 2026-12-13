@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Verify a built APK, its package, minimum SDK, signature, assets, and native libraries."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("apk", type=Path)
+    parser.add_argument("--release", action="store_true")
+    args = parser.parse_args()
+    ref = json.loads((ROOT / "scripts/hatchable-v50-reference.json").read_text())
+    sdk = Path(os.environ["ANDROID_HOME"]) / "build-tools/35.0.0"
+    require(args.apk.is_file(), "APK ausente")
+    badging = subprocess.check_output([str(sdk / "aapt"), "dump", "badging", str(args.apk)], text=True)
+    require("package: name='com.mxlfall.forjaemulador'" in badging, "Pacote inesperado")
+    require("sdkVersion:'29'" in badging, "Android mínimo diferente de 10")
+    certs = subprocess.check_output([str(sdk / "apksigner"), "verify", "--min-sdk-version", "29", "--print-certs", str(args.apk)], text=True)
+    fingerprints = re.findall(r"Signer #[0-9]+ certificate SHA-256 digest:\s*([0-9a-fA-F]{64})", certs)
+    require(len(fingerprints) == 1, "Certificado único não confirmado")
+    if args.release:
+        expected = os.environ.get("FORJA_CERT_SHA256", "").lower()
+        require(re.fullmatch(r"[0-9a-f]{64}", expected) and fingerprints[0].lower() == expected, "Certificado diferente da chave permanente aprovada")
+        require("application-debuggable" not in badging, "APK release depurável")
+    with zipfile.ZipFile(args.apk) as apk:
+        for abi in ("arm64-v8a","armeabi-v7a","x86_64"):
+            require(apk.getinfo(f"lib/{abi}/libforja_rar5.so").file_size > 0, "Biblioteca nativa ausente")
+        require(apk.getinfo("assets/licenses/libarchive-COPYING.txt").file_size > 0, "Licença nativa ausente")
+        inventory = json.loads(apk.read("assets/licenses/dependencies/inventory.json"))
+        require(isinstance(inventory,list) and len(inventory)>0, "Inventário de dependências ausente")
+        for name, digest in ref["exactAssets"].items():
+            require(hashlib.sha256(apk.read("assets/"+name)).hexdigest() == digest, "Recurso diferente: "+name)
+        if args.release:
+            for name, digest in ref["pendingOriginalAssets"].items():
+                require(hashlib.sha256(apk.read("assets/"+name)).hexdigest() == digest, "Recurso original diferente: "+name)
+            require(hashlib.sha256(apk.read("assets/assets/logos/forja-wordmark.svg")).hexdigest() == ref["privateWordmarkHash"], "Marca original diferente")
+    sha = hashlib.sha256()
+    with args.apk.open("rb") as stream:
+        for block in iter(lambda: stream.read(65536), b""):
+            sha.update(block)
+    print("APK verificado:", args.apk.name, "SHA-256:", sha.hexdigest())
+    print("Certificado SHA-256:", fingerprints[0])
+if __name__ == "__main__":
+    main()
