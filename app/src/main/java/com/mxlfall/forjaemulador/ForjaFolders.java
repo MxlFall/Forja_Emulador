@@ -413,7 +413,11 @@ public final class ForjaFolders {
         throw new IllegalStateException("Pasta não encontrada");
     }
     /** Read the most recent explicit export, without creating or modifying files. */
-    @JavascriptInterface public void readGameData(String json,String request) {
+    @JavascriptInterface public void readGameData(String json,String request) { readGameVersion77(json,"",request,false); }
+    @JavascriptInterface public void listGameVersions77(String json,String request) { readGameVersion77(json,"",request,true); }
+    @JavascriptInterface public void readSelectedGameVersion77(String json,String filename,String request) { readGameVersion77(json,filename,request,false); }
+    private static boolean validGameVersion77(String name){return name!=null&&name.matches("config-[0-9]{13}-[0-9a-fA-F-]{36}\\.json");}
+    private void readGameVersion77(String json,String filename,String request,boolean list) {
         if(closed || json==null || json.length()>12000 || request==null || request.length()>40) return;
         worker.execute(() -> {
             JSONObject result=new JSONObject();
@@ -435,17 +439,31 @@ public final class ForjaFolders {
                 parent=findDirectory(tree,parent,"- Dados dos Jogos");
                 parent=findDirectory(tree,parent,hex.toString());
                 parent=findDirectory(tree,parent,"Confs");
-                String latest=null,docId=null;
-                try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildChildDocumentsUriUsingTree(tree,parent),new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)) {
-                    if(c==null) throw new IllegalStateException();
-                    int remaining=20000;
-                    while(c.moveToNext()) {
-                        if(--remaining<0||closed) throw new IllegalStateException();
-                        String name=c.getString(1);
-                        if(name!=null&&name.matches("config-[0-9]{13}-[0-9a-fA-F-]{36}\\.json")&&!DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))&&(latest==null||name.compareTo(latest)>0)) {latest=name;docId=c.getString(0);}
-                    }
+                if(filename==null||(!filename.isEmpty()&&!validGameVersion77(filename)))throw new SecurityException();
+                ScanLimit limit=new ScanLimit();
+                java.util.TreeMap<String,ScanEntry> versions=new java.util.TreeMap<>(java.util.Collections.reverseOrder());
+                java.util.HashSet<String> duplicates=new java.util.HashSet<>();
+                for(ScanEntry row:scanChildren(tree,parent,limit)){
+                    if(row.directory()||!validGameVersion77(row.name))continue;
+                    if(versions.containsKey(row.name))duplicates.add(row.name);
+                    versions.put(row.name,row);
                 }
-                if(docId==null) throw new IllegalStateException();
+                if(limit.partial)throw new java.io.IOException();
+                if(list){
+                    JSONArray items=new JSONArray();
+                    for(ScanEntry row:versions.values()){
+                        if(duplicates.contains(row.name)||row.size>512*1024)continue;
+                        if(items.length()>=50)break;
+                        items.put(new JSONObject().put("filename",row.name).put("size",row.size));
+                    }
+                    result.put("versions",items);
+                    evaluate("window.ForjaNativeGameVersions77 && window.ForjaNativeGameVersions77("+JSONObject.quote(request)+","+result.toString()+")");
+                    return;
+                }
+                String latest=filename.isEmpty()?(versions.isEmpty()?null:versions.firstKey()):filename;
+                ScanEntry row=versions.get(latest==null?"":latest);
+                if(row==null||duplicates.contains(latest)||row.size>512*1024)throw new java.io.IOException();
+                String docId=row.id;
                 java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
                 try(java.io.InputStream in=activity.getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree,docId))) {
                     if(in==null) throw new IllegalStateException();
@@ -456,7 +474,8 @@ public final class ForjaFolders {
                 if(!"forja-game-config".equals(data.getString("format"))||data.getInt("version")!=1||!id.equals(data.getString("gameId"))||!system.equals(data.getString("system"))) throw new IllegalArgumentException();
                 result.put("data",data);result.put("filename",latest);
             } catch(Exception ex) {try {result.put("error","Nenhuma cópia válida encontrada. Confira a autorização da .Forja e exporte uma configuração antes de restaurar.");}catch(Exception ignored){}}
-            evaluate("window.ForjaNativeRestoreResult && window.ForjaNativeRestoreResult("+JSONObject.quote(request)+","+result.toString()+")");
+            String callback=list?"ForjaNativeGameVersions77":"ForjaNativeRestoreResult";
+            evaluate("window."+callback+" && window."+callback+"("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
     private android.util.AtomicFile localGameFile(String system,String id,boolean create) throws Exception {

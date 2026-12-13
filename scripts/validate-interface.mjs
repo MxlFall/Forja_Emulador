@@ -327,3 +327,8 @@ const name76='backup-1760000000000-12345678-1234-1234-1234-123456789abc.json',ne
 const list76=versions76([{filename:name76,size:100},{filename:new76,size:200},{filename:name76,size:100},{filename:'../'+name76,size:10},{filename:name76.replace('1760000000000','1760000000002'),size:999999}]);
 assert.equal(list76.length,2);assert.equal(list76[0].filename,new76);assert.equal(versions76(null).length,0);
 console.log('Versões de backup: nomes seguros, ordenação, duplicatas e limites.');
+
+const gameList77=controlHelper74('// BEGIN individual version selection','// END individual version selection','gameVersionsList77');
+const old77=name76.replace('backup-','config-'),new77=new76.replace('backup-','config-');
+assert.equal(gameList77([{filename:old77,size:100},{filename:new77,size:200},{filename:old77,size:100}]).length,1);assert.equal(gameList77([{filename:old77,size:100},{filename:new77,size:200}])[0].filename,new77);assert.equal(gameList77([{filename:'../'+old77,size:100},{filename:old77,size:999999}]).length,0);assert.equal(gameList77(Array.from({length:60},(_,i)=>({filename:old77.replace('1760000000000',String(1760000000000+i)),size:100}))).length,50);
+console.log('Versões individuais: seleção cronológica, rejeição de duplicatas, limites e nomes seguros.');
