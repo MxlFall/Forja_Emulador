@@ -356,3 +356,7 @@ const removeGuard83=controlHelper74('// BEGIN original deletion guard','// END o
 const game83={id:'g',sourceUri53:'uri',extractedUri64:'uri',extractedRoot61:'root'},verify83={root:'root',status:'available',deletable83:true};
 assert.equal(removeGuard83(game83,verify83,[game83]),true);assert.equal(removeGuard83(game83,verify83,[game83,{sourceUri53:'uri'}]),false);assert.equal(removeGuard83(game83,{...verify83,deletable83:false},[game83]),false);assert.equal(removeGuard83({...game83,originalRemoved83:true},verify83,[]),false);
 console.log('Exclusão de original: vínculo, integridade disponível, origem compartilhada e exclusão anterior.');
+
+const exportGuard84=controlHelper74('// BEGIN public export guard','// END public export guard','canExport84');
+assert.equal(exportGuard84({extractedRoot61:'r'},{root:'r',status:'available',owned:true}),true);assert.equal(exportGuard84({extractedRoot61:'r'},{root:'x',status:'available',owned:true}),false);assert.equal(exportGuard84({extractedRoot61:'r'},{root:'r',status:'incomplete',owned:true}),false);assert.equal(exportGuard84({extractedRoot61:'r'},{root:'r',status:'available',owned:false}),false);
+console.log('Exportação pública: somente cópia própria e disponível.');

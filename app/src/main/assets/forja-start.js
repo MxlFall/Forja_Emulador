@@ -2168,7 +2168,22 @@ if(typeof window.ForjaFolders!=='undefined'){
     return !!g&&!!g.extractedRoot61&&!g.originalRemoved83&&!!g.sourceUri53&&g.extractedUri64===g.sourceUri53&&verified?.root===g.extractedRoot61&&verified.status==='available'&&verified.deletable83===true&&!records.some(r=>r!==g&&r.sourceUri53===g.sourceUri53);
   }
   // END original deletion guard
-  let originalExpected83=null;
+  let originalExpected83=null,publicExpected84=null;
+  // BEGIN public export guard
+  function canExport84(g,v){return !!g?.extractedRoot61&&v?.root===g.extractedRoot61&&v.status==='available'&&v.owned===true}
+  // END public export guard
+  window.ForjaPublicProgress84=function(request,done,total){
+    if(request!==copyRequest62||!publicExpected84)return;
+    const el=document.getElementById('publicProgress84');if(el)el.textContent='Copiando e verificando… '+(total>0?Math.min(100,Math.floor(done/total*100))+'%':'');
+  };
+  window.ForjaPublicExportResult84=function(request,result){
+    if(request!==copyRequest62||!publicExpected84)return;
+    copyRequest62='';publicExpected84=null;
+    if(document.getElementById('publicProgress84')){modal=null;render()}
+    if(result.error){toast(result.error);return}
+    nativeFolders51.clear();nativeRequests51.clear();nativeEpoch51++;
+    dlg10('Exportação concluída',note10(result.path)+note10(result.files+' arquivo(s) verificado(s). A cópia original e o compactado foram preservados.'));
+  };
   function confirmOriginal83(both){
     const g=selected,v=copyStatuses62.get(g?.id);
     if(copyRequest62||extractRequest61||scanRequest53||recoverRequest65||generalRequest67||generalBusy78||!canRemoveOriginal83(g,v,games)){toast('Verifique a cópia e a origem antes de excluir.');return}
@@ -2446,6 +2461,21 @@ if(typeof window.ForjaFolders!=='undefined'){
       recoverExpected65={id:g.id,uri:g.sourceUri53,member:g.archiveMember60};recoverRequest65=String(++nativeSerial51);modal=null;render();
       try{window.ForjaFolders.recoverExtractedCopy(JSON.stringify({gameId:g.id,system:g.system,uri:g.sourceUri53,member:g.archiveMember60,archiveSize:g.size,archiveModified:g.archiveModified64}),recoverRequest65)}catch(e){recoverRequest65='';recoverExpected65=null;toast('Não foi possível recuperar a cópia.')}return
     }
+    if(a==='nativePublicExport84'){
+      const g=selected,v=copyStatuses62.get(g?.id);
+      if(copyRequest62||extractRequest61||scanRequest53||recoverRequest65||generalBusy78||generalRequest67||!canExport84(g,v)){toast('Verifique a cópia antes de exportar.');return}
+      publicExpected84={id:g.id,root:g.extractedRoot61};
+      dlg10('Exportar arquivos extraídos',note10('Salvar uma cópia independente na pasta pública .Forja autorizada. Os arquivos existentes e a extração privada serão preservados. É necessário espaço para uma segunda cópia.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativePublicConfirm84">Exportar</button>');return
+    }
+    if(a==='nativePublicConfirm84'){
+      const g=selected,v=copyStatuses62.get(g?.id),e=publicExpected84;
+      if(!e||g?.id!==e.id||g.extractedRoot61!==e.root||!canExport84(g,v)||copyRequest62||extractRequest61||scanRequest53||recoverRequest65||generalBusy78||generalRequest67)return;
+      const data=nativeGamePayload55(g,systems.find(s=>s.id===g.system),null);if(!data)return;
+      copyRequest62=String(++nativeSerial51);
+      dlg10('Exportando arquivos','<div class="notice" id="publicProgress84">Preparando cópia…</div>','<button data-act="nativePublicCancel84">Cancelar</button><button data-act="dismiss">Ocultar</button>');
+      try{window.ForjaFolders.exportExtracted84(JSON.stringify({...data,root:e.root,uri:g.extractedUri64||g.sourceUri53,member:g.extractedEntry61}),copyRequest62)}catch{copyRequest62='';publicExpected84=null;modal=null;render();toast('Não foi possível exportar.')}return
+    }
+    if(a==='nativePublicCancel84'){if(copyRequest62&&publicExpected84)window.ForjaFolders.cancelPublicExport84(copyRequest62);return}
     if(a==='nativeOriginalOnly83'||a==='nativeOriginalBoth83'){confirmOriginal83(a==='nativeOriginalBoth83');return}
     if(a==='nativeOriginalConfirm83'){
       const g=selected,e=originalExpected83,v=copyStatuses62.get(g?.id);
@@ -2484,7 +2514,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       const recoverInfo=g.archiveMember60&&!g.extractedRoot61&&!g.originalRemoved83?item('Recuperar cópia extraída','restart','','nativeRecover65'):'';
       const version=archiveVersion64(g),versionInfo=version==='changed'?note10('O ZIP registrado mudou desde a extração. A cópia antiga foi preservada; verifique e remova a cópia antes de extrair novamente.'):version==='unknown'?note10('Versão da cópia não confirmada pelos metadados disponíveis.'):'';
       const running=extractRequest61?item('Extração em andamento','info','','nativeExtract61'):'';
-      const copyInfo=g.extractedRoot61?note10('Cópia privada ('+(g.extractedStorage82==='sd'?'cartão SD':'memória interna')+'): '+(verified?(verified.status==='available'?'Localizada':'Incompleta ou alterada')+' · '+(verified.bytes/1048576).toFixed(1)+' MiB · '+verified.files+' arquivo(s)':'Aguardando verificação')+'.')+item('Verificar cópia','info','','nativeCopyCheck62')+(verified?.owned?item('Remover cópia extraída','trash','','nativeCopyRemove62'):'')+(canRemoveOriginal83(g,verified,games)?item('Apagar compactado original','trash','','nativeOriginalOnly83')+item('Apagar ambos','trash','','nativeOriginalBoth83'):''):'';
+      const copyInfo=g.extractedRoot61?note10('Cópia privada ('+(g.extractedStorage82==='sd'?'cartão SD':'memória interna')+'): '+(verified?(verified.status==='available'?'Localizada':'Incompleta ou alterada')+' · '+(verified.bytes/1048576).toFixed(1)+' MiB · '+verified.files+' arquivo(s)':'Aguardando verificação')+'.')+item('Verificar cópia','info','','nativeCopyCheck62')+(verified?.owned?item('Remover cópia extraída','trash','','nativeCopyRemove62'):'')+(canExport84(g,verified)?item('Exportar arquivos extraídos','upload','','nativePublicExport84'):'')+(canRemoveOriginal83(g,verified,games)?item('Apagar compactado original','trash','','nativeOriginalOnly83')+item('Apagar ambos','trash','','nativeOriginalBoth83'):''):'';
       dlg10('Pasta do jogo',note10(g.folder||g.filename||'Pasta registrada')+(g.archiveMember60?note10('Entrada no ZIP: '+g.archiveMember60+(g.extractedRoot61?' · cópia privada registrada.':' · ainda não extraído.')):'')+note10(msg)+liveInfo+versionInfo+copyInfo+recoverInfo+running,'<button data-act="dismiss">Fechar</button><button data-act="nativeCheckNow56">Verificar</button>'+(g.archiveMember60&&!g.extractedRoot61&&!g.originalRemoved83?'<button data-act="nativeExtract61">Extrair ZIP</button>':''));return
     }
     if(a==='nativeCheckNow56'){

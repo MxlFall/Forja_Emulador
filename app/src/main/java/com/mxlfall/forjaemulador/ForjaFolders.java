@@ -776,6 +776,85 @@ public final class ForjaFolders {
             evaluate("window.ForjaNativeOriginalRemoved83 && window.ForjaNativeOriginalRemoved83("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
+    private final java.util.concurrent.atomic.AtomicReference<String> publicExport84=new java.util.concurrent.atomic.AtomicReference<>();
+    private volatile String cancelledExport84="";
+    @JavascriptInterface public void cancelPublicExport84(String request){if(request!=null&&request.equals(publicExport84.get()))cancelledExport84=request;}
+    private boolean exportCancelled84(String request){return closed||request.equals(cancelledExport84);}
+    private Uri createExportEntry84(Uri tree,String parent,String name,String mime) throws Exception {
+        validName(name);
+        Uri uri=DocumentsContract.createDocument(activity.getContentResolver(),DocumentsContract.buildDocumentUriUsingTree(tree,parent),mime,name);
+        if(uri==null)throw new java.io.IOException("Destino recusado");
+        try(Cursor c=activity.getContentResolver().query(uri,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){
+            if(c==null||!c.moveToFirst()||!name.equals(c.getString(0)))throw new java.io.IOException("Nome de destino alterado");
+        }
+        return uri;
+    }
+    @JavascriptInterface public void exportExtracted84(String json,String request){
+        if(closed||json==null||json.length()>16000||request==null||request.length()>40)return;
+        if(!publicExport84.compareAndSet(null,request))return;
+        worker.execute(()->{
+            JSONObject result=new JSONObject();Uri created=null;
+            try{
+                JSONObject data=new JSONObject(json);
+                String token=data.getString("root"),id=data.getString("gameId"),sys=data.getString("system");
+                java.io.File manifests=internalExtraction82();ZipExtraction.copyRoot(manifests,token);
+                JSONObject owner=readCopyManifest(new java.io.File(manifests,token+".json"));
+                if(!id.equals(owner.getString("gameId"))||!sys.equals(owner.getString("system"))||!data.getString("uri").equals(owner.getString("uri"))||!data.getString("member").equals(owner.getString("member")))throw new SecurityException();
+                java.io.File source=ZipExtraction.copyRoot(manifestRoot82(owner),token);
+                ZipExtraction.Result expected=ZipExtraction.measure(source,()->exportCancelled84(request));
+                if(expected.bytes!=owner.optLong("bytes",-1)||expected.files!=owner.optInt("files",-1)||!ZipExtraction.hasEntry(source,owner.getString("member")))throw new java.io.IOException("Cópia incompleta");
+                String baseline=ZipExtraction.treeDigest83(source,()->exportCancelled84(request));
+                if(owner.has("treeHash83")&&!baseline.equals(owner.getString("treeHash83")))throw new java.io.IOException("Cópia alterada");
+                Uri tree=writableTree();String parent=backupRoot(tree);
+                String brand=validName(data.getString("brand")),console=validName(data.getString("console"));
+                parent=ensureDirectory(tree,parent,brand);parent=ensureDirectory(tree,parent,console);parent=ensureDirectory(tree,parent,"- Dados dos Jogos");
+                String game="Jogo-"+ZipExtraction.hex83(java.security.MessageDigest.getInstance("SHA-256").digest((sys+"\n"+id).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                parent=ensureDirectory(tree,parent,game);parent=ensureDirectory(tree,parent,"Extraídos");
+                String folder="Exportacao-"+java.util.UUID.randomUUID();
+                created=createExportEntry84(tree,parent,folder,DocumentsContract.Document.MIME_TYPE_DIR);
+                java.util.ArrayDeque<java.io.File> files=new java.util.ArrayDeque<>();
+                java.util.ArrayDeque<String> parents=new java.util.ArrayDeque<>();
+                files.add(source);parents.add(DocumentsContract.getDocumentId(created));
+                int entries=0,count=0;long total=0,last=0;byte[] buffer=new byte[65536];
+                while(!files.isEmpty()){
+                    if(exportCancelled84(request)||++entries>ZipExtraction.MAX_ENTRIES*4)throw new java.io.IOException("Interrompido");
+                    java.io.File dir=files.removeFirst();String dest=parents.removeFirst();
+                    java.io.File[] children=dir.listFiles();if(children==null)throw new java.io.IOException();
+                    for(java.io.File child:children){
+                        if(exportCancelled84(request)||!child.getCanonicalFile().equals(child.getAbsoluteFile()))throw new java.io.IOException();
+                        if(child.isDirectory()){
+                            Uri sub=createExportEntry84(tree,dest,child.getName(),DocumentsContract.Document.MIME_TYPE_DIR);
+                            files.add(child);parents.add(DocumentsContract.getDocumentId(sub));continue;
+                        }
+                        if(!child.isFile()||++count>expected.files)throw new java.io.IOException();
+                        Uri outUri=createExportEntry84(tree,dest,child.getName(),"application/octet-stream");
+                        java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");long size=0;
+                        try(java.io.InputStream in=new java.io.FileInputStream(child);java.io.OutputStream out=activity.getContentResolver().openOutputStream(outUri,"w")){
+                            if(out==null)throw new java.io.IOException();int n;
+                            while((n=in.read(buffer))!=-1){
+                                if(exportCancelled84(request)||n>expected.bytes-total)throw new java.io.IOException();
+                                out.write(buffer,0,n);digest.update(buffer,0,n);total+=n;size+=n;
+                                long now=android.os.SystemClock.elapsedRealtime();
+                                if(now-last>=250){last=now;evaluate("window.ForjaPublicProgress84 && window.ForjaPublicProgress84("+JSONObject.quote(request)+","+total+","+expected.bytes+")");}
+                            }
+                        }
+                        if(size!=child.length())throw new java.io.IOException("Origem alterada");
+                        try(java.io.InputStream in=activity.getContentResolver().openInputStream(outUri)){
+                            if(in==null||!ZipExtraction.hex83(digest.digest()).equals(ZipExtraction.digest83(in,()->exportCancelled84(request))))throw new java.io.IOException("Gravação incompleta");
+                        }
+                    }
+                }
+                if(exportCancelled84(request)||count!=expected.files||total!=expected.bytes||!baseline.equals(ZipExtraction.treeDigest83(source,()->exportCancelled84(request)))||!tree.equals(writableTree()))throw new java.io.IOException("Cópia alterada");
+                result.put("path",".Forja/"+brand+"/"+console+"/- Dados dos Jogos/"+game+"/Extraídos/"+folder);
+                result.put("bytes",total);result.put("files",count);created=null;
+            }catch(Exception ex){
+                boolean partial=false;
+                if(created!=null)try{partial=!DocumentsContract.deleteDocument(activity.getContentResolver(),created);}catch(Exception ignored){partial=true;}
+                try{result.put("error",partial?"Exportação incompleta. Confira a pasta Extraídos; os originais foram preservados.":exportCancelled84(request)?"Exportação cancelada; originais preservados.":"Não foi possível exportar. Confira espaço, permissão e integridade; originais preservados.");}catch(Exception ignored){}
+            }finally{publicExport84.compareAndSet(request,null);if(request.equals(cancelledExport84))cancelledExport84="";}
+            evaluate("window.ForjaPublicExportResult84 && window.ForjaPublicExportResult84("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
     private JSONObject readCopyManifest(java.io.File file) throws Exception {
         if(!file.isFile()||file.length()>32768)throw new java.io.IOException();
         java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
