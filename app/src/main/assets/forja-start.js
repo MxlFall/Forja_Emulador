@@ -1403,7 +1403,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   window.ForjaNativeFolderChanged=function(error){
     nativeFolderError51=error||'';
-    if(!error){resetNative51();scanRequest53='';scanCandidates53=[];scanUpdates54=[];sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
+    if(!error){resetNative51();scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoSignatures57.clear();autoLast57.clear();autoGlobal57=0;sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
     if(page==='browser')render();
   };
   currentFolder21=function(){
@@ -1446,7 +1446,9 @@ if(typeof window.ForjaFolders!=='undefined'){
     return page==='browser'?h.replace('</div>',menuRow('Atualizar pasta','restart','nativeRefresh51')+menuRow('Nova pasta','folder','nativeNew52')+(!folderPath21.length?menuRow('Preparar estrutura do Forja','folder','nativeInit52'):'')+'</div>'):h;
   };
   // Explicit local library scan: keep original documents, preserve existing records.
-  let scanRequest53='',scanCandidates53=[],scanPartial53=false,scanUpdates54=[];
+  let scanRequest53='',scanCandidates53=[],scanPartial53=false,scanUpdates54=[],autoTarget57='';
+  const autoSignatures57=new Map(),autoLast57=new Map();
+  let autoGlobal57=0,autoTimer57=null;
   // BEGIN native library reconciliation
   function planNativeLibrary54(records,candidates,partial){
     const byId=new Map(),byEntry=new Map();
@@ -1507,13 +1509,17 @@ if(typeof window.ForjaFolders!=='undefined'){
   window.ForjaNativeScanResult=function(request,data){
     if(request!==scanRequest53)return;
     scanRequest53='';
-    if(data.error){modal=null;render();toast(data.error);return}
+    const automatic=autoTarget57;autoTarget57='';
+    if(data.error){if(!automatic){modal=null;render();toast(data.error)}return}
+    if(automatic&&(page!=='category'||category!==automatic||modal||document.hidden))return;
+    if(automatic&&data.unchanged)return;
     scanPartial53=!!data.partial;
     const candidates=[];
     for(const group of data.groups||[])for(const g of scanCandidate53(group))candidates.push(g);
     const plan=planNativeLibrary54(games,candidates,scanPartial53);
     scanCandidates53=plan.added;scanUpdates54=plan.updates;
     const n=scanCandidates53.length,u=scanUpdates54.length;
+    if(automatic){if(!scanPartial53&&data.signature)autoSignatures57.set(automatic,data.signature);if(!n&&!u)return;}
     dlg10('Jogos encontrados',note10(n+' novo(s) jogo(s) reconhecido(s) · '+u+' registro(s) para atualizar. Os arquivos originais permanecem no local.')+(scanPartial53?note10('A busca atingiu um limite de segurança. Registros existentes não serão atualizados nesta busca. Escaneie por console.'):'' )+scanCandidates53.slice(0,100).map(g=>note10(g.name+' · '+(systems.find(s=>s.id===g.system)?.name||g.system))).join('')+(n>100?note10('Mais '+(n-100)+' jogos reconhecidos.'):'')+(u?note10('Nomes personalizados, favoritos, histórico, capas e configurações serão preservados.'):'') ,'<button data-act="dismiss">Fechar</button>'+((n||u)?'<button data-act="nativeScanImport53">'+(u?'Sincronizar':'Adicionar '+n)+'</button>':''));
   };
   function startNativeScan53(){
@@ -1522,10 +1528,30 @@ if(typeof window.ForjaFolders!=='undefined'){
     const config=systems.filter(s=>!target||s.id===target).map(s=>({id:s.id,brand:aliases[s.brand]||s.brand,folder:s.id==='html5'?'HTML5 - JavaScript':safeName21(s.name)}));
     if(!config.length)return;
     scanCandidates53=[];scanUpdates54=[];
-    scanRequest53=String(++nativeSerial51);
+    autoTarget57='';scanRequest53=String(++nativeSerial51);
     modal=null;render();toast('Reconhecendo jogos na pasta .Forja…');
     try{window.ForjaFolders.scanGames(JSON.stringify(config),scanRequest53)}catch(e){scanRequest53='';toast('Não foi possível escanear.')}
   }
+  // BEGIN automatic category discovery
+  function autoDue57(last,global,now){
+    return (!last||now-last>=300000)&&(!global||now-global>=60000);
+  }
+  // END automatic category discovery
+  function autoCategory57(){
+    if(page!=='category'||modal||document.hidden||scanRequest53||sourceRequest56||nativeWriting52||nativeDataRequest55)return;
+    const sys=systems.find(s=>s.id===category),now=Date.now();
+    if(!sys||!autoDue57(autoLast57.get(sys.id),autoGlobal57,now))return;
+    const config={id:sys.id,brand:sys.brand==='Celular antigo'?'Celular':sys.brand,folder:sys.id==='html5'?'HTML5 - JavaScript':safeName21(sys.name),automatic:true,signature:autoSignatures57.get(sys.id)||''};
+    autoLast57.set(sys.id,now);autoGlobal57=now;autoTarget57=sys.id;
+    scanRequest53=String(++nativeSerial51);
+    try{window.ForjaFolders.scanGames(JSON.stringify([config]),scanRequest53)}catch(e){scanRequest53='';autoTarget57=''}
+  }
+  function scheduleAuto57(){
+    if(page!=='category'||modal||document.hidden||autoTimer57!==null)return;
+    autoTimer57=setTimeout(()=>{autoTimer57=null;autoCategory57()},900);
+  }
+  const beforeRenderNative57=render;
+  render=function(){beforeRenderNative57();scheduleAuto57()};
   // BEGIN native source check
   function sourceBatch56(records,offset,max=32){
     const eligible=records.filter(g=>!g.demo&&typeof g.entryUri53==='string'&&g.entryUri53.length>0&&g.entryUri53.length<=2048&&typeof g.id==='string'&&g.id.length<=4096);
@@ -1554,8 +1580,8 @@ if(typeof window.ForjaFolders!=='undefined'){
     }
     sourcePending56.clear();
   };
-  window.ForjaNativeResume56=refreshSources56;
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSources56()});
+  window.ForjaNativeResume56=function(){refreshSources56();scheduleAuto57()};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.ForjaNativeResume56()});
   setTimeout(refreshSources56,1500);
   // BEGIN native per-game export
   function nativeGamePayload55(g,sys,conf){

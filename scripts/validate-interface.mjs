@@ -80,3 +80,13 @@ const second56=batch56(records56,first56.next);assert.equal(second56.items[0].id
 const third56=batch56(records56,second56.next);assert.equal(third56.items.length,6);assert.equal(third56.next,0);
 assert.equal(batch56([],0).items.length,0);
 console.log('Verificação leve de origens: lotes limitados, rotação e exclusão de demonstrações.');
+
+const autoStart57=source.indexOf('// BEGIN automatic category discovery'),autoEnd57=source.indexOf('// END automatic category discovery',autoStart57);
+assert.ok(autoStart57>=0&&autoEnd57>autoStart57);
+const due57=vm.runInNewContext(source.slice(autoStart57,autoEnd57)+';autoDue57');
+assert.equal(due57(undefined,0,1000),true);
+assert.equal(due57(1000,1000,300999),false);
+assert.equal(due57(1000,1000,301000),true);
+assert.equal(due57(undefined,1000,60999),false);
+assert.equal(due57(undefined,1000,61000),true);
+console.log('Descoberta automática: intervalo por plataforma e limite global verificados.');

@@ -194,7 +194,7 @@ public final class ForjaFolders {
         });
     }
     private static final class ScanEntry {
-        String id,name,mime; long size;
+        String id,name,mime; long size,modified;
         boolean directory() { return DocumentsContract.Document.MIME_TYPE_DIR.equals(mime); }
     }
     private static final class ScanLimit {
@@ -203,12 +203,12 @@ public final class ForjaFolders {
     }
     private java.util.List<ScanEntry> scanChildren(Uri tree,String parent,ScanLimit limit) {
         java.util.List<ScanEntry> rows=new java.util.ArrayList<>();
-        String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE,DocumentsContract.Document.COLUMN_SIZE};
+        String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE,DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED};
         try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildChildDocumentsUriUsingTree(tree,parent),columns,null,null,null)) {
             if(c==null) { limit.partial=true; return rows; }
             while(c.moveToNext()) {
                 if(closed || limit.remaining--<=0) { limit.partial=true; break; }
-                ScanEntry row=new ScanEntry();row.id=c.getString(0);row.name=c.getString(1);row.mime=c.getString(2);row.size=c.isNull(3)?0:c.getLong(3);
+                ScanEntry row=new ScanEntry();row.id=c.getString(0);row.name=c.getString(1);row.mime=c.getString(2);row.size=c.isNull(3)?0:c.getLong(3);row.modified=c.isNull(4)?0:c.getLong(4);
                 if(row.id!=null && row.name!=null && !row.name.startsWith(".") && !row.name.equalsIgnoreCase("- Dados dos Jogos") && !row.name.equalsIgnoreCase("- Dados") && !row.name.equalsIgnoreCase("- Capturas de Tela")) rows.add(row);
             }
         }
@@ -231,6 +231,15 @@ public final class ForjaFolders {
             else {limit.partial=true;return;}
         }
     }
+    private static String scanSignature(java.util.List<ScanEntry> entries) throws Exception {
+        java.util.List<String> keys=new java.util.ArrayList<>();
+        for(ScanEntry row:entries) keys.add(new JSONArray().put(row.id).put(row.name).put(row.mime).put(row.size).put(row.modified).toString());
+        java.util.Collections.sort(keys);
+        byte[] hash=java.security.MessageDigest.getInstance("SHA-256").digest(new JSONArray(keys).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        StringBuilder hex=new StringBuilder();
+        for(byte b:hash) hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+        return hex.toString();
+    }
     @JavascriptInterface public void scanGames(String json,String request) {
         if(closed || json==null || json.length()>16000 || request==null || request.length()>40) return;
         worker.execute(() -> {
@@ -251,7 +260,16 @@ public final class ForjaFolders {
                     if(brand==null) continue;
                     ScanEntry console=scanDirectory(tree,brand.id,validName(p.getString("folder")),limit);
                     if(console==null) continue;
-                    for(ScanEntry entry:scanChildren(tree,console.id,limit)) {
+                    java.util.List<ScanEntry> entries=scanChildren(tree,console.id,limit);
+                    if(config.length()==1 && p.optBoolean("automatic",false) && !limit.partial && limit.remaining>0) {
+                        String signature=scanSignature(entries);
+                        result.put("signature",signature);
+                        if(signature.equals(p.optString("signature",""))) {
+                            result.put("unchanged",true);
+                            break;
+                        }
+                    }
+                    for(ScanEntry entry:entries) {
                         if(groups.length()>=1000) {limit.partial=true;break;}
                         JSONArray files=new JSONArray();
                         if(entry.directory()) scanNested(tree,entry.id,"",0,files,limit,new java.util.HashSet<>());
