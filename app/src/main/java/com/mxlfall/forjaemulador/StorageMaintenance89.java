@@ -13,7 +13,7 @@ final class StorageMaintenance89 {
         long bytes,removedBytes;int count,removed,errors;boolean partial;
     }
     static boolean temporary(String name,boolean cache){
-        return cache?(name.matches("forja-(extract|index)-[0-9]+\\.(zip|rar|7z)")||name.matches("forja-cover-[0-9]+\\.img")):
+        return cache?(name.matches("forja-(extract|index)-[0-9]+\\.(zip|rar|7z)")||name.matches("forja-cover-[0-9]+\\.img")||name.matches("forja-backup-[0-9]+\\.tmp")):
           (name.matches(TOKEN+"\\.partial")||name.matches(TOKEN+"\\.json\\.partial")||name.matches("forja-extract-[0-9]+\\.(zip|rar|7z)"));
     }
     static Result run(File parent,boolean cache,long now,boolean remove,BooleanSupplier stop)throws IOException{

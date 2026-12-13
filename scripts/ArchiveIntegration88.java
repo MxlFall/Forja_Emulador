@@ -92,6 +92,26 @@ public final class ArchiveIntegration88 {
         check(completed.setLastModified(now-2*StorageMaintenance89.DAY)&&pending.setLastModified(now-2*StorageMaintenance89.DAY),"Set copy dates");
         StorageMaintenance89.Result cleanCopies=StorageMaintenance89.run(copies,false,now,true,()->false);
         check(cleanCopies.removed==1&&completed.exists()&&!pending.exists(),"Preserve finalized copies");
-        System.out.println("Archive and storage integration checks complete.");
+        // The bridge stage accepts a backup larger than the former 8 MiB cap, in bounded blocks.
+        byte[] prefix="{\"format\":\"forja-backup\",\"version\":2,\"padding\":\"".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        int backupLength=9*1024*1024;
+        try(BackupTransfer90 transfer=new BackupTransfer90(root,backupLength)){
+            long offset=0;
+            while(offset<backupLength){
+                byte[] block=new byte[(int)Math.min(BackupTransfer90.BLOCK,backupLength-offset)];
+                Arrays.fill(block,(byte)'a');
+                if(offset==0)System.arraycopy(prefix,0,block,0,prefix.length);
+                if(offset+block.length==backupLength){block[block.length-2]='"';block[block.length-1]='}';}
+                transfer.append(offset,Base64.getEncoder().encodeToString(block));offset+=block.length;
+            }
+            transfer.verify();check(transfer.file.length()==backupLength,"Large backup stage");
+            check(Base64.getDecoder().decode(BackupTransfer90.block(transfer.file,0)).length==BackupTransfer90.BLOCK,"Bounded read");
+            try{transfer.append(0,"YQ==");throw new AssertionError("Duplicate block accepted");}catch(IOException expected){}
+        }
+        try(BackupTransfer90 truncated=new BackupTransfer90(root,100)){
+            truncated.append(0,"YQ==");
+            try{truncated.verify();throw new AssertionError("Incomplete backup accepted");}catch(IOException expected){}
+        }
+        System.out.println("Archive, storage and chunked backup integration checks complete.");
     }
 }

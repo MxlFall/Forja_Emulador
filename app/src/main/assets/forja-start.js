@@ -1511,7 +1511,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   window.ForjaNativeFolderChanged=function(error){
     nativeFolderError51=error||'';
-    if(!error){extractQueue82=[];scanGroups87=[];scanRetry87=[];scanOnly87=null;resetNative51();generalRequest67='';generalPending67=null;generalVersions76=[];generalAuto78=null;backupAutoWrite78({enabled:false});coverRequest66='';coverExpected66=null;restoreRequest58='';restoreGame58=null;restoreConfig58=null;gameVersions77=[];scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoSignatures57.clear();autoLast57.clear();autoGlobal57=0;autoCursor65=0;autoPage65='';sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
+    if(!error){if(backupTransfer90)abortBackupTransfer90();extractQueue82=[];scanGroups87=[];scanRetry87=[];scanOnly87=null;resetNative51();generalRequest67='';generalPending67=null;generalVersions76=[];generalAuto78=null;backupAutoWrite78({enabled:false});coverRequest66='';coverExpected66=null;restoreRequest58='';restoreGame58=null;restoreConfig58=null;gameVersions77=[];scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoSignatures57.clear();autoLast57.clear();autoGlobal57=0;autoCursor65=0;autoPage65='';sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
     if(page==='browser')render();
   };
   currentFolder21=function(){
@@ -1967,9 +1967,11 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   // END general backup validation
   let generalRequest67='',generalPending67=null,generalVersions76=[],generalBusy78=false,generalAuto78=null,autoTry78=0;
-  const GENERAL_BACKUP_LIMIT78=8*1024*1024;
+  const GENERAL_BACKUP_LIMIT78=32*1024*1024;
+  const BACKUP_BLOCK90=64*1024;
+  let backupTransfer90=null;
   // BEGIN backup version selection
-  function backupVersions76(rows,limit=8*1024*1024){if(!Array.isArray(rows))return [];const seen=new Set();return rows.filter(row=>{const n=row?.filename;if(typeof n!=='string'||!/^backup-[0-9]{13}-[0-9a-f-]{36}\.json$/.test(n)||seen.has(n)||!Number.isFinite(row.size)||row.size<0||row.size>limit)return false;seen.add(n);return true}).sort((a,b)=>b.filename.localeCompare(a.filename)).slice(0,50)}
+  function backupVersions76(rows,limit=32*1024*1024){if(!Array.isArray(rows))return [];const seen=new Set();return rows.filter(row=>{const n=row?.filename;if(typeof n!=='string'||!/^backup-[0-9]{13}-[0-9a-f-]{36}\.json$/.test(n)||seen.has(n)||!Number.isFinite(row.size)||row.size<0||row.size>limit)return false;seen.add(n);return true}).sort((a,b)=>b.filename.localeCompare(a.filename)).slice(0,50)}
   // END backup version selection
   window.ForjaNativeBackupVersions76=function(request,result){
     if(request!==generalRequest67)return;generalRequest67='';
@@ -1991,7 +1993,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   function automaticBackupDue78(enabled,last,now){return enabled===true&&Number.isFinite(now)&&now>=0&&(!Number.isFinite(last)||last<=0||now-last>=86400000)}
   // END portable backup manifest
-  function backupBusy78(){return generalBusy78||generalRequest67||layoutTx14||extractRequest61||copyRequest62||recoverRequest65||coverRequest66||scanRequest53||localRequest59||localPending59.size||restoreRequest58||nativeDataRequest55||nativeWriting52}
+  function backupBusy78(){return storageRequest89||generalBusy78||generalRequest67||layoutTx14||extractRequest61||copyRequest62||recoverRequest65||coverRequest66||scanRequest53||localRequest59||localPending59.size||restoreRequest58||nativeDataRequest55||nativeWriting52}
   function backupAutoSettings78(){try{return JSON.parse(localStorage.getItem('forja-backup-auto78')||'{}')||{}}catch{return {}}}
   function backupAutoWrite78(value){try{localStorage.setItem('forja-backup-auto78',JSON.stringify(value))}catch{}}
   async function backupDigest78(data,covers){
@@ -2009,29 +2011,84 @@ if(typeof window.ForjaFolders!=='undefined'){
       const r=records[g.id+'|'+shape];if(!r)continue;
       if(!(r.blob instanceof Blob)||!['jpg','jpeg','png','webp'].includes(r.ext))throw Error('Capa registrada inválida.');
       budget+=Math.ceil(r.blob.size/3)*4+g.id.length*4+100;
-      if(budget>GENERAL_BACKUP_LIMIT78)throw Error('Backup completo excede 8 MiB; nenhuma cópia foi criada.');
+      if(budget>GENERAL_BACKUP_LIMIT78)throw Error('Backup completo excede 32 MiB; nenhuma cópia foi criada.');
       covers.push({id:g.id,shape,ext:r.ext,base64:await backupBase6478(r.blob)});
     }
     if(!backupCoverPlan78(data,covers))throw Error('Capas inválidas.');
     const integrity=await backupDigest78(data,covers),json=JSON.stringify({format:'forja-backup',version:2,data,covers,integrity});
-    if(new TextEncoder().encode(json).length>GENERAL_BACKUP_LIMIT78)throw Error('Backup completo excede 8 MiB.');
-    return {json,integrity};
+    if(new TextEncoder().encode(json).length>GENERAL_BACKUP_LIMIT78)throw Error('Backup completo excede 32 MiB.');
+    return {blob:new Blob([json],{type:'application/json'}),integrity};
   }
+  function abortBackupTransfer90(message){
+    const state=backupTransfer90;backupTransfer90=null;
+    if(state){clearTimeout(state.timer);try{window.ForjaFolders.cancelBackup90(state.request)}catch{}}
+    generalRequest67='';generalAuto78=null;
+    if(message&&state?.mode!=='auto')toast(message);
+  }
+  function armBackupTransfer90(state){
+    clearTimeout(state.timer);
+    state.timer=setTimeout(()=>{if(backupTransfer90===state)abortBackupTransfer90('Transferência do backup interrompida.')},120000);
+  }
+  function startBackupUpload90(blob,mode){
+    const request=generalRequest67;
+    backupTransfer90={request,blob,mode,offset:0,epoch:nativeEpoch51};
+    armBackupTransfer90(backupTransfer90);
+    window.ForjaFolders.beginBackup90(request,blob.size,mode==='file'?'file':'folder');
+  }
+  function startBackupRead90(filename){
+    const request=generalRequest67;
+    backupTransfer90={request,mode:'read',offset:0,epoch:nativeEpoch51,parts:[],filename};
+    armBackupTransfer90(backupTransfer90);
+    window.ForjaFolders.beginBackupRead90(filename,request);
+  }
+  window.ForjaBackupChunk90=async function(request,result){
+    const state=backupTransfer90;
+    if(!state||request!==state.request||request!==generalRequest67)return;
+    if(state.epoch!==nativeEpoch51||result.error){abortBackupTransfer90(result.error||'A pasta autorizada mudou.');return}
+    armBackupTransfer90(state);
+    try{
+      if(state.mode==='read'){
+        if(result.length!==undefined){
+          if(!Number.isSafeInteger(result.length)||result.length<=0||result.length>GENERAL_BACKUP_LIMIT78||result.filename!==state.filename)throw Error('Backup inválido.');
+          state.length=result.length;window.ForjaFolders.readBackupBlock90(request,0);return
+        }
+        if(typeof result.block!=='string'||result.block.length>4*Math.ceil(BACKUP_BLOCK90/3))throw Error('Bloco inválido.');
+        const bytes=Uint8Array.from(atob(result.block),c=>c.charCodeAt(0));
+        if(!bytes.length||bytes.length>BACKUP_BLOCK90||result.offset!==state.offset+bytes.length||result.offset>state.length||!!result.done!==(result.offset===state.length))throw Error('Backup incompleto.');
+        state.parts.push(bytes);state.offset=result.offset;
+        if(!result.done){window.ForjaFolders.readBackupBlock90(request,state.offset);return}
+        clearTimeout(state.timer);
+        const blob=new Blob(state.parts);state.parts=[];
+        const data=JSON.parse(await blob.text());
+        if(backupTransfer90!==state||request!==generalRequest67||state.epoch!==nativeEpoch51)return;
+        backupTransfer90=null;generalRequest67='';await prepareRestore78(data,state.filename);return
+      }
+      if(!Number.isSafeInteger(result.offset)||result.offset!==state.offset||result.offset>state.blob.size)throw Error('Bloco de backup inválido.');
+      if(state.offset===state.blob.size){
+        clearTimeout(state.timer);backupTransfer90=null;
+        window.ForjaFolders.finishBackup90(request);return
+      }
+      const bytes=new Uint8Array(await state.blob.slice(state.offset,state.offset+BACKUP_BLOCK90).arrayBuffer());
+      if(backupTransfer90!==state||request!==generalRequest67||state.epoch!==nativeEpoch51)return;
+      let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      const offset=state.offset;state.offset+=bytes.length;
+      window.ForjaFolders.appendBackup90(request,offset,btoa(binary));
+    }catch(e){if(backupTransfer90===state)abortBackupTransfer90(e.message||'Backup inválido.');else{generalRequest67='';generalAuto78=null;toast(e.message||'Backup inválido.')}}
+  };
   async function generalBackup67(mode='folder'){
     if(backupBusy78())return;
     generalBusy78=true;const epoch=nativeEpoch51;
     try{
       const b=await buildBackup78();
       if(epoch!==nativeEpoch51)throw Error('A pasta autorizada mudou.');
-      if(mode==='file'){generalRequest67=String(++nativeSerial51);window.ForjaFolders.exportGeneralBackup79(b.json,generalRequest67);return}
       if(mode==='auto'){
         const cfg=backupAutoSettings78();if(!cfg.enabled)return;
         if(cfg.hash===b.integrity){backupAutoWrite78({...cfg,last:Date.now()});return}
         generalAuto78=b.integrity;
       }
       generalRequest67=String(++nativeSerial51);
-      window.ForjaFolders.writeGeneralBackup(b.json,generalRequest67);
-    }catch(e){generalRequest67='';generalAuto78=null;if(mode!=='auto')toast(e.message||'Não foi possível criar backup.')}
+      startBackupUpload90(b.blob,mode);
+    }catch(e){if(backupTransfer90)abortBackupTransfer90(mode==='auto'?'':e.message);else{generalRequest67='';generalAuto78=null;if(mode!=='auto')toast(e.message||'Não foi possível criar backup.')}}
     finally{generalBusy78=false}
   }
   window.ForjaNativeBackupExport79=function(request,result){
@@ -2079,7 +2136,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   function pickBackup78(){
     const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.hidden=true;document.body.append(inp);
-    inp.addEventListener('change',async()=>{const f=inp.files?.[0];inp.remove();if(!f)return;try{if(f.size>GENERAL_BACKUP_LIMIT78)throw Error('Backup acima de 8 MiB.');await prepareRestore78(JSON.parse(await f.text()),f.name)}catch(e){toast(e.message||'Backup inválido.')}});
+    inp.addEventListener('change',async()=>{const f=inp.files?.[0];inp.remove();if(!f)return;try{if(f.size>GENERAL_BACKUP_LIMIT78)throw Error('Backup acima de 32 MiB.');await prepareRestore78(JSON.parse(await f.text()),f.name)}catch(e){toast(e.message||'Backup inválido.')}});
     inp.addEventListener('cancel',()=>inp.remove());inp.click();
   }
   async function applyBackup78(plan){
@@ -2449,7 +2506,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(a==='resetconfirm'||a==='gameConfigDeleteYes29')return;
     if(generalBusy78)return;
     if(a==='backupPC'){
-      dlg10('Backup geral',note10('Biblioteca, configurações e capas · até 8 MiB.')+item('Backup automático','save',backupAutoSettings78().enabled?'Ativado':'Desativado','backupAutoToggle78'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeGeneralSave67">Salvar no Forja</button><button data-act="nativeGeneralExport67">Exportar arquivo</button>');return
+      dlg10('Backup geral',note10('Biblioteca, configurações e capas · até 32 MiB.')+item('Backup automático','save',backupAutoSettings78().enabled?'Ativado':'Desativado','backupAutoToggle78'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeGeneralSave67">Salvar no Forja</button><button data-act="nativeGeneralExport67">Exportar arquivo</button>');return
     }
     if(a==='backupAutoToggle78'){const cfg=backupAutoSettings78();if(cfg.enabled){backupAutoWrite78({enabled:false});modal=null;render();toast('Backup automático desativado.');return}dlg10('Backup automático',note10('Criar uma cópia na pasta .Forja autorizada, no máximo uma vez ao dia enquanto o aplicativo estiver aberto, somente quando os dados mudarem. Nenhuma cópia anterior será apagada.'),'<button data-act="dismiss">Cancelar</button><button data-act="backupAutoEnable78">Ativar</button>');return}
     if(a==='backupAutoEnable78'){backupAutoWrite78({enabled:true});autoTry78=0;modal=null;render();toast('Backup automático ativado.');return}
@@ -2469,7 +2526,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       const i=Number(a.slice('nativeGeneralVersion76:'.length)),v=Number.isInteger(i)?generalVersions76[i]:null;
       if(!v)return;
       generalVersions76=[];generalPending67=null;generalRequest67=String(++nativeSerial51);modal=null;render();
-      try{window.ForjaFolders.readGeneralBackup76(v.filename,generalRequest67)}catch(e){generalRequest67='';toast('Não foi possível acessar a versão.')}return
+      try{startBackupRead90(v.filename)}catch(e){abortBackupTransfer90('Não foi possível acessar a versão.')}return
     }
     if(a==='nativeGeneralApply67'||a==='restoreConfirmPC'){
       const plan=a==='nativeGeneralApply67'?generalPending67:{data:restoreData10,covers:null};
