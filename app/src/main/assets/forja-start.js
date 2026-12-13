@@ -1458,7 +1458,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(g.entryUri53&&!byEntry.has(entryKey(g)))byEntry.set(entryKey(g),g);
     }
     const added=[],updates=[],seen=new Set();
-    const fields=['engine','filename','entry','folder','sourceUri53','entryUri53','size','fileCount','evidence'];
+    const fields=['engine','filename','entry','folder','sourceUri53','entryUri53','size','fileCount','evidence','archive','archiveMember60','unpackedSize60'];
     for(const g of candidates){
       const key=entryKey(g);
       if(!g.entryUri53||seen.has(key))continue;
@@ -1486,9 +1486,41 @@ if(typeof window.ForjaFolders!=='undefined'){
     }
     return true;
   }
+  // BEGIN native ZIP recognition
+  function archiveCandidate60(group,sys){
+    const files=group.files||[];
+    if(!group.archive||!group.uri||!files.length||files.length>3000)return [];
+    const ext=f=>String(f.name).split('.').pop().toLowerCase();
+    const pc=['vn','rpgm','construct','tyrano','twine','html5','electron'];
+    let entry,engine='',evidence=[];
+    if(pc.includes(sys.id)){
+      let normalized=files;
+      // Remove a common enclosing directory only when root-level evidence is absent.
+      if(!pcEvidence53(normalized,sys.id)){
+        const first=String(files[0].path).split('/')[0];
+        if(!files.every(f=>f.path.startsWith(first+'/')))return [];
+        normalized=files.map(f=>({...f,path:f.path.slice(first.length+1),originalPath:f.path}));
+      }
+      if(!pcEvidence53(normalized,sys.id))return [];
+      const info=identify10(normalized.map(f=>({name:f.name,webkitRelativePath:f.path,size:Number(f.size)||0})),false);
+      if(info.system!==sys.id)return [];
+      const found=normalized.find(f=>f.path===info.entry);
+      if(!found)return [];
+      entry={...found,path:found.originalPath||found.path};engine=info.engine;evidence=info.evidence;
+    }else{
+      let matches=files.filter(f=>sys.ext.includes(ext(f))&&!['zip','rar','7z','tar','gz','xapk','apks'].includes(ext(f)));
+      if(matches.some(f=>['cue','gdi'].includes(ext(f))))matches=matches.filter(f=>['cue','gdi'].includes(ext(f)));
+      // Do not guess which game to register when a ZIP has multiple ROMs.
+      if(matches.length!==1)return [];
+      entry=matches[0];
+    }
+    return [{id:'saf53:'+sys.id+':'+group.uri,name:group.name.replace(/\.zip$/i,''),system:sys.id,engine,filename:group.name,entry:entry.path,folder:group.name,sourceUri53:group.uri,entryUri53:group.uri,size:Number(group.archiveSize)||0,fileCount:files.length,evidence:[...evidence,'Índice ZIP; conteúdo não extraído'],storage28:'reference',archive:group.name,archiveMember60:entry.path,unpackedSize60:files.reduce((n,f)=>n+(Number(f.size)||0),0)}];
+  }
+  // END native ZIP recognition
   function scanCandidate53(group){
     const sys=systems.find(s=>s.id===group.system),files=Array.isArray(group.files)?group.files:[];
     if(!sys||!files.length||!group.uri)return [];
+    if(group.archive)return archiveCandidate60(group,sys);
     const ext=f=>String(f.name).split('.').pop().toLowerCase();
     const pc=['vn','rpgm','construct','tyrano','twine','html5','electron'];
     const build=(entry,name,uri,engine='',evidence=[])=>({id:'saf53:'+sys.id+':'+uri,name,system:sys.id,engine,filename:entry.name,entry:entry.path,folder:group.name,sourceUri53:uri,entryUri53:entry.uri,size:group.dir&&uri===group.uri?files.reduce((n,f)=>n+(Number(f.size)||0),0):Number(entry.size)||0,fileCount:group.dir&&uri===group.uri?files.length:1,evidence,storage28:'reference'});
@@ -1514,13 +1546,17 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(automatic&&(page!=='category'||category!==automatic||modal||document.hidden))return;
     if(automatic&&data.unchanged)return;
     scanPartial53=!!data.partial;
-    const candidates=[];
-    for(const group of data.groups||[])for(const g of scanCandidate53(group))candidates.push(g);
+    const candidates=[];let zipUnrecognized=0;
+    for(const group of data.groups||[]){
+      const found=scanCandidate53(group);
+      if(group.archive&&!found.length)zipUnrecognized++;
+      for(const g of found)candidates.push(g);
+    }
     const plan=planNativeLibrary54(games,candidates,scanPartial53);
     scanCandidates53=plan.added;scanUpdates54=plan.updates;
     const n=scanCandidates53.length,u=scanUpdates54.length;
     if(automatic){if(!n&&!u){if(!scanPartial53&&data.signature)autoSignatures57.set(automatic,data.signature);return;}autoSignatures57.delete(automatic);}
-    dlg10('Jogos encontrados',note10(n+' novo(s) jogo(s) reconhecido(s) · '+u+' registro(s) para atualizar. Os arquivos originais permanecem no local.')+(scanPartial53?note10('A busca atingiu um limite de segurança. Registros existentes não serão atualizados nesta busca. Escaneie por console.'):'' )+scanCandidates53.slice(0,100).map(g=>note10(g.name+' · '+(systems.find(s=>s.id===g.system)?.name||g.system))).join('')+(n>100?note10('Mais '+(n-100)+' jogos reconhecidos.'):'')+(u?note10('Nomes personalizados, favoritos, histórico, capas e configurações serão preservados.'):'') ,'<button data-act="dismiss">Fechar</button>'+((n||u)?'<button data-act="nativeScanImport53">'+(u?'Sincronizar':'Adicionar '+n)+'</button>':''));
+    dlg10('Jogos encontrados',note10(n+' novo(s) jogo(s) reconhecido(s) · '+u+' registro(s) para atualizar. Os arquivos originais permanecem no local.')+(scanPartial53?note10('A busca atingiu um limite de segurança. Registros existentes não serão atualizados nesta busca. Escaneie por console.'):'' )+(!automatic&&(data.zipInspected||data.zipSkipped||data.otherArchives)?note10((data.zipInspected||0)+' ZIP(s) inspecionado(s); '+zipUnrecognized+' sem jogo único reconhecido; '+(data.zipSkipped||0)+' não inspecionado(s) por erro ou limite; '+(data.otherArchives||0)+' pacote(s) de outro formato. Nenhum pacote foi extraído.'):'' )+scanCandidates53.slice(0,100).map(g=>note10(g.name+' · '+(systems.find(s=>s.id===g.system)?.name||g.system)+(g.archiveMember60?' · ZIP (referência)':''))).join('')+(n>100?note10('Mais '+(n-100)+' jogos reconhecidos.'):'')+(u?note10('Nomes personalizados, favoritos, histórico, capas e configurações serão preservados.'):'') ,'<button data-act="dismiss">Fechar</button>'+((n||u)?'<button data-act="nativeScanImport53">'+(u?'Sincronizar':'Adicionar '+n)+'</button>':''));
   };
   function startNativeScan53(){
     if(scanRequest53){toast('Busca em andamento.');return}
@@ -1676,7 +1712,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(a==='locatePC'&&selected?.entryUri53){
       const g=selected,entry=sourceStatus56.get(g.id),status=entry?.uri===g.entryUri53?entry.status:'unknown';
       const msg=status==='available'?'Origem acessível na última verificação.':status==='unavailable'?'Origem não localizada na última verificação. O registro foi preservado.':'Origem ainda não confirmada. Confira a pasta autorizada.';
-      dlg10('Pasta do jogo',note10(g.folder||g.filename||'Pasta registrada')+note10(msg),'<button data-act="dismiss">Fechar</button><button data-act="nativeCheckNow56">Verificar</button>');return
+      dlg10('Pasta do jogo',note10(g.folder||g.filename||'Pasta registrada')+(g.archiveMember60?note10('Entrada no ZIP: '+g.archiveMember60+' · ainda não extraído.'):'')+note10(msg),'<button data-act="dismiss">Fechar</button><button data-act="nativeCheckNow56">Verificar</button>');return
     }
     if(a==='nativeCheckNow56'){
       const g=selected;
@@ -1729,7 +1765,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       scanCandidates53=[];scanUpdates54=[];save();modal=null;render();toast(n+' adicionado(s) · '+u+' atualizado(s)');return
     }
     if(a==='pickfolder'&&page!=='browser'){
-      dlg10('Escanear pasta',note10('Buscar jogos nas pastas de consoles da .Forja autorizada no gerenciador de arquivos. Nenhum arquivo será modificado.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeScanConfirm53">Escanear</button>');return
+      dlg10('Escanear pasta',note10('Buscar jogos nas pastas de consoles da .Forja autorizada no gerenciador de arquivos. A busca manual também inspeciona até quatro ZIPs diretos de até 128 MB cada, com limite total de 256 MB. Nenhum arquivo será extraído ou modificado.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeScanConfirm53">Escanear</button>');return
     }
     if(a==='nativeScanConfirm53'){startNativeScan53();return}
     if(page==='browser'&&a==='nativeNew52'){

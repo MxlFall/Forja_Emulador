@@ -200,6 +200,8 @@ public final class ForjaFolders {
     private static final class ScanLimit {
         int remaining=20000;
         boolean partial;
+        long zipBudget=256L*1024*1024;
+        int zipAttempts,zipInspected,zipSkipped,otherArchives;
     }
     private java.util.List<ScanEntry> scanChildren(Uri tree,String parent,ScanLimit limit) {
         java.util.List<ScanEntry> rows=new java.util.ArrayList<>();
@@ -230,6 +232,51 @@ public final class ForjaFolders {
             else if(files.length()<3000) files.put(scanFile(tree,row,prefix+row.name));
             else {limit.partial=true;return;}
         }
+    }
+    /** Index only: never extract, and never write to the user-authorized tree. */
+    private JSONArray inspectZip(Uri tree,ScanEntry row,ScanLimit limit) throws Exception {
+        final long cap=128L*1024*1024;
+        if(limit.zipAttempts>=4||row.size>cap||limit.zipBudget<=0||row.size>limit.zipBudget) throw new IllegalArgumentException();
+        limit.zipAttempts++;
+        java.io.File tmp=java.io.File.createTempFile("forja-index-",".zip",activity.getCacheDir());
+        try {
+            Uri uri=DocumentsContract.buildDocumentUriUsingTree(tree,row.id);
+            try(java.io.InputStream in=activity.getContentResolver().openInputStream(uri);java.io.OutputStream out=new java.io.FileOutputStream(tmp)) {
+                if(in==null)throw new java.io.IOException();
+                byte[] buffer=new byte[32768];long copied=0;int n;
+                while((n=in.read(buffer))!=-1) {
+                    if(closed||copied+n>cap||n>limit.zipBudget)throw new java.io.IOException();
+                    copied+=n;limit.zipBudget-=n;out.write(buffer,0,n);
+                }
+            }
+            JSONArray files=new JSONArray();
+            java.util.Set<String> names=new java.util.HashSet<>();
+            long declared=0;int count=0;
+            try(java.util.zip.ZipFile zip=new java.util.zip.ZipFile(tmp)){
+                java.util.Enumeration<? extends java.util.zip.ZipEntry> items=zip.entries();
+                while(items.hasMoreElements()){
+                    if(closed||++count>3000||limit.remaining--<=0)throw new IllegalArgumentException();
+                    java.util.zip.ZipEntry e=items.nextElement();
+                    String name=e.getName();
+                    if(e.isDirectory()&&name.endsWith("/"))name=name.substring(0,name.length()-1);
+                    if(name.isEmpty()||name.length()>1024||name.indexOf('\\')>=0)throw new IllegalArgumentException();
+                    for(String part:name.split("/",-1)){
+                        if(part.isEmpty()||".".equals(part)||"..".equals(part))throw new IllegalArgumentException();
+                        for(int i=0;i<part.length();i++)if(part.charAt(i)<32||"<>:\"|?*".indexOf(part.charAt(i))>=0)throw new IllegalArgumentException();
+                    }
+                    if(e.isDirectory())continue;
+                    if(!names.add(name.toLowerCase(java.util.Locale.ROOT)))throw new IllegalArgumentException();
+                    long size=e.getSize();
+                    if(size<0||size>4L*1024*1024*1024-declared)throw new IllegalArgumentException();
+                    declared+=size;
+                    if(e.getMethod()!=java.util.zip.ZipEntry.STORED&&e.getMethod()!=java.util.zip.ZipEntry.DEFLATED)throw new IllegalArgumentException();
+                    JSONObject file=new JSONObject();
+                    file.put("name",name.substring(name.lastIndexOf('/')+1));file.put("path",name);file.put("size",size);files.put(file);
+                }
+            }
+            if(files.length()==0)throw new IllegalArgumentException();
+            return files;
+        } finally {if(!tmp.delete())android.util.Log.w("Forja","Temporary ZIP index could not be removed");}
     }
     private static String scanSignature(java.util.List<ScanEntry> entries) throws Exception {
         java.util.List<String> keys=new java.util.ArrayList<>();
@@ -272,16 +319,27 @@ public final class ForjaFolders {
                     for(ScanEntry entry:entries) {
                         if(groups.length()>=1000) {limit.partial=true;break;}
                         JSONArray files=new JSONArray();
-                        if(entry.directory()) scanNested(tree,entry.id,"",0,files,limit,new java.util.HashSet<>());
+                        boolean archive=false;
+                        String lower=entry.name.toLowerCase(java.util.Locale.ROOT);
+                        if(!entry.directory()&&lower.endsWith(".zip")){
+                            if(p.optBoolean("automatic",false))continue;
+                            try{files=inspectZip(tree,entry,limit);archive=true;limit.zipInspected++;}
+                            catch(Exception ex){limit.zipSkipped++;continue;}
+                        }else if(!entry.directory()&&(lower.endsWith(".rar")||lower.endsWith(".7z")||lower.endsWith(".tar")||lower.endsWith(".gz"))){
+                            if(!p.optBoolean("automatic",false))limit.otherArchives++;
+                            continue;
+                        }else if(entry.directory()) scanNested(tree,entry.id,"",0,files,limit,new java.util.HashSet<>());
                         else files.put(scanFile(tree,entry,entry.name));
                         if(files.length()==0)continue;
                         JSONObject group=new JSONObject();
+                        if(archive){group.put("archive",true);group.put("archiveSize",entry.size);}
                         group.put("system",p.getString("id"));group.put("name",entry.name);group.put("dir",entry.directory());
                         group.put("uri",DocumentsContract.buildDocumentUriUsingTree(tree,entry.id).toString());group.put("files",files);groups.put(group);
                     }
                     if(groups.length()>=1000)break;
                 }
                 result.put("groups",groups);result.put("partial",limit.partial || limit.remaining<=0 || groups.length()>=1000);
+                result.put("zipInspected",limit.zipInspected);result.put("zipSkipped",limit.zipSkipped);result.put("otherArchives",limit.otherArchives);
             } catch(Exception ex) {
                 try {result.put("error","Autorize a pasta .Forja e confira a permissão de leitura antes de escanear.");}catch(Exception ignored){}
             }
