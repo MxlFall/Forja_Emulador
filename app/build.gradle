@@ -44,7 +44,9 @@ def privateMark = rootProject.file('private-assets/forja-wordmark.svg')
 def preparedAssets = tasks.register('prepareForjaAssets', Sync) {
     from('src/main/assets')
     into(layout.buildDirectory.dir('generated/forjaAssets'))
-    inputs.file(privateMark).optional()
+    // An absent optional mark is a valid input state for internal debug validation.
+    inputs.files(privateMark.isFile() ? [privateMark] : []).withPropertyName('privateWordmark')
+    inputs.property('hasPrivateWordmark', privateMark.isFile())
     doLast {
         if (privateMark.isFile()) {
             def js = new File(destinationDir, 'forja-start.js')
