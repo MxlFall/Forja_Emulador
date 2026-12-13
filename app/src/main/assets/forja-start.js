@@ -761,7 +761,7 @@ function normalizePads69(rows){
 }
 // END native gamepad snapshot
 let nativePads69=null;
-window.ForjaNativePads69=function(rows){nativePads69=normalizePads69(rows)};
+window.ForjaNativePads69=function(rows){nativePads69=normalizePads69(rows);readPad15()};
 function connectedPads50(){if(nativePads69!==null)return nativePads69;try{return Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&p.connected!==false).sort((a,b)=>a.index-b.index)}catch{return []}}
 function padId50(p){return p.descriptor?'android|'+p.descriptor:String(p.index)+'|'+String(p.id||'')}
 function padLinks50(pads){let result=new Map(),used=new Set(),cfg=prefs['physical.players50']||{};for(let n=1;n<=4;n++){let p=pads.find(p=>padId50(p)===cfg[n]);if(p&&!result.has(p.index)){result.set(p.index,n);used.add(n)}}for(let p of pads){if(result.has(p.index))continue;let n=[1,2,3,4].find(n=>!used.has(n)&&!cfg[n]);if(n){result.set(p.index,n);used.add(n)}}return result}
@@ -770,7 +770,7 @@ function matchesPad50(v,index){return (Array.isArray(v)?v:[v]).some(x=>String(x)
 function padCommands34(index,n=1){let sys=system4(),player='Jogador '+n,old=mapMode4;mapMode4='buttons';let list;try{list=buttons().filter(b=>!['Menu','Captura','Ocultar','Teclado'].includes(b))}finally{mapMode4=old}let matches=list.filter(b=>matchesPad50(buttonBinding50(b,player).value,index));if(matches.length)return matches;let ps=['ps1','ps2','psp'].includes(sys),d={0:ps?'×':'A',1:ps?'○':'B',2:ps?'□':'X',3:ps?'△':'Y',4:ps?'L1':'L',5:ps?'R1':'R',6:ps?'L2':'Z',7:ps?'R2':'R',8:'Select',9:'Start',10:'L3',11:'R3',12:'↑',13:'↓',14:'←',15:'→'};if(sys==='ms'||sys==='gg'){d[0]='1';d[1]='2';d[9]=sys==='ms'?'Pausa':'Start'}if(['2600','atari','7800'].includes(sys)){d[0]=sys==='7800'?'Fire 1':'Fire';d[1]='Fire 2'}let b=d[index];return b&&list.includes(b)&&!buttonBinding50(b,player).source?[b]:[]}
 function menuButton50(i){let b=localMap29('Menu do jogo','Funções do emulador');return b.source?matchesPad50(b.value,i):i===16}
 function emitPad50(p,n,b,pressed){sendInput34({source:'gamepad',id:p,player:n,command:b,pressed})}
-function readPad15(){let pads=connectedPads50(),links=padLinks50(pads),now=performance.now(),present=new Set();for(let p of pads){let n=links.get(p.index),down=p.buttons.map(b=>!!b.pressed),old=padLast15[p.index]||{down:[],d:'',at:0,held:[],player:n},edge=i=>down[i]&&!old.down[i],d=down[12]?'up':down[13]?'down':down[14]?'left':down[15]?'right':Math.abs(p.axes[0]||0)>.6?(p.axes[0]>0?'right':'left'):Math.abs(p.axes[1]||0)>.6?(p.axes[1]>0?'down':'up'):'',next={down,d,at:old.at,held:[],player:n};present.add(p.index);if(old.player!==n){for(let b of old.held||[])emitPad50(p.index,old.player,b,false);old.held=[]}let bind=$('#bindInput4')||$('#bindInput');if(bind&&document.activeElement===bind){let target=/^Jogador ([1-4])$/.exec(mappingTitle),i=down.findIndex((v,i)=>v&&!old.down[i]);if(i>=0&&(!target||Number(target[1])===n)){bind.value='Button '+i;bind.dispatchEvent(new Event('input',{bubbles:true}));enableNav15();let add=document.querySelector('[data-act="bindAdd"],[data-act="bindconfirm"]');if(add)setFocus15(add)}padLast15[p.index]=next;continue}
+function readPad15(){let pads=document.hidden?[]:connectedPads50(),links=padLinks50(pads),now=performance.now(),present=new Set();for(let p of pads){let n=links.get(p.index),down=p.buttons.map(b=>!!b.pressed),old=padLast15[p.index]||{down:[],d:'',at:0,held:[],player:n},edge=i=>down[i]&&!old.down[i],d=down[12]?'up':down[13]?'down':down[14]?'left':down[15]?'right':Math.abs(p.axes[0]||0)>.6?(p.axes[0]>0?'right':'left'):Math.abs(p.axes[1]||0)>.6?(p.axes[1]>0?'down':'up'):'',next={down,d,at:old.at,held:[],player:n};present.add(p.index);if(old.player!==n){for(let b of old.held||[])emitPad50(p.index,old.player,b,false);old.held=[]}let bind=$('#bindInput4')||$('#bindInput');if(bind&&document.activeElement===bind){let target=/^Jogador ([1-4])$/.exec(mappingTitle),i=down.findIndex((v,i)=>v&&!old.down[i]);if(i>=0&&(!target||Number(target[1])===n)){bind.value='Button '+i;bind.dispatchEvent(new Event('input',{bubbles:true}));enableNav15();let add=document.querySelector('[data-act="bindAdd"],[data-act="bindconfirm"]');if(add)setFocus15(add)}padLast15[p.index]=next;continue}
 if(n===1&&page==='game'&&!editMode&&down.some((v,i)=>edge(i)&&menuButton50(i))){for(let b of old.held)emitPad50(p.index,n,b,false);if(keyPanel32)closeKey32();if(modal?.type==='gamemenu'){modal=null;render()}else act('gamemenu');padLast15[p.index]=next;continue}
 if(activeGame34()&&n){clearCursor34();let held=new Set();for(let i=0;i<down.length;i++)if(down[i]&&!(n===1&&menuButton50(i)))for(let b of padCommands34(i,n))held.add(b);for(let b of held)if(!old.held.includes(b))emitPad50(p.index,n,b,true);for(let b of old.held)if(!held.has(b))emitPad50(p.index,n,b,false);next.held=[...held];sendInput34({source:'gamepad',type:'axes',id:p.index,player:n,axes:Array.from(p.axes)})}
 else{for(let b of old.held)emitPad50(p.index,old.player,b,false);if(n===1){if(edge(8))toggleCursor34();if(cursorMode34){let x=p.axes[0]||0,y=p.axes[1]||0;if(Math.abs(x)<.18)x=0;if(Math.abs(y)<.18)y=0;if(d&&!x&&!y){x=d==='right'?1:d==='left'?-1:0;y=d==='down'?1:d==='up'?-1:0}moveCursor34(x*17,y*17);if(edge(0))clickCursor34();if(edge(1))backNav15()}else{if(d&&(d!==old.d||now-old.at>210)){moveFocus15(d);next.at=now}if(edge(0))confirm15();if(edge(1))backNav15()}if(edge(4))scrollNav34(-1);if(edge(5))scrollNav34(1)}}padLast15[p.index]=next}
@@ -1932,7 +1932,74 @@ if(typeof window.ForjaFolders!=='undefined'){
     else{copyStatuses62.set(g.id,{...result,root:expected.root});toast(result.status==='available'?'Cópia localizada.':'Cópia incompleta ou alterada.')}
     if(selected===g&&!document.hidden&&!modal&&page==='gameOptions')act('locatePC');
   };
-    const nativeAct51=act;
+    // BEGIN virtual input math
+  function virtualVector70(x,y,dead=.12){
+    x=Number.isFinite(x)?x:0;y=Number.isFinite(y)?y:0;
+    const radius=Math.hypot(x,y);
+    if(radius<=dead)return [0,0];
+    const factor=(Math.min(1,radius)-dead)/(1-dead)/radius;
+    return [x*factor,y*factor];
+  }
+  function virtualDirections70(x,y){
+    if(Math.hypot(x,y)<.19)return [];
+    return [Math.abs(x)>=.35?(x<0?'←':'→'):null,Math.abs(y)>=.35?(y<0?'↑':'↓'):null].filter(Boolean);
+  }
+  function virtualDelta70(old,next){
+    return {release:old.filter(b=>!next.includes(b)),press:next.filter(b=>!old.includes(b))};
+  }
+  // END virtual input math
+  const virtualHeld70=new Map();
+  function virtualEmit70(entry,b,pressed){
+    sendInput34({source:'touch',id:entry.id,player:1,command:b,pressed});
+  }
+  function virtualUpdate70(entry,e){
+    const r=entry.el.getBoundingClientRect();
+    if(!r.width||!r.height)return;
+    const x=(e.clientX-entry.cx)/(r.width/2),y=(e.clientY-entry.cy)/(r.height/2);
+    if(entry.analog){
+      const axes=virtualVector70(x,y);
+      if(!entry.axes||axes.some((v,i)=>Math.abs(v-entry.axes[i])>=.015)||(axes.every(v=>v===0)&&entry.axes.some(v=>v!==0))){
+        entry.axes=axes;sendInput34({source:'touch',type:'axes',id:entry.id,player:1,command:entry.command,axes});
+      }
+    }else if(entry.direction){
+      const next=virtualDirections70(x,y),delta=virtualDelta70(entry.held,next);
+      for(const b of delta.release)virtualEmit70(entry,b,false);
+      for(const b of delta.press)virtualEmit70(entry,b,true);
+      entry.held=next;
+    }
+  }
+  function virtualRelease70(id){
+    const entry=virtualHeld70.get(id);if(!entry)return;
+    virtualHeld70.delete(id);
+    for(const b of entry.held)virtualEmit70(entry,b,false);
+    if(entry.analog)sendInput34({source:'touch',type:'axes',id:entry.id,player:1,command:entry.command,axes:[0,0]});
+  }
+  function virtualClear70(){for(const id of [...virtualHeld70.keys()])virtualRelease70(id)}
+  document.addEventListener('pointerdown',e=>{
+    if(!activeGame34()||document.hidden||e.button!==0||virtualHeld70.has(e.pointerId))return;
+    const el=e.target.closest?.('#gamezone .ctrl[data-control]');
+    if(!el||el.hasAttribute('data-act'))return;
+    const command=el.dataset.control;
+    if(!command||['Menu','Forja','Captura','Ocultar','Teclado'].includes(command))return;
+    const r=el.getBoundingClientRect();
+    const entry={el,id:e.pointerId,command,cx:r.left+r.width/2,cy:r.top+r.height/2,analog:/Analógico|Joystick|Cursor/.test(command),direction:command==='D-pad',held:[],axes:null};
+    virtualHeld70.set(e.pointerId,entry);
+    if(entry.analog||entry.direction)virtualUpdate70(entry,e);
+    else{entry.held=[command];virtualEmit70(entry,command,true)}
+  },true);
+  document.addEventListener('pointermove',e=>{
+    const entry=virtualHeld70.get(e.pointerId);if(!entry)return;
+    if(!activeGame34()||!entry.el.isConnected){virtualRelease70(e.pointerId);return}
+    if(entry.analog||entry.direction)virtualUpdate70(entry,e);
+  },true);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,e=>virtualRelease70(e.pointerId),true);
+  window.addEventListener('blur',virtualClear70);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){virtualClear70();readPad15()}});
+  const beforeVirtualRender70=render;
+  render=function(){virtualClear70();beforeVirtualRender70()};
+  const beforeVirtualModal70=renderModal;
+  renderModal=function(){if(modal)virtualClear70();beforeVirtualModal70()};
+  const nativeAct51=act;
   act=function(a){
     if(a==='dismiss')resetExpected68=null;
     if(a==='reset'){

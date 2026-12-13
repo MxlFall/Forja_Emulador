@@ -252,3 +252,14 @@ const normalized69=normalize69([pad69,pad69,{...pad69,index:4,buttons:[]}]);
 assert.equal(normalized69.length,1);assert.equal(normalized69[0].axes[0],-1);assert.equal(normalized69[0].axes[2],1);
 assert.equal(normalized69[0].descriptor,'device');assert.equal(normalize69(null).length,0);
 console.log('Gamepad Android: snapshot, deduplicação, limites de eixos e formato padrão.');
+
+const virtualStart70=source.indexOf('// BEGIN virtual input math'),virtualEnd70=source.indexOf('// END virtual input math',virtualStart70);
+assert.ok(virtualStart70>=0&&virtualEnd70>virtualStart70);
+const virtual70=vm.runInNewContext(source.slice(virtualStart70,virtualEnd70)+';({virtualVector70,virtualDirections70,virtualDelta70})');
+assert.equal(JSON.stringify(virtual70.virtualVector70(.05,.05)),'[0,0]');
+assert.ok(Math.abs(Math.hypot(...virtual70.virtualVector70(2,2))-1)<1e-9);
+assert.equal(JSON.stringify(virtual70.virtualDirections70(.8,-.8)),'["→","↑"]');
+assert.equal(JSON.stringify(virtual70.virtualDirections70(.01,.01)),'[]');
+assert.equal(JSON.stringify(virtual70.virtualDelta70(['←','↑'],['→','↑'])),JSON.stringify({release:['←'],press:['→']}));
+assert.equal(JSON.stringify(virtual70.virtualDelta70(['A'],[])),JSON.stringify({release:['A'],press:[]}));
+console.log('Controles virtuais: zona morta, normalização, diagonais, transições e soltura.');
