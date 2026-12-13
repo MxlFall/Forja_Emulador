@@ -25,6 +25,7 @@ public final class MainActivity extends Activity {
     private static final int PICK_FILES = 40;
     private WebView web;
     private ForjaFolders folders;
+    private NativeGamepads gamepads;
     private ValueCallback<Uri[]> pendingPicker;
 
     @Override public void onCreate(Bundle state) {
@@ -44,6 +45,7 @@ public final class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setTextZoom(100);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view,String url){if(gamepads!=null&&isLocal(Uri.parse(url)))gamepads.publish();}
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !isLocal(request.getUrl());
             }
@@ -69,6 +71,7 @@ public final class MainActivity extends Activity {
             }
         });
         folders = new ForjaFolders(this, web);
+        gamepads = new NativeGamepads(this,web);
         web.addJavascriptInterface(folders, "ForjaFolders");
         setContentView(web);
         if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
@@ -102,8 +105,12 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
+        if(gamepads!=null)gamepads.resume();
         if(web!=null) web.evaluateJavascript("window.ForjaNativeResume56 && window.ForjaNativeResume56()",null);
     }
+    @Override protected void onPause(){if(gamepads!=null)gamepads.pause();super.onPause();}
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){return gamepads!=null&&gamepads.key(event)||super.dispatchKeyEvent(event);}
+    @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){return gamepads!=null&&gamepads.motion(event)||super.dispatchGenericMotionEvent(event);}
     @Override public void onBackPressed() {
         if (web == null) { super.onBackPressed(); return; }
         web.evaluateJavascript("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))", null);
@@ -112,6 +119,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (pendingPicker != null) { pendingPicker.onReceiveValue(null); pendingPicker = null; }
         if (folders != null) { folders.close(); folders = null; }
+        if(gamepads!=null){gamepads.close();gamepads=null;}
         if (web != null) { web.removeJavascriptInterface("ForjaFolders"); web.destroy(); web = null; }
         super.onDestroy();
     }

@@ -243,3 +243,12 @@ assert.equal(inherited68('T',true),false);
 assert.equal(inherited68('N',100),0);
 delete prefContext68.prefs['console:n64|A|T'];assert.equal(inherited68('T',false),true);
 console.log('Configurações: isolamento dos três níveis, perfis preservados, herança e valores falsos/zero.');
+
+const padsStart69=source.indexOf('// BEGIN native gamepad snapshot'),padsEnd69=source.indexOf('// END native gamepad snapshot',padsStart69);
+assert.ok(padsStart69>=0&&padsEnd69>padsStart69);
+const normalize69=vm.runInNewContext(source.slice(padsStart69,padsEnd69)+';normalizePads69');
+const pad69={index:3,id:'USB pad',descriptor:'device',buttons:Array.from({length:17},()=>({pressed:false,value:0})),axes:[-2,0,3,0]};
+const normalized69=normalize69([pad69,pad69,{...pad69,index:4,buttons:[]}]);
+assert.equal(normalized69.length,1);assert.equal(normalized69[0].axes[0],-1);assert.equal(normalized69[0].axes[2],1);
+assert.equal(normalized69[0].descriptor,'device');assert.equal(normalize69(null).length,0);
+console.log('Gamepad Android: snapshot, deduplicação, limites de eixos e formato padrão.');
