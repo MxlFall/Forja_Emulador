@@ -350,7 +350,7 @@ public final class ForjaFolders {
                         else files.put(scanFile(tree,entry,entry.name));
                         if(files.length()==0)continue;
                         JSONObject group=new JSONObject();
-                        if(archive){group.put("archive",true);group.put("archiveSize",entry.size);}
+                        if(archive){group.put("archive",true);group.put("archiveSize",entry.size);group.put("archiveModified",entry.modified);}
                         group.put("system",p.getString("id"));group.put("name",entry.name);group.put("dir",entry.directory());
                         group.put("uri",DocumentsContract.buildDocumentUriUsingTree(tree,entry.id).toString());group.put("files",files);groups.put(group);
                     }
@@ -577,6 +577,7 @@ public final class ForjaFolders {
                     if(!row.directory()&&row.name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")&&DocumentsContract.buildDocumentUriUsingTree(tree,row.id).equals(source)){match=row;break;}
                 }
                 if(match==null||match.size>128L*1024*1024)throw new IllegalArgumentException("Origem inválida ou acima do limite");
+                if(data.optLong("archiveModified",-1)>0&&match.modified>0&&data.optLong("archiveModified")!=match.modified||data.optLong("archiveSize",-1)>0&&match.size>0&&data.optLong("archiveSize")!=match.size){result.put("changed",true);throw new java.io.IOException("ZIP alterado");}
                 if(extractionCancelled(request))throw new java.io.IOException();
                 extractProgress(request,"copy",0,match.size);
                 tmp=java.io.File.createTempFile("forja-extract-",".zip",activity.getCacheDir());
@@ -594,6 +595,11 @@ public final class ForjaFolders {
                 String token="game-"+java.util.UUID.randomUUID();
                 stage=new java.io.File(parent,token+".partial");
                 java.io.File dest=new java.io.File(parent,token);
+                ScanEntry after=null;
+                for(ScanEntry row:scanChildren(tree,console,new ScanLimit()))if(row.id.equals(match.id)){after=row;break;}
+                if(after==null||match.size>0&&after.size>0&&match.size!=after.size||match.modified>0&&after.modified>0&&match.modified!=after.modified){
+                    result.put("changed",true);throw new java.io.IOException("ZIP alterado");
+                }
                 final long[] lastUpdate={0};
                 ZipExtraction.Result extracted=ZipExtraction.extract(tmp,stage,data.getString("member"),()->extractionCancelled(request),(done,total)->{
                     long now=android.os.SystemClock.elapsedRealtime();
@@ -603,13 +609,13 @@ public final class ForjaFolders {
                 if(dest.exists()||!stage.renameTo(dest))throw new java.io.IOException("Não foi possível finalizar");
                 stage=null;
                 JSONObject owner=new JSONObject();
-                owner.put("gameId",data.getString("gameId"));owner.put("system",data.getString("system"));owner.put("uri",source.toString());owner.put("member",data.getString("member"));owner.put("bytes",extracted.bytes);owner.put("files",extracted.files);
+                owner.put("gameId",data.getString("gameId"));owner.put("system",data.getString("system"));owner.put("uri",source.toString());owner.put("member",data.getString("member"));owner.put("bytes",extracted.bytes);owner.put("files",extracted.files);owner.put("archiveSize",match.size);owner.put("archiveModified",match.modified);
                 try{
                     java.io.File manifest=new java.io.File(parent,token+".json");
                     if(!manifest.createNewFile())throw new java.io.IOException();
                     try(java.io.OutputStream out=new java.io.FileOutputStream(manifest)){out.write(owner.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}
                 }catch(Exception ex){try{ZipExtraction.remove(dest);}catch(RuntimeException ignored){}throw ex;}
-                result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);
+                result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);result.put("archiveSize",match.size);result.put("archiveModified",match.modified);
             }catch(Exception ex){
                 try{if(extractionCancelled(request))result.put("cancelled",true);else result.put("error","Não foi possível extrair o ZIP. Confira a origem, o espaço livre, a integridade e os limites de 128 MiB compactados / 512 MiB extraídos.");}catch(Exception ignored){}
             }finally{

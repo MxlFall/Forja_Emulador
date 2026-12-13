@@ -163,3 +163,16 @@ assert.ok(progressStart63>=0&&progressEnd63>progressStart63);
 const percentage63=vm.runInNewContext(source.slice(progressStart63,progressEnd63)+';progressValue63');
 assert.equal(percentage63(5,10),50);assert.equal(percentage63(0,0),null);assert.equal(percentage63(15,10),100);assert.equal(percentage63(-1,10),0);
 console.log('Progresso da extração: percentuais limitados e tamanho desconhecido.');
+
+const versionStart64=source.indexOf('// BEGIN archive source version'),versionEnd64=source.indexOf('// END archive source version',versionStart64);
+assert.ok(versionStart64>=0&&versionEnd64>versionStart64);
+const version64=vm.runInNewContext(source.slice(versionStart64,versionEnd64)+';archiveVersion64');
+const ver64={extractedRoot61:'copy',extractedUri64:'uri',sourceUri53:'uri',extractedEntry61:'game.z64',archiveMember60:'game.z64',extractedSourceSize64:10,size:10,extractedSourceModified64:20,archiveModified64:20};
+assert.equal(version64(ver64),'same');
+assert.equal(version64({...ver64,archiveModified64:21}),'changed');
+assert.equal(version64({...ver64,size:11}),'changed');
+assert.equal(version64({...ver64,sourceUri53:'other'}),'changed');
+assert.equal(version64({...ver64,archiveMember60:'other.z64'}),'changed');
+assert.equal(version64({...ver64,archiveModified64:0}),'unknown');
+assert.equal(version64({}),'none');
+console.log('Versão de ZIP: origem, entrada, data, tamanho e metadados desconhecidos.');
