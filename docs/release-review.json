@@ -1,11 +1,11 @@
 {
   "archiveSecurity": {
     "approved": false,
-    "evidence": "Revisão local do código em 2026-12-13: limites de entradas e profundidade; caminhos e links rejeitados; espaço livre e contagens com long; SHA-256/CRC/BLAKE2sp; senhas erradas, truncamento, cancelamento e 3 GiB cobertos por CI 49153724383 e 49157272905. Limite acumulado KDF RAR5 e redução de alocações adicionados, CI pendente. Ainda falta auditoria de vulnerabilidades atualizada, RAR real comprimido/cifrado e Android físico."
+    "evidence": "Revisão local do código em 2026-12-13: limites de entradas e profundidade; caminhos e links rejeitados; espaço livre e contagens com long; SHA-256/CRC/BLAKE2sp; senhas erradas, truncamento, cancelamento e 3 GiB cobertos por CI 49153724383 e 49157272905. Limite acumulado KDF RAR5 e redução de alocações adicionados, CI 49158426531 e 49161893194 aprovadas. Ainda falta auditoria de vulnerabilidades atualizada, RAR real comprimido/cifrado e Android físico."
   },
   "dependencyLicenses": {
     "approved": false,
-    "evidence": "Inventário de dependências resolvidas, SHA-256 e arquivos LICENSE/NOTICE/COPYING já incluídos no APK interno. Adicionada coleta de declarações de licença dos POMs e artefato de evidências; CI pendente. Ainda não revisadas todas as obrigações transitivas, avisos ausentes e licenças herdadas."
+    "evidence": "Inventário de dependências resolvidas, SHA-256 e arquivos LICENSE/NOTICE/COPYING já incluídos no APK interno. Adicionada coleta de declarações de licença dos POMs e artefato de evidências; CI 49158426531 aprovada, relatório consultado: Junrar, Zip4j, XZ e SLF4J sem avisos extraídos; Commons Compress, Codec, IO e Lang3 com LICENSE.txt/NOTICE.txt. Junrar declara UnRar License, Zip4j Apache-2.0 e XZ 0BSD; SLF4J e quatro Commons sem licença declarada diretamente no POM retornado. Libarchive COPYING incluído. Ainda não revisadas todas as obrigações transitivas, avisos ausentes e licenças herdadas."
   },
   "wordmarkDistribution": {
     "approved": false,

@@ -23,5 +23,11 @@ A coleta Gradle registra módulos resolvidos, SHA-256, avisos existentes e licen
 ## Bloqueios reais de distribuição
 1. Conferir inventário produzido e obrigações de cada licença; consultar base atual de vulnerabilidades, inclusive libarchive.
 2. Confirmar direito de uso/distribuição da marca textual Saltblack Combat e recuperar o SVG original.
-3. Configurar chave de assinatura permanente e testar em Android 10 real, incluindo arquivos reais comprimidos/cifrados.
+3. Chave de assinatura permanente configurada e validada na CI 49161893169; testar em Android 10 real, incluindo arquivos reais comprimidos/cifrados.
 4. Marcar aprovações em docs/release-review.json somente com evidências. Os estados continuam não aprovados; a compilação de distribuição permanece bloqueada. 
+
+## Evidência do inventário CI 49158426531
+
+O relatório efetivamente resolvido contém oito módulos Maven: Commons Compress 1.27.1, Commons Codec 1.17.1, Commons IO 2.16.1, Commons Lang3 3.16.0 (todos com LICENSE.txt e NOTICE.txt), Junrar 7.5.5 (UnRar License declarada, aviso ausente), Zip4j 2.11.5 (Apache 2.0 declarada, aviso ausente), XZ 1.10 (0BSD declarada, aviso ausente) e SLF4J API 1.7.36 (declaração e aviso ausentes na coleta). O libarchive inclui COPYING. A ausência de aviso na coleta não significa ausência de licença. Necessário obter textos aplicáveis das versões e verificar direitos da marca; consulta atualizada a vulnerabilidades ainda pendente. Aprovações de distribuição continuam falsas.
+
+Chave permanente aprovada (49161893169), base Android aprovada (49161893194). Não é necessário recadastrar a assinatura.
