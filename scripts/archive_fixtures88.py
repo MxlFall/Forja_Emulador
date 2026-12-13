@@ -20,12 +20,24 @@ def r5head(typ,flags,body):
     return le(crc(h))+h
 r5=b'Rar!\x1a\x07\x01\x00'+r5head(1,0,v(0))+r5head(2,2,v(len(data))+v(4)+v(len(data))+v(0x20)+le(crc(data))+v(0)+v(0)+v(len(name))+name)+data+r5head(5,0,v(0))
 (root/'rar5.rar').write_bytes(r5)
+# RAR4 header corruption, separate from payload corruption.
+bad_r4=bytearray(r4);bad_r4[7]^=1
+(root/'rar4-header.rar').write_bytes(bad_r4)
+# A syntactically valid RAR4 main header declaring encrypted headers.
+(root/'rar4-encrypted-header.rar').write_bytes(b'Rar!\x1a\x07\x00'+r4head(0x73,0x80,b'\0'*6)+r4head(0x7b,0x4000,b''))
 # Metadata corruption must also be detected independently.
 bad_header=bytearray(r5);bad_header[8]^=1
 (root/'rar5-header.rar').write_bytes(bad_header)
 # Nonempty file with no independent CRC32 is intentionally unsupported.
 no_crc=b'Rar!\x1a\x07\x01\x00'+r5head(1,0,v(0))+r5head(2,2,v(len(data))+v(0)+v(len(data))+v(0x20)+v(0)+v(0)+v(len(name))+name)+data+r5head(5,0,v(0))
 (root/'rar5-no-crc.rar').write_bytes(no_crc)
+# Deliberately unsupported/invalid extra records, not actual encrypted payloads.
+def r5_extra_archive(extra):
+    body=v(len(extra))+v(len(data))+v(4)+v(len(data))+v(0x20)+le(crc(data))+v(0)+v(0)+v(len(name))+name+extra
+    return b'Rar!\x1a\x07\x01\x00'+r5head(1,0,v(0))+r5head(2,3,body)+data+r5head(5,0,v(0))
+for label,extra in [('encrypted-data',v(1)+v(1)),('redirect',v(1)+v(5)),('invalid-extra',v(9)+v(2)),('empty-extra-record',v(0)),('unknown-extra',v(1)+v(127))]:
+    (root/('rar5-'+label+'.rar')).write_bytes(r5_extra_archive(extra))
+(root/'rar5-encrypted-header.rar').write_bytes(b'Rar!\x1a\x07\x01\x00'+r5head(4,0,v(0)))
 # Deliberately corrupt payloads without recomputing archive CRCs.
 for label, raw in [('rar4', r4), ('rar5', r5)]:
     damaged=bytearray(raw)

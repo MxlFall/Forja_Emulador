@@ -33,12 +33,17 @@ final class AdditionalArchives86 {
             while(in.getFilePointer()<in.length()){
                 check(cancelled);
                 long start=in.getFilePointer();if(++count>ZipExtraction.MAX_ENTRIES+100)throw new IOException("RAR com registros demais.");
-                u16(in);int type=in.readUnsignedByte(),flags=u16(in),size=u16(in);
+                int expected=u16(in);int type=in.readUnsignedByte(),flags=u16(in),size=u16(in);
                 if(size<7||size>in.length()-start)throw new IOException("Cabeçalho RAR inválido.");
                 metadata+=size;if(metadata>16L*1024*1024)throw new IOException("Metadados RAR excedem o limite.");
+                byte[] header=new byte[size-2];in.seek(start+2);in.readFully(header);
+                CRC32 crc=new CRC32();crc.update(header);
+                if((crc.getValue()&0xffff)!=expected)throw new IOException("CRC do cabeçalho RAR4 inválido.");
+                in.seek(start+7);
                 if(!main&&type!=0x73)throw new IOException("Cabeçalho principal RAR ausente.");
                 if(type==0x73){
-                    if(main||size<13||(flags&0x0001)!=0||(flags&0x0080)!=0)throw new IOException("RAR multipartes ou protegido por senha não suportado.");
+                    if(main||size<13||(flags&0x0001)!=0)throw new IOException("RAR4 multipartes ou inválido.");
+                    if((flags&0x0080)!=0)throw new IOException("RAR4 com cabeçalhos criptografados não suportado.");
                     main=true;
                 }
                 long packed=0;

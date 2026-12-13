@@ -65,6 +65,26 @@ final class ForjaRar5Import implements AutoCloseable {
     private static String name(byte[] raw)throws IOException{
         return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(raw)).toString().replace('\\','/');
     }
+    // RAR5 file extra records: each length includes the type and its data.
+    private static void checkFileExtras(byte[] raw,int length,BooleanSupplier stop)throws IOException{
+        if(length==0)return;
+        ByteArrayInputStream bytes=new ByteArrayInputStream(raw,raw.length-length,length);
+        DataInputStream in=new DataInputStream(bytes);
+        int records=0;
+        while(bytes.available()>0){
+            AdditionalArchives86.check(stop);
+            if(++records>1024)throw new IOException("Limite de registros extras RAR5");
+            long size=vint(in);
+            if(size<1||size>bytes.available())throw new IOException("Registro extra RAR5 inválido");
+            int before=bytes.available();
+            long kind=vint(in);
+            int used=before-bytes.available();
+            if(used>size)throw new IOException("Tipo extra RAR5 inválido");
+            if(kind==1)throw new IOException("RAR5 com dados criptografados não suportado");
+            if(kind==5)throw new IOException("Redirecionamento RAR5 não suportado");
+            if(in.skipBytes((int)size-used)!=(int)size-used)throw new EOFException("Registro extra RAR5 incompleto");
+        }
+    }
     static List<AdditionalArchives86.Entry> headers(File file,BooleanSupplier stop)throws Exception{
         if(!matches(file))throw new IOException("Assinatura RAR5 inválida");
         List<AdditionalArchives86.Entry> out=new ArrayList<>();
@@ -84,6 +104,7 @@ final class ForjaRar5Import implements AutoCloseable {
                 DataInputStream h=new DataInputStream(bytes);
                 long type=vint(h),flags=vint(h),extra=(flags&1)!=0?vint(h):0,packed=(flags&2)!=0?vint(h):0;
                 if((flags&0x18)!=0||extra>bytes.available()||packed>in.length()-in.getFilePointer())throw new IOException("RAR5 dividido ou inválido");
+                if(type==4)throw new IOException("RAR5 com cabeçalhos criptografados não suportado");
                 if(!main&&type!=1)throw new IOException("Cabeçalho principal RAR5 ausente");
                 if(type==1){
                     if(main||packed!=0||(vint(h)&1)!=0)throw new IOException("RAR5 multipartes não suportado");
@@ -98,14 +119,13 @@ final class ForjaRar5Import implements AutoCloseable {
                     long nameLen=vint(h);
                     if(nameLen<1||nameLen>4096||nameLen>bytes.available()-extra||out.size()>=ZipExtraction.MAX_ENTRIES)throw new IOException("Nome RAR5 inválido");
                     byte[] n=new byte[(int)nameLen];h.readFully(n);
+                    checkFileExtras(raw,(int)extra,stop);
                     // Fail closed until a separate BLAKE2sp verifier is available.
                     // Empty files have no payload to corrupt.
                     if(!directory&&size>0&&dataCrc<0)throw new IOException("RAR5 sem CRC32 verificável");
                     out.add(new AdditionalArchives86.Entry(name(n),directory,size,dataCrc));
                 }else if(type==3){
                     // Service records are not extracted, but the following data is bounded.
-                }else if(type==4){
-                    throw new IOException("RAR5 com cabeçalhos criptografados não suportado");
                 }else if(type==5){
                     if(packed!=0||(vint(h)&1)!=0)throw new IOException("RAR5 multipartes ou inválido");
                     end=true;break;

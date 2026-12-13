@@ -50,6 +50,14 @@ public final class ArchiveIntegration88 {
         File root=new File(args[0]);byte[] payload=Files.readAllBytes(new File(root,"payload.bin").toPath());
         for(String name:new String[]{"rar4.rar","rar5.rar","zip64.zip"})checkArchive(root,new File(root,name),name.endsWith(".rar")?"rar":"zip",null,payload);
         for(String name:new String[]{"rar4-crc.rar","rar5-crc.rar","rar5-header.rar","rar5-no-crc.rar"})reject(root,new File(root,name),"rar",null,MEMBER,false);
+        for(String name:new String[]{"rar4-header.rar","rar4-encrypted-header.rar","rar5-encrypted-header.rar","rar5-encrypted-data.rar","rar5-redirect.rar","rar5-invalid-extra.rar","rar5-empty-extra-record.rar"}){
+            File f=new File(root,name);
+            try{AdditionalArchives86.inspect(f,"rar",null,()->false);throw new AssertionError("Invalid index accepted: "+name);}
+            catch(IOException expected){}
+            reject(root,f,"rar",null,MEMBER,false);
+        }
+        // A bounded unknown extra is not interpreted as a special file by the preflight parser.
+        check(ForjaRar5Import.headers(new File(root,"rar5-unknown-extra.rar"),()->false).size()==1,"Unknown bounded extra");
         File seven=new File(root,"plain.7z");
         try(SevenZOutputFile out=new SevenZOutputFile(seven)){
             SevenZArchiveEntry e=new SevenZArchiveEntry();e.setName(MEMBER);e.setSize(payload.length);out.putArchiveEntry(e);out.write(payload);out.closeArchiveEntry();out.finish();
