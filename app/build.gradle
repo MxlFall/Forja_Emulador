@@ -68,3 +68,13 @@ tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
         if (!privateMark.isFile()) throw new GradleException('Marca original pendente: confirme a licença e forneça private-assets/forja-wordmark.svg.')
     }
 }
+
+// Pinned versions already used by Forja's forja-rebuild branch; internal validation only.
+dependencies {
+    implementation 'org.apache.commons:commons-compress:1.27.1'
+    implementation 'org.tukaani:xz:1.10'
+    implementation 'com.github.junrar:junrar:7.5.5'
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+    doFirst { throw new GradleException('Distribuição bloqueada: concluir auditoria de licenças e segurança dos leitores de compactados.') }
+}

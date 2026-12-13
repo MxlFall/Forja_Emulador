@@ -1,0 +1,164 @@
+package com.mxlfall.forjaemulador;
+
+import java.io.*;
+import java.util.*;
+import java.util.function.BooleanSupplier;
+import java.util.zip.CRC32;
+import com.github.junrar.Archive;
+import com.github.junrar.rarfile.FileHeader;
+import com.github.junrar.rarfile.HostSystem;
+import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry;
+import org.apache.commons.compress.archivers.sevenz.SevenZFile;
+import org.apache.commons.compress.archivers.sevenz.SevenZFileOptions;
+
+/** Readers adapted from Forja forja-rebuild. RAR4 and 7z only; no links or filesystem metadata restored. */
+final class AdditionalArchives86 {
+    static String format(String name){String n=name.toLowerCase(Locale.ROOT);return n.endsWith(".zip")?"zip":n.endsWith(".rar")?"rar":n.endsWith(".7z")?"7z":"";}
+    static void check(BooleanSupplier stop)throws IOException{if(stop.getAsBoolean()||Thread.currentThread().isInterrupted())throw new InterruptedIOException("Cancelado");}
+    private static final byte[] SIGNATURE={0x52,0x61,0x72,0x21,0x1a,0x07,0x00};
+    private static void checkInterrupted()throws IOException{
+        if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Importação cancelada.");
+    }
+    private static int u16(RandomAccessFile in)throws IOException{return in.readUnsignedByte()|(in.readUnsignedByte()<<8);}
+    private static long u32(RandomAccessFile in)throws IOException{return (long)u16(in)|((long)u16(in)<<16);}
+    // Reject unsupported or excessive headers before the third-party parser
+    // constructs its list. Allow normal RAR4 file headers and non-file records.
+    static void preflight(File source,BooleanSupplier cancelled)throws IOException{
+        if(!source.isFile()||!source.getAbsolutePath().equals(source.getCanonicalPath()))throw new IOException("RAR inválido ou grande demais.");
+        try(RandomAccessFile in=new RandomAccessFile(source,"r")){
+            byte[] magic=new byte[7];in.readFully(magic);
+            if(magic[0]==0x52&&magic[1]==0x61&&magic[2]==0x72&&magic[3]==0x21&&magic[4]==0x1a&&magic[5]==0x07&&magic[6]==1)throw new IOException("RAR5 ainda não suportado. Extraia o arquivo antes de importar.");
+            if(!Arrays.equals(magic,SIGNATURE))throw new IOException("Assinatura RAR4 inválida.");
+            int count=0;boolean main=false,end=false;long metadata=0;
+            while(in.getFilePointer()<in.length()){
+                check(cancelled);
+                long start=in.getFilePointer();if(++count>ZipExtraction.MAX_ENTRIES+100)throw new IOException("RAR com registros demais.");
+                u16(in);int type=in.readUnsignedByte(),flags=u16(in),size=u16(in);
+                if(size<7||size>in.length()-start)throw new IOException("Cabeçalho RAR inválido.");
+                metadata+=size;if(metadata>16L*1024*1024)throw new IOException("Metadados RAR excedem o limite.");
+                if(!main&&type!=0x73)throw new IOException("Cabeçalho principal RAR ausente.");
+                if(type==0x73){
+                    if(main||size<13||(flags&0x0001)!=0||(flags&0x0080)!=0)throw new IOException("RAR multipartes ou protegido por senha não suportado.");
+                    main=true;
+                }
+                long packed=0;
+                if((flags&0x8000)!=0||type==0x74||type==0x7a){
+                    if(size<11)throw new IOException("Registro RAR incompleto.");
+                    packed=u32(in);
+                }
+                if(type==0x74||type==0x7a){
+                    if(size<32||(flags&0x0007)!=0)throw new IOException("Entrada RAR dividida ou criptografada não suportada.");
+                    if((flags&0x0100)!=0){if(size<40)throw new IOException("Cabeçalho grande inválido");in.seek(start+32);long high=u32(in);u32(in);if(high>0x7fffffffL)throw new IOException("Tamanho inválido");packed|=high<<32;}
+                }
+                if(packed<0||packed>in.length()-start-size)throw new IOException("Tamanho inválido");long next=start+size+packed;
+                if(next<=start||next>in.length())throw new IOException("Tamanho RAR inválido.");
+                in.seek(next);
+                if(type==0x7b){end=true;break;}
+            }
+            if(!main||!end)throw new IOException("RAR incompleto ou sem final válido.");
+        }
+    }
+
+    static final class Entry{
+        final String path;final boolean directory;final long size,crc;
+        Entry(String p,boolean d,long s,long c)throws IOException{path=ZipExtraction.path(p,d);directory=d;size=s;crc=c;if(s<0||d&&s!=0)throw new IOException("Tamanho inválido");}
+    }
+    static Entry entry(FileHeader h)throws IOException{
+        if(h.isEncrypted()||h.isSplitBefore()||h.isSplitAfter())throw new IOException("RAR protegido ou dividido");
+        if(h.getHostOS()==HostSystem.unix){int k=h.getFileAttr()&0170000;if(k!=0&&k!=0100000&&k!=0040000)throw new IOException("Tipo especial");}
+        return new Entry(h.getFileName().replace('\\','/'),h.isDirectory(),h.getFullUnpackSize(),Integer.toUnsignedLong(h.getFileCRC()));
+    }
+    static Entry entry(SevenZArchiveEntry e)throws IOException{
+        if(e.isAntiItem())throw new IOException("Entrada de remoção");
+        if(e.getHasWindowsAttributes()){int a=e.getWindowsAttributes(),k=(a>>>16)&0170000;if((a&0x400)!=0||k!=0&&k!=0100000&&k!=0040000)throw new IOException("Tipo especial");}
+        return new Entry(e.getName(),e.isDirectory(),e.getSize(),e.getHasCrc()?e.getCrcValue():-1);
+    }
+    static long validate(List<Entry> entries,String member)throws IOException{
+        if(entries.isEmpty()||entries.size()>ZipExtraction.MAX_ENTRIES)throw new IOException("Limite de entradas");
+        Set<String> seen=new HashSet<>();Map<String,String> spelling=new HashMap<>();Map<String,Boolean> types=new HashMap<>();long total=0;boolean found=member==null;
+        for(Entry e:entries){
+            if(!seen.add(e.path.toLowerCase(Locale.ROOT)))throw new IOException("Entrada duplicada");
+            String[] parts=e.path.split("/");String prefix="";
+            for(int i=0;i<parts.length;i++){
+                prefix+=(i==0?"":"/")+parts[i];String key=prefix.toLowerCase(Locale.ROOT);boolean dir=i<parts.length-1||e.directory;
+                String prior=spelling.putIfAbsent(key,prefix);Boolean type=types.putIfAbsent(key,dir);
+                if(prior!=null&&!prior.equals(prefix)||type!=null&&type!=dir)throw new IOException("Conflito de caminhos");
+            }
+            if(e.size>Long.MAX_VALUE-total)throw new IOException("Tamanho inválido");
+            total+=e.size;if(!e.directory&&e.path.equals(member))found=true;
+        }
+        if(!found)throw new IOException("Entrada do jogo não encontrada");return total;
+    }
+    static List<Entry> entries(Archive ar,BooleanSupplier stop)throws Exception{
+        if(ar.getMainHeader()==null||ar.getMainHeader().isMultiVolume()||ar.isEncrypted()||ar.isPasswordProtected())throw new IOException("RAR protegido ou dividido");
+        List<Entry> out=new ArrayList<>();for(FileHeader h:ar.getFileHeaders()){check(stop);if(out.size()>=ZipExtraction.MAX_ENTRIES)throw new IOException("Limite de entradas");out.add(entry(h));}return out;
+    }
+    static List<Entry> entries(SevenZFile ar,BooleanSupplier stop)throws Exception{
+        List<Entry> out=new ArrayList<>();for(SevenZArchiveEntry e:ar.getEntries()){check(stop);if(out.size()>=ZipExtraction.MAX_ENTRIES)throw new IOException("Limite de entradas");out.add(entry(e));}return out;
+    }
+    static SevenZFile seven(File f)throws IOException{return new SevenZFile(f,SevenZFileOptions.builder().withMaxMemoryLimitInKb(64*1024).build());}
+    static List<Entry> inspect(File f,String format,BooleanSupplier stop)throws Exception{
+        List<Entry> out;
+        if("rar".equals(format)){preflight(f,stop);try(Archive ar=new Archive(f)){out=entries(ar,stop);}}
+        else if("7z".equals(format)){try(SevenZFile ar=seven(f)){out=entries(ar,stop);}}
+        else throw new IOException("Formato inválido");
+        validate(out,null);return out;
+    }
+    interface Writer{void write(OutputStream out)throws Exception;}
+    static long write(Entry e,ZipExtraction.PublicSink85 sink,Writer writer,BooleanSupplier stop,ZipExtraction.Progress progress,long before,long total)throws Exception{
+        check(stop);if(e.directory){sink.directory(e.path);return 0;}
+        CRC32 crc=new CRC32();java.security.MessageDigest hash=java.security.MessageDigest.getInstance("SHA-256");long[] count={0};
+        try(OutputStream target=sink.open(e.path)){
+            if(target==null)throw new IOException("Destino indisponível");
+            writer.write(new OutputStream(){
+                @Override public void write(int b)throws IOException{write(new byte[]{(byte)b},0,1);}
+                @Override public void write(byte[] b,int off,int len)throws IOException{
+                    check(stop);if(len<0||len>e.size-count[0])throw new IOException("Tamanho extraído inválido");
+                    target.write(b,off,len);count[0]+=len;crc.update(b,off,len);hash.update(b,off,len);progress.update(before+count[0],total);
+                }
+            });
+        }
+        if(count[0]!=e.size||e.crc>=0&&crc.getValue()!=e.crc)throw new IOException("Integridade inválida");
+        try(InputStream in=sink.read(e.path)){if(in==null||!ZipExtraction.hex83(hash.digest()).equals(ZipExtraction.digest83(in,stop)))throw new IOException("Gravação incompleta");}
+        return count[0];
+    }
+    static ZipExtraction.Result extract(File f,String format,String member,BooleanSupplier stop,ZipExtraction.Progress progress,ZipExtraction.PublicSink85 sink)throws Exception{
+        long written=0;int files=0;
+        if("rar".equals(format)){
+            preflight(f,stop);try(Archive ar=new Archive(f)){
+                List<Entry> plan=entries(ar,stop);long total=validate(plan,member);progress.update(0,total);int i=0;
+                for(FileHeader h:ar.getFileHeaders()){Entry e=plan.get(i++);written+=write(e,sink,out->ar.extractFile(h,out),stop,progress,written,total);if(!e.directory)files++;}
+            }
+        }else if("7z".equals(format)){
+            try(SevenZFile ar=seven(f)){
+                List<Entry> plan=entries(ar,stop);long total=validate(plan,member);progress.update(0,total);int i=0;byte[] buffer=new byte[65536];SevenZArchiveEntry current;
+                while((current=ar.getNextEntry())!=null){check(stop);if(i>=plan.size())throw new IOException("Índice alterado");
+                    Entry e=entry(current),p=plan.get(i++);if(!e.path.equals(p.path)||e.size!=p.size||e.directory!=p.directory)throw new IOException("Índice alterado");
+                    written+=write(e,sink,out->{int n;while((n=ar.read(buffer))!=-1){check(stop);if(n>0)out.write(buffer,0,n);}},stop,progress,written,total);if(!e.directory)files++;
+                }
+                if(i!=plan.size())throw new IOException("Índice incompleto");
+            }
+        }else throw new IOException("Formato inválido");
+        check(stop);return new ZipExtraction.Result(written,files);
+    }
+    static ZipExtraction.Result extractPrivate(File f,String format,File root,String member,BooleanSupplier stop,ZipExtraction.Progress progress)throws Exception{
+        if(root.exists()||!root.mkdir())throw new IOException("Destino existente");
+        boolean success=false;
+        try{
+            File canonical=root.getCanonicalFile();
+            ZipExtraction.PublicSink85 sink=new ZipExtraction.PublicSink85(){
+                File checked(String path)throws IOException{File f=new File(canonical,path);if(!f.getCanonicalFile().equals(f.getAbsoluteFile())||!f.getPath().startsWith(canonical.getPath()+File.separator))throw new IOException("Destino inválido");return f;}
+                public void directory(String path)throws Exception{File f=checked(path);if(!f.isDirectory()&&!f.mkdirs())throw new IOException("Pasta indisponível");}
+                public OutputStream open(String path)throws Exception{
+                    File f=checked(path),parent=f.getParentFile();if(!parent.isDirectory()&&!parent.mkdirs()||!f.createNewFile())throw new IOException("Destino indisponível");
+                    return new FilterOutputStream(new FileOutputStream(f)){
+                        @Override public void write(byte[] b,int off,int len)throws IOException{if(!ZipExtraction.fits(root.getUsableSpace(),len))throw new IOException("Espaço insuficiente");out.write(b,off,len);}
+                    };
+                }
+                public InputStream read(String path)throws Exception{return new FileInputStream(checked(path));}
+            };
+            ZipExtraction.Result r=extract(f,format,member,stop,(done,total)->{if(done==0&&!ZipExtraction.fits(root.getUsableSpace(),total))throw new IllegalStateException("Espaço insuficiente");progress.update(done,total);},sink);
+            success=true;return r;
+        }finally{if(!success)ZipExtraction.remove(root);}
+    }
+}

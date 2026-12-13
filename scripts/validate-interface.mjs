@@ -349,8 +349,8 @@ console.log('ZIP grande: vínculo com tamanho superior a 4 GiB sem truncamento.'
 
 const extractableTest82=controlHelper74('// BEGIN extraction queue','// END extraction queue','extractionQueue82');
 const sample82={id:'a',sourceUri53:'uri',archiveMember60:'game.bin',archive:'game.zip'};
-assert.equal(JSON.stringify(extractableTest82([sample82,sample82,{...sample82,id:'b',extractedRoot61:'copy'},{...sample82,id:'c',archive:'x.rar'}])),'["a"]');
-console.log('Fila de extração: apenas novos ZIPs reconhecidos, sem duplicação ou cópia já existente.');
+assert.equal(JSON.stringify(extractableTest82([sample82,sample82,{...sample82,id:'b',extractedRoot61:'copy'},{...sample82,id:'c',archive:'x.rar'},{...sample82,id:'d',archive:'x.7z'},{...sample82,id:'e',archive:'x.tar'}])),'["a","c","d"]');
+console.log('Fila de extração: apenas novos compactados reconhecidos, sem duplicação ou cópia já existente.');
 
 const removeGuard83=controlHelper74('// BEGIN original deletion guard','// END original deletion guard','canRemoveOriginal83');
 const game83={id:'g',sourceUri53:'uri',extractedUri64:'uri',extractedRoot61:'root'},verify83={root:'root',status:'available',deletable83:true};
