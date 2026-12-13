@@ -9,3 +9,6 @@ A interface é a implementação original HTML/CSS/JS, não uma recriação Andr
 - Confirmar compilação e comparação visual lado a lado em Android 10. Nenhum APK foi gerado.
 - Integrar acesso real a pastas, armazenamento nativo, arquivos, controles físicos, navegação e orientação. As funções web são a referência, não uma garantia de compatibilidade Android.
 - Somente após aprovação dessa etapa, migrar VN, RPG Maker e tradução do projeto anterior. Não adicionar motores agora.
+
+## Revisão da referência v50 (CI 55 / grupo 7A)
+Comparação direta dos conteúdos entre Hatchable e GitHub: 15 CSS, index.html, app-icon.svg, forja-buttons.json e manifest.webmanifest são idênticos, total de 19 arquivos. O JS de referência tem 369 funções declaradas e 295 identificadores literais de ação, todos presentes no JS Android; as extensões Android mudam comportamentos e exigem testes funcionais. A referência registrada em scripts/hatchable-v50-reference.json fixa os hashes publicados pelo Hatchable e os símbolos, sem copiar marca privada ou binários faltantes. O contrato não comprova fidelidade de renderização, acesso SAF físico ou funcionamento de ações ocultas. Ainda pendentes comparação em Android 10 (retrato/paisagem/TV), testes de menus e configurações, recuperação de PNG/WebP, licenças e assinatura.

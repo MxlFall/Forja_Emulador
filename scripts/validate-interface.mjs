@@ -2,11 +2,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 const root = 'app/src/main/assets';
 const read = p => fs.readFileSync(path.join(root,p),'utf8');
 const source = read('forja-start.js');
 new vm.Script(source,{filename:'forja-start.js'});
 const html = read('index.html');
+// Fixed snapshot of the user-approved Hatchable v50; intentional visual changes require explicit review.
+const reference=JSON.parse(fs.readFileSync('scripts/hatchable-v50-reference.json','utf8'));
+assert.equal(Object.keys(reference.exactAssets).length,19);
+for(const [file,expected] of Object.entries(reference.exactAssets)){
+  const actual=createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
+  assert.equal(actual,expected,'Original Hatchable alterado: '+file);
+}
+const declaredFunctions=new Set([...source.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map(m=>m[1]));
+const declaredActions=new Set([...source.matchAll(/(?:data-act="|case'|case"|a==='|a===")([A-Za-z][\w-]*)(?=[:'"|])/g)].map(m=>m[1]));
+for(const name of reference.functions)assert.ok(declaredFunctions.has(name),'Função de referência ausente: '+name);
+for(const name of reference.actions)assert.ok(declaredActions.has(name),'Ação de referência ausente: '+name);
+console.log('Hatchable v50: 19 arquivos idênticos, 369 funções nomeadas e 295 ações literais presentes. Presença não comprova execução.');
 for (const match of html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)="([^"]+)"/g)) {
   const url = match[1];
   assert.ok(url.startsWith('/'), 'Referência externa: '+url);
