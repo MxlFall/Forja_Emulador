@@ -11,6 +11,9 @@ final class ZipExtraction {
     static final long SPACE_RESERVE=64L*1024*1024;
     static boolean fits(long available,long bytes){return bytes>=0&&available>=SPACE_RESERVE&&bytes<=available-SPACE_RESERVE;}
     static final int MAX_ENTRIES=12000;
+    static boolean isPublicCopy95(String name){
+        return name!=null&&name.matches("(Extracao|Exportacao)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\\.partial)?");
+    }
     static String publicStage95(String name)throws IOException{
         if(name==null||!name.matches("(Extracao|Exportacao)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))throw new IOException("Identificador de pasta pública inválido");
         return name+".partial";

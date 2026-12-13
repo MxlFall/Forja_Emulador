@@ -61,6 +61,10 @@ public final class ArchiveIntegration88 {
         for(String invalid:new String[]{"../"+publicToken,"Jogo-"+publicToken,"Extracao-"+publicToken+".partial","Extracao-123"}){
             try{ZipExtraction.publicStage95(invalid);throw new AssertionError("Unsafe public staging name accepted");}catch(IOException expected){}
         }
+        check(ZipExtraction.isPublicCopy95("Extracao-"+publicToken),"Final public folder");
+        check(ZipExtraction.isPublicCopy95("Exportacao-"+publicToken+".partial"),"Partial public folder");
+        check(!ZipExtraction.isPublicCopy95("../Extracao-"+publicToken),"Invalid public folder");
+        check(!ZipExtraction.isPublicCopy95("Extracao-"+publicToken+".partial.partial"),"Invalid partial suffix");
         File root=new File(args[0]);byte[] payload=Files.readAllBytes(new File(root,"payload.bin").toPath());
         for(String name:new String[]{"rar4.rar","rar5.rar","zip64.zip","plain.zip"})checkArchive(root,new File(root,name),name.endsWith(".rar")?"rar":"zip",null,payload);
         for(String name:new String[]{"rar4-crc.rar","rar5-crc.rar","rar5-header.rar","rar5-no-crc.rar"})reject(root,new File(root,name),"rar",null,MEMBER,false);

@@ -406,3 +406,10 @@ assert.equal(display93.nativeDisplayRequest93(null,'portrait',current93),'auto')
 assert.equal(display93.nativeDisplayRequest93({orientation(){throw Error('unavailable')}},'portrait',current93),'auto');
 assert.equal(display93.nativeDisplayRequest93(native93,'invalid',current93),'auto');
 console.log('Display Android: mudanças únicas, restauração automática, indisponibilidade de rotação e fallback.');
+
+const copies95=vm.runInNewContext(source.slice(source.indexOf('// BEGIN public copy listing'),source.indexOf('// END public copy listing'))+';publicCopies95');
+const folder95='Extracao-12345678-1234-1234-1234-123456789abc';
+const listed95=copies95([{name:folder95,modified:1},{name:folder95+'.partial',modified:2,partial:false},{name:'../'+folder95}]);
+assert.equal(listed95.length,2);assert.equal(listed95[0].partial,true);assert.equal(listed95[1].partial,false);
+assert.equal(copies95(null).length,0);
+console.log('Pastas públicas: identificadores limitados e distinção entre finalizadas e parciais.');

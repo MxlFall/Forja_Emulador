@@ -861,6 +861,41 @@ public final class ForjaFolders {
         }catch(Exception ex){try{DocumentsContract.deleteDocument(activity.getContentResolver(),uri);}catch(Exception ignored){}throw ex;}
         return uri;
     }
+    /** List only named public extraction folders beneath the authorized game's exact directory. */
+    @JavascriptInterface public void listPublicCopies95(String json,String request){
+        if(closed||json==null||json.length()>16000||request==null||request.isEmpty()||request.length()>40)return;
+        worker.execute(()->{
+            JSONObject result=new JSONObject();
+            try{
+                JSONObject data=new JSONObject(json);
+                String id=data.getString("gameId"),system=data.getString("system");
+                if(id.isEmpty()||id.length()>4096||system.isEmpty()||system.length()>64)throw new IllegalArgumentException();
+                String stored=activity.getPreferences(0).getString("forjaTree",null);
+                if(stored==null)throw new SecurityException();
+                Uri tree=Uri.parse(stored);
+                String parent=backupRoot(tree);
+                parent=findDirectory(tree,parent,validName(data.getString("brand")));
+                parent=findDirectory(tree,parent,validName(data.getString("console")));
+                parent=findDirectory(tree,parent,"- Dados dos Jogos");
+                String game="Jogo-"+ZipExtraction.hex83(java.security.MessageDigest.getInstance("SHA-256").digest((system+"\n"+id).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                parent=findDirectory(tree,parent,game);
+                parent=findDirectory(tree,parent,"Extraídos");
+                ScanLimit limit=new ScanLimit();
+                JSONArray rows=new JSONArray();
+                java.util.HashSet<String> names=new java.util.HashSet<>();
+                boolean truncated=false;
+                for(ScanEntry row:scanChildren(tree,parent,limit)){
+                    if(!row.directory()||!ZipExtraction.isPublicCopy95(row.name))continue;
+                    if(!names.add(row.name))throw new java.io.IOException("Pasta pública ambígua");
+                    if(rows.length()>=200){truncated=true;continue;}
+                    rows.put(new JSONObject().put("name",row.name).put("partial",row.name.endsWith(".partial")).put("modified",row.modified));
+                }
+                if(closed||!stored.equals(activity.getPreferences(0).getString("forjaTree",null)))throw new SecurityException();
+                result.put("rows",rows).put("partial",limit.partial||truncated);
+            }catch(Exception ex){try{result.put("error","Pasta Extraídos ausente ou inacessível. Confira a autorização da .Forja.");}catch(Exception ignored){}}
+            evaluate("window.ForjaPublicCopies95 && window.ForjaPublicCopies95("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
     private void verifyPublicFolder95(Uri uri,String name)throws Exception{
         try(Cursor c=activity.getContentResolver().query(uri,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
             if(c==null||!c.moveToFirst()||!name.equals(c.getString(0))||!DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(1)))throw new java.io.IOException("Pasta pública não finalizada");
