@@ -151,6 +151,15 @@ for label,position,replacement in [
 ]:
     bad=bytearray(plain);bad[position:position+len(replacement)]=replacement
     (root/('zip-'+label+'.zip')).write_bytes(bad)
+# Two legitimate local headers but a malicious packed length covering the next header.
+with zipfile.ZipFile(root/'zip-overlap.zip','w') as archive:
+    archive.writestr(name.decode(),data)
+    archive.writestr('Game/other.bin',b'other')
+overlap=bytearray((root/'zip-overlap.zip').read_bytes())
+first=overlap.index(b'PK\x01\x02')
+second_local=overlap.index(b'PK\x03\x04',4)
+struct.pack_into('<I',overlap,first+20,second_local+1-30-len(name))
+(root/'zip-overlap.zip').write_bytes(overlap)
 zipfile.ZIP64_LIMIT=100
 with zipfile.ZipFile(root/'zip64.zip','w',allowZip64=True) as z:
     z.writestr(name.decode(),data)

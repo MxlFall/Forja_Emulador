@@ -121,7 +121,7 @@ public final class ArchiveIntegration88 {
         }
         // A bounded unknown extra is not interpreted as a special file by the preflight parser.
         check(ForjaRar5Import.headers(new File(root,"rar5-unknown-extra.rar"),()->false).size()==1,"Unknown bounded extra");
-        for(String name:new String[]{"disk","local-offset","packed-size","method","flags","name","local-signature","empty-name"}){
+        for(String name:new String[]{"disk","local-offset","packed-size","method","flags","name","local-signature","empty-name","overlap"}){
             File f=new File(root,"zip-"+name+".zip");
             try{ZipMetadata88.check(f);throw new AssertionError("Invalid ZIP metadata accepted: "+name);}
             catch(IOException expected){}

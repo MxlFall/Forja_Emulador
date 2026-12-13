@@ -1,0 +1,17 @@
+{
+  "evidence": "Android validation 49173329909 / job 151268995753 (2026-12-13); observed artifact digests, not independent upstream signatures.",
+  "maven": {
+    "com.github.junrar:junrar:7.5.5": "e01b949687e2a5b4c68011c1702aa5d2cc8e6c458656ac2c91658b69cebb1bb3",
+    "commons-codec:commons-codec:1.17.1": "f9f6cb103f2ddc3c99a9d80ada2ae7bf0685111fd6bffccb72033d1da4e6ff23",
+    "commons-io:commons-io:2.16.1": "f41f7baacd716896447ace9758621f62c1c6b0a91d89acee488da26fc477c84f",
+    "net.lingala.zip4j:zip4j:2.11.5": "fee9a941f286166d4a19719d818f20e9f3addb3cbd7291c08b67f0e0ce75a9fd",
+    "org.apache.commons:commons-compress:1.27.1": "293d80f54b536b74095dcd7ea3cf0a29bbfc3402519281332495f4420d370d16",
+    "org.apache.commons:commons-lang3:3.16.0": "08709dd74d602b705ce4017d26544210056a4ba583d5b20c09373406fe7a00f8",
+    "org.slf4j:slf4j-api:1.7.36": "d3ef575e3e4979678dc01bf1dcce51021493b4d11fb7f1be8ad982877c16a1c0",
+    "org.tukaani:xz:1.10": "95c63c1a55b22dd6453890a419cc1a640f790bbf7d8ae82db1e30aefefb08888"
+  },
+  "native": {
+    "repository": "https://github.com/libarchive/libarchive.git",
+    "commit": "d114ceee6de08a7a60ff1209492ba38bf9436f79"
+  }
+}

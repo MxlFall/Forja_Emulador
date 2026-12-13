@@ -16,6 +16,8 @@ import javax.crypto.spec.SecretKeySpec;
 final class Rar4Headers98 {
     private static final byte[] MAGIC={0x52,0x61,0x72,0x21,0x1a,0x07,0};
     private static final int ROUNDS=0x40000;
+    // Limit repeated header KDF work independently of extracted byte size.
+    static final int MAX_ENCRYPTED_HEADERS=2048;
     private static int u16(byte[] b,int i){return (b[i]&255)|((b[i+1]&255)<<8);}
     private static long u32(byte[] b,int i){return (long)u16(b,i)|((long)u16(b,i+2)<<16);}
     private static void checkHeader(byte[] h)throws IOException{
@@ -95,7 +97,7 @@ final class Rar4Headers98 {
                 int records=0;long metadata=0;boolean end=false;byte[] buffer=new byte[65536];
                 while(in.getFilePointer()<in.length()){
                     AdditionalArchives86.check(stop);
-                    if(++records>ZipExtraction.MAX_ENTRIES+100)throw new IOException("Limite de registros RAR4");
+                    if(++records>MAX_ENCRYPTED_HEADERS)throw new IOException("Limite de registros RAR4");
                     byte[] h=encryptedHeader(in,password,stop);
                     if((metadata+=h.length)>16L*1024*1024)throw new IOException("Limite de metadados RAR4");
                     int type=h[2]&255,fl=u16(h,3);

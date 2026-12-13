@@ -52,6 +52,7 @@ final class ZipMetadata88 {
             }
             if(count<1||count>ZipExtraction.MAX_ENTRIES||size>64L*1024*1024||offset>limit||size>limit-offset)throw new IOException("Limite de metadados ZIP");
             long finish=offset+size;r.seek(offset);
+            java.util.TreeMap<Long,Long> occupied=new java.util.TreeMap<>();
             for(long i=0;i<count;i++){
                 long pos=r.getFilePointer();
                 if(finish-pos<46||u32(r)!=0x02014b50L)throw new IOException("Diretório ZIP inválido");
@@ -61,7 +62,7 @@ final class ZipMetadata88 {
                 long packed=u32(r),unpacked=u32(r);
                 int nameLength=u16(r),extraLength=u16(r),commentLength=u16(r),entryDisk=u16(r);
                 long fields=(long)nameLength+extraLength+commentLength;
-                if(nameLength==0||fields>finish-pos-46)throw new IOException("Diretório ZIP incompleto");
+                if(nameLength==0||nameLength>4096||fields>finish-pos-46)throw new IOException("Diretório ZIP incompleto");
                 r.seek(pos+42);long local=u32(r);
                 byte[] name=new byte[nameLength],extra=new byte[extraLength];
                 r.readFully(name);r.readFully(extra);
@@ -80,6 +81,11 @@ final class ZipMetadata88 {
                 r.seek(local+26);int localNameLength=u16(r),localExtraLength=u16(r);
                 long localFields=(long)localNameLength+localExtraLength;
                 if(localNameLength!=nameLength||localFields>offset-local-30||packed>offset-local-30-localFields)throw new IOException("Dados ZIP fora do arquivo");
+                long payloadEnd=local+30+localFields+packed;
+                java.util.Map.Entry<Long,Long> before=occupied.floorEntry(local),after=occupied.ceilingEntry(local);
+                if(before!=null&&before.getValue()>local||after!=null&&after.getKey()<payloadEnd)
+                    throw new IOException("Registros ZIP sobrepostos");
+                occupied.put(local,payloadEnd);
                 byte[] localName=new byte[localNameLength];r.readFully(localName);
                 if(!java.util.Arrays.equals(name,localName))throw new IOException("Nome local ZIP inconsistente");
                 r.seek(pos+46+fields);

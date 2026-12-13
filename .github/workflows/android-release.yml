@@ -121,7 +121,9 @@ jobs:
           gradle-version: '8.9'
           cache-disabled: true
       - name: Testar base antes de usar segredos
-        run: gradle --no-daemon :app:validateArchiveReaders :app:lintDebug
+        run: |
+          gradle --no-daemon :app:validateArchiveReaders :app:lintDebug :app:collectDependencyNotices
+          python3 scripts/audit-dependencies.py --enforce
       - name: Preparar chave privada e gerar APK assinado
         shell: bash
         env:
