@@ -86,6 +86,34 @@ final class ZipExtraction {
             success=true;return new Result(written,files);
         } finally {if(!success)remove(root);}
     }
+    static File copyRoot(File parent,String token) throws IOException {
+        if(token==null||!token.matches("game-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))throw new IOException("Identificador inválido");
+        File root=new File(parent,token);
+        if(!root.getCanonicalFile().equals(new File(parent.getCanonicalFile(),token)))throw new IOException("Destino inválido");
+        return root;
+    }
+    static boolean hasEntry(File root,String member) throws IOException {
+        File target=new File(root,path(member,false));
+        return target.getCanonicalPath().startsWith(root.getCanonicalPath()+File.separator)&&target.isFile();
+    }
+    static Result measure(File root,BooleanSupplier cancelled) throws IOException {
+        ArrayDeque<File> queue=new ArrayDeque<>();
+        queue.add(root);int entries=0,files=0;long bytes=0;
+        String prefix=root.getCanonicalPath()+File.separator;
+        while(!queue.isEmpty()){
+            File f=queue.removeFirst();
+            if(cancelled.getAsBoolean()||++entries>MAX_ENTRIES*4)throw new IOException("Limite de verificação");
+            if(!f.equals(root)&&!f.getCanonicalPath().startsWith(prefix))throw new IOException("Caminho inválido");
+            if(f.isDirectory()){
+                File[] children=f.listFiles();if(children==null)throw new IOException("Pasta inacessível");
+                for(File child:children){if(queue.size()>=MAX_ENTRIES*4)throw new IOException("Limite de verificação");queue.add(child);}
+            }else if(f.isFile()){
+                long size=f.length();if(size>MAX_BYTES-bytes)throw new IOException("Limite de verificação");
+                bytes+=size;files++;
+            }else throw new IOException("Arquivo indisponível");
+        }
+        return new Result(bytes,files);
+    }
     static void remove(File root){
         if(root.isDirectory()){
             File[] children=root.listFiles();

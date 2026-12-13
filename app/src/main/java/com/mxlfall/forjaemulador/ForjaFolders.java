@@ -25,7 +25,23 @@ public final class ForjaFolders {
     private int sequence;
     private volatile boolean closed;
 
-    ForjaFolders(Activity activity, WebView web) { this.activity=activity; this.web=web; }
+    ForjaFolders(Activity activity, WebView web) {
+        this.activity=activity; this.web=web;
+        worker.execute(this::cleanOldExtractionStages);
+    }
+    private void cleanOldExtractionStages(){
+        java.io.File parent=new java.io.File(activity.getFilesDir(),"extracted-games");
+        java.io.File[] files=parent.listFiles();
+        if(files==null)return;
+        long cutoff=System.currentTimeMillis()-24L*60*60*1000;
+        for(java.io.File file:files){
+            if(closed)return;
+            String name=file.getName();
+            if(name.matches("game-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.partial")&&file.lastModified()>0&&file.lastModified()<cutoff){
+                try{if(file.getCanonicalFile().equals(new java.io.File(parent.getCanonicalFile(),name)))ZipExtraction.remove(file);}catch(Exception ignored){}
+            }
+        }
+    }
     @JavascriptInterface public void choose() {
         activity.runOnUiThread(() -> {
             if (closed) return;
@@ -566,6 +582,13 @@ public final class ForjaFolders {
                 ZipExtraction.Result extracted=ZipExtraction.extract(tmp,stage,data.getString("member"),()->closed);
                 if(dest.exists()||!stage.renameTo(dest))throw new java.io.IOException("Não foi possível finalizar");
                 stage=null;
+                JSONObject owner=new JSONObject();
+                owner.put("gameId",data.getString("gameId"));owner.put("system",data.getString("system"));owner.put("uri",source.toString());owner.put("member",data.getString("member"));owner.put("bytes",extracted.bytes);owner.put("files",extracted.files);
+                try{
+                    java.io.File manifest=new java.io.File(parent,token+".json");
+                    if(!manifest.createNewFile())throw new java.io.IOException();
+                    try(java.io.OutputStream out=new java.io.FileOutputStream(manifest)){out.write(owner.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}
+                }catch(Exception ex){try{ZipExtraction.remove(dest);}catch(RuntimeException ignored){}throw ex;}
                 result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);
             }catch(Exception ex){
                 try{result.put("error","Não foi possível extrair o ZIP. Confira a origem, o espaço livre, a integridade e os limites de 128 MiB compactados / 512 MiB extraídos.");}catch(Exception ignored){}
@@ -574,6 +597,49 @@ public final class ForjaFolders {
                 if(tmp!=null&&!tmp.delete())android.util.Log.w("Forja","Temporary extraction ZIP could not be removed");
             }
             evaluate("window.ForjaNativeExtractResult61 && window.ForjaNativeExtractResult61("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
+    /** Only completed private copies with matching ownership may be deleted. */
+    @JavascriptInterface public void manageExtractedCopy(String json,String request) {
+        if(closed||json==null||json.length()>16000||request==null||request.length()>40)return;
+        worker.execute(() -> {
+            JSONObject result=new JSONObject();
+            try{
+                JSONObject data=new JSONObject(json);
+                String token=data.getString("root"),member=data.getString("member");
+                java.io.File parent=new java.io.File(activity.getFilesDir(),"extracted-games");
+                java.io.File root=ZipExtraction.copyRoot(parent,token);
+                java.io.File manifest=new java.io.File(parent,token+".json");
+                boolean delete=data.optBoolean("delete",false);
+                if(!root.exists()){
+                    result.put("status","missing");
+                }else{
+                    boolean owned=false;JSONObject owner=null;
+                    if(manifest.isFile()&&manifest.length()<=32768){
+                        java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+                        try(java.io.InputStream in=new java.io.FileInputStream(manifest)){
+                            byte[] buf=new byte[4096];int n;
+                            while((n=in.read(buf))!=-1){if(bytes.size()+n>32768)throw new java.io.IOException();bytes.write(buf,0,n);}
+                        }
+                        owner=new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
+                        owned=data.getString("gameId").equals(owner.optString("gameId"))&&data.getString("system").equals(owner.optString("system"))&&data.getString("uri").equals(owner.optString("uri"))&&member.equals(owner.optString("member"));
+                        if(!owned)throw new SecurityException();
+                    }
+                    if(delete){
+                        if(!owned)throw new SecurityException();
+                        ZipExtraction.remove(root);
+                        if(!manifest.delete())android.util.Log.w("Forja","Extraction manifest could not be removed");
+                        result.put("status","removed");
+                    }else{
+                        ZipExtraction.Result measured=ZipExtraction.measure(root,()->closed);
+                        boolean present=ZipExtraction.hasEntry(root,member);
+                        boolean same=owner==null||owner.optLong("bytes",-1)==measured.bytes&&owner.optInt("files",-1)==measured.files;
+                        result.put("status",present&&same?"available":"incomplete");
+                        result.put("bytes",measured.bytes);result.put("files",measured.files);result.put("owned",owned);
+                    }
+                }
+            }catch(Exception ex){try{result.put("error","Não foi possível verificar ou remover a cópia privada. Nenhum ZIP original foi alterado.");}catch(Exception ignored){}}
+            evaluate("window.ForjaNativeCopyResult62 && window.ForjaNativeCopyResult62("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
     private void notifyWrite(String token,String message,String error) {

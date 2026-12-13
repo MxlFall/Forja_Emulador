@@ -1723,8 +1723,42 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(expected&&bindExtract61(g,expected,result)){save();if(!modal)render();toast('ZIP extraído para o armazenamento privado do Forja.')}
     else toast('Extração concluída, mas o registro do jogo mudou.');
   };
+  // BEGIN extracted copy lifecycle
+  function copyResult62(g,expected,result){
+    if(!g||g.id!==expected.id||g.extractedRoot61!==expected.root||g.sourceUri53!==expected.uri||g.extractedEntry61!==expected.member)return false;
+    if(result.status==='missing'||result.status==='removed'){
+      delete g.extractedRoot61;delete g.extractedEntry61;delete g.extractedBytes61;return true;
+    }
+    return false;
+  }
+  // END extracted copy lifecycle
+  let copyRequest62='',copyExpected62=null;
+  const copyStatuses62=new Map();
+  function manageCopy62(g,remove){
+    if(!g?.extractedRoot61||copyRequest62||extractRequest61)return;
+    copyExpected62={id:g.id,root:g.extractedRoot61,uri:g.sourceUri53,member:g.extractedEntry61};
+    copyRequest62=String(++nativeSerial51);
+    try{window.ForjaFolders.manageExtractedCopy(JSON.stringify({gameId:g.id,system:g.system,root:g.extractedRoot61,uri:g.sourceUri53,member:g.extractedEntry61,delete:remove}),copyRequest62)}catch(e){copyRequest62='';copyExpected62=null;toast('Não foi possível consultar a cópia.')}
+  }
+  window.ForjaNativeCopyResult62=function(request,result){
+    if(request!==copyRequest62)return;
+    copyRequest62='';const expected=copyExpected62;copyExpected62=null;
+    if(result.error){toast(result.error);return}
+    const g=games.find(x=>x.id===expected?.id);
+    if(!g||g.extractedRoot61!==expected.root||g.sourceUri53!==expected.uri||g.extractedEntry61!==expected.member)return;
+    if(copyResult62(g,expected,result)){copyStatuses62.delete(g.id);save();toast(result.status==='removed'?'Cópia privada removida.':'Cópia ausente; registro liberado para nova extração.')}
+    else{copyStatuses62.set(g.id,{...result,root:expected.root});toast(result.status==='available'?'Cópia localizada.':'Cópia incompleta ou alterada.')}
+    if(selected===g&&!document.hidden&&!modal&&page==='gameOptions')act('locatePC');
+  };
     const nativeAct51=act;
   act=function(a){
+    if(a==='nativeCopyCheck62'){modal=null;render();manageCopy62(selected,false);return}
+    if(a==='nativeCopyRemove62'){
+      const g=selected;
+      if(!g?.extractedRoot61||!copyStatuses62.get(g.id)?.owned){toast('Verifique a cópia antes de remover.');return}
+      dlg10('Remover cópia extraída',note10('Remover somente os arquivos extraídos no armazenamento privado? O ZIP original, favoritos e configurações serão preservados.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeCopyRemoveConfirm62">Remover cópia</button>');return
+    }
+    if(a==='nativeCopyRemoveConfirm62'){modal=null;render();manageCopy62(selected,true);return}
     if(a==='nativeExtract61'){
       if(extractRequest61){toast('Extração em andamento.');return}
       const g=selected;
@@ -1744,7 +1778,9 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(a==='locatePC'&&selected?.entryUri53){
       const g=selected,entry=sourceStatus56.get(g.id),status=entry?.uri===g.entryUri53?entry.status:'unknown';
       const msg=status==='available'?'Origem acessível na última verificação.':status==='unavailable'?'Origem não localizada na última verificação. O registro foi preservado.':'Origem ainda não confirmada. Confira a pasta autorizada.';
-      dlg10('Pasta do jogo',note10(g.folder||g.filename||'Pasta registrada')+(g.archiveMember60?note10('Entrada no ZIP: '+g.archiveMember60+(g.extractedRoot61?' · cópia privada registrada.':' · ainda não extraído.')):'')+note10(msg),'<button data-act="dismiss">Fechar</button><button data-act="nativeCheckNow56">Verificar</button>'+(g.archiveMember60&&!g.extractedRoot61?'<button data-act="nativeExtract61">Extrair ZIP</button>':''));return
+      const copy=copyStatuses62.get(g.id),verified=copy?.root===g.extractedRoot61?copy:null;
+      const copyInfo=g.extractedRoot61?note10('Cópia privada: '+(verified?(verified.status==='available'?'Localizada':'Incompleta ou alterada')+' · '+(verified.bytes/1048576).toFixed(1)+' MiB · '+verified.files+' arquivo(s)':'Aguardando verificação')+'.')+item('Verificar cópia','info','','nativeCopyCheck62')+(verified?.owned?item('Remover cópia extraída','trash','','nativeCopyRemove62'):''):'';
+      dlg10('Pasta do jogo',note10(g.folder||g.filename||'Pasta registrada')+(g.archiveMember60?note10('Entrada no ZIP: '+g.archiveMember60+(g.extractedRoot61?' · cópia privada registrada.':' · ainda não extraído.')):'')+note10(msg)+copyInfo,'<button data-act="dismiss">Fechar</button><button data-act="nativeCheckNow56">Verificar</button>'+(g.archiveMember60&&!g.extractedRoot61?'<button data-act="nativeExtract61">Extrair ZIP</button>':''));return
     }
     if(a==='nativeCheckNow56'){
       const g=selected;

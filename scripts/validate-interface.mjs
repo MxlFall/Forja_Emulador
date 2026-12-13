@@ -146,3 +146,14 @@ assert.equal(bind61(game61,expected61,result61),true);
 assert.equal(game61.extractedRoot61,result61.root);
 assert.equal(game61.entryUri53,expected61.uri);
 console.log('Vínculo de extração: identidade, origem e referência original preservadas.');
+
+const copyStart62=source.indexOf('// BEGIN extracted copy lifecycle'),copyEnd62=source.indexOf('// END extracted copy lifecycle',copyStart62);
+assert.ok(copyStart62>=0&&copyEnd62>copyStart62);
+const copy62=vm.runInNewContext(source.slice(copyStart62,copyEnd62)+';copyResult62');
+const expected62={id:game61.id,root:game61.extractedRoot61,uri:game61.sourceUri53,member:game61.extractedEntry61};
+assert.equal(copy62(game61,{...expected62,root:'other'},{status:'removed'}),false);
+assert.equal(copy62(game61,expected62,{status:'incomplete'}),false);
+assert.equal(copy62(game61,expected62,{status:'missing'}),true);
+assert.equal(game61.extractedRoot61,undefined);
+assert.equal(game61.sourceUri53,expected62.uri);
+console.log('Gerenciamento de cópia: vínculo, recuperação de referência ausente e preservação de origem.');

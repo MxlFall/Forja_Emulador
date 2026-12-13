@@ -39,7 +39,13 @@ public final class ZipExtractionTest {
             }
             try(RandomAccessFile f=new RandomAccessFile(crcFile,"rw")){f.seek(30+"game.z64".length());f.write(99);}
             reject(crcFile,new File(root,"crc"),"game.z64");
-            System.out.println("ZIP extraction: valid, traversal, collision, missing entry, cancellation, existing destination and CRC checked.");
+            check(ZipExtraction.hasEntry(dest,"Game/game.z64"));
+            check(!ZipExtraction.hasEntry(dest,"Game/missing.z64"));
+            ZipExtraction.Result measured=ZipExtraction.measure(dest,()->false);
+            check(measured.bytes==6&&measured.files==2);
+            check(ZipExtraction.copyRoot(root,"game-12345678-1234-1234-1234-123456789abc").getParentFile().equals(root));
+            try{ZipExtraction.copyRoot(root,"../outside");throw new AssertionError();}catch(IOException expected){}
+            System.out.println("ZIP extraction and copy management: paths, size, CRC, conflicts and missing entries checked.");
         }finally{ZipExtraction.remove(root);}
     }
 }
