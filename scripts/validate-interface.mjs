@@ -134,3 +134,15 @@ const rpgZip60={...zip60,files:['Game/index.html','Game/js/rpg_core.js','Game/da
 assert.equal(archive60(rpgZip60,{id:'rpgm',ext:[]})[0].archiveMember60,'Game/index.html');
 assert.equal(archive60({...rpgZip60,files:rpgZip60.files.slice(0,2)},{id:'rpgm',ext:[]}).length,0);
 console.log('ZIP: referência persistente, ROM única, CUE prioritário, RPG Maker com pasta envolvente e rejeição de evidência insuficiente.');
+
+const extractStart61=source.indexOf('// BEGIN extract result binding'),extractEnd61=source.indexOf('// END extract result binding',extractStart61);
+assert.ok(extractStart61>=0&&extractEnd61>extractStart61);
+const bind61=vm.runInNewContext(source.slice(extractStart61,extractEnd61)+';bindExtract61');
+const game61=found60[0],expected61={id:game61.id,uri:game61.sourceUri53,member:game61.archiveMember60};
+const result61={root:'game-12345678-1234-1234-1234-123456789abc',member:expected61.member,bytes:42,files:1};
+assert.equal(bind61(game61,{...expected61,id:'other'},result61),false);
+assert.equal(bind61(game61,expected61,{...result61,root:'../other'}),false);
+assert.equal(bind61(game61,expected61,result61),true);
+assert.equal(game61.extractedRoot61,result61.root);
+assert.equal(game61.entryUri53,expected61.uri);
+console.log('Vínculo de extração: identidade, origem e referência original preservadas.');

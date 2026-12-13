@@ -32,7 +32,11 @@ jobs:
         with:
           node-version: '22'
       - name: Validar interface e recursos
-        run: node scripts/validate-interface.mjs
+        run: |
+          node scripts/validate-interface.mjs
+          mkdir -p /tmp/forja-zip-tests
+          javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/ZipExtraction.java scripts/ZipExtractionTest.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.ZipExtractionTest
       - name: SDK Android 35
         shell: bash
         run: |

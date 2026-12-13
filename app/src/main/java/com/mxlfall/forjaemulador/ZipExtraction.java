@@ -1,0 +1,96 @@
+package com.mxlfall.forjaemulador;
+
+import java.io.*;
+import java.util.*;
+import java.util.function.BooleanSupplier;
+import java.util.zip.*;
+
+/** Bounded ZIP extraction into a new, app-owned staging directory. No archive entry is executed. */
+final class ZipExtraction {
+    static final long MAX_BYTES=512L*1024*1024;
+    static final int MAX_ENTRIES=3000;
+    static final class Result {
+        final long bytes; final int files;
+        Result(long bytes,int files){this.bytes=bytes;this.files=files;}
+    }
+    static String path(String raw,boolean directory) throws IOException {
+        String name=raw;
+        if(directory&&name.endsWith("/"))name=name.substring(0,name.length()-1);
+        if(name.isEmpty()||name.length()>1024||name.indexOf('\\')>=0)throw new IOException("Caminho inválido");
+        for(String part:name.split("/",-1)){
+            if(part.isEmpty()||part.length()>120||".".equals(part)||"..".equals(part)||!part.equals(part.trim()))throw new IOException("Caminho inválido");
+            for(int i=0;i<part.length();i++)if(part.charAt(i)<32||"<>:\"|?*".indexOf(part.charAt(i))>=0)throw new IOException("Caminho inválido");
+        }
+        return name;
+    }
+    static Result extract(File archive,File root,String member,BooleanSupplier cancelled) throws IOException {
+        if(root.exists())throw new IOException("Destino já existe");
+        String target=path(member,false);
+        if(!root.mkdir())throw new IOException("Não foi possível criar área temporária");
+        boolean success=false;
+        try(ZipFile zip=new ZipFile(archive)){
+            List<ZipEntry> entries=new ArrayList<>();
+            Map<String,String> spelling=new HashMap<>();
+            Map<String,Boolean> types=new HashMap<>();
+            Set<String> explicit=new HashSet<>();
+            long total=0;boolean found=false;
+            Enumeration<? extends ZipEntry> all=zip.entries();
+            while(all.hasMoreElements()){
+                if(cancelled.getAsBoolean()||entries.size()>=MAX_ENTRIES)throw new IOException("Limite de entradas");
+                ZipEntry entry=all.nextElement();
+                String name=path(entry.getName(),entry.isDirectory());
+                String[] parts=name.split("/");
+                String prefix="";
+                for(int i=0;i<parts.length;i++){
+                    prefix+=(i==0?"":"/")+parts[i];
+                    String key=prefix.toLowerCase(Locale.ROOT);
+                    boolean directory=i<parts.length-1||entry.isDirectory();
+                    String previous=spelling.putIfAbsent(key,prefix);
+                    Boolean old=types.putIfAbsent(key,directory);
+                    if(previous!=null&&!previous.equals(prefix)||old!=null&&old!=directory)throw new IOException("Conflito de caminhos");
+                }
+                if(!explicit.add(name.toLowerCase(Locale.ROOT)))throw new IOException("Entrada duplicada");
+                if(!entry.isDirectory()){
+                    long size=entry.getSize();
+                    if(size<0||size>MAX_BYTES-total||entry.getCrc()<0)throw new IOException("Limite de extração");
+                    if(entry.getMethod()!=ZipEntry.STORED&&entry.getMethod()!=ZipEntry.DEFLATED)throw new IOException("Método não suportado");
+                    total+=size;found|=name.equals(target);
+                }
+                entries.add(entry);
+            }
+            if(!found)throw new IOException("Entrada do jogo não encontrada");
+            if(root.getUsableSpace()<total+16L*1024*1024)throw new IOException("Espaço insuficiente");
+            byte[] buffer=new byte[32768];long written=0;int files=0;
+            for(ZipEntry entry:entries){
+                if(cancelled.getAsBoolean())throw new IOException("Extração interrompida");
+                File dest=new File(root,path(entry.getName(),entry.isDirectory()));
+                if(!dest.getCanonicalPath().startsWith(root.getCanonicalPath()+File.separator))throw new IOException("Destino inválido");
+                if(entry.isDirectory()){
+                    if(!dest.isDirectory()&&!dest.mkdirs())throw new IOException("Não foi possível criar pasta");
+                    continue;
+                }
+                File parent=dest.getParentFile();
+                if(!parent.isDirectory()&&!parent.mkdirs())throw new IOException("Não foi possível criar pasta");
+                if(!dest.createNewFile())throw new IOException("Arquivo existente");
+                CRC32 crc=new CRC32();long count=0;
+                try(InputStream in=zip.getInputStream(entry);OutputStream out=new FileOutputStream(dest)){
+                    int n;
+                    while((n=in.read(buffer))!=-1){
+                        if(cancelled.getAsBoolean()||n>entry.getSize()-count||n>MAX_BYTES-written)throw new IOException("Limite de extração");
+                        out.write(buffer,0,n);crc.update(buffer,0,n);count+=n;written+=n;
+                    }
+                }
+                if(count!=entry.getSize()||crc.getValue()!=entry.getCrc())throw new IOException("Falha de integridade CRC");
+                files++;
+            }
+            success=true;return new Result(written,files);
+        } finally {if(!success)remove(root);}
+    }
+    static void remove(File root){
+        if(root.isDirectory()){
+            File[] children=root.listFiles();
+            if(children!=null)for(File child:children)remove(child);
+        }
+        if(root.exists()&&!root.delete())throw new IllegalStateException("Não foi possível remover área temporária");
+    }
+}

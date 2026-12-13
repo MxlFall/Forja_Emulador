@@ -527,6 +527,55 @@ public final class ForjaFolders {
             evaluate("window.ForjaNativeGameDataResult && window.ForjaNativeGameDataResult("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
+    @JavascriptInterface public void extractGameZip(String json,String request) {
+        if(closed||json==null||json.length()>16000||request==null||request.length()>40)return;
+        worker.execute(() -> {
+            JSONObject result=new JSONObject();
+            java.io.File tmp=null,stage=null;
+            try {
+                JSONObject data=new JSONObject(json);
+                String stored=activity.getPreferences(0).getString("forjaTree",null);
+                if(stored==null)throw new SecurityException();
+                Uri tree=Uri.parse(stored);String root=DocumentsContract.getTreeDocumentId(tree);
+                try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){
+                    if(c==null||!c.moveToFirst()||!".Forja".equalsIgnoreCase(c.getString(0)))throw new SecurityException();
+                }
+                String brand=findDirectory(tree,root,validName(data.getString("brand")));
+                String console=findDirectory(tree,brand,validName(data.getString("console")));
+                Uri source=Uri.parse(data.getString("uri"));
+                ScanEntry match=null;
+                ScanLimit limit=new ScanLimit();
+                for(ScanEntry row:scanChildren(tree,console,limit)){
+                    if(!row.directory()&&row.name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")&&DocumentsContract.buildDocumentUriUsingTree(tree,row.id).equals(source)){match=row;break;}
+                }
+                if(match==null||match.size>128L*1024*1024)throw new IllegalArgumentException("Origem inválida ou acima do limite");
+                tmp=java.io.File.createTempFile("forja-extract-",".zip",activity.getCacheDir());
+                try(java.io.InputStream in=activity.getContentResolver().openInputStream(source);java.io.OutputStream out=new java.io.FileOutputStream(tmp)){
+                    if(in==null)throw new java.io.IOException();
+                    byte[] buffer=new byte[32768];long copied=0;int n;
+                    while((n=in.read(buffer))!=-1){
+                        if(closed||copied+n>128L*1024*1024)throw new java.io.IOException("ZIP acima do limite");
+                        out.write(buffer,0,n);copied+=n;
+                    }
+                }
+                java.io.File parent=new java.io.File(activity.getFilesDir(),"extracted-games");
+                if(!parent.isDirectory()&&!parent.mkdirs())throw new java.io.IOException();
+                String token="game-"+java.util.UUID.randomUUID();
+                stage=new java.io.File(parent,token+".partial");
+                java.io.File dest=new java.io.File(parent,token);
+                ZipExtraction.Result extracted=ZipExtraction.extract(tmp,stage,data.getString("member"),()->closed);
+                if(dest.exists()||!stage.renameTo(dest))throw new java.io.IOException("Não foi possível finalizar");
+                stage=null;
+                result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);
+            }catch(Exception ex){
+                try{result.put("error","Não foi possível extrair o ZIP. Confira a origem, o espaço livre, a integridade e os limites de 128 MiB compactados / 512 MiB extraídos.");}catch(Exception ignored){}
+            }finally{
+                if(stage!=null&&stage.exists())try{ZipExtraction.remove(stage);}catch(RuntimeException ignored){}
+                if(tmp!=null&&!tmp.delete())android.util.Log.w("Forja","Temporary extraction ZIP could not be removed");
+            }
+            evaluate("window.ForjaNativeExtractResult61 && window.ForjaNativeExtractResult61("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
     private void notifyWrite(String token,String message,String error) {
         evaluate("window.ForjaNativeFolderWrite && window.ForjaNativeFolderWrite("+JSONObject.quote(token)+","+JSONObject.quote(message)+","+JSONObject.quote(error)+")");
     }
