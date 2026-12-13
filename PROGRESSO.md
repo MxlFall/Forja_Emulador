@@ -21,12 +21,13 @@ Nome Forja, pacote com.mxlfall.forjaemulador, Android 10/API 29 mínimo inicialm
 - [ ] Nova chave permanente e backup seguro; nenhuma release criada.
 - [ ] Validar interface lado a lado em Android 10; preservar visual do Hatchable, não criar interface alternativa.
 - [x] Implementação inicial de navegação nativa de pastas via SAF: autorização persistente de leitura, consulta assíncrona, navegação no gerenciador original, pesquisa, atualização e propriedades dos arquivos. O usuário seleciona .Forja ou outra pasta pelo seletor Android; compilação/lint aprovados na execução 49067647044. Sem acesso irrestrito. Testes em dispositivo pendentes.
-- [x] Implementação de criação de pastas e estrutura .Forja via autorização persistente de escrita SAF. Menu existente, confirmação explícita, reutiliza pastas existentes sem substituir arquivos. Cria fabricantes, 43 plataformas, - Dados dos Jogos, - Dados e - Capturas de Tela. Nome de pasta HTML5 - JavaScript evita separador inválido, catálogo visual permanece igual. Sintaxe JS e 43 nomes verificados; a validação Lint exigiu constantes explícitas para permissões persistentes. Corrigido sem desabilitar Lint; revalidação e teste em dispositivo pendentes.
-- [ ] Validar integração SAF em dispositivo, completar organização de dados por jogo, integração real da biblioteca e reconhecimento de jogos, configurações gerais/console/jogo, controles virtuais e físicos, perfis, combos, multiplayer local, capas, favoritos e histórico; verificar orientação e TV.
+- [x] Implementação de criação de pastas e estrutura .Forja via autorização persistente de escrita SAF. Menu existente, confirmação explícita, reutiliza pastas existentes sem substituir arquivos. Cria fabricantes, 43 plataformas, - Dados dos Jogos, - Dados e - Capturas de Tela. Nome de pasta HTML5 - JavaScript evita separador inválido, catálogo visual permanece igual. Sintaxe JS e 43 nomes verificados; a validação Lint exigiu constantes explícitas para permissões persistentes. Corrigido sem desabilitar Lint; CI 49068213935 aprovada (assembleDebug e lintDebug); teste em dispositivo pendente.
+- [x] Implementação inicial de varredura manual na estrutura .Forja autorizada, por console ou geral. Leitura de metadados, extensão conforme console, evidências VN/RPGM, prioridade CUE/GDI sobre trilhas, confirmação antes de adicionar, registro persistente de URIs e deduplicação por origem. Originais preservados. Limites 20 mil entradas/1000 grupos/3000 arquivos por grupo/profundidade 5; busca parcial sinalizada. Dez testes isolados de reconhecimento aprovados (N64, PS1 CUE/BIN, RenPy, MV, MZ, rejeição de incompletos/incompatíveis/ZIP não inspecionado). Ainda não extrai arquivos compactados, não executa jogos, não valida cabeçalhos de ROM nem sincroniza mudanças automaticamente; validação em aparelho pendente.
+- [ ] Validar integração SAF em dispositivo, completar organização de dados por jogo, importação de arquivos compactados e sincronização da biblioteca, configurações gerais/console/jogo, controles virtuais e físicos, perfis, combos, multiplayer local, capas, favoritos e histórico; verificar orientação e TV.
 - [ ] Testes e aprovação da fase sem motores.
 
 ## Próxima tarefa
-Conferir compilação da criação de pastas e testar autorização, navegação e escrita reais no Android; depois integrar biblioteca e reconhecimento de jogos e demais funções, recuperar recursos gráficos faltantes sem violar licenças e validar fidelidade visual. Compilação inicial aprovada; testes em dispositivo ainda pendentes. Verificar estado real do repositório antes de alterar. Não distribuir APK de debug ou sem assinatura permanente.
+Conferir compilação do reconhecimento de jogos, testar autorização, leitura/escrita e varredura em dispositivo, completar organização de dados por jogo e sincronização da biblioteca, e demais funções, recuperar recursos gráficos faltantes sem violar licenças e validar fidelidade visual. Compilação inicial aprovada; testes em dispositivo ainda pendentes. Verificar estado real do repositório antes de alterar. Não distribuir APK de debug ou sem assinatura permanente.
 
 ## Histórico confirmado
 - f0782ec: iniciar novo Forja Android.
@@ -40,7 +41,8 @@ Conferir compilação da criação de pastas e testar autorização, navegação
 - 80c668d, dfcd163, edade2a, 087dd0e: implementar ponte SAF de leitura e navegação no gerenciador original. Validação CI: 49067647044, success (assembleDebug e lintDebug).
 - c479edf, 384d39d, 29aa621: criação de pastas e estrutura do Forja, nome de pasta HTML5 compatível. CI: 49067976867: compilação executada, Lint falhou com WrongConstant na permissão persistente SAF.
 
-- 39aabe1: corrigir constantes explícitas de leitura/escrita no SAF, incluindo liberação de permissões antigas. CI: 49068213935, in_progress.
+- 39aabe1: corrigir constantes explícitas de leitura/escrita no SAF, incluindo liberação de permissões antigas. CI: 49068213935, success (assembleDebug e lintDebug).
+- ce57e7c, c3b0623: varredura SAF e integração à biblioteca existente, 10 testes isolados aprovados. CI: 49068464374, in_progress.
 
 ## Etapa futura
 Após aprovação da base, migrar Visual Novel e RPG Maker e tradução offline/IA do antigo Forja. Depois motores retro, priorizando NES, SNES, N64, PS1, PSP. Não integrar antes da aprovação.
