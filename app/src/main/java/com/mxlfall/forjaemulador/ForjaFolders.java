@@ -43,14 +43,23 @@ public final class ForjaFolders {
             if (!DocumentsContract.isTreeUri(uri)) throw new SecurityException();
             int flags=data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
             if ((flags & Intent.FLAG_GRANT_READ_URI_PERMISSION)==0) throw new SecurityException();
-            activity.getContentResolver().takePersistableUriPermission(uri,flags);
+            if ((flags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0) {
+                activity.getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } else {
+                activity.getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            }
             String old=activity.getPreferences(0).getString("forjaTree",null);
             activity.getPreferences(0).edit().putString("forjaTree",uri.toString()).apply();
             if (old!=null && !old.equals(uri.toString())) {
                 try { for (android.content.UriPermission permission:activity.getContentResolver().getPersistedUriPermissions()) {
                     if (permission.getUri().equals(Uri.parse(old))) {
-                        int oldFlags=(permission.isReadPermission()?Intent.FLAG_GRANT_READ_URI_PERMISSION:0)|(permission.isWritePermission()?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:0);
-                        activity.getContentResolver().releasePersistableUriPermission(permission.getUri(),oldFlags);
+                        if (permission.isReadPermission() && permission.isWritePermission()) {
+                            activity.getContentResolver().releasePersistableUriPermission(permission.getUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                        } else if (permission.isReadPermission()) {
+                            activity.getContentResolver().releasePersistableUriPermission(permission.getUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        } else if (permission.isWritePermission()) {
+                            activity.getContentResolver().releasePersistableUriPermission(permission.getUri(), Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                        }
                     }
                 } } catch (RuntimeException ignored) {}
             }
