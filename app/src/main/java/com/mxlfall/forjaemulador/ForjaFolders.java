@@ -610,7 +610,7 @@ public final class ForjaFolders {
         }
         worker.execute(() -> {
             JSONObject result=new JSONObject();
-            java.io.File tmp=null,stage=null;
+            java.io.File tmp=null,stage=null;Uri publicStage85=null;
             try {
                 JSONObject data=new JSONObject(json);
                 String stored=activity.getPreferences(0).getString("forjaTree",null);
@@ -629,7 +629,7 @@ public final class ForjaFolders {
                 }
                 if(match==null)throw new IllegalArgumentException("Origem inválida");
                 String destination=data.optString("destination82","internal");
-                if(!destination.equals("internal")&&!destination.equals("sd"))throw new SecurityException();
+                if(!destination.equals("internal")&&!destination.equals("sd")&&!destination.equals("public"))throw new SecurityException();
                 java.io.File manifestParent=internalExtraction82();
                 java.io.File parent=destination.equals("sd")?sdExtraction82(null):manifestParent;
                 if(!manifestParent.isDirectory()&&!manifestParent.mkdirs()||!parent.isDirectory()&&!parent.mkdirs())throw new java.io.IOException();
@@ -661,6 +661,42 @@ public final class ForjaFolders {
                     result.put("changed",true);throw new java.io.IOException("ZIP alterado");
                 }
                 final long[] lastUpdate={0};
+                if(destination.equals("public")){
+                    if(!tree.equals(writableTree()))throw new SecurityException();
+                    String brandName=validName(data.getString("brand")),consoleName=validName(data.getString("console"));
+                    String game="Jogo-"+ZipExtraction.hex83(java.security.MessageDigest.getInstance("SHA-256").digest((data.getString("system")+"\n"+data.getString("gameId")).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                    String publicParent=ensureDirectory(tree,console,"- Dados dos Jogos");
+                    publicParent=ensureDirectory(tree,publicParent,game);publicParent=ensureDirectory(tree,publicParent,"Extraídos");
+                    String folder="Extracao-"+java.util.UUID.randomUUID();
+                    publicStage85=createExportEntry84(tree,publicParent,folder,DocumentsContract.Document.MIME_TYPE_DIR);
+                    final String publicRoot=DocumentsContract.getDocumentId(publicStage85);
+                    final java.util.Map<String,String> dirs=new java.util.HashMap<>();dirs.put("",publicRoot);
+                    final java.util.Map<String,Uri> outputs=new java.util.HashMap<>();
+                    ZipExtraction.PublicSink85 sink=new ZipExtraction.PublicSink85(){
+                        private String ensure(String path) throws Exception{
+                            String existing=dirs.get(path);if(existing!=null)return existing;
+                            int at=path.lastIndexOf('/');String base=at<0?"":path.substring(0,at),name=path.substring(at+1);
+                            String parent=ensure(base);
+                            if(dirs.size()>=ZipExtraction.MAX_ENTRIES*4)throw new java.io.IOException("Limite de pastas");
+                            Uri dir=createExportEntry84(tree,parent,name,DocumentsContract.Document.MIME_TYPE_DIR);
+                            String id=DocumentsContract.getDocumentId(dir);dirs.put(path,id);return id;
+                        }
+                        public void directory(String path) throws Exception{ensure(path);}
+                        public java.io.OutputStream open(String path) throws Exception{
+                            int at=path.lastIndexOf('/');String base=at<0?"":path.substring(0,at);
+                            Uri out=createExportEntry84(tree,ensure(base),path.substring(at+1),"application/octet-stream");
+                            outputs.put(path,out);return activity.getContentResolver().openOutputStream(out,"w");
+                        }
+                        public java.io.InputStream read(String path) throws Exception{return activity.getContentResolver().openInputStream(outputs.get(path));}
+                    };
+                    ZipExtraction.Result output=ZipExtraction.extractPublic85(tmp,data.getString("member"),()->extractionCancelled(request),(done,total)->{
+                        long now=android.os.SystemClock.elapsedRealtime();
+                        if(done==0||done==total||now-lastUpdate[0]>=250){lastUpdate[0]=now;extractProgress(request,"extract",done,total);}
+                    },sink);
+                    if(extractionCancelled(request)||!tree.equals(writableTree()))throw new java.io.IOException();
+                    result.put("publicPath85",".Forja/"+brandName+"/"+consoleName+"/- Dados dos Jogos/"+game+"/Extraídos/"+folder);
+                    result.put("bytes",output.bytes);result.put("files",output.files);publicStage85=null;
+                }else{
                 ZipExtraction.Result extracted=ZipExtraction.extract(tmp,stage,data.getString("member"),()->extractionCancelled(request),(done,total)->{
                     long now=android.os.SystemClock.elapsedRealtime();
                     if(done==0||done==total||now-lastUpdate[0]>=250){lastUpdate[0]=now;extractProgress(request,"extract",done,total);}
@@ -677,9 +713,11 @@ public final class ForjaFolders {
                     try(java.io.OutputStream out=new java.io.FileOutputStream(manifest)){out.write(owner.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}
                 }catch(Exception ex){try{ZipExtraction.remove(dest);}catch(RuntimeException ignored){}throw ex;}
                 result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);result.put("archiveSize",match.size);result.put("archiveModified",match.modified);result.put("storage82",volume82.isEmpty()?"internal":"sd");
+                }
             }catch(Exception ex){
                 try{if(extractionCancelled(request))result.put("cancelled",true);else result.put("error","Não foi possível extrair o ZIP. Confira a origem, o espaço livre e a integridade. O ZIP temporário e a extração precisam caber no destino escolhido; confira se o cartão SD está montado.");}catch(Exception ignored){}
             }finally{
+                if(publicStage85!=null)try{if(!DocumentsContract.deleteDocument(activity.getContentResolver(),publicStage85))result.put("error","Extração pública incompleta; confira a pasta Extraídos. Original preservado.");}catch(Exception ignored){try{result.put("error","Extração pública incompleta; confira a pasta Extraídos. Original preservado.");}catch(Exception ignored2){}}
                 if(stage!=null&&stage.exists())try{ZipExtraction.remove(stage);}catch(RuntimeException ignored){}
                 if(tmp!=null&&!tmp.delete())android.util.Log.w("Forja","Temporary extraction ZIP could not be removed");
                 if(request.equals(cancelledExtraction))cancelledExtraction="";
@@ -786,7 +824,7 @@ public final class ForjaFolders {
         if(uri==null)throw new java.io.IOException("Destino recusado");
         try(Cursor c=activity.getContentResolver().query(uri,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){
             if(c==null||!c.moveToFirst()||!name.equals(c.getString(0)))throw new java.io.IOException("Nome de destino alterado");
-        }
+        }catch(Exception ex){try{DocumentsContract.deleteDocument(activity.getContentResolver(),uri);}catch(Exception ignored){}throw ex;}
         return uri;
     }
     @JavascriptInterface public void exportExtracted84(String json,String request){

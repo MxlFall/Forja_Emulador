@@ -1900,9 +1900,11 @@ if(typeof window.ForjaFolders!=='undefined'){
     extractRequest61='';extractProgress63=null;
     const expected=extractExpected61;extractExpected61=null;
     if(document.getElementById('extractProgress63')){modal=null;render();}
+    if(result.error&&result.cancelled){extractQueue82=[];toast(result.error);return}
     if(result.cancelled){extractQueue82=[];toast('Extração cancelada. ZIP original preservado.');return}
     if(result.changed){extractQueue82=[];toast('O ZIP original mudou. Atualize a biblioteca antes de extrair.');return}
     if(result.error){extractQueue82=[];toast(result.error);return}
+    if(result.publicPath85){dlg10('Extração pública concluída',note10(result.publicPath85)+note10(result.files+' arquivo(s) verificado(s). O ZIP original foi preservado. A pasta é independente do aplicativo.'));return}
     const g=games.find(x=>x.id===expected?.id);
     if(expected&&bindExtract61(g,expected,result)){save();if(!modal)render();toast(result.storage82==='sd'?'ZIP extraído na pasta privada do cartão SD.':'ZIP extraído para o armazenamento privado do Forja.')}
     else toast('Extração concluída, mas o registro do jogo mudou.');
@@ -2501,10 +2503,10 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(!g?.archiveMember60||!g.sourceUri53)return;
       if(g.extractedRoot61){toast('Este jogo já possui uma cópia extraída registrada.');return}
       if(recoverRequest65||sourceVersion65(g,sourceStatus56.get(g.id))==='changed'){toast('Aguarde a recuperação ou atualize a biblioteca.');return}
-      dlg10('Extrair ZIP',note10('Escolha o armazenamento privado do Forja. O ZIP original será preservado. O destino precisa comportar o ZIP temporário e os arquivos extraídos. A pasta privada pode ser apagada ao desinstalar o aplicativo.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeExtractConfirm61">Memória interna</button><button data-act="nativeExtractSD82">Cartão SD</button>');return
+      dlg10('Extrair ZIP',note10('Escolha o destino. O ZIP original será preservado. As pastas privadas podem ser apagadas na desinstalação; a pasta pública .Forja permanece independente. A extração pública exige espaço interno para o ZIP temporário.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeExtractConfirm61">Memória interna</button><button data-act="nativeExtractSD82">Cartão SD</button><button data-act="nativeExtractPublic85">Pasta .Forja</button>');return
     }
-    if(a==='nativeExtractConfirm61'||a==='nativeExtractSD82'){
-      startExtraction82(selected,a==='nativeExtractSD82'?'sd':'internal');return
+    if(a==='nativeExtractConfirm61'||a==='nativeExtractSD82'||a==='nativeExtractPublic85'){
+      startExtraction82(selected,a==='nativeExtractPublic85'?'public':a==='nativeExtractSD82'?'sd':'internal');return
     }
     if(a==='locatePC'&&selected?.entryUri53){
       const g=selected,entry=sourceStatus56.get(g.id),status=entry?.uri===g.entryUri53?entry.status:'unknown';

@@ -35,6 +35,42 @@ final class ZipExtraction {
         if(!root.mkdir())throw new IOException("Não foi possível criar área temporária");
         boolean success=false;
         try(ZipFile zip=new ZipFile(archive)){
+            Plan85 plan=plan85(zip,target,cancelled);List<ZipEntry> entries=plan.entries;long total=plan.total;
+            if(!fits(root.getUsableSpace(),total))throw new IOException("Espaço insuficiente");
+            byte[] buffer=new byte[65536];long written=0,nextSpaceCheck=0;int files=0;
+            progress.update(0,total);
+            for(ZipEntry entry:entries){
+                if(cancelled.getAsBoolean())throw new IOException("Extração interrompida");
+                File dest=new File(root,path(entry.getName(),entry.isDirectory()));
+                if(!dest.getCanonicalPath().startsWith(root.getCanonicalPath()+File.separator))throw new IOException("Destino inválido");
+                if(entry.isDirectory()){
+                    if(!dest.isDirectory()&&!dest.mkdirs())throw new IOException("Não foi possível criar pasta");
+                    continue;
+                }
+                File parent=dest.getParentFile();
+                if(!parent.isDirectory()&&!parent.mkdirs())throw new IOException("Não foi possível criar pasta");
+                if(!dest.createNewFile())throw new IOException("Arquivo existente");
+                CRC32 crc=new CRC32();long count=0;
+                try(InputStream in=zip.getInputStream(entry);OutputStream out=new FileOutputStream(dest)){
+                    int n;
+                    while((n=in.read(buffer))!=-1){
+                        if(cancelled.getAsBoolean()||n>entry.getSize()-count||n>MAX_BYTES-written)throw new IOException("Limite de extração");
+                        if(written>=nextSpaceCheck){if(!fits(root.getUsableSpace(),total-written))throw new IOException("Espaço insuficiente");nextSpaceCheck=written+8L*1024*1024;}
+                        out.write(buffer,0,n);crc.update(buffer,0,n);count+=n;written+=n;progress.update(written,total);
+                    }
+                }
+                if(count!=entry.getSize()||crc.getValue()!=entry.getCrc())throw new IOException("Falha de integridade CRC");
+                files++;
+            }
+            if(cancelled.getAsBoolean())throw new IOException("Extração interrompida");
+            success=true;return new Result(written,files);
+        } finally {if(!success)remove(root);}
+    }
+    private static final class Plan85 {
+        final List<ZipEntry> entries;final long total;
+        Plan85(List<ZipEntry> entries,long total){this.entries=entries;this.total=total;}
+    }
+    private static Plan85 plan85(ZipFile zip,String target,BooleanSupplier cancelled) throws IOException {
             List<ZipEntry> entries=new ArrayList<>();
             Map<String,String> spelling=new HashMap<>();
             Map<String,Boolean> types=new HashMap<>();
@@ -65,35 +101,40 @@ final class ZipExtraction {
                 entries.add(entry);
             }
             if(!found)throw new IOException("Entrada do jogo não encontrada");
-            if(!fits(root.getUsableSpace(),total))throw new IOException("Espaço insuficiente");
-            byte[] buffer=new byte[65536];long written=0,nextSpaceCheck=0;int files=0;
-            progress.update(0,total);
-            for(ZipEntry entry:entries){
+
+        return new Plan85(entries,total);
+    }
+    interface PublicSink85 {
+        void directory(String path) throws Exception;
+        OutputStream open(String path) throws Exception;
+        InputStream read(String path) throws Exception;
+    }
+    static Result extractPublic85(File archive,String member,BooleanSupplier cancelled,Progress progress,PublicSink85 sink) throws Exception {
+        try(ZipFile zip=new ZipFile(archive)){
+            Plan85 plan=plan85(zip,path(member,false),cancelled);
+            long written=0;int files=0;byte[] buffer=new byte[65536];progress.update(0,plan.total);
+            for(ZipEntry entry:plan.entries){
                 if(cancelled.getAsBoolean())throw new IOException("Extração interrompida");
-                File dest=new File(root,path(entry.getName(),entry.isDirectory()));
-                if(!dest.getCanonicalPath().startsWith(root.getCanonicalPath()+File.separator))throw new IOException("Destino inválido");
-                if(entry.isDirectory()){
-                    if(!dest.isDirectory()&&!dest.mkdirs())throw new IOException("Não foi possível criar pasta");
-                    continue;
-                }
-                File parent=dest.getParentFile();
-                if(!parent.isDirectory()&&!parent.mkdirs())throw new IOException("Não foi possível criar pasta");
-                if(!dest.createNewFile())throw new IOException("Arquivo existente");
+                String name=path(entry.getName(),entry.isDirectory());
+                if(entry.isDirectory()){sink.directory(name);continue;}
                 CRC32 crc=new CRC32();long count=0;
-                try(InputStream in=zip.getInputStream(entry);OutputStream out=new FileOutputStream(dest)){
-                    int n;
+                java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
+                try(InputStream in=zip.getInputStream(entry);OutputStream out=sink.open(name)){
+                    if(out==null)throw new IOException("Destino indisponível");int n;
                     while((n=in.read(buffer))!=-1){
-                        if(cancelled.getAsBoolean()||n>entry.getSize()-count||n>MAX_BYTES-written)throw new IOException("Limite de extração");
-                        if(written>=nextSpaceCheck){if(!fits(root.getUsableSpace(),total-written))throw new IOException("Espaço insuficiente");nextSpaceCheck=written+8L*1024*1024;}
-                        out.write(buffer,0,n);crc.update(buffer,0,n);count+=n;written+=n;progress.update(written,total);
+                        if(cancelled.getAsBoolean()||n>entry.getSize()-count||n>plan.total-written)throw new IOException("Limite de extração");
+                        out.write(buffer,0,n);crc.update(buffer,0,n);digest.update(buffer,0,n);count+=n;written+=n;progress.update(written,plan.total);
                     }
                 }
-                if(count!=entry.getSize()||crc.getValue()!=entry.getCrc())throw new IOException("Falha de integridade CRC");
+                if(count!=entry.getSize()||crc.getValue()!=entry.getCrc())throw new IOException("Falha CRC");
+                try(InputStream in=sink.read(name)){
+                    if(in==null||!hex83(digest.digest()).equals(digest83(in,cancelled)))throw new IOException("Gravação incompleta");
+                }
                 files++;
             }
             if(cancelled.getAsBoolean())throw new IOException("Extração interrompida");
-            success=true;return new Result(written,files);
-        } finally {if(!success)remove(root);}
+            return new Result(written,files);
+        }
     }
     static File copyRoot(File parent,String token) throws IOException {
         if(token==null||!token.matches("game-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))throw new IOException("Identificador inválido");
@@ -136,7 +177,8 @@ final class ZipExtraction {
     }
     static String treeDigest83(File root,BooleanSupplier cancelled) throws Exception {
         java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
-        if(!root.isDirectory()||!root.getCanonicalFile().equals(root.getAbsoluteFile()))throw new IOException("Raiz inválida");
+        if(!root.isDirectory())throw new IOException("Raiz inválida");
+        root=root.getCanonicalFile();
         ArrayDeque<File> queue=new ArrayDeque<>();queue.add(root);int entries=0;
         while(!queue.isEmpty()){
             File f=queue.removeFirst();
