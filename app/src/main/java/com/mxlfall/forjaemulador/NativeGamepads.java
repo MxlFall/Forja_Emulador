@@ -20,6 +20,7 @@ final class NativeGamepads implements InputManager.InputDeviceListener {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final TreeMap<Integer,Pad> pads=new TreeMap<>();
     private boolean active,queued;
+    private final Runnable pendingMotion=()->{queued=false;if(active)publish();};
     private static final class Pad {
         final InputDevice device;
         final boolean[] keys=new boolean[17];
@@ -45,8 +46,8 @@ final class NativeGamepads implements InputManager.InputDeviceListener {
         pads.keySet().removeIf(id->!supports(InputDevice.getDevice(id)));
         for(int id:InputDevice.getDeviceIds())pad(id);
     }
-    void resume(){active=true;refresh();publish();}
-    void pause(){active=false;for(Pad p:pads.values()){Arrays.fill(p.keys,false);Arrays.fill(p.axes,0);p.hatX=p.hatY=p.left=p.right=0;}publish();}
+    void resume(){if(active)return;active=true;refresh();publish();}
+    void pause(){if(!active)return;active=false;handler.removeCallbacks(pendingMotion);queued=false;for(Pad p:pads.values()){Arrays.fill(p.keys,false);Arrays.fill(p.axes,0);p.hatX=p.hatY=p.left=p.right=0;}publish();}
     void close(){active=false;handler.removeCallbacksAndMessages(null);if(manager!=null)manager.unregisterInputDeviceListener(this);pads.clear();}
     @Override public void onInputDeviceAdded(int id){if(active){pad(id);schedule();}}
     @Override public void onInputDeviceRemoved(int id){pads.remove(id);schedule();}
@@ -82,8 +83,8 @@ final class NativeGamepads implements InputManager.InputDeviceListener {
         if(p.keys[index]!=down){p.keys[index]=down;publish();}
         return true;
     }
-    private static float axis(MotionEvent e,int axis,boolean trigger){
-        InputDevice.MotionRange r=e.getDevice().getMotionRange(axis,e.getSource());
+    private static float axis(MotionEvent e,InputDevice device,int axis,boolean trigger){
+        InputDevice.MotionRange r=device.getMotionRange(axis,e.getSource());
         if(r==null)return 0;
         float raw=e.getAxisValue(axis),min=r.getMin(),max=r.getMax();
         if(!Float.isFinite(raw)||max<=min)return 0;
@@ -95,15 +96,16 @@ final class NativeGamepads implements InputManager.InputDeviceListener {
     boolean motion(MotionEvent event){
         if(!active||event.getAction()!=MotionEvent.ACTION_MOVE||(event.getSource()&InputDevice.SOURCE_JOYSTICK)!=InputDevice.SOURCE_JOYSTICK||!supports(event.getDevice()))return false;
         Pad p=pad(event.getDeviceId());if(p==null)return false;
-        p.axes[0]=axis(event,MotionEvent.AXIS_X,false);p.axes[1]=axis(event,MotionEvent.AXIS_Y,false);
-        p.axes[2]=axis(event,event.getDevice().getMotionRange(MotionEvent.AXIS_Z,event.getSource())!=null?MotionEvent.AXIS_Z:MotionEvent.AXIS_RX,false);
-        p.axes[3]=axis(event,event.getDevice().getMotionRange(MotionEvent.AXIS_RZ,event.getSource())!=null?MotionEvent.AXIS_RZ:MotionEvent.AXIS_RY,false);
-        p.hatX=axis(event,MotionEvent.AXIS_HAT_X,false);p.hatY=axis(event,MotionEvent.AXIS_HAT_Y,false);
-        p.left=Math.max(axis(event,MotionEvent.AXIS_LTRIGGER,true),axis(event,MotionEvent.AXIS_BRAKE,true));
-        p.right=Math.max(axis(event,MotionEvent.AXIS_RTRIGGER,true),axis(event,MotionEvent.AXIS_GAS,true));
+        InputDevice device=event.getDevice();if(device==null)return false;
+        p.axes[0]=axis(event,device,MotionEvent.AXIS_X,false);p.axes[1]=axis(event,device,MotionEvent.AXIS_Y,false);
+        p.axes[2]=axis(event,device,device.getMotionRange(MotionEvent.AXIS_Z,event.getSource())!=null?MotionEvent.AXIS_Z:MotionEvent.AXIS_RX,false);
+        p.axes[3]=axis(event,device,device.getMotionRange(MotionEvent.AXIS_RZ,event.getSource())!=null?MotionEvent.AXIS_RZ:MotionEvent.AXIS_RY,false);
+        p.hatX=axis(event,device,MotionEvent.AXIS_HAT_X,false);p.hatY=axis(event,device,MotionEvent.AXIS_HAT_Y,false);
+        p.left=Math.max(axis(event,device,MotionEvent.AXIS_LTRIGGER,true),axis(event,device,MotionEvent.AXIS_BRAKE,true));
+        p.right=Math.max(axis(event,device,MotionEvent.AXIS_RTRIGGER,true),axis(event,device,MotionEvent.AXIS_GAS,true));
         schedule();return true;
     }
-    private void schedule(){if(queued)return;queued=true;handler.postDelayed(()->{queued=false;publish();},32);}
+    private void schedule(){if(!active||queued)return;queued=true;handler.postDelayed(pendingMotion,32);}
     void publish(){
         JSONArray result=new JSONArray();
         if(active)for(Pad p:pads.values()){

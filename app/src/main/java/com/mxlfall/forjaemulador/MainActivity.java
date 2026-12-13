@@ -23,6 +23,7 @@ public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/index.html";
     private static final int PICK_FILES = 40;
+    private boolean activityResumed;
     private WebView web;
     private ForjaFolders folders;
     private NativeGamepads gamepads;
@@ -106,10 +107,16 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
-        if(gamepads!=null)gamepads.resume();
+        activityResumed=true;
+        syncGamepadFocus();
         if(web!=null) web.evaluateJavascript("window.ForjaNativeResume56 && window.ForjaNativeResume56()",null);
     }
-    @Override protected void onPause(){if(gamepads!=null)gamepads.pause();super.onPause();}
+    private void syncGamepadFocus(){
+        if(gamepads==null)return;
+        if(activityResumed&&hasWindowFocus())gamepads.resume();else gamepads.pause();
+    }
+    @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);syncGamepadFocus();}
+    @Override protected void onPause(){activityResumed=false;syncGamepadFocus();super.onPause();}
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){return gamepads!=null&&gamepads.key(event)||super.dispatchKeyEvent(event);}
     @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){return gamepads!=null&&gamepads.motion(event)||super.dispatchGenericMotionEvent(event);}
     @Override public void onBackPressed() {

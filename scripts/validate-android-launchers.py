@@ -31,3 +31,14 @@ assert "super.onBackPressed()" in back_method
 js = (root / "app/src/main/assets/forja-start.js").read_text(encoding="utf-8")
 assert "function backNav15()" in js
 print("Android: botão Voltar nativo separado da tecla Escape mapeável.")
+
+# Window focus loss and activity pause both suspend physical gamepads.
+assert "activityResumed&&hasWindowFocus()" in activity_source
+assert "onWindowFocusChanged(boolean hasFocus)" in activity_source
+assert "activityResumed=false;syncGamepadFocus()" in activity_source
+pads_source = (root / "app/src/main/java/com/mxlfall/forjaemulador/NativeGamepads.java").read_text(encoding="utf-8")
+assert "handler.removeCallbacks(pendingMotion);queued=false;" in pads_source
+assert "if(!active||queued)return" in pads_source
+assert "if(active)return;active=true;refresh();publish();" in pads_source
+assert "InputDevice device=event.getDevice();if(device==null)return false;" in pads_source
+print("Android: suspensão de controles por foco, cancelamento de movimento pendente e dispositivo removido.")
