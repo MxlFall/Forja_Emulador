@@ -717,6 +717,88 @@ public final class ForjaFolders {
             evaluate("window.ForjaNativeRecover65 && window.ForjaNativeRecover65("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
+    /** Bounded preview for the existing cover editor. Never modifies the original image. */
+    private JSONObject coverPreview(Uri tree,ScanEntry row,String shape) throws Exception {
+        final long inputLimit=20L*1024*1024;
+        if(row.size>inputLimit)throw new java.io.IOException();
+        java.io.File tmp=java.io.File.createTempFile("forja-cover-",".img",activity.getCacheDir());
+        android.graphics.Bitmap bitmap=null;
+        try{
+            Uri uri=DocumentsContract.buildDocumentUriUsingTree(tree,row.id);
+            try(java.io.InputStream in=activity.getContentResolver().openInputStream(uri);java.io.OutputStream out=new java.io.FileOutputStream(tmp)){
+                if(in==null)throw new java.io.IOException();
+                byte[] buffer=new byte[32768];long total=0;int n;
+                while((n=in.read(buffer))!=-1){
+                    if(closed||total+n>inputLimit)throw new java.io.IOException();
+                    out.write(buffer,0,n);total+=n;
+                }
+            }
+            android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();bounds.inJustDecodeBounds=true;
+            android.graphics.BitmapFactory.decodeFile(tmp.getPath(),bounds);
+            String name=row.name.toLowerCase(java.util.Locale.ROOT),mime=bounds.outMimeType;
+            boolean type=name.endsWith(".png")&&"image/png".equals(mime)||name.endsWith(".webp")&&"image/webp".equals(mime)||(name.endsWith(".jpg")||name.endsWith(".jpeg"))&&"image/jpeg".equals(mime);
+            if(!type||bounds.outWidth<1||bounds.outHeight<1||(long)bounds.outWidth*bounds.outHeight>50000000L)throw new java.io.IOException();
+            android.graphics.BitmapFactory.Options options=new android.graphics.BitmapFactory.Options();options.inSampleSize=1;
+            while(Math.max(bounds.outWidth,bounds.outHeight)/options.inSampleSize>1024)options.inSampleSize*=2;
+            bitmap=android.graphics.BitmapFactory.decodeFile(tmp.getPath(),options);
+            if(bitmap==null)throw new java.io.IOException();
+            for(int attempt=0;attempt<5;attempt++){
+                int max=Math.max(bitmap.getWidth(),bitmap.getHeight());
+                int target=attempt==0?Math.min(768,max):Math.max(1,max/2);
+                if(target<max){
+                    android.graphics.Bitmap scaled=android.graphics.Bitmap.createScaledBitmap(bitmap,Math.max(1,(int)((long)bitmap.getWidth()*target/max)),Math.max(1,(int)((long)bitmap.getHeight()*target/max)),true);
+                    if(scaled!=bitmap){bitmap.recycle();bitmap=scaled;}
+                }
+                boolean alpha=bitmap.hasAlpha();
+                java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+                if(!bitmap.compress(alpha?android.graphics.Bitmap.CompressFormat.PNG:android.graphics.Bitmap.CompressFormat.JPEG,85,out))throw new java.io.IOException();
+                if(out.size()<=96*1024)return new JSONObject().put("shape",shape).put("ext",alpha?"png":"jpg").put("width",bitmap.getWidth()).put("height",bitmap.getHeight()).put("base64",android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP));
+            }
+            throw new java.io.IOException();
+        }finally{if(bitmap!=null)bitmap.recycle();if(!tmp.delete())android.util.Log.w("Forja","Temporary cover could not be removed");}
+    }
+    @JavascriptInterface public void readGameCovers(String json,String request){
+        if(closed||json==null||json.length()>16000||request==null||request.length()>40)return;
+        worker.execute(()->{
+            JSONObject result=new JSONObject();
+            try{
+                JSONObject data=new JSONObject(json);
+                String id=data.getString("gameId"),system=data.getString("system");
+                if(id.isEmpty()||id.length()>4096||system.isEmpty()||system.length()>64)throw new java.io.IOException();
+                String stored=activity.getPreferences(0).getString("forjaTree",null);
+                if(stored==null)throw new SecurityException();
+                Uri tree=Uri.parse(stored);String root=DocumentsContract.getTreeDocumentId(tree);
+                try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){
+                    if(c==null||!c.moveToFirst()||!".Forja".equalsIgnoreCase(c.getString(0)))throw new SecurityException();
+                }
+                byte[] hash=java.security.MessageDigest.getInstance("SHA-256").digest((system+"\n"+id).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                StringBuilder hex=new StringBuilder("Jogo-");
+                for(byte b:hash)hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+                String parent=findDirectory(tree,root,validName(data.getString("brand")));
+                parent=findDirectory(tree,parent,validName(data.getString("console")));
+                parent=findDirectory(tree,parent,"- Dados dos Jogos");
+                parent=findDirectory(tree,parent,hex.toString());
+                parent=findDirectory(tree,parent,"Capas");
+                java.util.Map<String,ScanEntry> chosen=new java.util.HashMap<>();
+                ScanLimit limit=new ScanLimit();int duplicates=0,skipped=0;
+                for(ScanEntry row:scanChildren(tree,parent,limit)){
+                    String n=row.name.toLowerCase(java.util.Locale.ROOT);
+                    if(row.directory()||!n.matches("capa_(1x1|3x4|4x3)\\.(png|jpe?g|webp)"))continue;
+                    String shape=n.substring(5,8);ScanEntry old=chosen.get(shape);
+                    if(old!=null){duplicates++;if(row.modified<old.modified||row.modified==old.modified&&row.name.compareTo(old.name)>=0)continue;}
+                    chosen.put(shape,row);
+                }
+                if(limit.partial)throw new java.io.IOException();
+                JSONArray covers=new JSONArray();
+                for(String shape:new String[]{"1x1","3x4","4x3"}){
+                    ScanEntry row=chosen.get(shape);if(row==null)continue;
+                    try{covers.put(coverPreview(tree,row,shape));}catch(Exception ex){skipped++;}
+                }
+                result.put("covers",covers);result.put("duplicates",duplicates);result.put("skipped",skipped);
+            }catch(Exception ex){try{result.put("error","Pasta Capas não encontrada ou inacessível. Exporte a configuração do jogo para criar sua estrutura individual e confira a autorização da .Forja.");}catch(Exception ignored){}}
+            evaluate("window.ForjaNativeCovers66 && window.ForjaNativeCovers66("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
     private void notifyWrite(String token,String message,String error) {
         evaluate("window.ForjaNativeFolderWrite && window.ForjaNativeFolderWrite("+JSONObject.quote(token)+","+JSONObject.quote(message)+","+JSONObject.quote(error)+")");
     }

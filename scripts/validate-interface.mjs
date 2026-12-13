@@ -195,3 +195,13 @@ assert.equal(helpers65.canRecover65(record65,{member:'game.z64',archiveSize:10,a
 assert.equal(helpers65.canRecover65(record65,{member:'game.z64',archiveSize:10,archiveModified:21}),false);
 assert.equal(helpers65.canRecover65({...record65,extractedRoot61:'old'},{member:'game.z64',archiveSize:10,archiveModified:20}),false);
 console.log('Biblioteca global: rotação, intervalo e recuperação de cópia da versão correspondente.');
+
+const coverStart66=source.indexOf('// BEGIN native cover selection'),coverEnd66=source.indexOf('// END native cover selection',coverStart66);
+assert.ok(coverStart66>=0&&coverEnd66>coverStart66);
+const covers66=vm.runInNewContext(source.slice(coverStart66,coverEnd66)+';coverImportPlan66');
+const g66={id:'game',system:'n64'},c66={shape:'3x4',ext:'jpg',width:300,height:400,base64:'YQ=='};
+assert.equal(covers66(g66,g66,[c66]).length,1);
+assert.equal(covers66(g66,g66,[c66,c66]).length,1);
+assert.equal(covers66(g66,{id:'other',system:'n64'},[c66]).length,0);
+assert.equal(covers66(g66,g66,[{...c66,shape:'other'},{...c66,width:900},{...c66,ext:'svg'}]).length,0);
+console.log('Capas SAF: identidade, proporções, dimensões e formatos permitidos.');

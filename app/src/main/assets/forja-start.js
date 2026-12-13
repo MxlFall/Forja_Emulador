@@ -1403,7 +1403,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   window.ForjaNativeFolderChanged=function(error){
     nativeFolderError51=error||'';
-    if(!error){resetNative51();restoreRequest58='';restoreGame58=null;restoreConfig58=null;scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoSignatures57.clear();autoLast57.clear();autoGlobal57=0;autoCursor65=0;autoPage65='';sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
+    if(!error){resetNative51();coverRequest66='';coverExpected66=null;restoreRequest58='';restoreGame58=null;restoreConfig58=null;scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoSignatures57.clear();autoLast57.clear();autoGlobal57=0;autoCursor65=0;autoPage65='';sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
     if(page==='browser')render();
   };
   currentFolder21=function(){
@@ -1759,6 +1759,42 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(expected&&bindExtract61(g,expected,result)){save();if(!modal)render();toast('ZIP extraído para o armazenamento privado do Forja.')}
     else toast('Extração concluída, mas o registro do jogo mudou.');
   };
+  // BEGIN native cover selection
+  function coverImportPlan66(g,expected,covers){
+    if(!g||g.id!==expected.id||g.system!==expected.system||!Array.isArray(covers)||covers.length>3)return [];
+    const seen=new Set(),out=[];
+    for(const c of covers){
+      if(!['1x1','3x4','4x3'].includes(c?.shape)||seen.has(c.shape)||!['png','jpg'].includes(c.ext)||!Number.isInteger(c.width)||!Number.isInteger(c.height)||c.width<1||c.height<1||Math.max(c.width,c.height)>768||typeof c.base64!=='string'||c.base64.length>131072||!c.base64.length)continue;
+      seen.add(c.shape);out.push(c);
+    }
+    return out;
+  }
+  // END native cover selection
+  let coverRequest66='',coverExpected66=null;
+  window.ForjaNativeCovers66=async function(request,result){
+    if(request!==coverRequest66)return;
+    const expected=coverExpected66;
+    try{
+      if(result.error){toast(result.error);return}
+      const g=games.find(x=>x.id===expected?.id);
+      if(!g||editGame10!==g.id||!document.querySelector('.cover-edit38'))return;
+      const plan=coverImportPlan66(g,expected,result.covers);
+      const patch={};let count=0;
+      for(const c of plan){
+        try{
+          const bytes=Uint8Array.from(atob(c.base64),x=>x.charCodeAt(0));
+          if(bytes.length>96*1024)continue;
+          const file=new File([bytes],'capa_'+c.shape+'.'+c.ext,{type:c.ext==='png'?'image/png':'image/jpeg'});
+          const record=await validateCover38(file);
+          patch[coverKey38(g.id,c.shape)]=record;count++;
+        }catch(e){}
+      }
+      if(request!==coverRequest66||editGame10!==g.id||!games.includes(g)||!document.querySelector('.cover-edit38'))return;
+      if(count){await storeCovers38({...coverRecords38,...patch});updateCoverEditor38(g);}
+      toast(count?count+' capa(s) sincronizada(s)'+(result.duplicates?' · duplicadas: escolhida a mais recente':'')+(result.skipped?' · '+result.skipped+' ignorada(s)':''):'Nenhuma capa válida encontrada na pasta.');
+    }catch(e){toast('Não foi possível sincronizar as capas.')}
+    finally{if(request===coverRequest66){coverRequest66='';coverExpected66=null;}}
+  };
   // BEGIN archive source version
   function archiveVersion64(g){
     if(!g.extractedRoot61)return 'none';
@@ -1816,6 +1852,14 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
     const nativeAct51=act;
   act=function(a){
+    if(a==='syncCovers38'){
+      const g=games.find(x=>x.id===editGame10),sys=systems.find(s=>s.id===g?.system),data=nativeGamePayload55(g,sys,null);
+      if(!data){nativeAct51(a);return}
+      if(coverRequest66){toast('Sincronização de capas em andamento.');return}
+      coverRequest66=String(++nativeSerial51);coverExpected66={id:g.id,system:g.system};
+      try{window.ForjaFolders.readGameCovers(JSON.stringify(data),coverRequest66);toast('Buscando capas na pasta individual…')}catch(e){coverRequest66='';coverExpected66=null;toast('Não foi possível acessar a pasta Capas.')}return
+    }
+    if(coverRequest66&&(a.startsWith('pickCover38:')||a.startsWith('removeCover38:'))){toast('Aguarde a sincronização das capas.');return}
     if(a==='nativeRecover65'){
       const g=selected;
       if(!g?.archiveMember60||g.extractedRoot61||recoverRequest65||extractRequest61||copyRequest62||scanRequest53)return;
