@@ -123,6 +123,37 @@ final class ZipExtraction {
         }
         return new Result(bytes,files);
     }
+    static String hex83(byte[] bytes){
+        StringBuilder hex=new StringBuilder(bytes.length*2);
+        for(byte b:bytes)hex.append(String.format(Locale.ROOT,"%02x",b&255));
+        return hex.toString();
+    }
+    static String digest83(InputStream in,BooleanSupplier cancelled) throws Exception {
+        java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
+        byte[] buffer=new byte[65536];int n;
+        while((n=in.read(buffer))!=-1){if(cancelled.getAsBoolean())throw new IOException("Verificação interrompida");digest.update(buffer,0,n);}
+        return hex83(digest.digest());
+    }
+    static String treeDigest83(File root,BooleanSupplier cancelled) throws Exception {
+        java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
+        if(!root.isDirectory()||!root.getCanonicalFile().equals(root.getAbsoluteFile()))throw new IOException("Raiz inválida");
+        ArrayDeque<File> queue=new ArrayDeque<>();queue.add(root);int entries=0;
+        while(!queue.isEmpty()){
+            File f=queue.removeFirst();
+            if(cancelled.getAsBoolean()||++entries>MAX_ENTRIES*4||!f.getCanonicalFile().equals(f.getAbsoluteFile()))throw new IOException("Cópia alterada");
+            String name=f.equals(root)?"":f.getPath().substring(root.getPath().length()+1);
+            byte[] key=name.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            digest.update(java.nio.ByteBuffer.allocate(4).putInt(key.length).array());digest.update(key);
+            if(f.isDirectory()){
+                digest.update((byte)0);File[] children=f.listFiles();if(children==null)throw new IOException("Pasta indisponível");
+                Arrays.sort(children,Comparator.comparing(File::getName));
+                for(File child:children){if(queue.size()>=MAX_ENTRIES*4)throw new IOException("Limite de entradas");queue.add(child);}
+            }else if(f.isFile()){
+                digest.update((byte)1);try(InputStream in=new FileInputStream(f)){digest.update(digest83(in,cancelled).getBytes(java.nio.charset.StandardCharsets.US_ASCII));}
+            }else throw new IOException("Arquivo indisponível");
+        }
+        return hex83(digest.digest());
+    }
     static void remove(File root){
         if(root.isDirectory()){
             File[] children=root.listFiles();

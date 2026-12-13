@@ -351,3 +351,8 @@ const extractableTest82=controlHelper74('// BEGIN extraction queue','// END extr
 const sample82={id:'a',sourceUri53:'uri',archiveMember60:'game.bin',archive:'game.zip'};
 assert.equal(JSON.stringify(extractableTest82([sample82,sample82,{...sample82,id:'b',extractedRoot61:'copy'},{...sample82,id:'c',archive:'x.rar'}])),'["a"]');
 console.log('Fila de extração: apenas novos ZIPs reconhecidos, sem duplicação ou cópia já existente.');
+
+const removeGuard83=controlHelper74('// BEGIN original deletion guard','// END original deletion guard','canRemoveOriginal83');
+const game83={id:'g',sourceUri53:'uri',extractedUri64:'uri',extractedRoot61:'root'},verify83={root:'root',status:'available',deletable83:true};
+assert.equal(removeGuard83(game83,verify83,[game83]),true);assert.equal(removeGuard83(game83,verify83,[game83,{sourceUri53:'uri'}]),false);assert.equal(removeGuard83(game83,{...verify83,deletable83:false},[game83]),false);assert.equal(removeGuard83({...game83,originalRemoved83:true},verify83,[]),false);
+console.log('Exclusão de original: vínculo, integridade disponível, origem compartilhada e exclusão anterior.');
