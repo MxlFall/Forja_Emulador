@@ -315,3 +315,9 @@ result74=assign74(pads74.slice(1),{},prior74,amb74);assert.equal(result74.get(2)
 result74=assign74(pads74.slice(1),{1:'android|same|1',2:'android|same|2'},new Map(),amb74);assert.equal(result74.get(2),2);assert.ok(![...result74.values()].includes(1));
 result74=assign74(pads74,{1:'android|same',2:'off'},new Map(),amb74);assert.ok(!result74.has(1)&&!result74.has(2));assert.ok(![...result74.values()].includes(2));
 console.log('Perfis, editor e multiplayer: herança de aparência, limites de arrasto, quatro jogadores e identidade de controles.');
+
+assert.equal(JSON.stringify(drag74(50,50,0,0,100,100,true)),'[50,50]','Arrasto já iniciado pode retornar à origem');
+const release75=controlHelper74('// BEGIN gamepad release state','// END gamepad release state','padReleaseEvents75');
+const events75=release75(9,{player:3,held:['A','B'],axesCount:4});
+assert.equal(events75.length,4);assert.equal(events75[0].player,3);assert.equal(events75[0].pressed,false);assert.equal(JSON.stringify(events75[2].axes),'[0,0,0,0]');assert.equal(events75[3].type,'cancel-device');assert.equal(release75(9,{held:['A']}).length,0);
+console.log('Controles: retorno do arrasto à origem e soltura/neutralização individual do gamepad.');
