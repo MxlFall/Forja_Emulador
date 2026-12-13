@@ -43,9 +43,14 @@ assert.ok(a>=0 && b>a);
 const systems=vm.runInNewContext(source.slice(a,b)+'; systems');
 assert.equal(systems.length,43);
 assert.equal(new Set(systems.map(s=>s.brand)).size,14);
-assert.ok(source.includes('FORJA<!-- FORJA_WORDMARK_PRIVATE -->'), 'Marca privada alterada');
+const mark101=read('assets/logos/forja-wordmark.svg');
+assert.equal(createHash('sha256').update(mark101).digest('hex'),reference.originalDesignWordmarkHash,'Marca própria alterada');
+assert.equal([...mark101.matchAll(/<path\b/g)].length,5,'Marca deve ter cinco letras desenhadas');
+assert.ok(!/<(?:text|image|use|script|foreignObject|style)\b|\bhref\s*=|\bfont-family\b/i.test(mark101),'Dependência ou conteúdo ativo na marca');
+assert.ok(source.includes(mark101.trim()),'Marca própria ausente no cabeçalho');
+assert.ok(!source.includes('FORJA<!-- FORJA_WORDMARK_PRIVATE -->'),'Placeholder antigo presente');
 console.log('Interface: sintaxe válida, 43 plataformas, 14 fabricantes, 494 desenhos.');
-console.log('Aviso: validação estática não substitui comparação visual Android; marca original ainda pendente.');
+console.log('Aviso: validação estática não substitui comparação visual Android; marca própria integrada; confirmar renderização física.');
 
 const syncStart=source.indexOf('// BEGIN native library reconciliation');
 const syncEnd=source.indexOf('// END native library reconciliation',syncStart);

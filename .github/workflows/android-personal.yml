@@ -121,22 +121,19 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.FORJA_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.FORJA_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.FORJA_KEY_PASSWORD }}
-          MARK_SVG: ${{ secrets.FORJA_WORDMARK_SVG }}
           FORJA_PERSONAL_USE: confirmed
           FORJA_REPOSITORY_PRIVATE: '${{ github.event.repository.private }}'
           FORJA_CERT_SHA256: ${{ vars.FORJA_CERT_SHA256 }}
         run: |
           set -euo pipefail
           umask 077
-          test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" && test -n "$MARK_SVG"
+          test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
           test "${#FORJA_CERT_SHA256}" -eq 64
           KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/forja-signing-XXXXXXXX")"
           export KEYSTORE_PATH
-          trap 'rm -f "$KEYSTORE_PATH" private-assets/forja-wordmark.svg' EXIT
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
-          mkdir -p private-assets
-          printf '%s' "$MARK_SVG" > private-assets/forja-wordmark.svg
-          unset KEYSTORE_B64 MARK_SVG
+          unset KEYSTORE_B64
           python3 scripts/recover-original-assets.py --check
           gradle --no-daemon :app:assemblePersonal :app:lintPersonal
           mkdir -p "$RUNNER_TEMP/forja-release"

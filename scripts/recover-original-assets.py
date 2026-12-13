@@ -81,10 +81,10 @@ def main():
         recover(args.source, dest, expected)
     missing = check(dest, expected)
     print("Recursos binários originais faltantes: " + (", ".join(missing) or "nenhum"))
-    mark = ROOT / "private-assets/forja-wordmark.svg"
-    if mark.exists() and not verify(mark, reference["privateWordmarkHash"]):
-        raise ValueError("Marca privada diferente do original v50")
-    print("Marca privada: " + ("hash original confirmado (licença independente)" if mark.exists() else "pendente"))
+    mark = dest / "assets/logos/forja-wordmark.svg"
+    if not verify(mark, reference["originalDesignWordmarkHash"]):
+        raise ValueError("Marca vetorial própria ausente ou diferente")
+    print("Marca própria: SHA-256 confirmado; sem fonte incorporada.")
 
 if __name__ == "__main__":
     main()

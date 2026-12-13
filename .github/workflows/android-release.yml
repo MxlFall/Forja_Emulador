@@ -117,27 +117,24 @@ jobs:
           cache-disabled: true
       - name: Testar base antes de usar segredos
         run: gradle --no-daemon :app:validateArchiveReaders :app:lintDebug
-      - name: Preparar chave e marca privadas, gerar APK assinado
+      - name: Preparar chave privada e gerar APK assinado
         shell: bash
         env:
           KEYSTORE_B64: ${{ secrets.FORJA_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.FORJA_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.FORJA_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.FORJA_KEY_PASSWORD }}
-          MARK_B64: ${{ secrets.FORJA_WORDMARK_BASE64 }}
           FORJA_CERT_SHA256: ${{ vars.FORJA_CERT_SHA256 }}
         run: |
           set -euo pipefail
           umask 077
-          test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" && test -n "$MARK_B64"
+          test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
           test "${#FORJA_CERT_SHA256}" -eq 64
           KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/forja-signing-XXXXXXXX")"
           export KEYSTORE_PATH
-          trap 'rm -f "$KEYSTORE_PATH" private-assets/forja-wordmark.svg' EXIT
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
-          mkdir -p private-assets
-          printf '%s' "$MARK_B64" | base64 --decode > private-assets/forja-wordmark.svg
-          unset KEYSTORE_B64 MARK_B64
+          unset KEYSTORE_B64
           python3 scripts/recover-original-assets.py --check
           gradle --no-daemon :app:assembleRelease :app:lintRelease
           mkdir -p "$RUNNER_TEMP/forja-release"

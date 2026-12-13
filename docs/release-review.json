@@ -8,8 +8,8 @@
     "evidence": "Inventário de dependências resolvidas, SHA-256 e arquivos LICENSE/NOTICE/COPYING já incluídos no APK interno. Adicionada coleta de declarações de licença dos POMs e artefato de evidências; CI 49158426531 aprovada, relatório consultado: Junrar, Zip4j, XZ e SLF4J sem avisos extraídos; Commons Compress, Codec, IO e Lang3 com LICENSE.txt/NOTICE.txt. Junrar declara UnRar License, Zip4j Apache-2.0 e XZ 0BSD; SLF4J e quatro Commons sem licença declarada diretamente no POM retornado. Libarchive COPYING incluído. Ainda não revisadas todas as obrigações transitivas, avisos ausentes e licenças herdadas."
   },
   "wordmarkDistribution": {
-    "approved": false,
-    "evidence": "SVG original identificado no manifesto v50 (SHA-256 83da89b7087984d1966903db233721ea2db59a5334f51ad182c6f8d176806457). Direito de distribuição de Saltblack Combat não comprovado; não publicar a marca sem autorização."
+    "approved": true,
+    "evidence": "Em 13/12/2026, o proprietário autorizou substituir a marca baseada em Saltblack Combat por cinco letras FORJA desenhadas diretamente como caminhos SVG originais, sem utilizar, incorporar ou modificar o arquivo da fonte ou seus contornos. Marca própria em assets/logos/forja-wordmark.svg, SHA-256 5d12a18fdae2b2d77b3c08881eac391e8995b03544b73f23bdd21c8e6f3d806a. A antiga marca não é incluída no APK. Aprovação restrita à origem desta nova arte, não às dependências de terceiros."
   },
   "reviewer": "",
   "reviewDate": ""

@@ -39,10 +39,12 @@ def main():
         require(isinstance(inventory,list) and len(inventory)>0, "Inventário de dependências ausente")
         for name, digest in ref["exactAssets"].items():
             require(hashlib.sha256(apk.read("assets/"+name)).hexdigest() == digest, "Recurso diferente: "+name)
+        require(hashlib.sha256(apk.read("assets/assets/logos/forja-wordmark.svg")).hexdigest() == ref["originalDesignWordmarkHash"], "Marca própria diferente")
+        mark = apk.read("assets/assets/logos/forja-wordmark.svg").decode("utf-8").strip()
+        require(mark in apk.read("assets/forja-start.js").decode("utf-8"), "Marca própria não integrada ao cabeçalho")
         if args.release:
             for name, digest in ref["pendingOriginalAssets"].items():
                 require(hashlib.sha256(apk.read("assets/"+name)).hexdigest() == digest, "Recurso original diferente: "+name)
-            require(hashlib.sha256(apk.read("assets/assets/logos/forja-wordmark.svg")).hexdigest() == ref["privateWordmarkHash"], "Marca original diferente")
     sha = hashlib.sha256()
     with args.apk.open("rb") as stream:
         for block in iter(lambda: stream.read(65536), b""):
