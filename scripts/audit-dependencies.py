@@ -76,14 +76,21 @@ def main():
     ap.add_argument('--enforce',action='store_true')
     ap.add_argument('--inventory',type=Path,default=ROOT/'app/build/generated/dependencyNotices/inventory.json')
     ap.add_argument('--report',type=Path,default=ROOT/'app/build/generated/dependency-audit.json')
+    ap.add_argument('--candidate-lock',type=Path,help='Diagnostic host test candidates only; never enforce for release')
     args=ap.parse_args()
     if args.self_test:selftest();return
-    items=json.loads(args.inventory.read_text())
-    missing=check_inventory(items,LOCK,args.inventory.parent)
+    if args.candidate_lock and args.enforce:ap.error('Candidate report cannot approve distribution')
+    lock=json.loads(args.candidate_lock.read_text()) if args.candidate_lock else LOCK
+    if args.candidate_lock:
+        if lock.get('native')!=LOCK['native'] or not isinstance(lock.get('maven'),dict) or not lock['maven'] or any(not re.fullmatch(r'[a-f0-9]{64}',v) for v in lock['maven'].values()):raise ValueError('Invalid candidate inventory')
+        missing=None
+    else:
+        items=json.loads(args.inventory.read_text())
+        missing=check_inventory(items,lock,args.inventory.parent)
     native=ROOT/'app/build/generated/rar5Jni/libarchive-COPYING.txt'
-    if not native.is_file() or native.stat().st_size==0:missing.append('libarchive COPYING')
-    q=queries(LOCK)
-    result={'checkedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'binaryLock':'match','missingLicenseTexts':missing,'advisoryStatus':'unavailable','findings':[],'scope':[name for name,_ in q]}
+    if missing is not None and (not native.is_file() or native.stat().st_size==0):missing.append('libarchive COPYING')
+    q=queries(lock)
+    result={'checkedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'binaryLock':'candidate-only' if args.candidate_lock else 'match','missingLicenseTexts':missing,'advisoryStatus':'unavailable','findings':[],'scope':[name for name,_ in q]}
     try:
         req=urllib.request.Request('https://api.osv.dev/v1/querybatch',data=json.dumps({'queries':[v for _,v in q]}).encode(),headers={'Content-Type':'application/json','User-Agent':'Forja-build-audit/1'})
         with urllib.request.urlopen(req,timeout=45) as resp:

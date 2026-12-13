@@ -206,6 +206,35 @@ tasks.matching { it.name == 'prePersonalBuild' }.configureEach {
 }
 
 configurations { archiveValidation { extendsFrom implementation } }
+// Isolated upgrade experiment: only the host archive test classpath is affected.
+// APK variants keep their exact reviewed versions and strict binary lock.
+def candidateAudit = providers.gradleProperty('forjaArchiveCandidate').map { it == 'true' }.orElse(false)
+if (candidateAudit.get()) {
+    configurations.archiveValidation.resolutionStrategy {
+        cacheDynamicVersionsFor 0, 'seconds'
+        eachDependency { requested ->
+            if ((requested.requested.group == 'com.github.junrar' && requested.requested.name == 'junrar') ||
+                (requested.requested.group == 'org.apache.commons' && requested.requested.name == 'commons-lang3')) {
+                requested.useVersion('latest.release')
+                requested.because('Isolated security upgrade experiment, never packaged')
+            }
+        }
+    }
+}
+tasks.register('reportArchiveCandidate') {
+    doLast {
+        if (!candidateAudit.get()) throw new GradleException('Candidate mode required')
+        def observed = configurations.archiveValidation.resolvedConfiguration.resolvedArtifacts.collectEntries { artifact ->
+            [(artifact.moduleVersion.id.toString()):java.security.MessageDigest.getInstance('SHA-256').digest(artifact.file.bytes).encodeHex().toString()]
+        }
+        def locked = new groovy.json.JsonSlurper().parse(rootProject.file('docs/dependency-lock.json'))
+        def report = [evidence:'Isolated host archive classpath; candidate only, no approval or APK',maven:observed,native:locked.native]
+        def output = layout.buildDirectory.file('generated/dependency-candidate-lock.json').get().asFile
+        output.parentFile.mkdirs()
+        output.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(report))
+        println(output.text)
+    }
+}
 tasks.register('compileArchiveValidation', JavaCompile) {
     source files('src/main/java/com/mxlfall/forjaemulador/AdditionalArchives86.java',
                  'src/main/java/com/mxlfall/forjaemulador/Rar4Headers98.java',
