@@ -1710,7 +1710,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     const g=restoreGame58;
     if(result.error){restoreGame58=null;toast(result.error);return}
     const config=validateRestore58(result.data,g);
-    if(!config||selected!==g||!games.includes(g)||document.hidden){restoreGame58=null;toast('Restauração indisponível ou arquivo inválido.');return}
+    if(!config||selected!==g||!games.includes(g)||document.hidden||modal||layoutTx14){restoreGame58=null;toast('Restauração indisponível ou arquivo inválido.');return}
     restoreConfig58=config;
     dlg10('Restaurar configuração do jogo',note10(g.name)+note10('Cópia: '+result.filename)+note10('Aplicar as configurações, mapeamentos, estilos e combos desta cópia? As outras configurações da biblioteca permanecem intactas. A configuração atual deste jogo pode ser exportada antes de continuar.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeRestoreApply58">Restaurar</button>');
   };
@@ -1759,6 +1759,25 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(expected&&bindExtract61(g,expected,result)){save();if(!modal)render();toast('ZIP extraído para o armazenamento privado do Forja.')}
     else toast('Extração concluída, mas o registro do jogo mudou.');
   };
+  // BEGIN scoped configuration reset
+  function resetScope68(key,state){
+    if(typeof key!=='string'||!(key==='global'||/^console:[^|]+$/.test(key)||key.startsWith('game:')&&key.length>5))return false;
+    const prefix=key+'|';
+    for(const [bucket,config] of [[state.preferences,false],[state.configuration,true],[state.mappings,false],[state.styles,false]]){
+      if(!bucket||typeof bucket!=='object')continue;
+      for(const k of Object.keys(bucket))if(k.startsWith(prefix)||config&&(k===key||k.startsWith('layout:'+prefix)))delete bucket[k];
+    }
+    if(state.combos)delete state.combos[key];
+    if(state.activeProfiles)delete state.activeProfiles[key];
+    return true;
+  }
+  // END scoped configuration reset
+  let resetExpected68=null;
+  function resetDialog68(key,label,individual=false){
+    if(layoutTx14){toast('Finalize a edição do layout antes de redefinir.');return}
+    resetExpected68={key,individual,id:individual?selected?.id:null};
+    dlg10(individual?'Excluir configuração individual?':'Redefinir configurações',note10(label)+note10('Somente as preferências, mapeamentos, layouts, estilos e combos deste nível serão redefinidos. Jogos, capas, perfis salvos, backups e dados dos demais níveis serão preservados.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeResetScope68">Redefinir</button>');
+  }
   // BEGIN general backup validation
   function validateGeneral67(data,platforms){
     const plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
@@ -1906,6 +1925,22 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
     const nativeAct51=act;
   act=function(a){
+    if(a==='dismiss')resetExpected68=null;
+    if(a==='reset'){
+      resetDialog68(scopeKey4(),scopeLabel4());return
+    }
+    if(a==='gameConfigDelete'&&selected){
+      resetDialog68('game:'+selected.id,'Jogo: '+selected.name,true);return
+    }
+    if(a==='nativeResetScope68'){
+      const expected=resetExpected68;resetExpected68=null;
+      if(!expected||layoutTx14||restoreRequest58||generalRequest67||expected.individual&&selected?.id!==expected.id||!expected.individual&&scopeKey4()!==expected.key){toast('Redefinição indisponível.');return}
+      const state={preferences:prefs,configuration:V4.configs,mappings,styles:V4.controlStyles,combos:V4.combos,activeProfiles:V4.activeProfiles};
+      if(!resetScope68(expected.key,state))return;
+      if(expected.individual){chosenConsole4=selected.system;scope4='console';}
+      save();modal=null;render();toast('Configurações deste nível redefinidas.');return
+    }
+    if(a==='resetconfirm'||a==='gameConfigDeleteYes29')return;
     if(a==='backupPC'){
       dlg10('Backup geral',note10('Escolha onde guardar biblioteca e configurações.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeGeneralSave67">Salvar no Forja</button><button data-act="nativeGeneralExport67">Exportar arquivo</button>');return
     }
@@ -2004,12 +2039,10 @@ if(typeof window.ForjaFolders!=='undefined'){
     }
     if(a==='nativeRestoreApply58'){
       const g=restoreGame58,c=restoreConfig58;
-      if(!g||!c||selected!==g||!games.includes(g))return;
-      const k='game:'+g.id,scope=k+'|';
-      for(const [dest,src,config] of [[prefs,c.preferences,false],[V4.configs,c.configuration,true],[mappings,c.mappings,false],[V4.controlStyles,c.controlStyles,false]]){
-        for(const key of Object.keys(dest))if(key.startsWith(scope)||config&&(key===k||key.startsWith('layout:'+scope)))delete dest[key];
-        Object.assign(dest,src);
-      }
+      if(!g||!c||selected!==g||!games.includes(g)||layoutTx14)return;
+      const k='game:'+g.id;
+      resetScope68(k,{preferences:prefs,configuration:V4.configs,mappings,styles:V4.controlStyles,combos:V4.combos,activeProfiles:V4.activeProfiles});
+      for(const [dest,src] of [[prefs,c.preferences],[V4.configs,c.configuration],[mappings,c.mappings],[V4.controlStyles,c.controlStyles]])Object.assign(dest,src);
       V4.combos[k]=c.combos;
       restoreGame58=null;restoreConfig58=null;save();modal=null;render();toast('Configuração do jogo restaurada.');return
     }
