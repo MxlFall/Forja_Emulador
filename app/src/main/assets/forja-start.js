@@ -1526,8 +1526,38 @@ if(typeof window.ForjaFolders!=='undefined'){
     modal=null;render();toast('Reconhecendo jogos na pasta .Forja…');
     try{window.ForjaFolders.scanGames(JSON.stringify(config),scanRequest53)}catch(e){scanRequest53='';toast('Não foi possível escanear.')}
   }
-  const nativeAct51=act;
+  // BEGIN native per-game export
+  function nativeGamePayload55(g,sys,conf){
+    if(!g||g.demo||!g.id||!sys||sys.id!==g.system)return null;
+    return {format:'forja-game-config',version:1,gameId:g.id,system:sys.id,brand:sys.brand==='Celular antigo'?'Celular':sys.brand,console:sys.id==='html5'?'HTML5 - JavaScript':safeName21(sys.name),name:g.name,configuration:conf};
+  }
+  // END native per-game export
+  let nativeDataRequest55='',nativeDataPending55=null;
+  window.ForjaNativeGameDataResult=function(request,result){
+    if(request!==nativeDataRequest55)return;
+    nativeDataRequest55='';
+    if(result.error){toast(result.error);return}
+    nativeFolders51.clear();nativeRequests51.clear();nativeEpoch51++;
+    if(page==='browser')render();
+    toast('Configuração salva nos dados do jogo.');
+  };
+    const nativeAct51=act;
   act=function(a){
+    if(a==='exportGamePC'){
+      if(nativeDataRequest55){toast('Exportação em andamento.');return}
+      const g=selected,sys=systems.find(s=>s.id===g?.system);
+      if(!g||g.demo||!sys){toast('Selecione um jogo real.');return}
+      const confs=gameData21(g).find(n=>n.key==='confs')||gameData21(g)[0];
+      const config=confs.children().find(n=>n.name==='config.json')?.data;
+      nativeDataPending55=nativeGamePayload55(g,sys,config);
+      dlg10('Exportar configuração do jogo',note10('Salvar uma nova cópia na pasta de dados individuais do jogo em .Forja. Nenhum arquivo anterior será substituído.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeDataConfirm55">Salvar no Forja</button>');return
+    }
+    if(a==='nativeDataConfirm55'){
+      if(!nativeDataPending55||nativeDataRequest55)return;
+      const payload=JSON.stringify(nativeDataPending55);nativeDataPending55=null;
+      nativeDataRequest55=String(++nativeSerial51);modal=null;render();
+      try{window.ForjaFolders.exportGameData(payload,nativeDataRequest55)}catch(e){nativeDataRequest55='';toast('Não foi possível exportar a configuração.')}return
+    }
     if(a==='nativeScanImport53'){
       let n=0,u=0;
       for(const g of scanCandidates53)if(!games.some(old=>old.id===g.id||old.system===g.system&&old.entryUri53===g.entryUri53)){games.push(g);n++}

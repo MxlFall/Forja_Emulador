@@ -55,3 +55,18 @@ assert.equal(planSync([old],[],false).updates.length,0);
 assert.equal(planSync([old],[{...changed,system:'ps1',id:'ps1'}],false).added.length,1);
 assert.equal(planSync([{...old,sourceUri53:undefined}],[changed],false).updates.length,0);
 console.log('Sincronização SAF: deduplicação, atualização, preservação de dados, buscas parciais e separação por console verificadas.');
+
+const dataStart=source.indexOf('// BEGIN native per-game export'),dataEnd=source.indexOf('// END native per-game export',dataStart);
+assert.ok(dataStart>=0&&dataEnd>dataStart);
+const dataPayload=vm.runInNewContext(source.slice(dataStart,dataEnd)+';nativeGamePayload55',{safeName21:s=>s});
+const sample={id:'uri:one',system:'html5',name:'Teste'};
+const sys55={id:'html5',brand:'Celular antigo',name:'HTML5 / JavaScript'};
+const cfg55={preferences:{x:true}};
+const data55=dataPayload(sample,sys55,cfg55);
+assert.equal(data55.gameId,sample.id);
+assert.equal(data55.console,'HTML5 - JavaScript');
+assert.equal(data55.brand,'Celular');
+assert.equal(data55.configuration,cfg55);
+assert.equal(dataPayload({...sample,demo:true},sys55,cfg55),null);
+assert.equal(dataPayload({...sample,system:'ps1'},sys55,cfg55),null);
+console.log('Exportação individual: identificação estável, dados por plataforma, exclusão de demonstrações.');

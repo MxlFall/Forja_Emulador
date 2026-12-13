@@ -270,6 +270,49 @@ public final class ForjaFolders {
             evaluate("window.ForjaNativeScanResult && window.ForjaNativeScanResult("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
+    /** Explicit export only: stable per-game directory, never replace user files. */
+    @JavascriptInterface public void exportGameData(String json,String request) {
+        if(closed || json==null || request==null || request.length()>40) return;
+        worker.execute(() -> {
+            JSONObject result=new JSONObject();
+            Uri created=null;
+            try {
+                byte[] bytes=json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                if(bytes.length>512*1024) throw new IllegalArgumentException("Configuração acima do limite");
+                JSONObject data=new JSONObject(json);
+                if(data.getInt("version")!=1 || !"forja-game-config".equals(data.getString("format"))) throw new IllegalArgumentException();
+                String gameId=data.getString("gameId");
+                if(gameId.isEmpty() || gameId.length()>4096) throw new IllegalArgumentException();
+                Uri tree=writableTree();
+                String root=DocumentsContract.getTreeDocumentId(tree);
+                try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)) {
+                    if(c==null || !c.moveToFirst() || !".Forja".equalsIgnoreCase(c.getString(0))) throw new IllegalArgumentException();
+                }
+                String brandName=validName(data.getString("brand")),consoleName=validName(data.getString("console"));
+                byte[] hash=java.security.MessageDigest.getInstance("SHA-256").digest((data.getString("system")+"\n"+gameId).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                StringBuilder hex=new StringBuilder("Jogo-");
+                for(byte b:hash) hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+                String brand=ensureDirectory(tree,root,brandName);
+                String console=ensureDirectory(tree,brand,consoleName);
+                String games=ensureDirectory(tree,console,"- Dados dos Jogos");
+                String game=ensureDirectory(tree,games,hex.toString());
+                String confs=ensureDirectory(tree,game,"Confs");
+                for(String sub:new String[]{"Saves","Slots","Capas"}) ensureDirectory(tree,game,sub);
+                String filename="config-"+System.currentTimeMillis()+"-"+java.util.UUID.randomUUID()+".json";
+                created=DocumentsContract.createDocument(activity.getContentResolver(),DocumentsContract.buildDocumentUriUsingTree(tree,confs),"application/json",filename);
+                if(created==null) throw new IllegalStateException();
+                try(java.io.OutputStream stream=activity.getContentResolver().openOutputStream(created,"w")) {
+                    if(stream==null) throw new IllegalStateException();
+                    stream.write(bytes);
+                }
+                result.put("path",brandName+"/"+consoleName+"/- Dados dos Jogos/"+hex+"/Confs");
+            } catch(Exception ex) {
+                if(created!=null) try {DocumentsContract.deleteDocument(activity.getContentResolver(),created);}catch(Exception ignored){}
+                try {result.put("error","Não foi possível exportar. Autorize .Forja com escrita e confira o espaço e o tamanho da configuração. Nenhuma configuração anterior foi substituída.");}catch(Exception ignored){}
+            }
+            evaluate("window.ForjaNativeGameDataResult && window.ForjaNativeGameDataResult("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
     private void notifyWrite(String token,String message,String error) {
         evaluate("window.ForjaNativeFolderWrite && window.ForjaNativeFolderWrite("+JSONObject.quote(token)+","+JSONObject.quote(message)+","+JSONObject.quote(error)+")");
     }
