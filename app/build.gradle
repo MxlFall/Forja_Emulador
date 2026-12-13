@@ -42,6 +42,10 @@ android {
 }
 
 def privateMark = rootProject.file('private-assets/forja-wordmark.svg')
+def originalReference = new groovy.json.JsonSlurper().parse(rootProject.file('scripts/hatchable-v50-reference.json'))
+def exactOriginal = { File f, String expected ->
+    f.isFile() && java.security.MessageDigest.getInstance('SHA-256').digest(f.bytes).encodeHex().toString() == expected
+}
 def preparedAssets = tasks.register('prepareForjaAssets', Sync) {
     from('src/main/assets')
     from(layout.buildDirectory.file('generated/rar5Jni/libarchive-COPYING.txt')) { into 'licenses' }
@@ -67,7 +71,10 @@ tasks.named('preBuild').configure { dependsOn(preparedAssets) }
 tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
     doFirst {
         if (!hasReleaseSigning || !file(env.KEYSTORE_PATH).isFile()) throw new GradleException('Configure a chave permanente de assinatura antes de compilar release.')
-        if (!privateMark.isFile()) throw new GradleException('Marca original pendente: confirme a licença e forneça private-assets/forja-wordmark.svg.')
+        if (!exactOriginal(privateMark, originalReference.privateWordmarkHash)) throw new GradleException('Marca original pendente ou diferente: confirme a licença e forneça private-assets/forja-wordmark.svg.')
+        originalReference.pendingOriginalAssets.each { name, hash ->
+            if (!exactOriginal(file('src/main/assets/' + name), hash)) throw new GradleException('Recurso original ausente ou diferente: ' + name)
+        }
     }
 }
 

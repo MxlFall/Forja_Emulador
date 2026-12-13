@@ -15,6 +15,10 @@ for(const [file,expected] of Object.entries(reference.exactAssets)){
   const actual=createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
   assert.equal(actual,expected,'Original Hatchable alterado: '+file);
 }
+for(const [file,expected] of Object.entries(reference.pendingOriginalAssets||{})){
+  const target=path.join(root,file);
+  if(fs.existsSync(target))assert.equal(createHash('sha256').update(fs.readFileSync(target)).digest('hex'),expected,'Recurso original diferente: '+file);
+}
 const declaredFunctions=new Set([...source.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map(m=>m[1]));
 const declaredActions=new Set([...source.matchAll(/(?:data-act="|case'|case"|a==='|a===")([A-Za-z][\w-]*)(?=[:'"|])/g)].map(m=>m[1]));
 for(const name of reference.functions)assert.ok(declaredFunctions.has(name),'Função de referência ausente: '+name);

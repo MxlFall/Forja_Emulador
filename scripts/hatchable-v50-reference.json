@@ -689,5 +689,11 @@
     "viewPick17",
     "viewSelect38",
     "viewmenu"
-  ]
+  ],
+  "pendingOriginalAssets": {
+    "assets/app-icon-192.png": "df2c0fb8e69e84dc7b7329f38dbb312af230036d973a563614e9ded403102321",
+    "assets/app-icon-512.png": "32f7694e6f629be19314f753d0c0ad3083bdcb1f7b3588e6d44d453ce47efd53",
+    "assets/forja-original.webp": "4a8ab2e420da7e101d0def66058b9acfc146b9fadc5a8f734096117dba756f65"
+  },
+  "privateWordmarkHash": "83da89b7087984d1966903db233721ea2db59a5334f51ad182c6f8d176806457"
 }

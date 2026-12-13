@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -36,6 +36,8 @@ jobs:
         run: |
           node scripts/validate-interface.mjs
           python3 scripts/validate-android-launchers.py
+          python3 scripts/recover-original-assets.py --check
+          python3 scripts/recover-original-assets.py --self-test
           mkdir -p /tmp/forja-zip-tests
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/ZipExtraction.java scripts/ZipExtractionTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.ZipExtractionTest
@@ -59,7 +61,16 @@ jobs:
           fi
           test -f "$sdk/platforms/android-35/android.jar"
           test -x "$sdk/build-tools/35.0.0/aapt2"
+      - name: Reutilizar bibliotecas nativas verificadas
+        id: rar5-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/build/generated/rar5Jni
+            ${{ runner.temp }}/forja-host-rar5
+          key: forja-rar5-ubuntu2404-${{ runner.arch }}-ndk27.2.12479018-d114ceee6-${{ hashFiles('scripts/build_rar5.sh', 'runtime/rar5/**', '.github/workflows/android-validation.yml') }}
       - name: Preparar libarchive RAR5 fixada
+        if: steps.rar5-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -79,6 +90,13 @@ jobs:
           bash scripts/build_rar5.sh "$src" "$RUNNER_TEMP/forja-rar5-build" "$PWD/app/build/generated/rar5Jni" android
           for abi in arm64-v8a armeabi-v7a x86_64; do test -s "app/build/generated/rar5Jni/$abi/libforja_rar5.so"; done
           bash scripts/build_rar5.sh "$src" "$RUNNER_TEMP/forja-rar5-build" "$RUNNER_TEMP/forja-host-rar5" host
+      - name: Conferir bibliotecas e gerar fixtures a cada validação
+        shell: bash
+        run: |
+          set -euo pipefail
+          for abi in arm64-v8a armeabi-v7a x86_64; do test -s "app/build/generated/rar5Jni/$abi/libforja_rar5.so"; done
+          test -s app/build/generated/rar5Jni/libarchive-COPYING.txt
+          test -s "$RUNNER_TEMP/forja-host-rar5/libforja_rar5.so"
           echo "FORJA_HOST_RAR5=$RUNNER_TEMP/forja-host-rar5" >> "$GITHUB_ENV"
           fixtures="$RUNNER_TEMP/forja-archive-fixtures"
           python3 scripts/archive_fixtures88.py "$fixtures" --large
