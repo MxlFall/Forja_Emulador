@@ -1,0 +1,245 @@
+
+/* V24 — menos barras, mais área útil, inclusive em telas baixas. */
+#app>.compact-top24{height:45px;display:flex;gap:3px;padding:0 7px;border-bottom:1px solid #d4b66c42;box-shadow:none;background:var(--bar)}
+.compact-top24 h1{font-size:16px;font-weight:500;color:var(--accent);min-width:0;flex:1}
+.compact-top24 .iconbtn{height:42px;width:38px;color:var(--accent)}.compact-top24 .icon{width:20px;height:20px}
+#app>.nav-tabs17 button{padding:10px 5px;font-size:11px;letter-spacing:0;text-transform:none}
+#app>.nav-tabs17{border-bottom:1px solid #8883}
+#app>.nav-tabs17 button.active{color:var(--accent)}
+.ctrl.independent24.pressed11{--press11:1}
+.ctrl .pad-part24{transform-box:fill-box;transform-origin:center;transition:scale 85ms ease-out;scale:1}
+.ctrl .pad-part24.dir-pressed24{scale:var(--pulse11,1.07)}
+@media(max-height:600px) and (orientation:landscape){
+#app>.toolbar18{height:36px}.toolbar18 .iconbtn{height:34px}.forja-word18{font-size:23px}
+#app>.section18{min-height:27px;font-size:13px;padding:2px 10px}.section18 .iconbtn{height:26px}
+#app>.nav-tabs17 button{padding:6px 5px;font-size:11px}.tabs button.active:after{height:2px}
+#app>.bottom17{height:35px}.bottom17 button{flex-direction:row;gap:4px;padding:3px;font-size:11px}.bottom17 .icon{width:17px;height:17px}
+#app>.compact-top24{height:34px}.compact-top24 h1{font-size:14px}.compact-top24 .iconbtn{height:32px;width:34px}
+#app>.prefs .scope24{position:relative;top:auto}.scope24 button{padding:6px 4px;font-size:11px}.scope-caption24{padding:3px 10px;font-size:10px}
+#app>.prefs .group-title{padding:7px 12px 4px;font-size:12px}
+#app>.prefs .pref{min-height:38px;padding:6px 12px;gap:10px}
+#app>.prefs .pref>.icon{width:18px;height:18px}
+#app>.prefs .pref .info strong{font-size:13px;line-height:1.25}
+#app>.prefs .pref .info small{font-size:11px;margin-top:2px;line-height:1.2}
+#app>.prefs .range{padding:5px 12px}
+#app>.prefs .range label{font-size:12px}
+#app>.prefs .range input[type=range]{height:20px}
+#app>.prefs .profile-footer14{padding:6px 10px}
+#app>.prefs .profile-footer14 button{padding:6px 10px;font-size:12px}
+#app>main .category-grid{padding:8px;gap:7px}
+#app>main .empty{padding:18px 12px}
+.dialog{max-height:95dvh;overflow-y:auto}.dialog h2{font-size:15px;padding:7px 12px}
+.dialog .pref{min-height:36px;padding:5px 12px;gap:9px}.dialog .pref .info strong{font-size:13px}.dialog .pref .info small{font-size:11px}
+.dialog-actions{position:sticky;bottom:0;background:var(--card);z-index:2;padding:5px 10px}.dialog-actions button{font-size:12px;padding:6px 8px}
+.gamepopup{grid-template-columns:repeat(4,minmax(0,1fr))!important}.gamepopup button{height:42px;min-height:42px;font-size:10px;padding:3px;gap:2px}.gamepopup button .icon{width:18px;height:18px}
+.slotgrid4{gap:5px;padding:5px}.slothead{padding:5px;font-size:12px}.slot4{gap:3px;padding:5px;min-height:45px}.slot4 .slotpic{aspect-ratio:auto;height:44px}.slot4 strong{font-size:12px}.v4actions{padding:6px;gap:5px}.v4actions button{padding:5px;font-size:11px}
+.editor13{width:min(252px,calc(100% - 10px));padding:4px;max-height:calc(100% - 8px)}
+.editor-top13{min-height:25px}.adjust13 label{margin:2px 0;font-size:11px}.editor-actions13 button,.adjust-actions13 button{padding:4px 2px;font-size:10px}
+.catalog-item12{min-height:64px}.preview-art12{width:38px;height:38px}.add-row13{min-height:34px;padding:3px 8px}.add-rows13{max-height:43dvh}
+}
+@media(prefers-reduced-motion:reduce){.ctrl .pad-part24{transition:none}}
+
+@media(max-height:600px) and (orientation:landscape){.compact-top24 .scope24{display:flex;position:static;flex:0 1 42%;max-width:330px;min-width:150px;border:0;background:transparent;align-self:stretch;z-index:auto}.compact-top24 .scope24 button{font-size:11px;padding:3px 5px}.compact-top24 .scope24 button.sel{color:var(--accent);border-bottom:2px solid var(--accent)}.scope-caption24[hidden]{display:none}.compact-top24 h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.compact-top24 .scope24 button:disabled{opacity:.35}}
+
+/* Menu e teclado Forja */
+.dialog .gamepopup32{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px;padding:8px 10px}
+.gamepopup32 button{min-width:0;height:52px;min-height:52px;font-size:10px;line-height:1.12;overflow-wrap:normal;white-space:normal;padding:3px}
+.game-empty32{min-width:0;pointer-events:none}
+.forja-key32{position:fixed;z-index:45;left:50%;bottom:8px;transform:translateX(-50%);width:min(324px,calc(100vw - 8px));max-height:calc(100dvh - 8px);overflow:auto;background:var(--bar,#262626);color:var(--text,#fff);border:1px solid #7776;border-radius:7px;box-shadow:0 3px 12px #0007;padding:4px;user-select:none;touch-action:none}
+.forja-key32.medium32{width:min(388px,calc(100vw - 8px))}
+.keybar32{height:24px;display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;color:var(--muted,#bbb)}
+.keyhandle32{flex:1;cursor:grab;padding:3px 6px;touch-action:none}
+.keyhandle32:active{cursor:grabbing}
+.keybar32 button{width:26px;height:24px;padding:0;font-size:19px}
+.keyrows32{display:grid;gap:3px}
+.keyrows32>div{display:flex;gap:3px;justify-content:center}
+.keyrows32 button{min-width:0;height:26px;background:var(--panel,#3b3b3b);border-radius:3px;padding:0 1px;font-size:12px;line-height:1;color:var(--text,#fff);touch-action:none}
+.keyrows32 button:active{background:var(--accent,#d4af37);color:var(--bg,#222)}
+.medium32 .keyrows32 button{height:30px;font-size:13px}
+@media(max-height:360px){.keyrows32 button,.medium32 .keyrows32 button{height:23px}.keybar32{height:21px}.gamepopup32 button{height:45px;min-height:45px;font-size:10px}}
+
+/* V33 — interface responsiva em toda a aplicação. */
+:root{--safe-left33:env(safe-area-inset-left,0px);--safe-right33:env(safe-area-inset-right,0px);--safe-top33:env(safe-area-inset-top,0px);--safe-bottom33:env(safe-area-inset-bottom,0px);--edge33:clamp(6px,1.4vmin,14px)}
+#app{padding-left:var(--safe-left33);padding-right:var(--safe-right33);padding-top:var(--safe-top33);padding-bottom:var(--safe-bottom33);min-width:0}
+#app:has(.game){padding:0}
+#app>main{min-width:0;min-height:0;width:100%;max-width:100%;scrollbar-width:thin}
+.game .ctrl[data-family12]{width:calc(var(--width12,54px)*var(--device-scale15,1)*var(--fit33,1));height:calc(var(--height12,54px)*var(--device-scale15,1)*var(--fit33,1));max-width:none;max-height:none}
+.game .ctrl .ctrl-label11{font-size:clamp(8px,2.4vmin,18px)}
+.game .rotation15{bottom:calc(5px + var(--safe-bottom33))}
+.dialog{width:min(520px,calc(100vw - 2 * var(--edge33) - var(--safe-left33) - var(--safe-right33)));max-height:calc(100dvh - 2 * var(--edge33) - var(--safe-top33) - var(--safe-bottom33));left:calc(50% + (var(--safe-left33) - var(--safe-right33))/2);top:calc(50% + (var(--safe-top33) - var(--safe-bottom33))/2);overscroll-behavior:contain;overflow-x:hidden}
+.dialog h2{overflow-wrap:anywhere}
+.dialog-actions{position:sticky;bottom:0;background:var(--card);z-index:2;flex-wrap:wrap}
+.dialog-actions button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.menu,.menu18{max-width:calc(100vw - 2 * var(--edge33) - var(--safe-left33) - var(--safe-right33));right:calc(var(--edge33) + var(--safe-right33));top:calc(var(--edge33) + var(--safe-top33));max-height:calc(100dvh - 2 * var(--edge33) - var(--safe-top33) - var(--safe-bottom33));overflow:auto}
+.drawer{max-width:calc(100vw - var(--safe-left33) - var(--safe-right33));padding-top:var(--safe-top33);padding-left:var(--safe-left33);padding-bottom:var(--safe-bottom33)}
+.dialog .gamepopup32{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:clamp(3px,1vmin,8px);padding:var(--edge33)}
+.gamepopup32 button{height:clamp(44px,11vmin,86px);min-height:0;font-size:clamp(10px,2.5vmin,15px);line-height:1.15;overflow-wrap:anywhere}
+.gamepopup32 button .icon{width:clamp(16px,4.8vmin,30px);height:clamp(16px,4.8vmin,30px);flex:none}
+.forja-key32{width:min(clamp(230px,43vmax,365px),calc(100vw - 8px - var(--safe-left33) - var(--safe-right33)));max-height:calc(100dvh - 8px - var(--safe-top33) - var(--safe-bottom33))}
+.forja-key32.medium32{width:min(clamp(280px,53vmax,470px),calc(100vw - 8px - var(--safe-left33) - var(--safe-right33)))}
+.keyrows32 button{height:clamp(22px,6.7vmin,34px);font-size:clamp(11px,3vmin,15px)}
+.medium32 .keyrows32 button{height:clamp(24px,7.5vmin,40px)}
+.profile-footer14,.v4actions,.scopebar,.combo-icons12{max-width:100%;min-width:0}
+.profile-footer14,.v4actions{flex-wrap:wrap}
+.pref .info,.romrow .info,.section-label19{min-width:0;overflow-wrap:anywhere}
+.field,select,input,textarea{min-width:0}
+img,video{max-width:100%}
+@media(orientation:landscape){
+  #app>.toolbar18{height:clamp(35px,10dvh,57px)}
+  #app>.section18{min-height:clamp(27px,7.5dvh,40px)}
+  #app>.bottom17{height:clamp(35px,10dvh,55px)}
+  #app>.compact-top24{height:clamp(35px,10dvh,55px)}
+  #app>.toolbar .iconbtn{height:100%;min-height:32px}
+  #app>.prefs{min-height:0}
+  #app>main.prefs:has(>.group-title){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;align-items:stretch;gap:0}
+  #app>main.prefs:has(>.group-title)>*{grid-column:1/-1;min-width:0}
+  #app>main.prefs:has(>.group-title)>.pref{grid-column:auto;min-height:42px;border-right:1px solid #8882}
+  #app>main.prefs:has(>.group-title)>.range{grid-column:auto;min-height:42px}
+  #app>main.prefs:has(>.group-title)>.group-title{padding:8px 12px 5px}
+  #app>main.prefs:has(>.group-title)>.pref[hidden],#app>main.prefs:has(>.group-title)>.range[hidden]{display:none!important}
+  #app>main .category-grid.view-grid.size-medium{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(115px,22dvh,175px)),1fr));max-width:1500px}
+  #app>main .category-grid.view-grid.size-small{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(84px,17dvh,125px)),1fr))}
+  #app>main .category-grid.view-grid.size-large{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(155px,30dvh,225px)),1fr))}
+  #app>main .category-grid.view-grid .brand-art{padding:5px;gap:4px}
+  #app>main .category-grid.view-grid .brand-art>.icon{width:clamp(20px,7dvh,42px);height:clamp(20px,7dvh,42px)}
+  #app>main .game-collection.view-grid.size-medium{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(96px,25dvh,164px)),1fr))}
+  #app>main .game-collection.view-grid.size-large{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(140px,33dvh,210px)),1fr))}
+  #app>main .game-collection.view-grid.size-small{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(72px,18dvh,112px)),1fr))}
+  #app>main .file-grid21{padding:7px;gap:6px}
+  #app>main .file-grid21 .file-entry21{min-height:75px}
+  #app>main .file-grid21 .file-icon21 .icon{width:clamp(30px,10dvh,46px);height:clamp(30px,10dvh,46px)}
+  .dialog:has(.gamepopup32){width:min(660px,calc(100vw - 2 * var(--edge33) - var(--safe-left33) - var(--safe-right33)))}
+  .dialog .gamepopup32{padding:5px 9px}
+  .gamepopup32 button{height:clamp(40px,calc((100dvh - 106px)/4),80px);min-height:40px;font-size:clamp(10px,2.7vmin,14px)}
+  .gamepopup32 button .icon{width:clamp(15px,4.6vmin,27px);height:clamp(15px,4.6vmin,27px)}
+  .dialog:has(.gamepopup32) h2{padding:7px 12px;font-size:15px}
+  .dialog:has(.gamepopup32) .dialog-actions{padding:4px 8px}
+  .slotgrid4{width:100%;max-width:1000px}
+  .slot4 .slotpic{height:clamp(38px,13dvh,95px);aspect-ratio:auto}
+  .editor13{max-height:calc(100% - var(--safe-top33) - var(--safe-bottom33) - 8px)}
+  .forja-key32{width:min(clamp(245px,43vw,365px),calc(100vw - 8px - var(--safe-left33) - var(--safe-right33)))}
+  .forja-key32.medium32{width:min(clamp(280px,53vw,470px),calc(100vw - 8px - var(--safe-left33) - var(--safe-right33)))}
+}
+@media(orientation:landscape) and (max-width:540px){#app>main.prefs:has(>.group-title){grid-template-columns:minmax(0,1fr)}}
+@media(orientation:landscape) and (max-height:300px){.gamepopup32 button{min-height:36px;height:36px}.gamepopup32 button .icon{width:14px;height:14px}.keyrows32 button,.medium32 .keyrows32 button{height:21px}.keybar32{height:20px}}
+@media(min-width:900px) and (min-height:600px){.dialog{width:min(640px,calc(100vw - 32px))}.gamepopup32 button{height:75px}}
+
+/* V34 — entradas por controle físico, TV e mouse. */
+:root[data-input34="nav"] .focus15{outline:2px solid var(--accent,#d4b66c)!important;outline-offset:-2px!important}
+:root[data-input34="nav"] .game .ctrl.focus15{outline-offset:3px!important}
+:root[data-input34="nav"] .keyrows32 .focus15{background:color-mix(in srgb,var(--accent) 24%,var(--panel));color:var(--text)}
+:root[data-input34="nav"] .forja-key32 button.focus15{outline-offset:-2px!important}
+.virtual-cursor34{position:fixed;z-index:90;width:20px;height:20px;border:2px solid #fff;border-radius:50%;background:#2229;box-shadow:0 0 0 2px #0009;transform:translate(-50%,-50%);pointer-events:none}
+.virtual-cursor34:after{content:'';position:absolute;inset:6px;border-radius:50%;background:var(--accent,#d4b66c)}
+.mouse-hover34{outline:2px solid var(--accent,#d4b66c)!important;outline-offset:-2px!important}
+@media(hover:hover) and (pointer:fine){#app button:not(.ctrl):not([disabled]):hover,.shade button:not([disabled]):hover,.forja-key32 button:hover{background-color:color-mix(in srgb,var(--accent) 12%,var(--panel))}#app .ctrl{cursor:pointer}.keyhandle32,.editor-handle13{cursor:grab}.keyhandle32:active,.editor-handle13:active{cursor:grabbing}}
+
+/* Identidade visual dos fabricantes — PNGs originais importados. */
+.brand-art.brand-art36{position:relative;display:flex;align-items:center;justify-content:center;background:var(--bar);padding:clamp(4px,1.5vmin,12px);overflow:hidden}
+.brand-art36 .manufacturer-logo36{width:100%;height:100%;min-height:0;object-fit:contain;object-position:center;pointer-events:none}
+.category-grid.view-list .brand-art36{padding:3px}
+.forja-word18:has(.header-logo36){display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;padding-block:0}
+.header-logo36{width:clamp(22px,6dvh,44px);height:clamp(22px,6dvh,44px);object-fit:contain;flex:none;pointer-events:none}
+@media(orientation:landscape) and (max-height:600px){.header-logo36{width:24px;height:24px}}
+
+/* Logos incorporadas: a arte permanece transparente e segue o tema. */
+.theme-logo37{filter:none;transition:filter .15s ease}
+:root[data-theme="Dourado"] .theme-logo37{filter:sepia(1) saturate(3.2) hue-rotate(354deg) brightness(.94)}
+:root[data-theme="Escuro"] .theme-logo37,:root[data-theme="Cinza"] .theme-logo37{filter:grayscale(1)}
+:root[data-theme="Preto"] .theme-logo37{filter:grayscale(1) brightness(1.38)}
+:root[data-theme="Claro"] .theme-logo37{filter:grayscale(1) brightness(.34)}
+.brand-art36{min-width:0}
+.brand-art36 .manufacturer-logo36{max-width:100%;max-height:100%;object-fit:contain}
+
+/* V38 — biblioteca e visualização compacta */
+.game-collection{--cover-ratio38:3/4;--cover-width38:48px}
+.game-collection.cover-shape38-1x1{--cover-ratio38:1/1}
+.game-collection.cover-shape38-4x3{--cover-ratio38:4/3}
+.game-collection.size-small{--cover-width38:36px}
+.game-collection.size-large{--cover-width38:72px}
+.game-collection .game-row38{position:relative;display:flex;align-items:center;gap:4px;padding:5px}
+.game-row38 .game-open38{flex:1;min-width:0;width:100%;display:flex;align-items:center;gap:9px;text-align:left;padding:0;color:inherit;background:transparent;border:0}
+.game-collection .game-row38 .game-cover{width:var(--cover-width38);height:auto;aspect-ratio:var(--cover-ratio38);flex:none}
+.game-row38 .game-cover img{width:100%;height:100%;object-fit:contain}
+.game-row38 .game-more38{display:grid;place-items:center;flex:none;width:32px;height:34px;padding:3px;border:0;border-radius:5px;color:var(--text);background:transparent}
+.game-row38 .game-more38 .icon{width:19px;height:19px}
+.game-collection.view-list .game-row38 .game-star{flex:none}
+.game-collection.view-grid .game-row38{display:block;padding:5px}
+.game-collection.view-grid .game-open38{flex-direction:column;align-items:stretch;gap:4px}
+.game-collection.view-grid .game-row38 .game-cover{width:100%;height:auto;aspect-ratio:var(--cover-ratio38)}
+.game-collection.view-grid .game-row38 .game-more38{position:absolute;top:8px;right:8px;background:#151515dc;color:#fff;width:29px;height:29px;z-index:2}
+.game-collection.view-grid .game-row38 .game-star{top:8px;right:auto;left:8px;pointer-events:none;color:#fff}
+.game-collection.view-grid .game-open38 .info{padding:4px 2px}
+.view-config38{padding:10px 12px 6px;display:grid;gap:12px}
+.view-group38 h3,.cover-edit38 h3{font-size:12px;margin:0 0 6px;color:var(--muted);font-weight:600}
+.view-buttons38{display:grid;grid-template-columns:repeat(var(--count38),minmax(0,1fr));gap:5px}
+.view-buttons38 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:37px;padding:7px 3px;border:1px solid #8885;border-radius:5px;background:var(--panel);color:var(--text);font-size:12px;line-height:1.15;text-align:center}
+.view-buttons38 button.active38{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,var(--panel));color:var(--accent)}
+.view-buttons38 .icon{width:21px;height:21px}
+.ratio-preview38{display:block;height:28px;max-width:100%;border:1.5px solid currentColor;border-radius:2px;opacity:.85}
+.ratio-1x1{aspect-ratio:1/1}.ratio-3x4{aspect-ratio:3/4}.ratio-4x3{aspect-ratio:4/3}
+.cover-edit38{margin:10px 12px 6px;padding-top:10px;border-top:1px solid #8884}
+.cover-edit-row38{display:flex;align-items:center;gap:8px;min-height:48px;padding:5px 0;border-bottom:1px solid #8882}
+.cover-edit-row38>span{flex:1;min-width:0}.cover-edit-row38 strong,.cover-edit-row38 small{display:block;font-size:12px}.cover-edit-row38 small{color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+.cover-preview38{display:grid;place-items:center;height:38px;flex:none;max-width:55px;overflow:hidden;border-radius:3px;background:var(--panel);color:var(--muted)}
+.cover-preview38 img{width:100%;height:100%;object-fit:contain}
+.cover-edit-row38 button{width:32px;height:32px;display:grid;place-items:center;flex:none}
+.cover-sync38{display:flex;gap:7px;align-items:center;padding:8px 0;font-size:12px;color:var(--accent);width:100%;text-align:left}
+.cover-note38{display:block;color:var(--muted);font-size:11px;line-height:1.4;padding:3px 0 6px}
+.cover-file38{display:flex;justify-content:center;padding:8px}.cover-file38 img{max-height:55dvh;max-width:100%;object-fit:contain}
+.load-only38{grid-template-columns:repeat(2,minmax(0,1fr))}
+.load-only38>.slot4:first-child{grid-column:1/-1}
+@media(orientation:landscape) and (max-height:500px){.view-config38{gap:6px;padding:6px 10px}.view-group38 h3{margin-bottom:3px}.view-buttons38 button{min-height:30px;padding:3px;flex-direction:row;font-size:11px}.ratio-preview38{height:23px}}
+/* V41: dimensions already include user scale; do not scale twice. */
+#gamezone .ctrl[data-fit41]{position:absolute!important;box-sizing:border-box!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;transform:translate(-50%,-50%) scale(var(--press11,1))!important;scale:none!important;flex:none!important}
+#gamezone .ctrl[data-fit41] img,#gamezone .ctrl[data-fit41] svg,#gamezone .ctrl[data-fit41] .original-dpad13{max-width:100%;max-height:100%;object-fit:contain}
+#gamezone[data-layout-version41] .game-hint{font-size:10px;top:auto;bottom:4px;opacity:.7;pointer-events:none}
+
+/* V43 — seleção de jogos na biblioteca */
+.select-toolbar43{position:relative;justify-content:space-between;gap:8px;min-height:48px;color:var(--text)}
+.select-toolbar43 h1{font-size:15px;text-align:center;font-weight:500}
+.select-toolbar43 .toolbar-left18,.select-toolbar43 .toolbar-right18{display:flex;align-items:center;flex:none}
+.select-toolbar43 .iconbtn{color:var(--accent)}
+.selecting43 .select-collection43 .select-row43{border:1px solid transparent;position:relative}
+.selecting43 .select-collection43 .select-row43.selected43{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
+.select-check43{width:21px;height:21px;border:1px solid var(--muted,#999);border-radius:4px;display:grid;place-items:center;flex:none;color:var(--accent);background:var(--bar)}
+.select-check43 .icon{width:16px;height:16px}
+.select-row43.selected43 .select-check43{border-color:var(--accent)}
+.select-collection43.view-grid .select-check43{position:absolute;top:8px;right:8px;z-index:2}
+.selection-footer43{flex:none;display:flex;gap:8px;padding:6px 12px max(6px,env(safe-area-inset-bottom));background:var(--bar);border-top:1px solid #8883;z-index:3}
+.selection-footer43 button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-height:40px;font-size:13px;color:var(--text)}
+.selection-footer43 button:last-child{color:var(--accent)}
+.selection-footer43 button:disabled{opacity:.4}
+.selection-footer43 .icon{width:19px;height:19px}
+/* V44: preferências de interface aplicadas sem interferir nos controles virtuais. */
+:root{--menu-icon44:22px}
+:root[data-menu-icons44="Pequeno"]{--menu-icon44:18px}
+:root[data-menu-icons44="Grande"]{--menu-icon44:28px}
+#app .pref>.icon:first-child,.menu .icon,.bottom .icon,.toolbar .iconbtn>.icon{width:var(--menu-icon44);height:var(--menu-icon44);flex:none}
+:root[data-animations44="off"] #app :not(.game):not(.game *),:root[data-animations44="off"] .shade,:root[data-animations44="off"] .shade *{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}
+.native-pref44{padding:9px 14px;border-bottom:1px solid #8882;display:grid;gap:3px}
+.native-pref44 strong{font-size:13px;font-weight:500;color:var(--text)}
+.native-pref44 small{font-size:11px;color:var(--muted);line-height:1.3}
+/* V45 — opções nativas mantidas em suas respectivas áreas. */
+.native-row45{opacity:.58;cursor:default}
+.native-row45 .native-value45{max-width:34%;text-align:right;overflow-wrap:anywhere;color:var(--muted)}
+.native-row45 input:disabled{opacity:.7}
+.compact-top24:has(.scope24):not(:has([data-act="more"])) .scope24{margin-right:4px}
+/* FORJA: curvas SVG incorporadas ao cabeçalho; sem carregamento de fonte. */
+#app .toolbar .forja-word18{display:flex;align-items:center;justify-content:center;min-width:0;max-width:100%;padding:0 2px;color:var(--forja18,var(--accent));line-height:1}
+#app .toolbar .forja-mark49{display:block;width:clamp(94px,35vw,132px);height:auto;max-width:100%;max-height:46px;flex-shrink:1}
+@media(orientation:landscape) and (max-height:500px){#app .toolbar .forja-mark49{max-height:32px;width:104px}}
+@media(max-width:260px){#app .toolbar .forja-mark49{max-height:30px;width:84px}}
+
+
+
+
+
+
+
+
+
+
+
+
+

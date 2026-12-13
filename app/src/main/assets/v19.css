@@ -1,0 +1,24 @@
+
+/* V19 — preto e dourado, com superfícies escuras e texto legível. */
+:root[data-theme="Dourado"]{color-scheme:dark;--bg:#111111;--bar:#151515;--card:#232323;--panel:#2c2c2c;--text:#f1eee7;--muted:#bcb9b1;--accent:#d4b66c;--forja18:#d4b66c}
+:root[data-theme="Dourado"] .brand-art{background:#232323;color:var(--forja18)}
+:root[data-theme="Dourado"] .category .art{background:#202020}
+:root[data-theme="Dourado"] .category{box-shadow:none}
+:root[data-theme="Dourado"] .bottom{border-top:1px solid #d4b66c38}
+:root[data-theme="Dourado"] .bottom button .icon,:root[data-theme="Dourado"] .pref>.icon{color:var(--forja18)}
+:root[data-theme="Dourado"] .group-title{color:var(--forja18)}
+:root[data-theme="Dourado"] .toggle.on{background:#826e3e}
+:root[data-theme="Dourado"] .toggle.on:after{background:var(--accent)}
+:root[data-theme="Dourado"] .dialog,:root[data-theme="Dourado"] .menu{border:1px solid #d4b66c35}
+:root[data-theme="Dourado"] .editor13{background:#171717f2;border-color:#75623b}
+:root[data-theme="Dourado"] .editor13 input[type=range]{accent-color:var(--accent)}
+:root[data-theme="Dourado"] .editor-actions13 button:last-child,:root[data-theme="Dourado"] .rotation15 button{color:var(--accent)}
+:root[data-theme="Dourado"] .game .ctrl.chosen13{outline-color:var(--accent)}
+:root[data-theme="Dourado"] .gamepopup button{background:var(--panel);border-color:#766340}
+:root[data-theme="Dourado"] .catalog-item12{background:var(--panel)}
+:root[data-theme="Dourado"] .romrow .thumb,:root[data-theme="Dourado"] .game-collection .game-cover{background:#272727}
+:root[data-theme="Dourado"] .gear{background:var(--panel);color:var(--forja18)}
+#app>.section18{justify-content:space-between;gap:10px;padding-top:3px;padding-bottom:3px}
+.section-label19{flex:1;min-width:0;overflow-wrap:anywhere}
+.section18 .iconbtn{width:38px;height:34px;color:var(--forja18);flex:none}
+.section18 .iconbtn .icon{width:20px;height:20px}

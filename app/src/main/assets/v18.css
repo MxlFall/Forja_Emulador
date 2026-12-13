@@ -1,0 +1,19 @@
+
+/* V18 — cabeçalho inspirado no Forja original. */
+:root{--forja18:#d4b66c}
+:root[data-theme="Claro"]{--forja18:#80601e}
+#app>.toolbar18{position:relative;display:grid;grid-template-columns:84px minmax(0,1fr) 84px;align-items:center;gap:0;height:64px;padding:0 6px;background:var(--bar);box-shadow:none;border-bottom:1px solid color-mix(in srgb,var(--forja18) 42%,transparent);color:var(--forja18)}
+.toolbar18 .toolbar-left18,.toolbar18 .toolbar-right18{display:flex;align-items:center;height:100%;min-width:0}
+.toolbar18 .toolbar-left18{justify-content:flex-start}
+.toolbar18 .toolbar-right18{justify-content:flex-end}
+.toolbar18 .iconbtn{width:40px;height:44px;color:var(--forja18)}
+.toolbar18 .brand-title18{display:flex;align-items:center;justify-content:center;margin:0;min-width:0;overflow:visible}
+.forja-word18{font-size:30px;font-weight:750;letter-spacing:1.4px;line-height:1.15;color:var(--forja18);padding:4px 6px;white-space:nowrap}
+#app>.section18{flex:none;position:relative;z-index:3;min-height:42px;display:flex;align-items:center;padding:9px 14px;background:var(--bar);color:var(--forja18);font-size:17px;font-weight:400;border-bottom:1px solid color-mix(in srgb,var(--forja18) 42%,transparent);overflow-wrap:anywhere}
+.search18{position:absolute;inset:0 86px 0 45px;display:flex;align-items:center;background:var(--bar);z-index:5}.search18 .search{width:100%;padding:8px 5px;color:var(--text)}
+.menu18{width:min(280px,90vw);top:calc(env(safe-area-inset-top,0px) + 6px);max-height:calc(100dvh - 16px);overflow:auto}
+.menu18 button{padding:10px 13px;min-height:40px;font-size:13px}.menu18 .icon{width:18px;height:18px}
+.menu-label18{padding:8px 13px 3px;font-size:11px;color:var(--muted)}.menu-line18{height:1px;background:#8884;margin:4px 0}
+@media(max-width:340px){#app>.toolbar18{grid-template-columns:72px minmax(0,1fr) 72px}.toolbar18 .iconbtn{width:35px}.forja-word18{font-size:26px}.search18{right:74px}}
+@media(max-height:500px) and (orientation:landscape){#app>.toolbar18{height:46px}.forja-word18{font-size:25px}#app>.section18{min-height:31px;padding:5px 12px;font-size:14px}}
+:root[data-tv15="1"] .forja-word18{font-size:34px}
