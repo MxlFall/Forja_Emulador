@@ -15,19 +15,24 @@ Nome Forja, pacote com.mxlfall.forjaemulador, Android 10/API 29 mínimo inicialm
 - [x] Importação da base HTML/CSS/JS e estilos originais do Hatchable v50; bundle único e catálogo/494 desenhos copiados.
 - [x] Estrutura Gradle, Activity WebView local e manifesto inicial, ícone VectorDrawable, preparação de assinatura release.
 - [ ] Recuperar os PNGs do ícone e forja-original.webp (conector não retornou bytes). Confirmar licença de distribuição da Saltblack Combat e reinserir SVG original em private-assets/forja-wordmark.svg; release bloqueada enquanto faltar. Ver docs/MIGRACAO.md.
-- [ ] Configurar workflow de compilação e nova chave permanente com backup seguro. Ainda não há APK nem teste de compilação confirmado.
+- [x] Workflow Android de validação criado (.github/workflows/android-validation.yml), com Java 17, Gradle 8.9 e SDK 35. Compila debug internamente, sem publicação de artefatos.
+- [x] Validação estática direta dos arquivos do GitHub: sintaxe JS, 43 plataformas, 14 fabricantes/categorias, 494 referências de desenhos e 16 referências distintas de arquivos ativos (exceto PNGs PWA ausentes e o próprio JS já validado). Script de validação incluído.
+- [ ] Confirmar primeira execução do workflow e resolver eventuais erros de build/lint. Estado observado: in_progress.
+- [ ] Nova chave permanente e backup seguro; nenhuma release criada.
 - [ ] Validar interface lado a lado em Android 10; preservar visual do Hatchable, não criar interface alternativa.
 - [ ] Integrar gerenciador de arquivos nativo e permissões, biblioteca e reconhecimento de jogos, configurações gerais/console/jogo, controles virtuais e físicos, perfis, combos, multiplayer local, capas, favoritos e histórico; verificar orientação e TV.
 - [ ] Testes e aprovação da fase sem motores.
 
 ## Próxima tarefa
-Preparar validação de compilação Android e recuperar recursos gráficos faltantes sem violar licenças; depois validar fidelidade visual e implementar funções nativas sem motores. Verificar estado real do repositório antes de alterar. Não distribuir APK de debug ou sem assinatura permanente.
+Conferir execução da validação Android, corrigir falhas se houver e recuperar recursos gráficos faltantes sem violar licenças; depois validar fidelidade visual e implementar funções nativas sem motores. Verificar estado real do repositório antes de alterar. Não distribuir APK de debug ou sem assinatura permanente.
 
 ## Histórico confirmado
 - f0782ec: iniciar novo Forja Android.
 - d517751: importar interface original (primeiro lote).
 - fc302d1: completar estilos e pacote de controles.
 - c12d9fd: base Android offline e configuração de assinatura, sem motores.
+- a502362: script de validação de recursos.
+- 2da96af: workflow de compilação interna e lint, sem distribuição.
 
 ## Etapa futura
 Após aprovação da base, migrar Visual Novel e RPG Maker e tradução offline/IA do antigo Forja. Depois motores retro, priorizando NES, SNES, N64, PS1, PSP. Não integrar antes da aprovação.
