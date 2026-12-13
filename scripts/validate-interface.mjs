@@ -104,3 +104,14 @@ assert.equal(restore58({...backup58,configuration:{...config58,preferences:{'gam
 assert.equal(restore58({...backup58,configuration:{...config58,combos:{}}},game58),null);
 assert.equal(restore58({...backup58,configuration:{...config58,mappings:JSON.parse('{"game:one|key":{"__proto__":{}}}')}},game58),null);
 console.log('Restauração: identidade, escopo individual, formato e chaves perigosas verificados.');
+
+const snapshotStart59=source.indexOf('// BEGIN local snapshot scheduling'),snapshotEnd59=source.indexOf('// END local snapshot scheduling',snapshotStart59);
+assert.ok(snapshotStart59>=0&&snapshotEnd59>snapshotStart59);
+const snapshot59=vm.runInNewContext(source.slice(snapshotStart59,snapshotEnd59)+';localSnapshot59',{nativeGamePayload55:dataPayload,validateRestore58:restore58});
+const platform59={id:'n64',brand:'Nintendo',name:'Nintendo 64'};
+const json59=snapshot59(game58,platform59,config58,null);
+assert.ok(json59);
+assert.equal(snapshot59(game58,platform59,config58,json59),null);
+assert.equal(snapshot59({...game58,demo:true},platform59,config58,null),null);
+assert.equal(snapshot59(game58,platform59,{...config58,gameId:'wrong'},null),null);
+console.log('Cópia automática local: validação de escopo e eliminação de gravações repetidas.');

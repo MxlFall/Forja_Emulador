@@ -380,6 +380,52 @@ public final class ForjaFolders {
             evaluate("window.ForjaNativeRestoreResult && window.ForjaNativeRestoreResult("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
+    private android.util.AtomicFile localGameFile(String system,String id,boolean create) throws Exception {
+        if(system.isEmpty()||system.length()>64||id.isEmpty()||id.length()>4096) throw new IllegalArgumentException();
+        byte[] hash=java.security.MessageDigest.getInstance("SHA-256").digest((system+"\n"+id).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        StringBuilder hex=new StringBuilder();
+        for(byte b:hash) hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+        java.io.File dir=new java.io.File(activity.getFilesDir(),"game-configs");
+        if(create&&!dir.isDirectory()&&!dir.mkdirs()) throw new java.io.IOException();
+        return new android.util.AtomicFile(new java.io.File(dir,hex+".json"));
+    }
+    @JavascriptInterface public void saveLocalGameData(String json,String request) {
+        if(closed||json==null||json.length()>512*1024||request==null||request.length()>40)return;
+        worker.execute(() -> {
+            boolean ok=false;
+            try {
+                byte[] bytes=json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                if(bytes.length>512*1024)throw new IllegalArgumentException();
+                JSONObject data=new JSONObject(json);
+                if(!"forja-game-config".equals(data.getString("format"))||data.getInt("version")!=1)throw new IllegalArgumentException();
+                android.util.AtomicFile file=localGameFile(data.getString("system"),data.getString("gameId"),true);
+                java.io.FileOutputStream stream=null;
+                try {stream=file.startWrite();stream.write(bytes);file.finishWrite(stream);ok=true;}
+                catch(Exception ex){if(stream!=null)file.failWrite(stream);throw ex;}
+            }catch(Exception ignored){}
+            evaluate("window.ForjaNativeLocalSaved59 && window.ForjaNativeLocalSaved59("+JSONObject.quote(request)+","+ok+")");
+        });
+    }
+    @JavascriptInterface public void readLocalGameData(String json,String request) {
+        if(closed||json==null||json.length()>12000||request==null||request.length()>40)return;
+        worker.execute(() -> {
+            JSONObject result=new JSONObject();
+            try {
+                JSONObject query=new JSONObject(json);
+                String system=query.getString("system"),id=query.getString("gameId");
+                android.util.AtomicFile file=localGameFile(system,id,false);
+                java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+                try(java.io.InputStream in=file.openRead()){
+                    byte[] buf=new byte[8192];int n;
+                    while((n=in.read(buf))!=-1){if(bytes.size()+n>512*1024||closed)throw new IllegalArgumentException();bytes.write(buf,0,n);}
+                }
+                JSONObject data=new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
+                if(!id.equals(data.getString("gameId"))||!system.equals(data.getString("system")))throw new IllegalArgumentException();
+                result.put("data",data);result.put("filename","Cópia automática local");
+            }catch(Exception ex){try{result.put("error","Nenhuma cópia automática válida encontrada.");}catch(Exception ignored){}}
+            evaluate("window.ForjaNativeRestoreResult && window.ForjaNativeRestoreResult("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
     /** Explicit export only: stable per-game directory, never replace user files. */
     @JavascriptInterface public void exportGameData(String json,String request) {
         if(closed || json==null || request==null || request.length()>40) return;
