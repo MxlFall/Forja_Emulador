@@ -39,6 +39,13 @@ public final class ZipExtractionTest {
             }
             try(RandomAccessFile f=new RandomAccessFile(crcFile,"rw")){f.seek(30+"game.z64".length());f.write(99);}
             reject(crcFile,new File(root,"crc"),"game.z64");
+            long[] reported={0};
+            File tracked=new File(root,"tracked");
+            ZipExtraction.extract(archive,tracked,"Game/game.z64",()->false,(done,total)->{check(done>=reported[0]&&done<=total);reported[0]=done;});
+            check(reported[0]==6);
+            File interrupted=new File(root,"interrupted");
+            boolean[] stop={false};
+            try{ZipExtraction.extract(archive,interrupted,"Game/game.z64",()->stop[0],(done,total)->{if(done>0)stop[0]=true;});throw new AssertionError();}catch(IOException expected){check(!interrupted.exists());}
             check(ZipExtraction.hasEntry(dest,"Game/game.z64"));
             check(!ZipExtraction.hasEntry(dest,"Game/missing.z64"));
             ZipExtraction.Result measured=ZipExtraction.measure(dest,()->false);

@@ -157,3 +157,9 @@ assert.equal(copy62(game61,expected62,{status:'missing'}),true);
 assert.equal(game61.extractedRoot61,undefined);
 assert.equal(game61.sourceUri53,expected62.uri);
 console.log('Gerenciamento de cópia: vínculo, recuperação de referência ausente e preservação de origem.');
+
+const progressStart63=source.indexOf('// BEGIN extraction progress'),progressEnd63=source.indexOf('// END extraction progress',progressStart63);
+assert.ok(progressStart63>=0&&progressEnd63>progressStart63);
+const percentage63=vm.runInNewContext(source.slice(progressStart63,progressEnd63)+';progressValue63');
+assert.equal(percentage63(5,10),50);assert.equal(percentage63(0,0),null);assert.equal(percentage63(15,10),100);assert.equal(percentage63(-1,10),0);
+console.log('Progresso da extração: percentuais limitados e tamanho desconhecido.');

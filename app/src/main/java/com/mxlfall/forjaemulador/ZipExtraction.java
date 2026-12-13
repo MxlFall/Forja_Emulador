@@ -23,7 +23,11 @@ final class ZipExtraction {
         }
         return name;
     }
+    interface Progress { void update(long written,long total); }
     static Result extract(File archive,File root,String member,BooleanSupplier cancelled) throws IOException {
+        return extract(archive,root,member,cancelled,(written,total)->{});
+    }
+    static Result extract(File archive,File root,String member,BooleanSupplier cancelled,Progress progress) throws IOException {
         if(root.exists())throw new IOException("Destino já existe");
         String target=path(member,false);
         if(!root.mkdir())throw new IOException("Não foi possível criar área temporária");
@@ -61,6 +65,7 @@ final class ZipExtraction {
             if(!found)throw new IOException("Entrada do jogo não encontrada");
             if(root.getUsableSpace()<total+16L*1024*1024)throw new IOException("Espaço insuficiente");
             byte[] buffer=new byte[32768];long written=0;int files=0;
+            progress.update(0,total);
             for(ZipEntry entry:entries){
                 if(cancelled.getAsBoolean())throw new IOException("Extração interrompida");
                 File dest=new File(root,path(entry.getName(),entry.isDirectory()));
@@ -77,12 +82,13 @@ final class ZipExtraction {
                     int n;
                     while((n=in.read(buffer))!=-1){
                         if(cancelled.getAsBoolean()||n>entry.getSize()-count||n>MAX_BYTES-written)throw new IOException("Limite de extração");
-                        out.write(buffer,0,n);crc.update(buffer,0,n);count+=n;written+=n;
+                        out.write(buffer,0,n);crc.update(buffer,0,n);count+=n;written+=n;progress.update(written,total);
                     }
                 }
                 if(count!=entry.getSize()||crc.getValue()!=entry.getCrc())throw new IOException("Falha de integridade CRC");
                 files++;
             }
+            if(cancelled.getAsBoolean())throw new IOException("Extração interrompida");
             success=true;return new Result(written,files);
         } finally {if(!success)remove(root);}
     }

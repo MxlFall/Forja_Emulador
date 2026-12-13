@@ -24,6 +24,8 @@ public final class ForjaFolders {
     private final Map<String,String> tokens = new HashMap<>();
     private int sequence;
     private volatile boolean closed;
+    private final java.util.concurrent.atomic.AtomicReference<String> activeExtraction=new java.util.concurrent.atomic.AtomicReference<>();
+    private volatile String cancelledExtraction="";
 
     ForjaFolders(Activity activity, WebView web) {
         this.activity=activity; this.web=web;
@@ -543,8 +545,18 @@ public final class ForjaFolders {
             evaluate("window.ForjaNativeGameDataResult && window.ForjaNativeGameDataResult("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
+    @JavascriptInterface public void cancelExtraction(String request){
+        if(request!=null&&request.equals(activeExtraction.get()))cancelledExtraction=request;
+    }
+    private boolean extractionCancelled(String request){return closed||request.equals(cancelledExtraction);}
+    private void extractProgress(String request,String phase,long done,long total){
+        evaluate("window.ForjaNativeExtractProgress63 && window.ForjaNativeExtractProgress63("+JSONObject.quote(request)+","+JSONObject.quote(phase)+","+done+","+total+")");
+    }
     @JavascriptInterface public void extractGameZip(String json,String request) {
-        if(closed||json==null||json.length()>16000||request==null||request.length()>40)return;
+        if(closed||json==null||json.length()>16000||request==null||request.isEmpty()||request.length()>40)return;
+        if(!activeExtraction.compareAndSet(null,request)){
+            evaluate("window.ForjaNativeExtractResult61 && window.ForjaNativeExtractResult61("+JSONObject.quote(request)+",{\"error\":\"Já existe uma extração em andamento.\"})");return;
+        }
         worker.execute(() -> {
             JSONObject result=new JSONObject();
             java.io.File tmp=null,stage=null;
@@ -565,13 +577,16 @@ public final class ForjaFolders {
                     if(!row.directory()&&row.name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")&&DocumentsContract.buildDocumentUriUsingTree(tree,row.id).equals(source)){match=row;break;}
                 }
                 if(match==null||match.size>128L*1024*1024)throw new IllegalArgumentException("Origem inválida ou acima do limite");
+                if(extractionCancelled(request))throw new java.io.IOException();
+                extractProgress(request,"copy",0,match.size);
                 tmp=java.io.File.createTempFile("forja-extract-",".zip",activity.getCacheDir());
                 try(java.io.InputStream in=activity.getContentResolver().openInputStream(source);java.io.OutputStream out=new java.io.FileOutputStream(tmp)){
                     if(in==null)throw new java.io.IOException();
-                    byte[] buffer=new byte[32768];long copied=0;int n;
+                    byte[] buffer=new byte[32768];long copied=0,last=0;int n;
                     while((n=in.read(buffer))!=-1){
-                        if(closed||copied+n>128L*1024*1024)throw new java.io.IOException("ZIP acima do limite");
+                        if(extractionCancelled(request)||copied+n>128L*1024*1024)throw new java.io.IOException("Extração interrompida ou ZIP acima do limite");
                         out.write(buffer,0,n);copied+=n;
+                        if(android.os.SystemClock.elapsedRealtime()-last>=250){last=android.os.SystemClock.elapsedRealtime();extractProgress(request,"copy",copied,match.size);}
                     }
                 }
                 java.io.File parent=new java.io.File(activity.getFilesDir(),"extracted-games");
@@ -579,7 +594,12 @@ public final class ForjaFolders {
                 String token="game-"+java.util.UUID.randomUUID();
                 stage=new java.io.File(parent,token+".partial");
                 java.io.File dest=new java.io.File(parent,token);
-                ZipExtraction.Result extracted=ZipExtraction.extract(tmp,stage,data.getString("member"),()->closed);
+                final long[] lastUpdate={0};
+                ZipExtraction.Result extracted=ZipExtraction.extract(tmp,stage,data.getString("member"),()->extractionCancelled(request),(done,total)->{
+                    long now=android.os.SystemClock.elapsedRealtime();
+                    if(done==0||done==total||now-lastUpdate[0]>=250){lastUpdate[0]=now;extractProgress(request,"extract",done,total);}
+                });
+                if(extractionCancelled(request))throw new java.io.IOException();
                 if(dest.exists()||!stage.renameTo(dest))throw new java.io.IOException("Não foi possível finalizar");
                 stage=null;
                 JSONObject owner=new JSONObject();
@@ -591,10 +611,12 @@ public final class ForjaFolders {
                 }catch(Exception ex){try{ZipExtraction.remove(dest);}catch(RuntimeException ignored){}throw ex;}
                 result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);
             }catch(Exception ex){
-                try{result.put("error","Não foi possível extrair o ZIP. Confira a origem, o espaço livre, a integridade e os limites de 128 MiB compactados / 512 MiB extraídos.");}catch(Exception ignored){}
+                try{if(extractionCancelled(request))result.put("cancelled",true);else result.put("error","Não foi possível extrair o ZIP. Confira a origem, o espaço livre, a integridade e os limites de 128 MiB compactados / 512 MiB extraídos.");}catch(Exception ignored){}
             }finally{
                 if(stage!=null&&stage.exists())try{ZipExtraction.remove(stage);}catch(RuntimeException ignored){}
                 if(tmp!=null&&!tmp.delete())android.util.Log.w("Forja","Temporary extraction ZIP could not be removed");
+                if(request.equals(cancelledExtraction))cancelledExtraction="";
+                activeExtraction.compareAndSet(request,null);
             }
             evaluate("window.ForjaNativeExtractResult61 && window.ForjaNativeExtractResult61("+JSONObject.quote(request)+","+result.toString()+")");
         });
