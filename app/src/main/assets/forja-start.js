@@ -1467,7 +1467,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(page==='browser'&&a==='nativeInitConfirm52'){
       if(!nativeWriteReady52())return;
       const aliases={'Sony':'Sony','Celular antigo':'Celular'};
-      const groups=platformGroups17().map(([name,ss])=>({name:aliases[name]||name,consoles:ss.map(s=>s.name)}));
+      const groups=platformGroups17().map(([name,ss])=>({name:aliases[name]||name,consoles:ss.map(s=>s.id==='html5'?'HTML5 - JavaScript':safeName21(s.name))}));
       modal=null;nativeWriting52=true;render();
       try{window.ForjaFolders.initialize(JSON.stringify(groups))}catch(e){window.ForjaNativeFolderWrite('','','Não foi possível preparar a estrutura.')}return
     }
