@@ -1,0 +1,68 @@
+plugins { id 'com.android.application' }
+
+def env = System.getenv()
+def signingFields = ['KEYSTORE_PATH','KEYSTORE_PASSWORD','KEY_ALIAS','KEY_PASSWORD']
+def hasReleaseSigning = signingFields.every { env[it] }
+
+android {
+    namespace 'com.mxlfall.forjaemulador'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.mxlfall.forjaemulador'
+        minSdk 29
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(env.KEYSTORE_PATH)
+                storePassword env.KEYSTORE_PASSWORD
+                keyAlias env.KEY_ALIAS
+                keyPassword env.KEY_PASSWORD
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (hasReleaseSigning) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main.assets.srcDirs = [layout.buildDirectory.dir('generated/forjaAssets').get().asFile]
+    }
+}
+
+def privateMark = rootProject.file('private-assets/forja-wordmark.svg')
+def preparedAssets = tasks.register('prepareForjaAssets', Sync) {
+    from('src/main/assets')
+    into(layout.buildDirectory.dir('generated/forjaAssets'))
+    inputs.file(privateMark).optional()
+    doLast {
+        if (privateMark.isFile()) {
+            def js = new File(destinationDir, 'forja-start.js')
+            def mark = privateMark.getText('UTF-8').trim()
+            def placeholder = 'FORJA<!-- FORJA_WORDMARK_PRIVATE -->'
+            def source = js.getText('UTF-8')
+            if (!source.contains(placeholder) || !mark.startsWith('<svg') || mark.contains("'") || mark.contains('\\') || mark.contains('\n')) {
+                throw new GradleException('SVG original inválido para inserção na interface.')
+            }
+            js.setText(source.replace(placeholder, mark), 'UTF-8')
+            copy { from privateMark; into new File(destinationDir, 'assets/logos') }
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn(preparedAssets) }
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+    doFirst {
+        if (!hasReleaseSigning || !file(env.KEYSTORE_PATH).isFile()) throw new GradleException('Configure a chave permanente de assinatura antes de compilar release.')
+        if (!privateMark.isFile()) throw new GradleException('Marca original pendente: confirme a licença e forneça private-assets/forja-wordmark.svg.')
+    }
+}

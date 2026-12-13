@@ -1,0 +1,109 @@
+package com.mxlfall.forjaemulador;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.MimeTypeMap;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.Locale;
+
+/** Hosts the original Hatchable interface from APK assets, without a server or native emulator. */
+public final class MainActivity extends Activity {
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final String HOME = "https://" + HOST + "/index.html";
+    private static final int PICK_FILES = 40;
+    private WebView web;
+    private ValueCallback<Uri[]> pendingPicker;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        web = new WebView(this);
+        web.setBackgroundColor(0xff111111);
+        web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setSupportMultipleWindows(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setTextZoom(100);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return !isLocal(request.getUrl());
+            }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (!isLocal(uri)) return denied(403, "Forbidden");
+                String path = uri.getPath();
+                if (path == null || path.equals("/")) path = "/index.html";
+                path = path.substring(1);
+                if (path.contains("..") || path.contains("\\")) return denied(403, "Forbidden");
+                try {
+                    return new WebResourceResponse(mime(path), isText(path) ? "UTF-8" : null, getAssets().open(path));
+                } catch (IOException ex) { return denied(404, "Not Found"); }
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (pendingPicker != null) pendingPicker.onReceiveValue(null);
+                pendingPicker = callback;
+                try { startActivityForResult(params.createIntent(), PICK_FILES); }
+                catch (ActivityNotFoundException | SecurityException ex) { pendingPicker = null; callback.onReceiveValue(null); }
+                return true;
+            }
+        });
+        setContentView(web);
+        if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
+    }
+    private static boolean isLocal(Uri uri) { return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) && (uri.getPort() == -1 || uri.getPort() == 443); }
+    private static WebResourceResponse denied(int code, String reason) {
+        return new WebResourceResponse("text/plain", "UTF-8", code, reason, Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+    }
+    private static boolean isText(String path) {
+        return path.endsWith(".html") || path.endsWith(".css") || path.endsWith(".js") || path.endsWith(".json") || path.endsWith(".svg") || path.endsWith(".webmanifest") || path.endsWith(".txt");
+    }
+    private static String mime(String path) {
+        String p = path.toLowerCase(Locale.ROOT);
+        if (p.endsWith(".js")) return "application/javascript";
+        if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".json")) return "application/json";
+        if (p.endsWith(".webmanifest")) return "application/manifest+json";
+        int dot = p.lastIndexOf('.');
+        String type = dot < 0 ? null : MimeTypeMap.getSingleton().getMimeTypeFromExtension(p.substring(dot + 1));
+        return type == null ? "application/octet-stream" : type;
+    }
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == PICK_FILES && pendingPicker != null) {
+            ValueCallback<Uri[]> cb = pendingPicker;
+            pendingPicker = null;
+            cb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+        }
+    }
+    @Override public void onBackPressed() {
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))", null);
+    }
+    @Override protected void onSaveInstanceState(Bundle state) { if (web != null) web.saveState(state); super.onSaveInstanceState(state); }
+    @Override protected void onDestroy() {
+        if (pendingPicker != null) { pendingPicker.onReceiveValue(null); pendingPicker = null; }
+        if (web != null) { web.destroy(); web = null; }
+        super.onDestroy();
+    }
+}
