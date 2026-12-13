@@ -18,3 +18,6 @@ Manifesto com launcher móvel e Leanback separados; touchscreen e gamepad não s
 
 ## Navegação nativa (grupo 7C)
 Botão Voltar do Android invoca diretamente a função de navegação original backNav15, sem simular Escape. O teclado físico continua no fluxo de mapeamento existente. Teste estático incluído; requer validação física de modal, editor, teclado e tela de jogo. CI do grupo 7B aprovada (49142155503).
+
+## Foco dos controles (grupo 7D)
+A ponte nativa suspende gamepads durante perda de foco ou pausa, zera estados e cancela publicação adiada. Retoma somente com Activity ativa e foco da janela, sem duplicar a ativação. Proteção contra remoção de dispositivo durante leitura de eixos. CI do grupo 7C aprovada (49142791323). Ensaios físicos: abrir e cancelar seletor SAF, abrir painel de notificações, bloquear/desbloquear aparelho, desconectar e reconectar controle com botão/eixo acionado, repetir com dois a quatro controles, verificar teclado/mouse e retorno ao editor. Nenhuma garantia de validação física ainda.
