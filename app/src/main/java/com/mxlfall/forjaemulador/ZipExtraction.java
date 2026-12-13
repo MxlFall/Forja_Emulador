@@ -156,7 +156,7 @@ final class ZipExtraction {
         while(!queue.isEmpty()){
             File f=queue.removeFirst();
             if(cancelled.getAsBoolean()||++entries>MAX_ENTRIES*4)throw new IOException("Limite de verificação");
-            if(!f.equals(root)&&!f.getCanonicalPath().startsWith(prefix))throw new IOException("Caminho inválido");
+            if(java.nio.file.Files.isSymbolicLink(f.toPath())||!f.equals(root)&&!f.getCanonicalPath().startsWith(prefix))throw new IOException("Caminho inválido");
             if(f.isDirectory()){
                 File[] children=f.listFiles();if(children==null)throw new IOException("Pasta inacessível");
                 for(File child:children){if(queue.size()>=MAX_ENTRIES*4)throw new IOException("Limite de verificação");queue.add(child);}

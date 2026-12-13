@@ -1884,7 +1884,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     catch(e){extractRequest61='';extractExpected61=null;extractQueue82=[];if(document.getElementById('extractProgress63')){modal=null;render()}toast('Não foi possível extrair.');return false}
   }
   function nextExtraction82(){
-    if(!extractQueue82.length||document.hidden||modal||extractRequest61||copyRequest62||scanRequest53||recoverRequest65||generalBusy78||generalRequest67||!['home','category','library'].includes(page))return;
+    if(!extractQueue82.length||document.hidden||modal||storageRequest89||extractRequest61||copyRequest62||scanRequest53||recoverRequest65||generalBusy78||generalRequest67||!['home','category','library'].includes(page))return;
     while(extractQueue82.length){const id=extractQueue82.shift(),g=games.find(x=>x.id===id);if(startExtraction82(g,'internal',true))return}
   }
   setInterval(nextExtraction82,1500);
@@ -2395,9 +2395,28 @@ if(typeof window.ForjaFolders!=='undefined'){
   render=function(){virtualClear70();keyboardClear71();comboClear71();clearMouse73();beforeVirtualRender70()};
   const beforeVirtualModal70=renderModal;
   renderModal=function(){if(modal){virtualClear70();keyboardClear71();comboClear71();clearMouse73()}beforeVirtualModal70()};
+  settingsData['Gerenciar dados de jogos'].push(['Armazenamento',[['Espaço disponível','folder','Memória interna e cartão SD','nativeStorage89'],['Limpar arquivos temporários','trash','Somente arquivos do Forja com mais de 24 horas','nativeStorage89']]]);
+  let storageRequest89='',storageCleaning89=false;
+  function storageSize89(value){if(!Number.isFinite(value)||value<0)return 'Indisponível';return value>=1073741824?(value/1073741824).toFixed(2)+' GiB':(value/1048576).toFixed(1)+' MiB'}
+  function storageStart89(remove=false){
+    if(storageRequest89||extractRequest61||copyRequest62||scanRequest53||recoverRequest65||generalBusy78||generalRequest67||nativeWriting52||nativeDataRequest55){toast('Conclua a operação atual.');return}
+    storageRequest89=String(++nativeSerial51);storageCleaning89=remove;
+    dlg10(remove?'Limpando temporários':'Consultando armazenamento',note10('Verificando arquivos temporários do Forja…'),'<button data-act="dismiss">Ocultar</button>');
+    try{window.ForjaFolders.storageMaintenance89(storageRequest89,remove)}catch(e){storageRequest89='';storageCleaning89=false;modal=null;render();toast('Não foi possível consultar o armazenamento.')}
+  }
+  window.ForjaStorageResult89=function(request,result){
+    if(request!==storageRequest89)return;
+    storageRequest89='';const cleaned=storageCleaning89;storageCleaning89=false;
+    if(result.error){modal=null;render();toast(result.error);return}
+    const rows=(result.volumes||[]).map(v=>note10(v.name+': '+storageSize89(v.free)+' livres de '+storageSize89(v.total))).join('');
+    dlg10('Armazenamento',rows+note10(cleaned?'Removidos: '+result.removed+' · '+storageSize89(result.removedBytes):'Temporários antigos: '+result.temporaryCount+' · '+storageSize89(result.temporaryBytes))+(result.partial||result.errors?note10('Parte dos arquivos não pôde ser verificada ou removida.'):'')+note10('Jogos, extrações concluídas, capas, configurações e backups não são apagados.'),'<button data-act="dismiss">Fechar</button>'+(!cleaned&&result.temporaryCount>0?'<button data-act="nativeStorageClean89">Limpar temporários</button>':''));
+  };
   const nativeAct51=act;
   act=function(a){
-    if(a==='dismiss')resetExpected68=null;
+    if(a==='nativeStorage89'){storageStart89();return}
+    if(a==='nativeStorageClean89'){dlg10('Limpar temporários',note10('Excluir somente arquivos temporários do Forja com mais de 24 horas? Nenhum jogo, extração finalizada ou backup será removido.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeStorageConfirm89">Limpar</button>');return}
+    if(a==='nativeStorageConfirm89'){storageStart89(true);return}
+    if(a==='dismiss'){resetExpected68=null;scanOnly87=null;}
     if(a.startsWith('comboCommit72:')){
       const [type,index]=a.slice('comboCommit72:'.length).split('|'),i=Number(index),profile=type==='p',mode=$('#mode72')?.value;
       if(!['p','s'].includes(type)||!Number.isInteger(i)||i< -1||profile&&!profileDraft14)return;
@@ -2503,7 +2522,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(a==='nativeCopyRemove62'){
       const g=selected;
       if(!g?.extractedRoot61||!copyStatuses62.get(g.id)?.owned){toast('Verifique a cópia antes de remover.');return}
-      dlg10('Remover cópia extraída',note10('Remover somente os arquivos extraídos no armazenamento privado? O compactado original, favoritos e configurações serão preservados.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeCopyRemoveConfirm62">Remover cópia</button>');return
+      dlg10('Remover cópia extraída',note10(g.originalRemoved83?'ATENÇÃO: o compactado original já foi excluído. Esta cópia pode ser a única cópia do jogo. A exclusão é permanente.':'Remover somente os arquivos extraídos no armazenamento privado? O compactado original, favoritos e configurações serão preservados.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeCopyRemoveConfirm62">Remover cópia</button>');return
     }
     if(a==='nativeCopyRemoveConfirm62'){modal=null;render();manageCopy62(selected,true);return}
     if(a==='nativeExtractCancel63'){

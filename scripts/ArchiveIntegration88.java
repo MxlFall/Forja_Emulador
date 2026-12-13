@@ -74,6 +74,24 @@ public final class ArchiveIntegration88 {
         check(ZipExtraction.fits(5L<<30,4L<<30),"Long space arithmetic");
         check(!ZipExtraction.fits(3L<<30,4L<<30),"Insufficient space");
         File large=new File(root,"large.zip");if(large.isFile())checkLarge(large);
-        System.out.println("Archive integration checks complete.");
+        File cache=new File(root,"cache89");Files.createDirectories(cache.toPath());
+        File stale=new File(cache,"forja-index-123.zip"),recent=new File(cache,"forja-extract-456.rar"),backup=new File(cache,"backup.zip");
+        for(File x:new File[]{stale,recent,backup})Files.write(x.toPath(),payload);
+        long now=System.currentTimeMillis();check(stale.setLastModified(now-2*StorageMaintenance89.DAY),"Set stale");
+        check(backup.setLastModified(now-2*StorageMaintenance89.DAY),"Set backup time");
+        StorageMaintenance89.Result dry=StorageMaintenance89.run(cache,true,now,false,()->false);
+        check(dry.count==1&&dry.bytes==payload.length&&stale.exists(),"Preview cleanup");
+        StorageMaintenance89.Result cleaned=StorageMaintenance89.run(cache,true,now,true,()->false);
+        check(cleaned.removed==1&&!stale.exists()&&recent.exists()&&backup.exists(),"Only old Forja temporary removed");
+        File copies=new File(root,"copies89");Files.createDirectories(copies.toPath());
+        String token="game-12345678-1234-1234-1234-123456789abc";
+        File completed=new File(copies,token),pending=new File(copies,token+".partial");
+        Files.createDirectories(completed.toPath());Files.createDirectories(pending.toPath());
+        Files.write(new File(completed,"game.bin").toPath(),payload);
+        Files.write(new File(pending,"game.bin").toPath(),payload);
+        check(completed.setLastModified(now-2*StorageMaintenance89.DAY)&&pending.setLastModified(now-2*StorageMaintenance89.DAY),"Set copy dates");
+        StorageMaintenance89.Result cleanCopies=StorageMaintenance89.run(copies,false,now,true,()->false);
+        check(cleanCopies.removed==1&&completed.exists()&&!pending.exists(),"Preserve finalized copies");
+        System.out.println("Archive and storage integration checks complete.");
     }
 }

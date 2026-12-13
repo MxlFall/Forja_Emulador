@@ -89,6 +89,7 @@ tasks.register('compileArchiveValidation', JavaCompile) {
                  'src/main/java/com/mxlfall/forjaemulador/ZipExtraction.java',
                  'src/main/java/com/mxlfall/forjaemulador/ZipMetadata88.java',
                  'src/main/java/com/mxlfall/forjaemulador/ForjaRar5Import.java',
+                 'src/main/java/com/mxlfall/forjaemulador/StorageMaintenance89.java',
                  '../scripts/ArchiveIntegration88.java')
     classpath = configurations.archiveValidation
     destinationDirectory.set(layout.buildDirectory.dir('archiveValidation/classes'))

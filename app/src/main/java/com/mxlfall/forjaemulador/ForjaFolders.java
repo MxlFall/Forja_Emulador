@@ -57,22 +57,43 @@ public final class ForjaFolders {
         String volume=owner==null?"":owner.optString("volume82","");
         return volume.isEmpty()?internalExtraction82():sdExtraction82(volume);
     }
-    private void cleanOldExtractionStages(){
-        cleanExtractionParent82(internalExtraction82());
-        cleanExtractionParent82(activity.getCacheDir());
-        try{cleanExtractionParent82(sdExtraction82(null));}catch(Exception ignored){}
-    }
-    private void cleanExtractionParent82(java.io.File parent){
-        java.io.File[] files=parent.listFiles();
-        if(files==null)return;
-        long cutoff=System.currentTimeMillis()-24L*60*60*1000;
-        for(java.io.File file:files){
-            if(closed)return;
-            String name=file.getName();
-            if((name.matches("game-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.partial")||name.matches("forja-(extract|index)-[0-9]+\\.(zip|rar|7z)"))&&file.lastModified()>0&&file.lastModified()<cutoff){
-                try{if(file.getCanonicalFile().equals(new java.io.File(parent.getCanonicalFile(),name)))ZipExtraction.remove(file);}catch(Exception ignored){}
-            }
+    private java.util.List<java.io.File> mountedExtractionParents89(){
+        java.util.List<java.io.File> parents=new java.util.ArrayList<>();parents.add(internalExtraction82());
+        android.os.storage.StorageManager manager=activity.getSystemService(android.os.storage.StorageManager.class);
+        if(manager!=null)for(java.io.File dir:activity.getExternalFilesDirs(null)){
+            if(dir==null)continue;
+            android.os.storage.StorageVolume volume=manager.getStorageVolume(dir);
+            if(volume!=null&&volume.isRemovable()&&volume.getUuid()!=null&&"mounted".equals(android.os.Environment.getExternalStorageState(dir)))parents.add(new java.io.File(dir,"extracted-games"));
         }
+        return parents;
+    }
+    private void cleanOldExtractionStages(){
+        try{StorageMaintenance89.run(activity.getCacheDir(),true,System.currentTimeMillis(),true,()->closed);}catch(Exception ignored){}
+        for(java.io.File parent:mountedExtractionParents89())try{StorageMaintenance89.run(parent,false,System.currentTimeMillis(),true,()->closed);}catch(Exception ignored){}
+    }
+    @JavascriptInterface public void storageMaintenance89(String request,boolean remove){
+        if(closed||request==null||!request.matches("[0-9]{1,40}"))return;
+        worker.execute(()->{
+            JSONObject result=new JSONObject();
+            try{
+                if(activeExtraction.get()!=null)throw new java.io.IOException("Extração em andamento");
+                JSONArray volumes=new JSONArray();long now=System.currentTimeMillis(),bytes=0,removedBytes=0;int count=0,removed=0,errors=0;boolean partial=false;
+                StorageMaintenance89.Result cache=StorageMaintenance89.run(activity.getCacheDir(),true,now,remove,()->closed);
+                bytes+=cache.bytes;count+=cache.count;removed+=cache.removed;removedBytes+=cache.removedBytes;errors+=cache.errors;partial|=cache.partial;
+                for(java.io.File parent:mountedExtractionParents89()){
+                    if(closed)throw new java.io.IOException();
+                    java.io.File volumeParent=parent.getParentFile();
+                    boolean internal=parent.equals(internalExtraction82());
+                    volumes.put(new JSONObject().put("name",internal?"Memória interna":"Cartão SD").put("total",volumeParent.getTotalSpace()).put("free",volumeParent.getUsableSpace()));
+                    try{
+                        StorageMaintenance89.Result r=StorageMaintenance89.run(parent,false,now,remove,()->closed);
+                        bytes=Math.addExact(bytes,r.bytes);count+=r.count;removed+=r.removed;removedBytes=Math.addExact(removedBytes,r.removedBytes);errors+=r.errors;partial|=r.partial;
+                    }catch(Exception ex){errors++;partial=true;}
+                }
+                result.put("volumes",volumes).put("temporaryBytes",bytes).put("temporaryCount",count).put("removedBytes",removedBytes).put("removed",removed).put("errors",errors).put("partial",partial);
+            }catch(Exception ex){try{result.put("error","Não foi possível consultar o armazenamento. Confira se há uma extração em andamento.");}catch(Exception ignored){}}
+            evaluate("window.ForjaStorageResult89 && window.ForjaStorageResult89("+JSONObject.quote(request)+","+result.toString()+")");
+        });
     }
     @JavascriptInterface public void choose() {
         activity.runOnUiThread(() -> {
@@ -702,8 +723,12 @@ public final class ForjaFolders {
                 owner.put("gameId",data.getString("gameId"));owner.put("system",data.getString("system"));owner.put("uri",source.toString());owner.put("member",data.getString("member"));owner.put("bytes",extracted.bytes);owner.put("files",extracted.files);owner.put("archiveSize",match.size);owner.put("archiveModified",match.modified);owner.put("volume82",volume82);owner.put("archiveHash83",ZipExtraction.hex83(archiveDigest83.digest()));owner.put("treeHash83",treeHash83);
                 try{
                     java.io.File manifest=new java.io.File(manifestParent,token+".json");
-                    if(!manifest.createNewFile())throw new java.io.IOException();
-                    try(java.io.OutputStream out=new java.io.FileOutputStream(manifest)){out.write(owner.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}
+                    java.io.File pending=new java.io.File(manifestParent,token+".json.partial");
+                    try{
+                        if(manifest.exists()||!pending.createNewFile())throw new java.io.IOException();
+                        try(java.io.FileOutputStream out=new java.io.FileOutputStream(pending)){out.write(owner.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));out.getFD().sync();}
+                        if(manifest.exists()||!pending.renameTo(manifest))throw new java.io.IOException("Manifesto não finalizado");
+                    }finally{if(pending.exists())pending.delete();}
                 }catch(Exception ex){try{ZipExtraction.remove(dest);}catch(RuntimeException ignored){}throw ex;}
                 result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);result.put("archiveSize",match.size);result.put("archiveModified",match.modified);result.put("storage82",volume82.isEmpty()?"internal":"sd");
                 }
@@ -762,7 +787,7 @@ public final class ForjaFolders {
                         result.put("bytes",measured.bytes);result.put("files",measured.files);result.put("owned",owned);result.put("deletable83",owned&&present&&same&&owner.optString("archiveHash83").matches("[0-9a-f]{64}")&&owner.optString("treeHash83").matches("[0-9a-f]{64}"));
                     }
                 }
-            }catch(Exception ex){try{result.put("error","Não foi possível verificar ou remover a cópia privada. Nenhum ZIP original foi alterado.");}catch(Exception ignored){}}
+            }catch(Exception ex){try{result.put("error","Não foi possível verificar ou remover a cópia privada. Nenhum compactado original foi alterado.");}catch(Exception ignored){}}
             evaluate("window.ForjaNativeCopyResult62 && window.ForjaNativeCopyResult62("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
@@ -779,6 +804,14 @@ public final class ForjaFolders {
                 java.io.File manifest=new java.io.File(manifests,token+".json");JSONObject owner=readCopyManifest(manifest);
                 String uri=owner.getString("uri");
                 if(!id.equals(owner.getString("gameId"))||!system.equals(owner.getString("system"))||!member.equals(owner.getString("member"))||!uri.equals(data.getString("uri"))||!id.equals("saf53:"+system+":"+uri))throw new SecurityException();
+                // Refuse removal if any other owned copy references this archive.
+                java.io.File[] related=manifests.listFiles();if(related==null||related.length>6000)throw new java.io.IOException("Não foi possível verificar cópias");
+                for(java.io.File other:related){
+                    if(closed)throw new java.io.IOException();
+                    if(other.equals(manifest)||!other.getName().matches(StorageMaintenance89.TOKEN+"\\.json"))continue;
+                    JSONObject recorded=readCopyManifest(other);
+                    if(uri.equals(recorded.optString("uri")))throw new java.io.IOException("Compactado compartilhado");
+                }
                 String archiveHash=owner.optString("archiveHash83"),treeHash=owner.optString("treeHash83");
                 if(!archiveHash.matches("[0-9a-f]{64}")||!treeHash.matches("[0-9a-f]{64}"))throw new java.io.IOException("Extração antiga sem verificação");
                 Uri tree=writableTree();String root=backupRoot(tree);
@@ -795,6 +828,7 @@ public final class ForjaFolders {
                 ScanLimit finalLimit=new ScanLimit();ScanEntry after=null;
                 for(ScanEntry row:scanChildren(tree,parent,finalLimit))if(row.id.equals(match.id)){after=row;break;}
                 if(closed||finalLimit.partial||after==null||after.directory()||after.size!=match.size||after.modified!=match.modified||!tree.equals(writableTree()))throw new java.io.IOException("Origem alterada");
+                if(!treeHash.equals(ZipExtraction.treeDigest83(copy,()->closed))||closed||!tree.equals(writableTree()))throw new java.io.IOException("Cópia alterada");
                 if(!DocumentsContract.deleteDocument(activity.getContentResolver(),source))throw new java.io.IOException("Exclusão recusada");
                 removed=true;result.put("originalRemoved",true);
                 if(data.optBoolean("both",false)){
@@ -888,7 +922,7 @@ public final class ForjaFolders {
         });
     }
     private JSONObject readCopyManifest(java.io.File file) throws Exception {
-        if(!file.isFile()||file.length()>32768)throw new java.io.IOException();
+        if(!file.isFile()||java.nio.file.Files.isSymbolicLink(file.toPath())||file.length()>32768)throw new java.io.IOException();
         java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
         try(java.io.InputStream in=new java.io.FileInputStream(file)){
             byte[] buf=new byte[4096];int n;
@@ -919,15 +953,17 @@ public final class ForjaFolders {
                         java.io.File root=ZipExtraction.copyRoot(manifestRoot82(owner),token);
                         if(!id.equals(owner.optString("gameId"))||!system.equals(owner.optString("system"))||!uri.equals(owner.optString("uri"))||!member.equals(owner.optString("member"))||size!=owner.optLong("archiveSize",-1)||modified!=owner.optLong("archiveModified",-1))continue;
                         if(!ZipExtraction.hasEntry(root,member))continue;
-                        if(++matches>1)break;
                         ZipExtraction.Result measured=ZipExtraction.measure(root,()->closed);
-                        if(measured.bytes!=owner.optLong("bytes",-1)||measured.files!=owner.optInt("files",-1)){matches--;continue;}
+                        if(measured.bytes!=owner.optLong("bytes",-1)||measured.files!=owner.optInt("files",-1))continue;
+                        String expectedHash=owner.optString("treeHash83","");
+                        if(!expectedHash.matches("[0-9a-f]{64}")||!expectedHash.equals(ZipExtraction.treeDigest83(root,()->closed)))continue;
+                        if(++matches>1)break;
                         found=new JSONObject().put("root",token).put("member",member).put("bytes",measured.bytes).put("files",measured.files).put("archiveSize",size).put("archiveModified",modified).put("storage82",owner.optString("volume82","").isEmpty()?"internal":"sd");
                     }catch(Exception ignored){}
                 }
                 if(matches==1&&found!=null)result.put("copy",found);
                 else result.put("error",matches>1?"Mais de uma cópia encontrada; nenhuma foi vinculada.":"Nenhuma cópia compatível encontrada.");
-            }catch(Exception ex){try{result.put("error","Não foi possível recuperar a cópia. Atualize a biblioteca para confirmar a versão do ZIP.");}catch(Exception ignored){}}
+            }catch(Exception ex){try{result.put("error","Não foi possível recuperar a cópia. Atualize a biblioteca para confirmar a versão do compactado.");}catch(Exception ignored){}}
             evaluate("window.ForjaNativeRecover65 && window.ForjaNativeRecover65("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
