@@ -324,7 +324,7 @@ console.log('Controles: retorno do arrasto à origem e soltura/neutralização i
 
 const versions76=controlHelper74('// BEGIN backup version selection','// END backup version selection','backupVersions76');
 const name76='backup-1760000000000-12345678-1234-1234-1234-123456789abc.json',new76=name76.replace('1760000000000','1760000000001');
-const list76=versions76([{filename:name76,size:100},{filename:new76,size:200},{filename:name76,size:100},{filename:'../'+name76,size:10},{filename:name76.replace('1760000000000','1760000000002'),size:999999}]);
+const list76=versions76([{filename:name76,size:100},{filename:new76,size:200},{filename:name76,size:100},{filename:'../'+name76,size:10},{filename:name76.replace('1760000000000','1760000000002'),size:9*1024*1024}]);
 assert.equal(list76.length,2);assert.equal(list76[0].filename,new76);assert.equal(versions76(null).length,0);
 console.log('Versões de backup: nomes seguros, ordenação, duplicatas e limites.');
 
@@ -332,3 +332,9 @@ const gameList77=controlHelper74('// BEGIN individual version selection','// END
 const old77=name76.replace('backup-','config-'),new77=new76.replace('backup-','config-');
 assert.equal(gameList77([{filename:old77,size:100},{filename:new77,size:200},{filename:old77,size:100}]).length,1);assert.equal(gameList77([{filename:old77,size:100},{filename:new77,size:200}])[0].filename,new77);assert.equal(gameList77([{filename:'../'+old77,size:100},{filename:old77,size:999999}]).length,0);assert.equal(gameList77(Array.from({length:60},(_,i)=>({filename:old77.replace('1760000000000',String(1760000000000+i)),size:100}))).length,50);
 console.log('Versões individuais: seleção cronológica, rejeição de duplicatas, limites e nomes seguros.');
+
+const manifest78=controlHelper74('// BEGIN portable backup manifest','// END portable backup manifest','backupCoverPlan78');
+const due78=controlHelper74('// BEGIN portable backup manifest','// END portable backup manifest','automaticBackupDue78');
+const row78={id:'a',shape:'3x4',ext:'png',base64:'YWJj'};
+assert.equal(manifest78(backup67,[row78]).length,1);assert.equal(manifest78(backup67,[row78,row78]),null);assert.equal(manifest78(backup67,[{...row78,id:'other'}]),null);assert.equal(manifest78(backup67,[{...row78,ext:'svg'}]),null);assert.equal(manifest78(backup67,[{...row78,base64:'../!'}]),null);assert.equal(due78(false,0,100000000),false);assert.equal(due78(true,100000000,100000001),false);assert.equal(due78(true,100000000,186400000),true);
+console.log('Backup completo: manifesto de capas, identidade, duplicatas, formatos e intervalo automático.');

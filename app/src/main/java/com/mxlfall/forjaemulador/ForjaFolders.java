@@ -825,16 +825,17 @@ public final class ForjaFolders {
         }
         return root;
     }
+    private static final int GENERAL_BACKUP_LIMIT78=8*1024*1024;
     @JavascriptInterface public void writeGeneralBackup(String json,String request){
         if(closed||request==null||request.length()>40)return;
         worker.execute(()->{
             JSONObject result=new JSONObject();Uri created=null;
             try{
-                if(json==null||json.length()>512*1024)throw new java.io.IOException();
+                if(json==null||json.length()>GENERAL_BACKUP_LIMIT78)throw new java.io.IOException();
                 byte[] bytes=json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                if(bytes.length>512*1024)throw new java.io.IOException();
+                if(bytes.length>GENERAL_BACKUP_LIMIT78)throw new java.io.IOException();
                 JSONObject data=new JSONObject(json);
-                if(!"forja-backup".equals(data.optString("format"))||data.optInt("version")!=1||data.getJSONObject("data").optJSONArray("games")==null)throw new java.io.IOException();
+                if(!"forja-backup".equals(data.optString("format"))||(data.optInt("version")!=1&&data.optInt("version")!=2)||data.getJSONObject("data").optJSONArray("games")==null)throw new java.io.IOException();
                 Uri tree=writableTree();String root=backupRoot(tree);
                 String parent=ensureDirectory(tree,root,"- Dados");
                 parent=ensureDirectory(tree,parent,"Backups");
@@ -844,10 +845,18 @@ public final class ForjaFolders {
                 try(java.io.OutputStream out=activity.getContentResolver().openOutputStream(created,"w")){
                     if(out==null)throw new java.io.IOException();out.write(bytes);
                 }
+                // Confirmar que o provedor realmente gravou todos os bytes antes de anunciar sucesso.
+                java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
+                byte[] expected=digest.digest(bytes);long total=0;byte[] buf=new byte[32768];
+                try(java.io.InputStream in=activity.getContentResolver().openInputStream(created)){
+                    if(in==null)throw new java.io.IOException();int n;
+                    while((n=in.read(buf))!=-1){total+=n;if(closed||total>bytes.length)throw new java.io.IOException();digest.update(buf,0,n);}
+                }
+                if(total!=bytes.length||!java.security.MessageDigest.isEqual(expected,digest.digest()))throw new java.io.IOException();
                 result.put("filename",name);
             }catch(Exception ex){
                 if(created!=null)try{DocumentsContract.deleteDocument(activity.getContentResolver(),created);}catch(Exception ignored){}
-                try{result.put("error","Não foi possível salvar o backup geral. Confira a permissão de escrita e o limite de 512 KiB.");}catch(Exception ignored){}
+                try{result.put("error","Não foi possível salvar o backup geral. Confira a permissão de escrita e o limite de 8 MiB.");}catch(Exception ignored){}
             }
             evaluate("window.ForjaNativeGeneralBackup67 && window.ForjaNativeGeneralBackup67("+JSONObject.quote(request)+","+result.toString()+")");
         });
@@ -872,7 +881,7 @@ public final class ForjaFolders {
                 if(limit.partial)throw new java.io.IOException();
                 org.json.JSONArray items=new org.json.JSONArray();
                 for(java.util.Map.Entry<String,Long> entry:versions.entrySet()){
-                    if(duplicate.contains(entry.getKey())||entry.getValue()>512*1024)continue;
+                    if(duplicate.contains(entry.getKey())||entry.getValue()>GENERAL_BACKUP_LIMIT78)continue;
                     if(items.length()>=50)break;
                     items.put(new JSONObject().put("filename",entry.getKey()).put("size",entry.getValue()));
                 }
@@ -902,11 +911,11 @@ public final class ForjaFolders {
                     else if(row.name.equals(latest.name))matches++;
                 }
                 if(matches!=1)throw new java.io.IOException();
-                if(limit.partial||latest==null||latest.size>512*1024)throw new java.io.IOException();
+                if(limit.partial||latest==null||latest.size>GENERAL_BACKUP_LIMIT78)throw new java.io.IOException();
                 java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
                 try(java.io.InputStream in=activity.getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree,latest.id))){
                     if(in==null)throw new java.io.IOException();byte[] buf=new byte[8192];int n;
-                    while((n=in.read(buf))!=-1){if(closed||bytes.size()+n>512*1024)throw new java.io.IOException();bytes.write(buf,0,n);}
+                    while((n=in.read(buf))!=-1){if(closed||bytes.size()+n>GENERAL_BACKUP_LIMIT78)throw new java.io.IOException();bytes.write(buf,0,n);}
                 }
                 JSONObject data=new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
                 result.put("backup",data);result.put("filename",latest.name);
