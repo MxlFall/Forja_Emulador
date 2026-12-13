@@ -1423,18 +1423,54 @@ if(typeof window.ForjaFolders!=='undefined'){
     const {node,trail}=currentFolder21(),key=trail.length>1?node.key:'';
     requestNative51(key);
     const data=nativeFolders51.get(key),root=nativeFolders51.get('');
-    const notice=nativeFolderError51||data.error||(data.loading?'Carregando pasta…':!root.bound?'Selecione a pasta .Forja ou a pasta que contém seus jogos.':'Pasta real do Android · acesso de leitura autorizado.');
+    const notice=nativeFolderError51||data.error||(data.loading?'Carregando pasta…':!root.bound?'Selecione a pasta .Forja ou a pasta que contém seus jogos.':root.writable?'Pasta real do Android · leitura e escrita autorizadas.':'Pasta real do Android · somente leitura.');
     let html=oldBrowserNative51().replace('Documents/.Forja</button>',esc(root.name||'.Forja')+'</button>').replace('Estrutura local do protótipo · não altera pastas do Android.',esc(notice)).replace('Importar arquivos escolhidos por você','Autorizar pasta do dispositivo');
     if(data.loading||data.error||!root.bound)html=html.replace('Pasta vazia',data.loading?'Carregando…':data.error?'Pasta indisponível':'Nenhuma pasta autorizada').replace('Nenhum registro nesta pasta.',data.loading?'Aguarde a leitura.':'Use Selecionar pasta.');
     return html;
   };
+  let nativeWriting52=false;
+  window.ForjaNativeFolderWrite=function(token,message,error){
+    nativeWriting52=false;
+    nativeFolderError51=error||'';
+    if(!error){nativeFolders51.delete(token);if(page==='browser')render();if(message)toast(message)}
+    else if(page==='browser'){render();toast(error)}
+  };
+  function nativeWriteReady52(){
+    if(nativeWriting52){toast('Operação em andamento.');return false}
+    if(!nativeFolders51.get('')?.writable){toast('Autorize a pasta com permissão de escrita.');return false}
+    return true
+  }
   const nativeMenu51=menu18;
   menu18=function(){
     const h=nativeMenu51();
-    return page==='browser'?h.replace('</div>',menuRow('Atualizar pasta','restart','nativeRefresh51')+'</div>'):h;
+    return page==='browser'?h.replace('</div>',menuRow('Atualizar pasta','restart','nativeRefresh51')+menuRow('Nova pasta','folder','nativeNew52')+(!folderPath21.length?menuRow('Preparar estrutura do Forja','folder','nativeInit52'):'')+'</div>'):h;
   };
   const nativeAct51=act;
   act=function(a){
+    if(page==='browser'&&a==='nativeNew52'){
+      if(!nativeWriteReady52())return;
+      dlg10('Nova pasta','<input class="input" id="nativeFolderName52" type="text" maxlength="120" placeholder="Nome da pasta">','<button data-act="dismiss">Cancelar</button><button data-act="nativeCreate52">Criar</button>');return
+    }
+    if(page==='browser'&&a==='nativeCreate52'){
+      if(!nativeWriteReady52())return;
+      const name=document.getElementById('nativeFolderName52')?.value.trim()||'';
+      if(!name||name==='.'||name==='..'||/[\\/:*?"<>|\u0000-\u001f]/.test(name)){toast('Nome inválido.');return}
+      const key=folderPath21.at(-1)||'';
+      modal=null;nativeWriting52=true;render();
+      try{window.ForjaFolders.createFolder(key,name)}catch(e){window.ForjaNativeFolderWrite(key,'','Não foi possível criar a pasta.')}return
+    }
+    if(page==='browser'&&a==='nativeInit52'){
+      if(!nativeWriteReady52())return;
+      if(nativeFolders51.get('')?.name?.toLowerCase()!=='.forja'){toast('Selecione a pasta .Forja primeiro.');return}
+      dlg10('Preparar estrutura do Forja',note10('Criar as pastas dos fabricantes, consoles, dados e capturas que ainda não existem? Nenhum arquivo será apagado ou substituído.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeInitConfirm52">Criar</button>');return
+    }
+    if(page==='browser'&&a==='nativeInitConfirm52'){
+      if(!nativeWriteReady52())return;
+      const aliases={'Sony':'Sony','Celular antigo':'Celular'};
+      const groups=platformGroups17().map(([name,ss])=>({name:aliases[name]||name,consoles:ss.map(s=>s.name)}));
+      modal=null;nativeWriting52=true;render();
+      try{window.ForjaFolders.initialize(JSON.stringify(groups))}catch(e){window.ForjaNativeFolderWrite('','','Não foi possível preparar a estrutura.')}return
+    }
     if(page==='browser'&&a==='pickfolder'){modal=null;nativeFolderError51='';render();window.ForjaFolders.choose();return}
     if(page==='browser'&&a==='nativeRefresh51'){modal=null;const key=folderPath21.at(-1)||'';nativeFolders51.delete(key);nativeFolderError51='';render();return}
     if(page==='browser'&&a.startsWith('folderOpen21:')){
