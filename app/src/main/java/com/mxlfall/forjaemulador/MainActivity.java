@@ -100,6 +100,10 @@ public final class MainActivity extends Activity {
             cb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
         }
     }
+    @Override protected void onResume() {
+        super.onResume();
+        if(web!=null) web.evaluateJavascript("window.ForjaNativeResume56 && window.ForjaNativeResume56()",null);
+    }
     @Override public void onBackPressed() {
         if (web == null) { super.onBackPressed(); return; }
         web.evaluateJavascript("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))", null);

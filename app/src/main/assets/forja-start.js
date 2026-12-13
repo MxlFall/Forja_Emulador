@@ -1403,7 +1403,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   window.ForjaNativeFolderChanged=function(error){
     nativeFolderError51=error||'';
-    if(!error){resetNative51();scanRequest53='';scanCandidates53=[];scanUpdates54=[];}
+    if(!error){resetNative51();scanRequest53='';scanCandidates53=[];scanUpdates54=[];sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
     if(page==='browser')render();
   };
   currentFolder21=function(){
@@ -1526,6 +1526,37 @@ if(typeof window.ForjaFolders!=='undefined'){
     modal=null;render();toast('Reconhecendo jogos na pasta .Forja…');
     try{window.ForjaFolders.scanGames(JSON.stringify(config),scanRequest53)}catch(e){scanRequest53='';toast('Não foi possível escanear.')}
   }
+  // BEGIN native source check
+  function sourceBatch56(records,offset,max=32){
+    const eligible=records.filter(g=>!g.demo&&typeof g.entryUri53==='string'&&g.entryUri53.length>0&&g.entryUri53.length<=2048&&typeof g.id==='string'&&g.id.length<=4096);
+    if(!eligible.length)return {items:[],next:0};
+    const start=offset%eligible.length,end=Math.min(start+max,eligible.length);
+    return {items:eligible.slice(start,end).map(g=>({id:g.id,uri:g.entryUri53})),next:end%eligible.length};
+  }
+  // END native source check
+  let sourceOffset56=0,sourceLast56=0,sourceRequest56='',sourcePending56=new Map();
+  const sourceStatus56=new Map();
+  function refreshSources56(){
+    if(document.hidden||sourceRequest56||scanRequest53||nativeWriting52||nativeDataRequest55||Date.now()-sourceLast56<300000)return;
+    const batch=sourceBatch56(games,sourceOffset56);
+    if(!batch.items.length)return;
+    sourceOffset56=batch.next;sourceLast56=Date.now();
+    sourceRequest56=String(++nativeSerial51);
+    sourcePending56=new Map(batch.items.map(g=>[g.id,g.uri]));
+    try{window.ForjaFolders.checkSources(JSON.stringify(batch.items),sourceRequest56)}catch(e){sourceRequest56='';sourcePending56.clear()}
+  }
+  window.ForjaNativeSourcesResult=function(request,result){
+    if(request!==sourceRequest56)return;
+    sourceRequest56='';
+    for(const row of result.rows||[]){
+      const uri=sourcePending56.get(row.id);
+      if(uri&&games.some(g=>g.id===row.id&&g.entryUri53===uri))sourceStatus56.set(row.id,{uri,status:row.status});
+    }
+    sourcePending56.clear();
+  };
+  window.ForjaNativeResume56=refreshSources56;
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSources56()});
+  setTimeout(refreshSources56,1500);
   // BEGIN native per-game export
   function nativeGamePayload55(g,sys,conf){
     if(!g||g.demo||!g.id||!sys||sys.id!==g.system)return null;
@@ -1543,6 +1574,18 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
     const nativeAct51=act;
   act=function(a){
+    if(a==='locatePC'&&selected?.entryUri53){
+      const g=selected,entry=sourceStatus56.get(g.id),status=entry?.uri===g.entryUri53?entry.status:'unknown';
+      const msg=status==='available'?'Origem acessível na última verificação.':status==='unavailable'?'Origem não localizada na última verificação. O registro foi preservado.':'Origem ainda não confirmada. Confira a pasta autorizada.';
+      dlg10('Pasta do jogo',note10(g.folder||g.filename||'Pasta registrada')+note10(msg),'<button data-act="dismiss">Fechar</button><button data-act="nativeCheckNow56">Verificar</button>');return
+    }
+    if(a==='nativeCheckNow56'){
+      const g=selected;
+      if(!g?.entryUri53||sourceRequest56){toast('Verificação indisponível ou em andamento.');return}
+      sourceRequest56=String(++nativeSerial51);sourcePending56=new Map([[g.id,g.entryUri53]]);
+      const request=sourceRequest56;
+      try{window.ForjaFolders.checkSources(JSON.stringify([{id:g.id,uri:g.entryUri53}]),request);toast('Verificando origem. Abra Localizar pasta novamente para consultar o resultado.')}catch(e){sourceRequest56='';sourcePending56.clear();toast('Não foi possível verificar.')}return
+    }
     if(a==='exportGamePC'){
       if(nativeDataRequest55){toast('Exportação em andamento.');return}
       const g=selected,sys=systems.find(s=>s.id===g?.system);

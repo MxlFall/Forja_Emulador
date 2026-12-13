@@ -70,3 +70,13 @@ assert.equal(data55.configuration,cfg55);
 assert.equal(dataPayload({...sample,demo:true},sys55,cfg55),null);
 assert.equal(dataPayload({...sample,system:'ps1'},sys55,cfg55),null);
 console.log('Exportação individual: identificação estável, dados por plataforma, exclusão de demonstrações.');
+
+const sourceStart56=source.indexOf('// BEGIN native source check'),sourceEnd56=source.indexOf('// END native source check',sourceStart56);
+assert.ok(sourceStart56>=0&&sourceEnd56>sourceStart56);
+const batch56=vm.runInNewContext(source.slice(sourceStart56,sourceEnd56)+';sourceBatch56');
+const records56=Array.from({length:70},(_,i)=>({id:'g'+i,entryUri53:'content://g'+i}));records56.push({id:'demo',demo:true,entryUri53:'content://demo'},{id:'no-uri'});
+const first56=batch56(records56,0);assert.equal(first56.items.length,32);assert.equal(first56.next,32);
+const second56=batch56(records56,first56.next);assert.equal(second56.items[0].id,'g32');assert.equal(second56.next,64);
+const third56=batch56(records56,second56.next);assert.equal(third56.items.length,6);assert.equal(third56.next,0);
+assert.equal(batch56([],0).items.length,0);
+console.log('Verificação leve de origens: lotes limitados, rotação e exclusão de demonstrações.');

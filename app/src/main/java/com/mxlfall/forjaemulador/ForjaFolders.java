@@ -270,6 +270,38 @@ public final class ForjaFolders {
             evaluate("window.ForjaNativeScanResult && window.ForjaNativeScanResult("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
+    /** Read-only bounded source verification; a failed query is not proof of deletion. */
+    @JavascriptInterface public void checkSources(String json,String request) {
+        if(closed || json==null || json.length()>160000 || request==null || request.length()>40) return;
+        worker.execute(() -> {
+            JSONObject result=new JSONObject();
+            JSONArray rows=new JSONArray();
+            try {
+                String stored=activity.getPreferences(0).getString("forjaTree",null);
+                if(stored==null) throw new SecurityException();
+                Uri tree=Uri.parse(stored);
+                JSONArray items=new JSONArray(json);
+                if(items.length()>64) throw new IllegalArgumentException();
+                for(int i=0;i<items.length()&&!closed;i++) {
+                    JSONObject item=items.getJSONObject(i),row=new JSONObject();
+                    row.put("id",item.getString("id"));
+                    String status="unknown";
+                    try {
+                        Uri doc=Uri.parse(item.getString("uri"));
+                        if(!"content".equals(doc.getScheme()) || !java.util.Objects.equals(tree.getAuthority(),doc.getAuthority()) || !DocumentsContract.isTreeUri(doc) || !DocumentsContract.getTreeDocumentId(tree).equals(DocumentsContract.getTreeDocumentId(doc))) throw new SecurityException();
+                        Uri safe=DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getDocumentId(doc));
+                        try(Cursor c=activity.getContentResolver().query(safe,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID},null,null,null)) {
+                            if(c!=null && c.moveToFirst()) status="available";
+                            else if(c!=null) status="unavailable";
+                        }
+                    } catch(RuntimeException ignored) {}
+                    row.put("status",status);rows.put(row);
+                }
+                result.put("rows",rows);
+            } catch(Exception ex) {try {result.put("error","Não foi possível verificar as origens.");}catch(Exception ignored){}}
+            evaluate("window.ForjaNativeSourcesResult && window.ForjaNativeSourcesResult("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
     /** Explicit export only: stable per-game directory, never replace user files. */
     @JavascriptInterface public void exportGameData(String json,String request) {
         if(closed || json==null || request==null || request.length()>40) return;
