@@ -47,7 +47,7 @@ final class AdditionalArchives86 {
                     packed=u32(in);
                 }
                 if(type==0x74||type==0x7a){
-                    if(size<32||(flags&0x0007)!=0)throw new IOException("Entrada RAR dividida ou criptografada não suportada.");
+                    if(size<32||(flags&0x0003)!=0)throw new IOException("Entrada RAR dividida não suportada.");
                     if((flags&0x0100)!=0){if(size<40)throw new IOException("Cabeçalho grande inválido");in.seek(start+32);long high=u32(in);u32(in);if(high>0x7fffffffL)throw new IOException("Tamanho inválido");packed|=high<<32;}
                 }
                 if(packed<0||packed>in.length()-start-size)throw new IOException("Tamanho inválido");long next=start+size+packed;
@@ -64,7 +64,7 @@ final class AdditionalArchives86 {
         Entry(String p,boolean d,long s,long c)throws IOException{path=ZipExtraction.path(p,d);directory=d;size=s;crc=c;if(s<0||d&&s!=0)throw new IOException("Tamanho inválido");}
     }
     static Entry entry(FileHeader h)throws IOException{
-        if(h.isEncrypted()||h.isSplitBefore()||h.isSplitAfter())throw new IOException("RAR protegido ou dividido");
+        if(h.isSplitBefore()||h.isSplitAfter())throw new IOException("RAR dividido");
         if(h.getHostOS()==HostSystem.unix){int k=h.getFileAttr()&0170000;if(k!=0&&k!=0100000&&k!=0040000)throw new IOException("Tipo especial");}
         return new Entry(h.getFileName().replace('\\','/'),h.isDirectory(),h.getFullUnpackSize(),Integer.toUnsignedLong(h.getFileCRC()));
     }
@@ -90,17 +90,36 @@ final class AdditionalArchives86 {
         if(!found)throw new IOException("Entrada do jogo não encontrada");return total;
     }
     static List<Entry> entries(Archive ar,BooleanSupplier stop)throws Exception{
-        if(ar.getMainHeader()==null||ar.getMainHeader().isMultiVolume()||ar.isEncrypted()||ar.isPasswordProtected())throw new IOException("RAR protegido ou dividido");
+        if(ar.getMainHeader()==null||ar.getMainHeader().isMultiVolume()||ar.isEncrypted())throw new IOException("RAR com cabeçalhos criptografados ou dividido");
         List<Entry> out=new ArrayList<>();for(FileHeader h:ar.getFileHeaders()){check(stop);if(out.size()>=ZipExtraction.MAX_ENTRIES)throw new IOException("Limite de entradas");out.add(entry(h));}return out;
     }
     static List<Entry> entries(SevenZFile ar,BooleanSupplier stop)throws Exception{
         List<Entry> out=new ArrayList<>();for(SevenZArchiveEntry e:ar.getEntries()){check(stop);if(out.size()>=ZipExtraction.MAX_ENTRIES)throw new IOException("Limite de entradas");out.add(entry(e));}return out;
     }
-    static SevenZFile seven(File f)throws IOException{return new SevenZFile(f,SevenZFileOptions.builder().withMaxMemoryLimitInKb(64*1024).build());}
-    static List<Entry> inspect(File f,String format,BooleanSupplier stop)throws Exception{
+    static SevenZFile seven(File f,char[] password)throws IOException{
+        SevenZFileOptions opts=SevenZFileOptions.builder().withMaxMemoryLimitInKb(64*1024).build();
+        return password==null||password.length==0?new SevenZFile(f,opts):new SevenZFile(f,password,opts);
+    }
+    static Archive rar(File f,char[] password)throws Exception{return password==null||password.length==0?new Archive(f):new Archive(f,new String(password));}
+    static net.lingala.zip4j.ZipFile zip(File f,char[] password){return password==null||password.length==0?new net.lingala.zip4j.ZipFile(f):new net.lingala.zip4j.ZipFile(f,password);}
+    static List<Entry> zipEntries(net.lingala.zip4j.ZipFile zip,BooleanSupplier stop)throws Exception{
+        if(zip.isSplitArchive())throw new IOException("ZIP multipartes não suportado");
+        List<Entry> out=new ArrayList<>();
+        for(net.lingala.zip4j.model.FileHeader h:zip.getFileHeaders()){
+            check(stop);if(out.size()>=ZipExtraction.MAX_ENTRIES)throw new IOException("Limite de entradas");
+            byte[] attr=h.getExternalFileAttributes();
+            if(attr!=null&&attr.length>=4){int kind=((attr[3]&255)<<8|(attr[2]&255))&0170000;if(kind!=0&&kind!=0100000&&kind!=0040000)throw new IOException("Tipo especial");}
+            long crc=h.getCrc();
+            if(h.getAesExtraDataRecord()!=null&&crc==0)crc=-1; // AE-2 integrity is verified by Zip4j.
+            out.add(new Entry(h.getFileName(),h.isDirectory(),h.getUncompressedSize(),crc));
+        }
+        return out;
+    }
+    static List<Entry> inspect(File f,String format,char[] password,BooleanSupplier stop)throws Exception{
         List<Entry> out;
-        if("rar".equals(format)){if(ForjaRar5Import.matches(f))out=ForjaRar5Import.inspect(f,stop);else{preflight(f.getCanonicalFile(),stop);try(Archive ar=new Archive(f)){out=entries(ar,stop);}}}
-        else if("7z".equals(format)){try(SevenZFile ar=seven(f)){out=entries(ar,stop);}}
+        if("rar".equals(format)){if(ForjaRar5Import.matches(f))out=ForjaRar5Import.inspect(f,stop);else{preflight(f.getCanonicalFile(),stop);try(Archive ar=rar(f,password)){out=entries(ar,stop);}}}
+        else if("7z".equals(format)){try(SevenZFile ar=seven(f,password)){out=entries(ar,stop);}}
+        else if("zip".equals(format)){try(net.lingala.zip4j.ZipFile ar=zip(f,password)){out=zipEntries(ar,stop);}}
         else throw new IOException("Formato inválido");
         validate(out,null);return out;
     }
@@ -122,9 +141,19 @@ final class AdditionalArchives86 {
         try(InputStream in=sink.read(e.path)){if(in==null||!ZipExtraction.hex83(hash.digest()).equals(ZipExtraction.digest83(in,stop)))throw new IOException("Gravação incompleta");}
         return count[0];
     }
-    static ZipExtraction.Result extract(File f,String format,String member,BooleanSupplier stop,ZipExtraction.Progress progress,ZipExtraction.PublicSink85 sink)throws Exception{
+    static ZipExtraction.Result extract(File f,String format,String member,char[] password,BooleanSupplier stop,ZipExtraction.Progress progress,ZipExtraction.PublicSink85 sink)throws Exception{
         long written=0;int files=0;
-        if("rar".equals(format)&&ForjaRar5Import.matches(f)){
+        if("zip".equals(format)){
+            try(net.lingala.zip4j.ZipFile ar=zip(f,password)){
+                List<Entry> plan=zipEntries(ar,stop);long total=validate(plan,member);progress.update(0,total);int i=0;byte[] buffer=new byte[65536];
+                for(net.lingala.zip4j.model.FileHeader h:ar.getFileHeaders()){
+                    Entry e=plan.get(i++);if(h.isEncrypted()&&(password==null||password.length==0))throw new IOException("Senha necessária");
+                    written+=write(e,sink,out->{try(InputStream in=ar.getInputStream(h)){int n;while((n=in.read(buffer))!=-1){check(stop);if(n>0)out.write(buffer,0,n);}}},stop,progress,written,total);
+                    if(!e.directory)files++;
+                }
+            }
+        }else if("rar".equals(format)&&ForjaRar5Import.matches(f)){
+            if(password!=null&&password.length>0)throw new IOException("Leitor RAR5 sem suporte a senha");
             List<Entry> plan=ForjaRar5Import.inspect(f,stop);long total=validate(plan,member);progress.update(0,total);
             try(ForjaRar5Import ar=new ForjaRar5Import(f)){
                 byte[] buffer=new byte[65536];int i=0;Entry e;
@@ -138,12 +167,12 @@ final class AdditionalArchives86 {
                 if(i!=plan.size())throw new IOException("Índice incompleto");
             }
         }else if("rar".equals(format)){
-            preflight(f.getCanonicalFile(),stop);try(Archive ar=new Archive(f)){
+            preflight(f.getCanonicalFile(),stop);try(Archive ar=rar(f,password)){
                 List<Entry> plan=entries(ar,stop);long total=validate(plan,member);progress.update(0,total);int i=0;
-                for(FileHeader h:ar.getFileHeaders()){Entry e=plan.get(i++);written+=write(e,sink,out->ar.extractFile(h,out),stop,progress,written,total);if(!e.directory)files++;}
+                for(FileHeader h:ar.getFileHeaders()){Entry e=plan.get(i++);if(h.isEncrypted()&&(password==null||password.length==0))throw new IOException("Senha necessária");written+=write(e,sink,out->ar.extractFile(h,out),stop,progress,written,total);if(!e.directory)files++;}
             }
         }else if("7z".equals(format)){
-            try(SevenZFile ar=seven(f)){
+            try(SevenZFile ar=seven(f,password)){
                 List<Entry> plan=entries(ar,stop);long total=validate(plan,member);progress.update(0,total);int i=0;byte[] buffer=new byte[65536];SevenZArchiveEntry current;
                 while((current=ar.getNextEntry())!=null){check(stop);if(i>=plan.size())throw new IOException("Índice alterado");
                     Entry e=entry(current),p=plan.get(i++);if(!e.path.equals(p.path)||e.size!=p.size||e.directory!=p.directory)throw new IOException("Índice alterado");
@@ -154,7 +183,7 @@ final class AdditionalArchives86 {
         }else throw new IOException("Formato inválido");
         check(stop);return new ZipExtraction.Result(written,files);
     }
-    static ZipExtraction.Result extractPrivate(File f,String format,File root,String member,BooleanSupplier stop,ZipExtraction.Progress progress)throws Exception{
+    static ZipExtraction.Result extractPrivate(File f,String format,File root,String member,char[] password,BooleanSupplier stop,ZipExtraction.Progress progress)throws Exception{
         if(root.exists()||!root.mkdir())throw new IOException("Destino existente");
         boolean success=false;
         try{
@@ -170,7 +199,7 @@ final class AdditionalArchives86 {
                 }
                 public InputStream read(String path)throws Exception{return new FileInputStream(checked(path));}
             };
-            ZipExtraction.Result r=extract(f,format,member,stop,(done,total)->{if(done==0&&!ZipExtraction.fits(root.getUsableSpace(),total))throw new IllegalStateException("Espaço insuficiente");progress.update(done,total);},sink);
+            ZipExtraction.Result r=extract(f,format,member,password,stop,(done,total)->{if(done==0&&!ZipExtraction.fits(root.getUsableSpace(),total))throw new IllegalStateException("Espaço insuficiente");progress.update(done,total);},sink);
             success=true;return r;
         }finally{if(!success)ZipExtraction.remove(root);}
     }

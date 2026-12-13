@@ -280,7 +280,7 @@ public final class ForjaFolders {
         }
     }
     /** Index only: never extract, and never write to the user-authorized tree. */
-    private JSONArray inspectZip(Uri tree,ScanEntry row,ScanLimit limit) throws Exception {
+    private JSONArray inspectZip(Uri tree,ScanEntry row,ScanLimit limit,char[] password) throws Exception {
         if(limit.zipAttempts>=4||!ZipExtraction.fits(activity.getCacheDir().getUsableSpace(),Math.max(0,row.size))) throw new IllegalArgumentException();
         limit.zipAttempts++;
         String format=AdditionalArchives86.format(row.name);
@@ -298,39 +298,11 @@ public final class ForjaFolders {
                 if(row.size>0&&copied!=row.size)throw new java.io.IOException();
             }
             JSONArray files=new JSONArray();
-            if(!"zip".equals(format)){
-                for(AdditionalArchives86.Entry e:AdditionalArchives86.inspect(tmp,format,()->closed)){
-                    if(limit.remaining--<=0)throw new java.io.IOException();
-                    if(!e.directory)files.put(new JSONObject().put("name",e.path.substring(e.path.lastIndexOf('/')+1)).put("path",e.path).put("size",e.size));
-                }
-                if(files.length()==0)throw new java.io.IOException();return files;
+            for(AdditionalArchives86.Entry e:AdditionalArchives86.inspect(tmp,format,password,()->closed)){
+                if(limit.remaining--<=0)throw new java.io.IOException();
+                if(!e.directory)files.put(new JSONObject().put("name",e.path.substring(e.path.lastIndexOf('/')+1)).put("path",e.path).put("size",e.size));
             }
-            java.util.Set<String> names=new java.util.HashSet<>();
-            long declared=0;int count=0;
-            try(java.util.zip.ZipFile zip=new java.util.zip.ZipFile(tmp)){
-                java.util.Enumeration<? extends java.util.zip.ZipEntry> items=zip.entries();
-                while(items.hasMoreElements()){
-                    if(closed||++count>ZipExtraction.MAX_ENTRIES||limit.remaining--<=0)throw new IllegalArgumentException();
-                    java.util.zip.ZipEntry e=items.nextElement();
-                    String name=e.getName();
-                    if(e.isDirectory()&&name.endsWith("/"))name=name.substring(0,name.length()-1);
-                    if(name.isEmpty()||name.length()>1024||name.indexOf('\\')>=0)throw new IllegalArgumentException();
-                    for(String part:name.split("/",-1)){
-                        if(part.isEmpty()||".".equals(part)||"..".equals(part))throw new IllegalArgumentException();
-                        for(int i=0;i<part.length();i++)if(part.charAt(i)<32||"<>:\"|?*".indexOf(part.charAt(i))>=0)throw new IllegalArgumentException();
-                    }
-                    if(e.isDirectory())continue;
-                    if(!names.add(name.toLowerCase(java.util.Locale.ROOT)))throw new IllegalArgumentException();
-                    long size=e.getSize();
-                    if(size<0||size>Long.MAX_VALUE-declared)throw new IllegalArgumentException();
-                    declared+=size;
-                    if(e.getMethod()!=java.util.zip.ZipEntry.STORED&&e.getMethod()!=java.util.zip.ZipEntry.DEFLATED)throw new IllegalArgumentException();
-                    JSONObject file=new JSONObject();
-                    file.put("name",name.substring(name.lastIndexOf('/')+1));file.put("path",name);file.put("size",size);files.put(file);
-                }
-            }
-            if(files.length()==0)throw new IllegalArgumentException();
-            return files;
+            if(files.length()==0)throw new java.io.IOException();return files;
         } finally {if(!tmp.delete())android.util.Log.w("Forja","Temporary ZIP index could not be removed");}
     }
     private static String scanSignature(java.util.List<ScanEntry> entries) throws Exception {
@@ -342,10 +314,11 @@ public final class ForjaFolders {
         for(byte b:hash) hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
         return hex.toString();
     }
-    @JavascriptInterface public void scanGames(String json,String request) {
-        if(closed || json==null || json.length()>16000 || request==null || request.length()>40) return;
+    @JavascriptInterface public void scanGames(String json,String request){scanGamesProtected87(json,request,"");}
+    @JavascriptInterface public void scanGamesProtected87(String json,String request,String secret) {
+        if(closed || json==null || json.length()>16000 || request==null || request.length()>40||secret==null||secret.length()>256) return;
         worker.execute(() -> {
-            JSONObject result=new JSONObject();
+            char[] password=secret.toCharArray();JSONObject result=new JSONObject();
             try {
                 String stored=activity.getPreferences(0).getString("forjaTree",null);
                 if(stored==null) throw new SecurityException();
@@ -353,8 +326,8 @@ public final class ForjaFolders {
                 try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)) {
                     if(c==null || !c.moveToFirst() || !".Forja".equalsIgnoreCase(c.getString(0))) throw new IllegalArgumentException();
                 }
-                JSONArray config=new JSONArray(json),groups=new JSONArray();
-                if(config.length()>43) throw new IllegalArgumentException();
+                JSONArray config=new JSONArray(json),groups=new JSONArray(),retry=new JSONArray();
+                if(config.length()>43||password.length>0&&(config.length()!=1||config.getJSONObject(0).optString("onlyUri87").isEmpty())) throw new IllegalArgumentException();
                 ScanLimit limit=new ScanLimit();
                 for(int i=0;i<config.length() && limit.remaining>0 && !closed;i++) {
                     JSONObject p=config.getJSONObject(i);
@@ -372,14 +345,17 @@ public final class ForjaFolders {
                         }
                     }
                     for(ScanEntry entry:entries) {
+                        String only=p.optString("onlyUri87","");
+                        String uri=DocumentsContract.buildDocumentUriUsingTree(tree,entry.id).toString();
+                        if(!only.isEmpty()&&!only.equals(uri))continue;
                         if(groups.length()>=1000) {limit.partial=true;break;}
                         JSONArray files=new JSONArray();
                         boolean archive=false;
                         String lower=entry.name.toLowerCase(java.util.Locale.ROOT);
                         if(!entry.directory()&&!AdditionalArchives86.format(lower).isEmpty()){
                             if(p.optBoolean("automatic",false))continue;
-                            try{files=inspectZip(tree,entry,limit);archive=true;limit.zipInspected++;}
-                            catch(Exception ex){limit.zipSkipped++;continue;}
+                            try{files=inspectZip(tree,entry,limit,password);archive=true;limit.zipInspected++;}
+                            catch(Exception ex){limit.zipSkipped++;if(retry.length()<16)retry.put(new JSONObject().put("uri",uri).put("name",entry.name).put("system",p.getString("id")));continue;}
                         }else if(!entry.directory()&&(lower.endsWith(".tar")||lower.endsWith(".gz"))){
                             if(!p.optBoolean("automatic",false))limit.otherArchives++;
                             continue;
@@ -394,10 +370,10 @@ public final class ForjaFolders {
                     if(groups.length()>=1000)break;
                 }
                 result.put("groups",groups);result.put("partial",limit.partial || limit.remaining<=0 || groups.length()>=1000);
-                result.put("zipInspected",limit.zipInspected);result.put("zipSkipped",limit.zipSkipped);result.put("otherArchives",limit.otherArchives);
+                result.put("zipInspected",limit.zipInspected);result.put("zipSkipped",limit.zipSkipped);result.put("otherArchives",limit.otherArchives);result.put("retry87",retry);
             } catch(Exception ex) {
                 try {result.put("error","Autorize a pasta .Forja e confira a permissão de leitura antes de escanear.");}catch(Exception ignored){}
-            }
+            }finally{java.util.Arrays.fill(password,'\0');}
             evaluate("window.ForjaNativeScanResult && window.ForjaNativeScanResult("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
@@ -611,13 +587,14 @@ public final class ForjaFolders {
     private void extractProgress(String request,String phase,long done,long total){
         evaluate("window.ForjaNativeExtractProgress63 && window.ForjaNativeExtractProgress63("+JSONObject.quote(request)+","+JSONObject.quote(phase)+","+done+","+total+")");
     }
-    @JavascriptInterface public void extractGameZip(String json,String request) {
-        if(closed||json==null||json.length()>16000||request==null||request.isEmpty()||request.length()>40)return;
+    @JavascriptInterface public void extractGameZip(String json,String request){extractGameProtected87(json,request,"");}
+    @JavascriptInterface public void extractGameProtected87(String json,String request,String secret) {
+        if(closed||json==null||json.length()>16000||request==null||request.isEmpty()||request.length()>40||secret==null||secret.length()>256)return;
         if(!activeExtraction.compareAndSet(null,request)){
             evaluate("window.ForjaNativeExtractResult61 && window.ForjaNativeExtractResult61("+JSONObject.quote(request)+",{\"error\":\"Já existe uma extração em andamento.\"})");return;
         }
         worker.execute(() -> {
-            JSONObject result=new JSONObject();
+            JSONObject result=new JSONObject();char[] password=secret.toCharArray();
             java.io.File tmp=null,stage=null;Uri publicStage85=null;
             try {
                 JSONObject data=new JSONObject(json);
@@ -702,7 +679,7 @@ public final class ForjaFolders {
                         long now=android.os.SystemClock.elapsedRealtime();
                         if(done==0||done==total||now-lastUpdate[0]>=250){lastUpdate[0]=now;extractProgress(request,"extract",done,total);}
                     };
-                    ZipExtraction.Result output="zip".equals(format)?ZipExtraction.extractPublic85(tmp,data.getString("member"),()->extractionCancelled(request),progress85,sink):AdditionalArchives86.extract(tmp,format,data.getString("member"),()->extractionCancelled(request),progress85,sink);
+                    ZipExtraction.Result output=AdditionalArchives86.extract(tmp,format,data.getString("member"),password,()->extractionCancelled(request),progress85,sink);
                     if(extractionCancelled(request)||!tree.equals(writableTree()))throw new java.io.IOException();
                     result.put("publicPath85",".Forja/"+brandName+"/"+consoleName+"/- Dados dos Jogos/"+game+"/Extraídos/"+folder);
                     result.put("bytes",output.bytes);result.put("files",output.files);publicStage85=null;
@@ -711,7 +688,7 @@ public final class ForjaFolders {
                     long now=android.os.SystemClock.elapsedRealtime();
                     if(done==0||done==total||now-lastUpdate[0]>=250){lastUpdate[0]=now;extractProgress(request,"extract",done,total);}
                 };
-                ZipExtraction.Result extracted="zip".equals(format)?ZipExtraction.extract(tmp,stage,data.getString("member"),()->extractionCancelled(request),progress86):AdditionalArchives86.extractPrivate(tmp,format,stage,data.getString("member"),()->extractionCancelled(request),progress86);
+                ZipExtraction.Result extracted=AdditionalArchives86.extractPrivate(tmp,format,stage,data.getString("member"),password,()->extractionCancelled(request),progress86);
                 String treeHash83=ZipExtraction.treeDigest83(stage,()->extractionCancelled(request));
                 if(extractionCancelled(request))throw new java.io.IOException();
                 if(dest.exists()||!stage.renameTo(dest))throw new java.io.IOException("Não foi possível finalizar");
@@ -726,8 +703,9 @@ public final class ForjaFolders {
                 result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);result.put("archiveSize",match.size);result.put("archiveModified",match.modified);result.put("storage82",volume82.isEmpty()?"internal":"sd");
                 }
             }catch(Exception ex){
-                try{if(extractionCancelled(request))result.put("cancelled",true);else result.put("error","Não foi possível extrair o compactado. Confira a origem, o espaço livre e a integridade. O compactado temporário e a extração precisam caber no destino escolhido; confira se o cartão SD está montado.");}catch(Exception ignored){}
+                try{if(extractionCancelled(request))result.put("cancelled",true);else result.put("error","Não foi possível extrair. Confira a senha, integridade, formato e espaço livre. RAR5 criptografado e cabeçalhos RAR4 criptografados não são suportados neste leitor.");}catch(Exception ignored){}
             }finally{
+                java.util.Arrays.fill(password,'\0');
                 if(publicStage85!=null)try{if(!DocumentsContract.deleteDocument(activity.getContentResolver(),publicStage85))result.put("error","Extração pública incompleta; confira a pasta Extraídos. Original preservado.");}catch(Exception ignored){try{result.put("error","Extração pública incompleta; confira a pasta Extraídos. Original preservado.");}catch(Exception ignored2){}}
                 if(stage!=null&&stage.exists())try{ZipExtraction.remove(stage);}catch(RuntimeException ignored){}
                 if(tmp!=null&&!tmp.delete())android.util.Log.w("Forja","Temporary extraction ZIP could not be removed");
