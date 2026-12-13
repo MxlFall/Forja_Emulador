@@ -277,3 +277,11 @@ assert.equal(c71.comboFor71('Z',['game:a','global'],{'global':[spec71]},allowed7
 assert.equal(c71.keyboardMatches71(['KeyA','Button 0'],'KeyA','a'),true);
 assert.equal(c71.keyboardMatches71(['Button 0'],'Button 0','Button 0'),false);
 console.log('Combos e teclado: compatibilidade, limite, recursão, herança, repetição sequencial e correspondência.');
+
+const mixed72={target:'Z',mode:'Misto',inputs:['↑','A','B','X','Y'],joins:[false,false,true,true],delay:80};
+const mixedSpec72=c71.comboSpec71(mixed72,allowed71);
+assert.equal(JSON.stringify(mixedSpec72.stages),'[["↑"],["A"],["B","X","Y"]]');
+assert.equal(c71.comboSpec71({...mixed72,joins:[true]},allowed71),null);
+assert.equal(JSON.stringify(c71.comboSpec71({...spec71,inputs:['A','A']},allowed71).stages),'[["A"]]');
+assert.equal(JSON.stringify(c71.comboSpec71({...spec71,mode:'Sequencial (ordem estrita)',inputs:['A','A']},allowed71).stages),'[["A"],["A"]]');
+console.log('Combos mistos: grupos simultâneos, ordem estrita, repetição e validação de ligações.');

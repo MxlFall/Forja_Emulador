@@ -547,7 +547,7 @@ let editorPicker12=false;
 function picker12(){let allowed=[...new Set([...buttons(),...functions12.filter(b=>!['Menu','Forja'].includes(b)),'D-pad','Analógico 1','Analógico 2',...Array.from({length:12},(_,i)=>'Personalizável '+(i+1)),...['Circular','Quadrado','Retangular','Oval horizontal','Oval vertical','Triangular','Pentagonal','Hexagonal','Octogonal'].map(s=>'Contorno '+s)])];let q=filter12.toLowerCase();dlg10('Adicionar botão','<div class="picker12" style="--preview12:'+artColor12()+'"><input id="pickerSearch12" class="field" placeholder="Pesquisar botão" value="'+esc(filter12)+'"><div class="catalog-grid12" id="pickerGrid12">'+allowed.filter(b=>b.toLowerCase().includes(q)).map(b=>'<button class="catalog-item12" data-act="pickerAdd12:'+esc(b)+'">'+preview12(b)+'<small>'+esc(b)+'</small></button>').join('')+'</div></div>');let inp=$('#pickerSearch12');if(inp)inp.oninput=()=>{filter12=inp.value;$('#pickerGrid12').innerHTML=allowed.filter(b=>b.toLowerCase().includes(filter12.toLowerCase())).map(b=>'<button class="catalog-item12" data-act="pickerAdd12:'+esc(b)+'">'+preview12(b)+'<small>'+esc(b)+'</small></button>').join('')}}
 const oldModal12=renderModal;
 renderModal=function(){oldModal12();let dlg=document.querySelector('.dialog');if(!dlg)return;let sel=dlg.querySelector('#editWhich');if(sel){let l=gameLayout();sel.insertAdjacentHTML('beforebegin','<div id="editPreview12" class="edit-preview12" style="color:'+artColor12()+'">'+preview12(l[Number(sel.value)]?.[0]||'A')+'</div>');sel.onchange=()=>{let i=Number(sel.value),st=styles4()[i]||{};$('#editPreview12').innerHTML=preview12(l[i]?.[0]||'A');$('#editSize').value=st.size||100;$('#editOpacity').value=st.opacity??75}}let combo=dlg.querySelector('#comboTarget');if(combo){let opts=['',...new Set([...buttons(),...functions12,'D-pad','Analógico 1','Analógico 2'])];for(let s of [combo,...Array.from({length:6},(_,i)=>$('#comboInput'+i))]){let val=s.value;s.innerHTML=[...new Set([...opts,val])].map(v=>'<option value="'+esc(v)+'" '+(v===val?'selected':'')+'>'+esc(v||'—')+'</option>').join('');let span=document.createElement('span');span.className='combo-preview12';span.style.color=artColor12();span.innerHTML=s.value?preview12(s.value):'';s.insertAdjacentElement('beforebegin',span);s.onchange=()=>span.innerHTML=s.value?preview12(s.value):''}}if(dlg.querySelector('#bindInput4')){dlg.querySelector('h2').insertAdjacentHTML('afterend','<div class="edit-preview12" style="color:'+artColor12()+'">'+preview12(bindTarget4)+'</div>')}};
-const oldCombo12=combo4;combo4=function(){let k=scopeKey4(),cs=V4.combos[k]||[];return '<main class="prefs">'+scopedBar4()+group('Combos',item('Adicionar combo','add','Até seis comandos','comboNew')+cs.map((c,i)=>'<button class="pref combo-row12" data-act="comboOpen:'+i+'"><span class="map-icon11">'+iconFor11(c.target)+'</span><span class="info"><strong>'+esc(c.target)+'</strong><span class="combo-icons12">'+c.inputs.map((b,j)=>(j?'<span>'+ (c.mode==='Simultâneo'?'+':'→')+'</span>':'')+preview12(b)).join('')+'</span><small>'+esc(c.mode)+' · '+(c.delay??80)+' ms</small></span>'+I('chev')+'</button>').join(''))+note10('Combos emitem comandos na camada de entrada do Forja. A execução no jogo depende do motor.')+'</main>'};
+const oldCombo12=combo4;combo4=function(){let k=scopeKey4(),cs=V4.combos[k]||[];return '<main class="prefs">'+scopedBar4()+group('Combos',item('Adicionar combo','add','Até seis comandos','comboNew')+cs.map((c,i)=>'<button class="pref combo-row12" data-act="comboOpen:'+i+'"><span class="map-icon11">'+iconFor11(c.target)+'</span><span class="info"><strong>'+esc(c.target)+'</strong><span class="combo-icons12">'+c.inputs.map((b,j)=>(j?'<span>'+ (c.mode==='Simultâneo'||c.mode==='Misto'&&c.joins?.[j-1]?'+':'→')+'</span>':'')+preview12(b)).join('')+'</span><small>'+esc(c.mode)+' · '+(c.delay??80)+' ms</small></span>'+I('chev')+'</button>').join(''))+note10('Combos emitem comandos na camada de entrada do Forja. A execução no jogo depende do motor.')+'</main>'};
 const prevRender12=render;render=function(){if(page==='catalog12'){app.innerHTML=top()+catalogPage12();renderModal()}else prevRender12();document.documentElement.style.setProperty('--selected-art12',artColor12())};
 const prevTitle12=title;title=function(){return page==='catalog12'?'Catálogo de botões':prevTitle12()};
 const oldAct12=act;act=function(a){let [cmd,...parts]=a.split(':'),v=parts.join(':');switch(cmd){
@@ -646,7 +646,7 @@ function profMapping14(b){let p=profileDraft14;return p.data.mappings[p.scope+'|
 function profilePage14(){let p=profileDraft14;if(!p)return '<main>'+note10('Selecione um perfil.')+'</main>';let d=p.data,ap=d.appearance||{},cs=d.combos||[];return '<main class="prefs">'+group('Identificação',item(p.name,'key','Editar nome','profileName14')+item('Plataforma','game',systems.find(s=>s.id===p.system)?.name||p.system,'profileSystemInfo14'))+group('Controles',item('Editar layout','game',(d.layout?.length||0)+' botões · posição, tamanho e opacidade','profileLayout14')+item('Mapeamento físico','game',Object.keys(d.mappings).length+' comandos atribuídos','profileMapping14')+item('Combos','flash',cs.length+' combinações','profileCombos14')+item('Aparência dos botões','screen',ap['Estilo de botões']||'Herdar configuração','profileAppearance14'))+'<div class="profile-footer14"><button data-act="profileCancel14">Cancelar</button><button data-act="profileSaveEdit14">Salvar perfil</button></div>'+note10('As mudanças ficam no rascunho até Salvar perfil. Aplicar é uma ação separada.')+'</main>'}
 function profileMapDialog14(){let p=profileDraft14;dlg10('Mapeamento do perfil','<label class="v4input">Jogador'+select10('profilePlayer14',['Jogador 1','Jogador 2','Jogador 3','Jogador 4'],profilePlayer14)+'</label><div class="profile-map14">'+buttons().map(b=>{let v=profMapping14(b),a=Array.isArray(v)?v:v?[v]:[];return '<button class="pref" data-act="profileBind14:'+esc(b)+'"><span class="map-icon11">'+iconFor11(b)+'</span><span class="info"><strong>'+esc(b)+'</strong><small>'+esc(a.join(' / ')||'Não atribuído')+'</small></span>'+I('chev')+'</button>'}).join('')+'</div>');$('#profilePlayer14').onchange=e=>{profilePlayer14=e.target.value;profileMapDialog14()}}
 function profileBind14(b){let v=profMapping14(b),a=Array.isArray(v)?v:v?[v]:[];dlg10('Mapear '+b,'<div class="edit-preview12">'+preview12(b)+'</div>'+field10('profileBinding14','Teclas ou botões (separados por vírgula)',a.join(', '))+note10('Exemplos: KeyZ, ArrowUp, Button 0. Deixe vazio para remover.'),'<button data-act="profileMapping14">Voltar</button><button data-act="profileBindSave14:'+esc(b)+'">Salvar</button>')}
-function profileCombos14(){let cs=profileDraft14.data.combos;dlg10('Combos do perfil',item('Adicionar combo','add','Até seis comandos','profileComboEdit14:-1')+cs.map((c,i)=>item(c.target,'game',c.inputs.join(c.mode==='Simultâneo'?' + ':' → ')+' · '+(c.delay??80)+' ms','profileComboEdit14:'+i)).join(''))}
+function profileCombos14(){let cs=profileDraft14.data.combos;dlg10('Combos do perfil',item('Adicionar combo','add','Até seis comandos','profileComboEdit14:-1')+cs.map((c,i)=>item(c.target,'game',comboLabel72(c)+' · '+(c.delay??80)+' ms','profileComboEdit14:'+i)).join(''))}
 function profileComboForm14(i){let c=profileDraft14.data.combos[i]||{target:'',mode:'Simultâneo',inputs:[],delay:80},opts=['',...new Set([...buttons(),...functions12,'D-pad','Analógico 1','Analógico 2'])];dlg10('Editar combo','<label class="v4input">Ativador'+select10('pTarget14',opts,c.target)+'</label><label class="v4input">Modo'+select10('pMode14',['Simultâneo','Sequencial (ordem estrita)'],c.mode)+'</label>'+Array.from({length:6},(_,j)=>'<label class="v4input">Comando '+(j+1)+select10('pInput14_'+j,opts,c.inputs[j]||'')+'</label>').join('')+field10('pDelay14','Intervalo (ms)',c.delay??80,'number'),'<button data-act="profileCombos14">Voltar</button>'+(i>=0?'<button data-act="profileComboDelete14:'+i+'">Excluir</button>':'')+'<button data-act="profileComboSave14:'+i+'">Salvar</button>')}
 function profileAppearance14(){let ap=profileDraft14.data.appearance;dlg10('Aparência do perfil','<label class="v4input">Cor'+select10('pColor14',['Herdar','Branco','Dourado'],ap['Estilo de botões']||'Herdar')+'</label><label class="v4input">Joystick'+select10('pStick14',['Herdar','1','2','3','4','5'],ap['Modelo de joystick']||'Herdar')+'</label><label class="v4input">Direcional'+select10('pDir14',['Herdar','1','2','3','4','5'],ap['Modelo de direcional']||'Herdar')+'</label>','<button data-act="dismiss">Cancelar</button><button data-act="profileAppearanceSave14">Salvar</button>')}
 const oldPref14=prefValue4;prefValue4=function(t,f,p=page){if(layoutTx14?.profile&&profileDraft14&&p==='Aparência dos controles'&&profileDraft14.data.appearance[t]!=null)return profileDraft14.data.appearance[t];return oldPref14(t,f,p)};
@@ -1997,8 +1997,12 @@ if(typeof window.ForjaFolders!=='undefined'){
   document.addEventListener('visibilitychange',()=>{if(document.hidden){virtualClear70();readPad15()}});
   // BEGIN combo and keyboard validation
   function comboSpec71(c,allowed){
-    if(!c||typeof c.target!=='string'||!allowed.includes(c.target)||!Array.isArray(c.inputs)||c.inputs.length<2||c.inputs.length>6||!['Simultâneo','Sequencial (ordem estrita)'].includes(c.mode)||c.inputs.some(x=>!allowed.includes(x)||x===c.target))return null;
-    return {target:c.target,mode:c.mode,inputs:c.mode==='Simultâneo'?[...new Set(c.inputs)]:[...c.inputs],delay:Math.max(20,Math.min(1000,Number.isFinite(Number(c.delay))?Number(c.delay):80))};
+    if(!c||typeof c.target!=='string'||!allowed.includes(c.target)||!Array.isArray(c.inputs)||c.inputs.length<2||c.inputs.length>6||!['Simultâneo','Sequencial (ordem estrita)','Misto'].includes(c.mode)||c.inputs.some(x=>!allowed.includes(x)||x===c.target))return null;
+    const inputs=[...c.inputs],joins=c.mode==='Misto'?c.joins:inputs.slice(1).map(()=>c.mode==='Simultâneo');
+    if(!Array.isArray(joins)||joins.length!==inputs.length-1||joins.some(x=>typeof x!=='boolean'))return null;
+    const stages=[[inputs[0]]];
+    for(let i=1;i<inputs.length;i++){if(joins[i-1]){const last=stages[stages.length-1];if(!last.includes(inputs[i]))last.push(inputs[i]);}else stages.push([inputs[i]])}
+    return {target:c.target,mode:c.mode,inputs,joins:[...joins],stages,delay:Math.max(20,Math.min(1000,Number.isFinite(Number(c.delay))?Number(c.delay):80))};
   }
   function keyboardMatches71(binding,code,key){
     return (Array.isArray(binding)?binding:[binding]).some(v=>typeof v==='string'&&(v===code||v.toLowerCase()===String(key).toLowerCase())&&!/^button /i.test(v));
@@ -2027,18 +2031,24 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(!event||typeof event.command!=='string'||typeof event.pressed!=='boolean'||event.source==='combo'){rawInput71(event);return}
     const key=JSON.stringify([event.source,event.id,event.player||1,event.command]);
     if(!event.pressed){
-      if(comboActive71.has(key)){comboRelease71(key);return}
+      if(comboActive71.has(key)){const job=comboActive71.get(key);job.released=true;if(job.simultaneous||job.finished)comboRelease71(key);return}
       rawInput71(event);return
     }
     if(comboActive71.has(key))return;
     if(!activeGame34()||document.hidden||!scopeChain29().some(k=>V4.combos[k]?.length)){rawInput71(event);return}
     const spec=comboFor71(event.command,scopeChain29(),V4.combos,commands71());
     if(!spec){rawInput71(event);return}
-    const job={event,held:new Set(),timers:[]};comboActive71.set(key,job);
+    const job={event,held:new Set(),timers:[],simultaneous:spec.mode==='Simultâneo',released:false,finished:false};comboActive71.set(key,job);
     const press=b=>{if(comboActive71.get(key)!==job)return;job.held.add(b);rawInput71({...event,source:'combo',id:key,command:b,pressed:true})};
     const release=b=>{if(job.held.delete(b))rawInput71({...event,source:'combo',id:key,command:b,pressed:false})};
-    if(spec.mode==='Simultâneo')for(const b of spec.inputs)press(b);
-    else spec.inputs.forEach((b,i)=>{job.timers.push(setTimeout(()=>{if(activeGame34()&&!document.hidden)press(b);else comboRelease71(key)},i*(spec.delay+50)));job.timers.push(setTimeout(()=>release(b),i*(spec.delay+50)+50))});
+    if(job.simultaneous)for(const b of spec.stages[0])press(b);
+    else {
+      spec.stages.forEach((stage,i)=>{
+        const start=i*(spec.delay+50);
+        job.timers.push(setTimeout(()=>{if(activeGame34()&&!document.hidden){for(const b of stage)press(b)}else comboRelease71(key)},start));
+        job.timers.push(setTimeout(()=>{if(comboActive71.get(key)!==job)return;for(const b of stage)release(b);if(i===spec.stages.length-1){job.finished=true;if(job.released)comboRelease71(key)}},start+50));
+      });
+    }
   };
   function keyboardClear71(){for(const [id,cmds] of keyboardHeld71){for(const b of cmds)sendInput34({source:'keyboard',id,player:1,command:b,pressed:false})}keyboardHeld71.clear()}
   window.ForjaPhysicalKey71=function(e,pressed){
@@ -2061,6 +2071,22 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   window.addEventListener('blur',()=>{keyboardClear71();comboClear71()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){keyboardClear71();comboClear71()}});
+  function comboLabel72(c){
+    return (c.inputs||[]).map((b,i)=>(i?(c.mode==='Simultâneo'||c.mode==='Misto'&&c.joins?.[i-1]?' + ':' → '):'')+b).join('');
+  }
+  function comboEditor72(c,i,profile){
+    c=c||{target:'',mode:'Simultâneo',inputs:[],delay:80};
+    const opts=['',...commands71()],modes=['Simultâneo','Sequencial (ordem estrita)','Misto'];
+    const links=Array.from({length:6},(_,j)=>{
+      const relation=j?'<label class="v4input combo-link72">Ligação com o comando anterior'+select10('join72_'+j,['Depois','Junto'],c.joins?.[j-1]?'Junto':'Depois')+'</label>':'';
+      return relation+'<label class="v4input">Comando '+(j+1)+select10('input72_'+j,opts,c.inputs[j]||'')+'</label>';
+    }).join('');
+    dlg10('Configurar combo','<label class="v4input">Ativador'+select10('target72',opts,c.target)+'</label><label class="v4input">Modo'+select10('mode72',modes,c.mode)+'</label>'+links+field10('delay72','Intervalo entre etapas (ms)',c.delay??80,'number')+note10('No modo misto, Junto une o comando ao anterior. Depois inicia uma nova etapa. Use de dois a seis comandos.'),'<button data-act="'+(profile?'profileCombos14':'dismiss')+'">'+(profile?'Voltar':'Cancelar')+'</button>'+(profile&&i>=0?'<button data-act="profileComboDelete14:'+i+'">Excluir</button>':'')+'<button data-act="comboCommit72:'+(profile?'p':'s')+'|'+i+'">Salvar</button>');
+    const sync=()=>document.querySelectorAll('.combo-link72').forEach(el=>el.hidden=$('#mode72')?.value!=='Misto');
+    $('#mode72').onchange=sync;sync();
+  }
+  comboForm4=function(c,i){comboEditor72(c,i,false)};
+  profileComboForm14=function(i){comboEditor72(profileDraft14.data.combos[i],i,true)};
   const beforeVirtualRender70=render;
   render=function(){virtualClear70();keyboardClear71();comboClear71();beforeVirtualRender70()};
   const beforeVirtualModal70=renderModal;
@@ -2068,10 +2094,21 @@ if(typeof window.ForjaFolders!=='undefined'){
   const nativeAct51=act;
   act=function(a){
     if(a==='dismiss')resetExpected68=null;
-    if(a.startsWith('comboSave:')){
-      const target=$('#comboTarget')?.value,mode=$('#comboMode')?.value,inputs=Array.from({length:6},(_,i)=>$('#comboInput'+i)?.value).filter(Boolean);
-      if(!comboSpec71({target,mode,inputs,delay:$('#comboDelay11')?.value??80},commands71())){toast('Escolha comandos compatíveis e diferentes do ativador.');return}
+    if(a.startsWith('comboCommit72:')){
+      const [type,index]=a.slice('comboCommit72:'.length).split('|'),i=Number(index),profile=type==='p',mode=$('#mode72')?.value;
+      if(!['p','s'].includes(type)||!Number.isInteger(i)||i< -1||profile&&!profileDraft14)return;
+      const rows=Array.from({length:6},(_,j)=>({value:$('#input72_'+j)?.value||'',join:$('#join72_'+j)?.value==='Junto'}));
+      const active=rows.filter(x=>x.value);
+      if(rows.slice(0,active.length).some(x=>!x.value)){toast('Preencha os comandos na ordem, sem espaços vazios.');return}
+      const spec=comboSpec71({target:$('#target72')?.value,mode,inputs:active.map(x=>x.value),joins:active.slice(1).map(x=>x.join),delay:$('#delay72')?.value??80},commands71());
+      if(!spec){toast('Escolha comandos compatíveis e diferentes do ativador.');return}
+      const list=profile?profileDraft14.data.combos:(V4.combos[scopeKey4()]??=[]);
+      if(i>=list.length||list.some((c,j)=>j!==i&&c.target===spec.target)){toast('Este ativador já possui um combo neste nível.');return}
+      const record={target:spec.target,mode:spec.mode,inputs:spec.inputs,joins:spec.joins,delay:spec.delay};
+      if(i<0)list.push(record);else list[i]=record;
+      if(profile){profileDraft14.dirty=true;profileCombos14()}else{save();modal=null;render();toast('Combo salvo.')}return
     }
+    if(a.startsWith('comboSave:')||a.startsWith('profileComboSave14:'))return;
     if(a==='reset'){
       resetDialog68(scopeKey4(),scopeLabel4());return
     }
