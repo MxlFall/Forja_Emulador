@@ -26,7 +26,7 @@ elif [[ "$mode" == android ]]; then
     for abi in arm64-v8a armeabi-v7a x86_64; do
         case "$abi" in
             arm64-v8a) target=aarch64-linux-android29 ;;
-            armeabi-v7a) target=armv7a-linux-androideabi23 ;;
+            armeabi-v7a) target=armv7a-linux-androideabi29 ;;
             x86_64) target=x86_64-linux-android29 ;;
         esac
         cmake -S "$src" -B "$work/$abi" "${opts[@]}" -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-29
