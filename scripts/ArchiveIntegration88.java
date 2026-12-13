@@ -56,6 +56,11 @@ public final class ArchiveIntegration88 {
         System.out.println("3 GiB ZIP stream verified");
     }
     public static void main(String[] args)throws Exception{
+        String publicToken="12345678-1234-1234-1234-123456789abc";
+        for(String prefix:new String[]{"Extracao-","Exportacao-"})check(ZipExtraction.publicStage95(prefix+publicToken).equals(prefix+publicToken+".partial"),"Public staging name");
+        for(String invalid:new String[]{"../"+publicToken,"Jogo-"+publicToken,"Extracao-"+publicToken+".partial","Extracao-123"}){
+            try{ZipExtraction.publicStage95(invalid);throw new AssertionError("Unsafe public staging name accepted");}catch(IOException expected){}
+        }
         File root=new File(args[0]);byte[] payload=Files.readAllBytes(new File(root,"payload.bin").toPath());
         for(String name:new String[]{"rar4.rar","rar5.rar","zip64.zip","plain.zip"})checkArchive(root,new File(root,name),name.endsWith(".rar")?"rar":"zip",null,payload);
         for(String name:new String[]{"rar4-crc.rar","rar5-crc.rar","rar5-header.rar","rar5-no-crc.rar"})reject(root,new File(root,name),"rar",null,MEMBER,false);

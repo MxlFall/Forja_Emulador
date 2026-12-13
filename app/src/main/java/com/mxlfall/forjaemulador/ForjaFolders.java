@@ -686,7 +686,7 @@ public final class ForjaFolders {
                     String publicParent=ensureDirectory(tree,console,"- Dados dos Jogos");
                     publicParent=ensureDirectory(tree,publicParent,game);publicParent=ensureDirectory(tree,publicParent,"Extraídos");
                     String folder="Extracao-"+java.util.UUID.randomUUID();
-                    publicStage85=createExportEntry84(tree,publicParent,folder,DocumentsContract.Document.MIME_TYPE_DIR);
+                    publicStage85=createExportEntry84(tree,publicParent,ZipExtraction.publicStage95(folder),DocumentsContract.Document.MIME_TYPE_DIR);
                     final String publicRoot=DocumentsContract.getDocumentId(publicStage85);
                     final java.util.Map<String,String> dirs=new java.util.HashMap<>();dirs.put("",publicRoot);
                     final java.util.Map<String,Uri> outputs=new java.util.HashMap<>();
@@ -713,6 +713,11 @@ public final class ForjaFolders {
                     };
                     ZipExtraction.Result output=AdditionalArchives86.extract(tmp,format,data.getString("member"),password,()->extractionCancelled(request),progress85,sink);
                     if(extractionCancelled(request)||!tree.equals(writableTree()))throw new java.io.IOException();
+                    Uri finalized=DocumentsContract.renameDocument(activity.getContentResolver(),publicStage85,folder);
+                    if(finalized==null)throw new java.io.IOException("Provedor não finalizou a pasta pública");
+                    publicStage85=finalized;
+                    verifyPublicFolder95(publicStage85,folder);
+                    if(extractionCancelled(request)||!tree.equals(writableTree()))throw new java.io.IOException("Extração interrompida");
                     result.put("publicPath85",".Forja/"+brandName+"/"+consoleName+"/- Dados dos Jogos/"+game+"/Extraídos/"+folder);
                     result.put("bytes",output.bytes);result.put("files",output.files);publicStage85=null;
                 }else{
@@ -856,6 +861,11 @@ public final class ForjaFolders {
         }catch(Exception ex){try{DocumentsContract.deleteDocument(activity.getContentResolver(),uri);}catch(Exception ignored){}throw ex;}
         return uri;
     }
+    private void verifyPublicFolder95(Uri uri,String name)throws Exception{
+        try(Cursor c=activity.getContentResolver().query(uri,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
+            if(c==null||!c.moveToFirst()||!name.equals(c.getString(0))||!DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(1)))throw new java.io.IOException("Pasta pública não finalizada");
+        }
+    }
     @JavascriptInterface public void exportExtracted84(String json,String request){
         if(closed||json==null||json.length()>16000||request==null||request.length()>40)return;
         if(!publicExport84.compareAndSet(null,request))return;
@@ -878,7 +888,7 @@ public final class ForjaFolders {
                 String game="Jogo-"+ZipExtraction.hex83(java.security.MessageDigest.getInstance("SHA-256").digest((sys+"\n"+id).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
                 parent=ensureDirectory(tree,parent,game);parent=ensureDirectory(tree,parent,"Extraídos");
                 String folder="Exportacao-"+java.util.UUID.randomUUID();
-                created=createExportEntry84(tree,parent,folder,DocumentsContract.Document.MIME_TYPE_DIR);
+                created=createExportEntry84(tree,parent,ZipExtraction.publicStage95(folder),DocumentsContract.Document.MIME_TYPE_DIR);
                 java.util.ArrayDeque<java.io.File> files=new java.util.ArrayDeque<>();
                 java.util.ArrayDeque<String> parents=new java.util.ArrayDeque<>();
                 files.add(source);parents.add(DocumentsContract.getDocumentId(created));
@@ -912,6 +922,11 @@ public final class ForjaFolders {
                     }
                 }
                 if(exportCancelled84(request)||count!=expected.files||total!=expected.bytes||!baseline.equals(ZipExtraction.treeDigest83(source,()->exportCancelled84(request)))||!tree.equals(writableTree()))throw new java.io.IOException("Cópia alterada");
+                Uri finalized=DocumentsContract.renameDocument(activity.getContentResolver(),created,folder);
+                if(finalized==null)throw new java.io.IOException("Provedor não finalizou a pasta pública");
+                created=finalized;
+                verifyPublicFolder95(created,folder);
+                if(exportCancelled84(request)||!tree.equals(writableTree()))throw new java.io.IOException("Exportação interrompida");
                 result.put("path",".Forja/"+brand+"/"+console+"/- Dados dos Jogos/"+game+"/Extraídos/"+folder);
                 result.put("bytes",total);result.put("files",count);created=null;
             }catch(Exception ex){
