@@ -94,6 +94,10 @@ public final class ArchiveIntegration88 {
         }
         reject(root,new File(root,"rar4-secret-truncated.rar"),"rar",PASSWORD,MEMBER,false);
         try(java.util.stream.Stream<Path> files=Files.list(root.toPath())){check(files.noneMatch(x->x.getFileName().toString().startsWith("forja-extract-")),"RAR4 temporary cleanup");}
+        Rar5Protection99.KdfBudget budget100=new Rar5Protection99.KdfBudget(2*((1<<10)+32));
+        budget100.charge(10);budget100.charge(10);
+        try{budget100.charge(0);throw new AssertionError("KDF cumulative budget exceeded");}catch(IOException expected){}
+        try{new Rar5Protection99.KdfBudget().charge(21);throw new AssertionError("KDF exponent exceeded");}catch(IOException expected){}
         try(Rar5Protection99.Key key99=Rar5Protection99.derive(PASSWORD,"0123456789abcdef".getBytes(java.nio.charset.StandardCharsets.US_ASCII),10,()->false)){
             byte[] vector=Files.readAllBytes(new File(root,"rar5-key.bin").toPath());
             check(Arrays.equals(Arrays.copyOfRange(vector,0,32),key99.aes)&&Arrays.equals(Arrays.copyOfRange(vector,32,64),key99.hash)&&Arrays.equals(Arrays.copyOfRange(vector,64,72),key99.check),"RAR5 independent PBKDF2 vector");

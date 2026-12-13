@@ -1,0 +1,27 @@
+# Revisão técnica da base Forja — 13/12/2026
+
+Referência: 037ed7c31fd78bccf727b356308fbaeb8ce1cb19, CI 49157272905 aprovada; RAR5 protegido CI 49153724383; RAR4 protegido CI 49152606407.
+
+## Evidências revisadas
+- Manifesto Android: sem INTERNET e acesso geral de armazenamento, backup de sistema desativado, cleartext desativado, Activity launcher exportada por necessidade. WebView usa assets locais, acesso file/content desativado e navegação externa recusada.
+- ZIP/RAR4/RAR5/7z: rejeição de caminhos inválidos, links/tipos especiais, conflitos, arquivos divididos e metadados corrompidos; contagem de bytes de 64 bits, espaço livre, buffers limitados e leitura de volta. ZIP 3 GiB testado. RAR4/5 protegidos validados com fixtures sintéticas armazenadas; não equivalem a arquivos comprimidos reais.
+- Cópias privadas/públicas: identificação por jogo e árvore, hashes e confirmação explícita antes da exclusão. SAF externo não fornece transação atômica; alterações concorrentes do provedor não podem ser eliminadas completamente.
+- RAR5: limite acumulado PBKDF2 e reaproveitamento de buffers adicionados nesta revisão. O limite protege tempo de processamento sem reduzir o tamanho máximo do arquivo; pode rejeitar arquivos com muitos salts de alto custo.
+- Assinatura: workflow manual, certificado permanente fixado, sem publicar chave, barreira documentada de autorização; três recursos gráficos recuperados.
+
+## Dependências diretas declaradas
+| Componente | Versão |
+| --- | --- |
+| Apache Commons Compress | 1.27.1 |
+| XZ for Java | 1.10 |
+| Junrar | 7.5.5 |
+| Zip4j | 2.11.5 |
+| libarchive | d114ceee6de08a7a60ff1209492ba38bf9436f79 |
+
+A coleta Gradle registra módulos resolvidos, SHA-256, avisos existentes e licenças declaradas em POM. Metadados vazios ou herdados exigem revisão da fonte upstream. Não são uma licença concedida por si só. O código da revisão não consultou base atual de vulnerabilidades nem verificou todos os textos de licença upstream; não afirmar ausência de CVEs.
+
+## Bloqueios reais de distribuição
+1. Conferir inventário produzido e obrigações de cada licença; consultar base atual de vulnerabilidades, inclusive libarchive.
+2. Confirmar direito de uso/distribuição da marca textual Saltblack Combat e recuperar o SVG original.
+3. Configurar chave de assinatura permanente e testar em Android 10 real, incluindo arquivos reais comprimidos/cifrados.
+4. Marcar aprovações em docs/release-review.json somente com evidências. Os estados continuam não aprovados; a compilação de distribuição permanece bloqueada. 

@@ -1,15 +1,15 @@
 {
   "archiveSecurity": {
     "approved": false,
-    "evidence": ""
+    "evidence": "Revisão local do código em 2026-12-13: limites de entradas e profundidade; caminhos e links rejeitados; espaço livre e contagens com long; SHA-256/CRC/BLAKE2sp; senhas erradas, truncamento, cancelamento e 3 GiB cobertos por CI 49153724383 e 49157272905. Limite acumulado KDF RAR5 e redução de alocações adicionados, CI pendente. Ainda falta auditoria de vulnerabilidades atualizada, RAR real comprimido/cifrado e Android físico."
   },
   "dependencyLicenses": {
     "approved": false,
-    "evidence": ""
+    "evidence": "Inventário de dependências resolvidas, SHA-256 e arquivos LICENSE/NOTICE/COPYING já incluídos no APK interno. Adicionada coleta de declarações de licença dos POMs e artefato de evidências; CI pendente. Ainda não revisadas todas as obrigações transitivas, avisos ausentes e licenças herdadas."
   },
   "wordmarkDistribution": {
     "approved": false,
-    "evidence": ""
+    "evidence": "SVG original identificado no manifesto v50 (SHA-256 83da89b7087984d1966903db233721ea2db59a5334f51ad182c6f8d176806457). Direito de distribuição de Saltblack Combat não comprovado; não publicar a marca sem autorização."
   },
   "reviewer": "",
   "reviewDate": ""

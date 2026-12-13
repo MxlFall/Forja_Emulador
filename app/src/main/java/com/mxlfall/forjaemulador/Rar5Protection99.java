@@ -24,29 +24,42 @@ final class Rar5Protection99 {
         Key(byte[] aes,byte[] hash,byte[] check){this.aes=aes;this.hash=hash;this.check=check;}
         public void close(){Arrays.fill(aes,(byte)0);Arrays.fill(hash,(byte)0);Arrays.fill(check,(byte)0);}
     }
+    // Bound cumulative expensive KDF operations, including headers and every file salt.
+    // This does not cap extracted bytes; typical log=15 permits over 16,000 salts.
+    static final class KdfBudget {
+        private long remaining;
+        KdfBudget(){this(1L<<29);}
+        KdfBudget(long rounds){if(rounds<0)throw new IllegalArgumentException();remaining=rounds;}
+        void charge(int log)throws IOException{
+            if(log<0||log>20)throw new IOException("Custo de senha RAR5 inválido");
+            long cost=(1L<<log)+32;
+            if(cost>remaining)throw new IOException("Limite de processamento de senhas RAR5; extraia externamente");
+            remaining-=cost;
+        }
+    }
     static Key derive(char[] password,byte[] salt,int log,BooleanSupplier stop)throws Exception{
         if(password==null||password.length==0||password.length>256||salt.length!=16||log<0||log>20)throw new IOException("Senha necessária ou custo de senha RAR5 não suportado");
         ByteBuffer encoded=StandardCharsets.UTF_8.newEncoder().encode(CharBuffer.wrap(password));
         byte[] raw=new byte[encoded.remaining()];encoded.get(raw);
         if(encoded.hasArray())Arrays.fill(encoded.array(),(byte)0);
-        byte[] u=null,acc=null,aes=null,hash=null,check=null;
+        byte[] u=null,next=null,acc=null,aes=null,hash=null,check=null;
         boolean success=false;
         try{
             Mac mac=Mac.getInstance("HmacSHA256");mac.init(new SecretKeySpec(raw,"HmacSHA256"));
-            mac.update(salt);u=mac.doFinal(new byte[]{0,0,0,1});acc=u.clone();
+            mac.update(salt);u=mac.doFinal(new byte[]{0,0,0,1});next=new byte[32];acc=u.clone();
             int rounds=1<<log;
             for(int i=1;i<rounds+32;i++){
                 if((i&1023)==0)AdditionalArchives86.check(stop);
                 if(i==rounds)aes=acc.clone();
                 if(i==rounds+16)hash=acc.clone();
-                byte[] next=mac.doFinal(u);Arrays.fill(u,(byte)0);u=next;
+                mac.update(u);mac.doFinal(next,0);byte[] swap=u;u=next;next=swap;
                 for(int k=0;k<32;k++)acc[k]^=u[k];
             }
             check=new byte[8];for(int i=0;i<32;i++)check[i&7]^=acc[i];
             AdditionalArchives86.check(stop);
             success=true;return new Key(aes,hash,check);
         }finally{
-            Arrays.fill(raw,(byte)0);if(u!=null)Arrays.fill(u,(byte)0);if(acc!=null)Arrays.fill(acc,(byte)0);
+            Arrays.fill(raw,(byte)0);if(u!=null)Arrays.fill(u,(byte)0);if(next!=null)Arrays.fill(next,(byte)0);if(acc!=null)Arrays.fill(acc,(byte)0);
             if(!success){if(aes!=null)Arrays.fill(aes,(byte)0);if(hash!=null)Arrays.fill(hash,(byte)0);if(check!=null)Arrays.fill(check,(byte)0);}
         }
     }
@@ -116,7 +129,7 @@ final class Rar5Protection99 {
         Encryption(Key key,byte[] iv,boolean mac,boolean checked){this.key=key;this.iv=iv;this.mac=mac;this.checked=checked;}
         public void close(){key.close();}
     }
-    private static Encryption encryption(byte[] raw,boolean header,char[] password,BooleanSupplier stop)throws Exception{
+    private static Encryption encryption(byte[] raw,boolean header,char[] password,BooleanSupplier stop,KdfBudget budget)throws Exception{
         DataInputStream in=new DataInputStream(new ByteArrayInputStream(raw));
         long version=vint(in),flags=vint(in);
         if(version!=0||(flags&~(header?1L:3L))!=0)throw new IOException("Variante de criptografia RAR5 não suportada");
@@ -127,7 +140,7 @@ final class Rar5Protection99 {
             if(!MessageDigest.isEqual(checksum,Arrays.copyOf(MessageDigest.getInstance("SHA-256").digest(check),4)))throw new IOException("Verificador de senha RAR5 inválido");
         }
         if(in.available()!=0)throw new IOException("Registro de criptografia RAR5 inválido");
-        Key key=derive(password,salt,log,stop);
+        budget.charge(log);Key key=derive(password,salt,log,stop);
         if(check!=null&&!MessageDigest.isEqual(check,key.check)){key.close();throw new IOException("Senha RAR5 incorreta");}
         return new Encryption(key,iv,(flags&2)!=0,check!=null);
     }
@@ -135,7 +148,7 @@ final class Rar5Protection99 {
         Encryption crypt;byte[] hash;final ByteArrayOutputStream kept=new ByteArrayOutputStream(),withoutHash=new ByteArrayOutputStream();
         public void close(){if(crypt!=null)crypt.close();}
     }
-    private static Extras extras(byte[] raw,char[] password,BooleanSupplier stop)throws Exception{
+    private static Extras extras(byte[] raw,char[] password,BooleanSupplier stop,KdfBudget budget)throws Exception{
         Extras result=new Extras();boolean success=false;
         try{
             DataInputStream in=new DataInputStream(new ByteArrayInputStream(raw));int records=0;
@@ -145,7 +158,7 @@ final class Rar5Protection99 {
                 byte[] record=bytes(in,(int)len);DataInputStream field=new DataInputStream(new ByteArrayInputStream(record));long type=vint(field);
                 if(type==1){
                     if(result.crypt!=null)throw new IOException("Criptografia RAR5 duplicada");
-                    result.crypt=encryption(bytes(field,field.available()),false,password,stop);continue;
+                    result.crypt=encryption(bytes(field,field.available()),false,password,stop,budget);continue;
                 }
                 if(type==5)throw new IOException("Redirecionamento RAR5 não suportado");
                 if(type==2&&vint(field)==0){
@@ -189,7 +202,7 @@ final class Rar5Protection99 {
         if(password==null||password.length==0)return new Prepared(original,ForjaRar5Import.inspect(original,stop),false);
         try{return new Prepared(original,ForjaRar5Import.inspect(original,stop),false);}
         catch(IOException unsupported){AdditionalArchives86.check(stop);}
-        File temp=null;Encryption headers=null;List<AdditionalArchives86.Entry> plan=new ArrayList<>();boolean success=false;
+        File temp=null;Encryption headers=null;List<AdditionalArchives86.Entry> plan=new ArrayList<>();boolean success=false;KdfBudget budget=new KdfBudget();
         try(RandomAccessFile in=new RandomAccessFile(original,"r")){
             if(!Arrays.equals(bytes(in,8),MAGIC))throw new IOException("Assinatura RAR5 inválida");
             File parent=original.getParentFile();
@@ -208,7 +221,7 @@ final class Rar5Protection99 {
                     byte[] fields=bytes(block,block.available()-(int)extraSize),extra=bytes(block,(int)extraSize);
                     if(type==4){
                         if(main||headers!=null||packed!=0||extraSize!=0)throw new IOException("Cabeçalho de criptografia RAR5 inválido");
-                        headers=encryption(fields,true,password,stop);protectedArchive=true;continue;
+                        headers=encryption(fields,true,password,stop,budget);protectedArchive=true;continue;
                     }
                     if(!main&&type!=1)throw new IOException("Cabeçalho principal RAR5 ausente");
                     if(type==1){
@@ -225,7 +238,7 @@ final class Rar5Protection99 {
                         String path=StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(name)).toString().replace('\\','/');
                         // Reject Unix links/special types before stripping any metadata.
                         if(os==1){long kind=attr&0170000;if(kind!=0&&kind!=0100000&&kind!=0040000)throw new IOException("Tipo especial RAR5");}
-                        try(Extras records=extras(extra,password,stop)){
+                        try(Extras records=extras(extra,password,stop,budget)){
                             Encryption crypt=records.crypt;
                             if(crypt!=null){protectedArchive=true;if(directory&&packed!=0)throw new IOException("Pasta cifrada com conteúdo");}
                             if(!directory&&size>0&&crc<0&&records.hash==null)throw new IOException("RAR5 sem integridade verificável");
