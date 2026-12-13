@@ -13,17 +13,17 @@ const reference=JSON.parse(fs.readFileSync('scripts/hatchable-v50-reference.json
 assert.equal(Object.keys(reference.exactAssets).length,19);
 for(const [file,expected] of Object.entries(reference.exactAssets)){
   const actual=createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
-  assert.equal(actual,expected,'Original Hatchable alterado: '+file);
+  assert.equal(actual,reference.approvedBrandAssets?.[file]||expected,'Original Hatchable alterado: '+file);
 }
 for(const [file,expected] of Object.entries(reference.pendingOriginalAssets||{})){
   const target=path.join(root,file);
-  if(fs.existsSync(target))assert.equal(createHash('sha256').update(fs.readFileSync(target)).digest('hex'),expected,'Recurso original diferente: '+file);
+  if(fs.existsSync(target))assert.equal(createHash('sha256').update(fs.readFileSync(target)).digest('hex'),reference.approvedBrandAssets?.[file]||expected,'Recurso original diferente: '+file);
 }
 const declaredFunctions=new Set([...source.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map(m=>m[1]));
 const declaredActions=new Set([...source.matchAll(/(?:data-act="|case'|case"|a==='|a===")([A-Za-z][\w-]*)(?=[:'"|])/g)].map(m=>m[1]));
 for(const name of reference.functions)assert.ok(declaredFunctions.has(name),'Função de referência ausente: '+name);
 for(const name of reference.actions)assert.ok(declaredActions.has(name),'Ação de referência ausente: '+name);
-console.log('Hatchable v50: 19 arquivos idênticos, 369 funções nomeadas e 295 ações literais presentes. Presença não comprova execução.');
+console.log('Hatchable v50: referência de 19 arquivos (ícone substituído com aprovação), 369 funções nomeadas e 295 ações literais presentes. Presença não comprova execução.');
 for (const match of html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)="([^"]+)"/g)) {
   const url = match[1];
   assert.ok(url.startsWith('/'), 'Referência externa: '+url);
@@ -45,9 +45,11 @@ assert.equal(systems.length,43);
 assert.equal(new Set(systems.map(s=>s.brand)).size,14);
 const mark101=read('assets/logos/forja-wordmark.svg');
 assert.equal(createHash('sha256').update(mark101).digest('hex'),reference.originalDesignWordmarkHash,'Marca própria alterada');
-assert.equal([...mark101.matchAll(/<path\b/g)].length,5,'Marca deve ter cinco letras desenhadas');
+assert.equal([...mark101.matchAll(/<path\b/g)].length,6,'Caminhos da marca aprovada');
+assert.ok(mark101.includes('viewBox="233 509 813 322"'),'Proporção original da marca perdida');
+for(const [file,hash] of Object.entries(reference.approvedBrandAssets))assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),hash,'Arte aprovada diferente: '+file);
 assert.ok(!/<(?:text|image|use|script|foreignObject|style)\b|\bhref\s*=|\bfont-family\b/i.test(mark101),'Dependência ou conteúdo ativo na marca');
-assert.ok(source.includes(mark101.trim()),'Marca própria ausente no cabeçalho');
+assert.ok(source.includes(mark101.trim().replace('<svg ','<svg style="display:block;width:4.5em;height:1.125em;max-width:100%" ')),'Marca própria ausente no cabeçalho');
 assert.ok(!source.includes('FORJA<!-- FORJA_WORDMARK_PRIVATE -->'),'Placeholder antigo presente');
 console.log('Interface: sintaxe válida, 43 plataformas, 14 fabricantes, 494 desenhos.');
 console.log('Aviso: validação estática não substitui comparação visual Android; marca própria integrada; confirmar renderização física.');

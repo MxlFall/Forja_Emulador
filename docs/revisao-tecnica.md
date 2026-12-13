@@ -36,3 +36,6 @@ Chave permanente aprovada (49161893169), base Android aprovada (49161893194). N�
 O proprietário informou que não possui licença de distribuição da marca e que a fonte é oferecida para uso pessoal. Os termos exatos não foram verificados. A variante `personal` serve exclusivamente a teste privado pelo proprietário, com confirmação explícita, assinatura permanente, repositório privado e marca original por secret. Não aprova a licença pública, não publica GitHub Release e não substitui a auditoria pendente. Se o repositório continuar público, compilar localmente com os recursos privados, sem Actions de uso pessoal.
 
 Marca própria vetorial integrada. Não é necessário adquirir Saltblack Combat nem cadastrar segredo de marca. As outras duas aprovações de distribuição permanecem falsas.
+
+## Identidade visual definitiva
+Substituição aprovada pelo proprietário: os dois SVGs do ZIP foram restaurados byte por byte. O ícone nativo usa as mesmas curvas do símbolo. PNGs reconstruídos localmente com hashes exatos do ZIP; o script exige igualdade antes de substituir o PNG histórico no checkout de compilação. CairoSVG 2.8.2, Pillow 12.3.0, Cairo 1.18.4 e zlib 1.3.1 usados na conferência local; se ambiente CI divergir, a geração falha em vez de aceitar arte diferente. Nenhuma mudança em motores ou certificado.

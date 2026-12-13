@@ -36,6 +36,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Recuperar PNGs aprovados sem redesenhar
+        run: |
+          python3 -m venv "$RUNNER_TEMP/forja-brand-venv"
+          "$RUNNER_TEMP/forja-brand-venv/bin/pip" install --disable-pip-version-check 'CairoSVG==2.8.2' 'Pillow==12.3.0'
+          "$RUNNER_TEMP/forja-brand-venv/bin/python" scripts/render-approved-icons.py
       - name: Validar interface e recursos
         run: |
           node scripts/validate-interface.mjs

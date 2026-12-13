@@ -75,15 +75,15 @@ def main():
         self_test()
         return
     reference = json.loads((ROOT / "scripts/hatchable-v50-reference.json").read_text())
-    expected = reference["pendingOriginalAssets"]
+    expected = {k:v for k,v in reference["pendingOriginalAssets"].items() if k not in reference["approvedBrandAssets"]}
     dest = ROOT / "app/src/main/assets"
     if args.source:
         recover(args.source, dest, expected)
     missing = check(dest, expected)
     print("Recursos binários originais faltantes: " + (", ".join(missing) or "nenhum"))
-    mark = dest / "assets/logos/forja-wordmark.svg"
-    if not verify(mark, reference["originalDesignWordmarkHash"]):
-        raise ValueError("Marca vetorial própria ausente ou diferente")
+    for name, digest in reference["approvedBrandAssets"].items():
+        if not verify(dest / name, digest):
+            raise ValueError("Arte aprovada ausente ou diferente: " + name)
     print("Marca própria: SHA-256 confirmado; sem fonte incorporada.")
 
 if __name__ == "__main__":

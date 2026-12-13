@@ -132,7 +132,7 @@ tasks.matching { it.name in ['preReleaseBuild','prePersonalBuild'] }.configureEa
         if (!hasReleaseSigning || !file(env.KEYSTORE_PATH).isFile()) throw new GradleException('Configure a chave permanente de assinatura antes de compilar release.')
         if (!exactOriginal(originalDesignMark, originalReference.originalDesignWordmarkHash)) throw new GradleException('Marca vetorial própria ausente ou diferente.')
         originalReference.pendingOriginalAssets.each { name, hash ->
-            if (!exactOriginal(file('src/main/assets/' + name), hash)) throw new GradleException('Recurso original ausente ou diferente: ' + name)
+            if (!exactOriginal(file('src/main/assets/' + name), originalReference.approvedBrandAssets[name] ?: hash)) throw new GradleException('Recurso original ausente ou diferente: ' + name)
         }
     }
 }
