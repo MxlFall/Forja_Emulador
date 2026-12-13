@@ -15,7 +15,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Read-only Storage Access Framework browsing, restricted to a user-authorized tree. */
-final class ForjaFolders {
+public final class ForjaFolders {
     static final int REQUEST = 41;
     private final Activity activity;
     private final WebView web;
