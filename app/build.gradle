@@ -31,6 +31,15 @@ android {
             minifyEnabled false
         }
     }
+    // Private on-device validation, using the same permanent certificate and package as release.
+    buildTypes {
+        personal {
+            initWith release
+            matchingFallbacks = ['release']
+            debuggable false
+            if (hasReleaseSigning) signingConfig signingConfigs.release
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -134,7 +143,7 @@ def preparedAssets = tasks.register('prepareForjaAssets', Sync) {
     }
 }
 tasks.named('preBuild').configure { dependsOn(preparedAssets) }
-tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+tasks.matching { it.name in ['preReleaseBuild','prePersonalBuild'] }.configureEach {
     doFirst {
         if (!hasReleaseSigning || !file(env.KEYSTORE_PATH).isFile()) throw new GradleException('Configure a chave permanente de assinatura antes de compilar release.')
         if (!exactOriginal(privateMark, originalReference.privateWordmarkHash)) throw new GradleException('Marca original pendente ou diferente: confirme a licença e forneça private-assets/forja-wordmark.svg.')
@@ -160,6 +169,14 @@ tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
                 review[key]?.approved == true && review[key]?.evidence?.trim()
             }) throw new GradleException('Distribuição bloqueada: revisão documentada de segurança, licenças e marca ainda pendente.')
         if (!(env.FORJA_CERT_SHA256 ==~ /[0-9a-fA-F]{64}/)) throw new GradleException('Informe o SHA-256 do certificado permanente aprovado, sem separadores.')
+    }
+}
+
+tasks.matching { it.name == 'prePersonalBuild' }.configureEach {
+    doFirst {
+        if (env.FORJA_PERSONAL_USE != 'confirmed') throw new GradleException('Compilação pessoal: confirmar uso privado e não distribuição.')
+        if (env.GITHUB_ACTIONS == 'true' && env.FORJA_REPOSITORY_PRIVATE != 'true') throw new GradleException('Compilação pessoal em Actions exige repositório privado.')
+        if (!(env.FORJA_CERT_SHA256 ==~ /[0-9a-fA-F]{64}/)) throw new GradleException('Certificado permanente não configurado.')
     }
 }
 
