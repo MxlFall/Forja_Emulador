@@ -799,6 +799,66 @@ public final class ForjaFolders {
             evaluate("window.ForjaNativeCovers66 && window.ForjaNativeCovers66("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
+    private String backupRoot(Uri tree) throws Exception {
+        String root=DocumentsContract.getTreeDocumentId(tree);
+        try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){
+            if(c==null||!c.moveToFirst()||!".Forja".equalsIgnoreCase(c.getString(0)))throw new SecurityException();
+        }
+        return root;
+    }
+    @JavascriptInterface public void writeGeneralBackup(String json,String request){
+        if(closed||request==null||request.length()>40)return;
+        worker.execute(()->{
+            JSONObject result=new JSONObject();Uri created=null;
+            try{
+                if(json==null||json.length()>512*1024)throw new java.io.IOException();
+                byte[] bytes=json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                if(bytes.length>512*1024)throw new java.io.IOException();
+                JSONObject data=new JSONObject(json);
+                if(!"forja-backup".equals(data.optString("format"))||data.optInt("version")!=1||data.getJSONObject("data").optJSONArray("games")==null)throw new java.io.IOException();
+                Uri tree=writableTree();String root=backupRoot(tree);
+                String parent=ensureDirectory(tree,root,"- Dados");
+                parent=ensureDirectory(tree,parent,"Backups");
+                String name="backup-"+System.currentTimeMillis()+"-"+java.util.UUID.randomUUID()+".json";
+                created=DocumentsContract.createDocument(activity.getContentResolver(),DocumentsContract.buildDocumentUriUsingTree(tree,parent),"application/json",name);
+                if(created==null)throw new java.io.IOException();
+                try(java.io.OutputStream out=activity.getContentResolver().openOutputStream(created,"w")){
+                    if(out==null)throw new java.io.IOException();out.write(bytes);
+                }
+                result.put("filename",name);
+            }catch(Exception ex){
+                if(created!=null)try{DocumentsContract.deleteDocument(activity.getContentResolver(),created);}catch(Exception ignored){}
+                try{result.put("error","Não foi possível salvar o backup geral. Confira a permissão de escrita e o limite de 512 KiB.");}catch(Exception ignored){}
+            }
+            evaluate("window.ForjaNativeGeneralBackup67 && window.ForjaNativeGeneralBackup67("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
+    @JavascriptInterface public void readGeneralBackup(String request){
+        if(closed||request==null||request.length()>40)return;
+        worker.execute(()->{
+            JSONObject result=new JSONObject();
+            try{
+                String stored=activity.getPreferences(0).getString("forjaTree",null);
+                if(stored==null)throw new SecurityException();
+                Uri tree=Uri.parse(stored);String root=backupRoot(tree);
+                String parent=findDirectory(tree,root,"- Dados");parent=findDirectory(tree,parent,"Backups");
+                ScanLimit limit=new ScanLimit();ScanEntry latest=null;
+                for(ScanEntry row:scanChildren(tree,parent,limit)){
+                    if(row.directory()||!row.name.matches("backup-[0-9]{13}-[0-9a-f-]{36}\\.json"))continue;
+                    if(latest==null||row.name.compareTo(latest.name)>0)latest=row;
+                }
+                if(limit.partial||latest==null||latest.size>512*1024)throw new java.io.IOException();
+                java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+                try(java.io.InputStream in=activity.getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree,latest.id))){
+                    if(in==null)throw new java.io.IOException();byte[] buf=new byte[8192];int n;
+                    while((n=in.read(buf))!=-1){if(closed||bytes.size()+n>512*1024)throw new java.io.IOException();bytes.write(buf,0,n);}
+                }
+                JSONObject data=new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
+                result.put("backup",data);result.put("filename",latest.name);
+            }catch(Exception ex){try{result.put("error","Nenhum backup geral acessível na pasta .Forja/- Dados/Backups.");}catch(Exception ignored){}}
+            evaluate("window.ForjaNativeGeneralRead67 && window.ForjaNativeGeneralRead67("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
     private void notifyWrite(String token,String message,String error) {
         evaluate("window.ForjaNativeFolderWrite && window.ForjaNativeFolderWrite("+JSONObject.quote(token)+","+JSONObject.quote(message)+","+JSONObject.quote(error)+")");
     }

@@ -205,3 +205,15 @@ assert.equal(covers66(g66,g66,[c66,c66]).length,1);
 assert.equal(covers66(g66,{id:'other',system:'n64'},[c66]).length,0);
 assert.equal(covers66(g66,g66,[{...c66,shape:'other'},{...c66,width:900},{...c66,ext:'svg'}]).length,0);
 console.log('Capas SAF: identidade, proporções, dimensões e formatos permitidos.');
+
+const generalStart67=source.indexOf('// BEGIN general backup validation'),generalEnd67=source.indexOf('// END general backup validation',generalStart67);
+assert.ok(generalStart67>=0&&generalEnd67>generalStart67);
+const general67=vm.runInNewContext(source.slice(generalStart67,generalEnd67)+';validateGeneral67');
+const backup67={games:[{id:'a',name:'Game',system:'n64',favorite:true,last:10,playCount:1}],prefs:{'global|Aparência|Tema':'Escuro'},v4:{configs:{},profiles:{}}};
+assert.equal(general67(backup67,['n64']),true);
+assert.equal(general67({...backup67,games:[...backup67.games,...backup67.games]},['n64']),false);
+assert.equal(general67({...backup67,games:[{...backup67.games[0],system:'other'}]},['n64']),false);
+assert.equal(general67({...backup67,prefs:JSON.parse('{"__proto__":{"polluted":true}}')},['n64']),false);
+assert.equal(general67({...backup67,v4:{configs:[]}},['n64']),false);
+assert.equal(general67({...backup67,games:[{...backup67.games[0],playCount:-1}]},['n64']),false);
+console.log('Backup geral: identidade, duplicatas, escopos estruturais, metadados e chaves perigosas.');

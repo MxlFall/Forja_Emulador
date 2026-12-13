@@ -1403,7 +1403,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   window.ForjaNativeFolderChanged=function(error){
     nativeFolderError51=error||'';
-    if(!error){resetNative51();coverRequest66='';coverExpected66=null;restoreRequest58='';restoreGame58=null;restoreConfig58=null;scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoSignatures57.clear();autoLast57.clear();autoGlobal57=0;autoCursor65=0;autoPage65='';sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
+    if(!error){resetNative51();generalRequest67='';generalPending67=null;coverRequest66='';coverExpected66=null;restoreRequest58='';restoreGame58=null;restoreConfig58=null;scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoSignatures57.clear();autoLast57.clear();autoGlobal57=0;autoCursor65=0;autoPage65='';sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
     if(page==='browser')render();
   };
   currentFolder21=function(){
@@ -1759,6 +1759,60 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(expected&&bindExtract61(g,expected,result)){save();if(!modal)render();toast('ZIP extraído para o armazenamento privado do Forja.')}
     else toast('Extração concluída, mas o registro do jogo mudou.');
   };
+  // BEGIN general backup validation
+  function validateGeneral67(data,platforms){
+    const plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+    if(!plain(data)||!Array.isArray(data.games)||data.games.length>20000||!plain(data.prefs))return false;
+    let count=0;
+    function safe(v,depth=0){
+      if(++count>150000||depth>32)return false;
+      if(v===null||typeof v==='string'||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v))return true;
+      if(typeof v!=='object')return false;
+      return Object.entries(v).every(([k,x])=>!['__proto__','constructor','prototype'].includes(k)&&safe(x,depth+1));
+    }
+    if(!safe(data))return false;
+    const ids=new Set(),allowed=new Set(platforms);
+    for(const g of data.games){
+      if(!plain(g)||typeof g.id!=='string'||!g.id||g.id.length>4096||ids.has(g.id)||typeof g.name!=='string'||!g.name.trim()||g.name.length>1024||!allowed.has(g.system))return false;
+      ids.add(g.id);
+      if(g.favorite!==undefined&&typeof g.favorite!=='boolean')return false;
+      if(g.last!==undefined&&(!Number.isFinite(g.last)||g.last<0))return false;
+      if(g.playCount!==undefined&&(!Number.isSafeInteger(g.playCount)||g.playCount<0))return false;
+    }
+    for(const k of ['slots','mappings','layouts','enabled','v4','pc10','f11'])if(data[k]!==undefined&&!plain(data[k]))return false;
+    if(data.v4)for(const k of ['profiles','configs','combos','backups','lastLoad','meta','cheats','controlStyles'])if(data.v4[k]!==undefined&&!plain(data.v4[k]))return false;
+    return true;
+  }
+  // END general backup validation
+  let generalRequest67='',generalPending67=null;
+  function generalBackup67(){
+    if(generalRequest67||layoutTx14)return;
+    try{
+      save();const data=JSON.parse(localStorage.getItem('forja-visual-v1')||'{}');
+      if(!validateGeneral67(data,systems.map(x=>x.id)))throw Error('Dados locais inválidos.');
+      const json=JSON.stringify({format:'forja-backup',version:1,data});
+      if(new TextEncoder().encode(json).length>512*1024)throw Error('Backup acima de 512 KiB. Use o exportador de arquivo.');
+      generalRequest67=String(++nativeSerial51);
+      window.ForjaFolders.writeGeneralBackup(json,generalRequest67);
+    }catch(e){generalRequest67='';toast(e.message||'Não foi possível criar backup.')}
+  }
+  window.ForjaNativeGeneralBackup67=function(request,result){
+    if(request!==generalRequest67)return;
+    generalRequest67='';
+    if(result.error){toast(result.error);return}
+    nativeFolders51.clear();nativeRequests51.clear();nativeEpoch51++;
+    toast('Backup salvo em .Forja/- Dados/Backups.');
+  };
+  window.ForjaNativeGeneralRead67=function(request,result){
+    if(request!==generalRequest67)return;
+    generalRequest67='';
+    if(result.error){toast(result.error);return}
+    const b=result.backup;
+    if(b?.format!=='forja-backup'||b.version!==1||!validateGeneral67(b.data,systems.map(x=>x.id))){toast('Backup inválido. Nenhum dado alterado.');return}
+    if(document.hidden||page!=='Gerenciar dados de jogos'||modal)return;
+    generalPending67=b.data;
+    dlg10('Restaurar backup',note10('Cópia: '+result.filename)+note10(b.data.games.length+' jogo(s). Substitui biblioteca e preferências locais. Não inclui imagens do IndexedDB, arquivos de jogos, permissões Android ou saves reais.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeGeneralApply67">Restaurar</button>');
+  };
   // BEGIN native cover selection
   function coverImportPlan66(g,expected,covers){
     if(!g||g.id!==expected.id||g.system!==expected.system||!Array.isArray(covers)||covers.length>3)return [];
@@ -1852,6 +1906,26 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
     const nativeAct51=act;
   act=function(a){
+    if(a==='backupPC'){
+      dlg10('Backup geral',note10('Escolha onde guardar biblioteca e configurações.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeGeneralSave67">Salvar no Forja</button><button data-act="nativeGeneralExport67">Exportar arquivo</button>');return
+    }
+    if(a==='nativeGeneralExport67'){modal=null;render();nativeAct51('backupPC');return}
+    if(a==='nativeGeneralSave67'){modal=null;render();generalBackup67();return}
+    if(a==='restorePC'){
+      dlg10('Restaurar backup',note10('Escolha a origem do backup.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeGeneralRead67">Pasta Forja</button><button data-act="nativeGeneralPick67">Escolher arquivo</button>');return
+    }
+    if(a==='nativeGeneralPick67'){modal=null;render();nativeAct51('restorePC');return}
+    if(a==='nativeGeneralRead67'){
+      if(generalRequest67)return;
+      generalPending67=null;generalRequest67=String(++nativeSerial51);modal=null;render();
+      try{window.ForjaFolders.readGeneralBackup(generalRequest67)}catch(e){generalRequest67='';toast('Não foi possível acessar o backup.')}return
+    }
+    if(a==='nativeGeneralApply67'||a==='restoreConfirmPC'){
+      const data=a==='nativeGeneralApply67'?generalPending67:restoreData10;
+      if(!validateGeneral67(data,systems.map(x=>x.id))){toast('Backup inválido. Nenhum dado alterado.');return}
+      if(layoutTx14||extractRequest61||copyRequest62||recoverRequest65||coverRequest66||scanRequest53||generalRequest67||localRequest59||localPending59.size){toast('Finalize as operações em andamento antes de restaurar.');return}
+      try{localStorage.setItem('forja-visual-v1',JSON.stringify(data));generalPending67=null;restoreData10=null;location.reload()}catch(e){toast('Não foi possível restaurar: espaço insuficiente.')}return
+    }
     if(a==='syncCovers38'){
       const g=games.find(x=>x.id===editGame10),sys=systems.find(s=>s.id===g?.system),data=nativeGamePayload55(g,sys,null);
       if(!data){nativeAct51(a);return}
