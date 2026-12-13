@@ -1,0 +1,16 @@
+
+/* V11: pulsação independente da escala e toque. */
+.game .ctrl{--size11:1;--press11:1;transform:translate(-50%,-50%) scale(calc(var(--size11)*var(--press11)));transition:transform 85ms ease-out;scale:none!important;background:transparent!important;touch-action:none;color:#fff;border:1.5px solid currentColor;box-shadow:none;text-shadow:none}
+.game .ctrl:active{transform:translate(-50%,-50%) scale(calc(var(--size11)*var(--press11)));background:transparent}
+.game .ctrl.pressed11{--press11:var(--pulse11,1.07)}
+.game .ctrl.art-oval11,.game .ctrl.direction11,.game .ctrl.stick11{border:0;padding:0}
+.game .ctrl svg{width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
+.game .ctrl.art-oval11{width:74px;height:32px;border-radius:0}
+.game .ctrl.forja11{width:84px;height:36px}
+.game.gold .ctrl{color:#e4be56;background:transparent!important;border-color:currentColor}
+.game .ctrl .stick-knob{transition:transform 70ms ease-out}
+.game .ctrl .ctrl-label11{display:grid;place-items:center;width:100%;height:100%;pointer-events:none;font-size:13px}
+.drag11{cursor:move;touch-action:none;padding:4px 7px;color:var(--accent);user-select:none}
+.editorbar{max-width:calc(100% - 10px);width:max-content;left:5px;right:auto;gap:3px;align-items:center;flex-wrap:wrap}
+.slotcell11{position:relative;min-width:0}.slotcell11 .slot4{width:100%}.slotoptions11{position:absolute;top:5px;right:5px;background:#0008;border-radius:4px;padding:4px;color:#fff}.slotinfo small{display:block;margin-top:5px;color:var(--muted);font-size:11px}.map-icon11{width:32px;height:32px;color:var(--text);display:grid;place-items:center;flex:none}.map-icon11 svg{width:30px;height:30px}.map-icon11 .ctrl-label11{border:1px solid currentColor;border-radius:50%;font-size:10px;width:29px;height:29px;display:grid;place-items:center}.gamepopup button{height:72px;font-size:11px;line-height:1.1;padding:5px;white-space:normal}.dialog .gamepopup{gap:6px}.gamepopup button:active{transform:scale(1.05);transition:transform 80ms}.game .ctrl[aria-label="Forja"]{z-index:2}
+@media(prefers-reduced-motion:reduce){.game .ctrl,.game .ctrl .stick-knob{transition:none}}
