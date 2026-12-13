@@ -1378,6 +1378,75 @@ if(removeDemoRecords45())save();
 // V50 — associação dos quatro controles, sem dependência de motor.
 function multiplayerDialog50(){let pads=connectedPads50(),links=padLinks50(pads),cfg=prefs['physical.players50']||{};let rows=Array.from({length:4},(_,i)=>{let n=i+1,v=cfg[n]||'',p=pads.find(p=>links.get(p.index)===n),options='<option value="">Automático</option><option value="off" '+(v==='off'?'selected':'')+'>Desativado</option>'+pads.map(p=>'<option value="'+esc(padId50(p))+'" '+(v===padId50(p)?'selected':'')+'>'+esc('Controle '+(p.index+1)+' · '+(p.id||'Gamepad'))+'</option>').join('');if(v&&v!=='off'&&!pads.some(p=>padId50(p)===v))options+='<option selected value="'+esc(v)+'">Controle desconectado</option>';return '<label class="v4input pad-player50">Jogador '+n+'<select id="padPlayer50_'+n+'">'+options+'</select><small>'+esc(p?'Conectado: '+(p.id||'Gamepad'):v==='off'?'Desativado':'Aguardando controle')+'</small></label>'}).join('');dlg10('Vínculo multiplayer',note10('Conecte até quatro controles Bluetooth/USB e pressione um botão para o navegador reconhecê-los. O jogador 1 navega pela interface.')+rows+item('Atualizar controles','restart',pads.length+' detectado(s)','padRefresh50')+item('Mapear funções do emulador','game','Menu Forja: botão Guide/Home (se reconhecido) ou comando personalizado','padFunctions50'),'<button data-act="dismiss">Cancelar</button><button data-act="padApply50">Aplicar</button>')}
 const priorAct50=act;act=function(a){if(['mapping:Multiplayer','mapping:Vínculo multiplayer','padRefresh50'].includes(a)){multiplayerDialog50();return}if(a==='padApply50'){let cfg={},used=new Set();for(let n=1;n<=4;n++){let v=$('#padPlayer50_'+n)?.value||'';if(v&&v!=='off'&&used.has(v)){toast('Cada controle deve pertencer a apenas um jogador');return}if(v&&v!=='off')used.add(v);if(v)cfg[n]=v}prefs['physical.players50']=cfg;save();modal=null;render();toast('Vínculos dos jogadores salvos');return}if(a==='padFunctions50'){modal=null;priorAct50('functionbind');return}priorAct50(a)};
+// Android: the original file manager browses a real authorized SAF tree.
+if(typeof window.ForjaFolders!=='undefined'){
+  const nativeFolders51=new Map(),nativeRequests51=new Map();
+  let nativeSerial51=0,nativeEpoch51=0,nativeFolderError51='';
+  function requestNative51(key){
+    if(nativeFolders51.has(key))return;
+    nativeFolders51.set(key,{loading:true,entries:[]});
+    const request=String(++nativeSerial51);
+    nativeRequests51.set(request,{key,epoch:nativeEpoch51});
+    try{window.ForjaFolders.list(key,request)}catch(e){nativeRequests51.delete(request);nativeFolders51.set(key,{error:'Não foi possível acessar a pasta.',entries:[]})}
+  }
+  function childrenNative51(key){
+    requestNative51(key);
+    const data=nativeFolders51.get(key);
+    return (data.entries||[]).slice().sort((a,b)=>Number(b.dir)-Number(a.dir)||a.name.localeCompare(b.name,'pt-BR',{numeric:true,sensitivity:'base'})).map(r=>r.dir?dir21(r.name,r.key,()=>childrenNative51(r.key),'Pasta'):Object.assign(file21(r.name,null,r.size==null?'Arquivo':Number(r.size).toLocaleString('pt-BR')+' bytes',true),{native51:r}));
+  }
+  function resetNative51(){nativeEpoch51++;nativeRequests51.clear();nativeFolders51.clear();folderPath21=[];search='';}
+  window.ForjaNativeFolderResult=function(request,data){
+    const pending=nativeRequests51.get(request);nativeRequests51.delete(request);
+    if(!pending||pending.epoch!==nativeEpoch51)return;
+    nativeFolders51.set(pending.key,data||{entries:[],error:'Resposta indisponível.'});
+    if(page==='browser')render();
+  };
+  window.ForjaNativeFolderChanged=function(error){
+    nativeFolderError51=error||'';
+    if(!error)resetNative51();
+    if(page==='browser')render();
+  };
+  currentFolder21=function(){
+    requestNative51('');
+    const root=dir21(nativeFolders51.get('')?.name||'.Forja','root',()=>childrenNative51('')),trail=[root];
+    let node=root;
+    for(const key of folderPath21){
+      const child=node.children().find(n=>n.kind==='dir'&&n.key===key);
+      if(!child)break;
+      node=child;trail.push(node);
+    }
+    folderPath21=trail.slice(1).map(n=>n.key);
+    return {node,trail};
+  };
+  const oldBrowserNative51=browser;
+  browser=function(){
+    const {node,trail}=currentFolder21(),key=trail.length>1?node.key:'';
+    requestNative51(key);
+    const data=nativeFolders51.get(key),root=nativeFolders51.get('');
+    const notice=nativeFolderError51||data.error||(data.loading?'Carregando pasta…':!root.bound?'Selecione a pasta .Forja ou a pasta que contém seus jogos.':'Pasta real do Android · acesso de leitura autorizado.');
+    let html=oldBrowserNative51().replace('Documents/.Forja</button>',esc(root.name||'.Forja')+'</button>').replace('Estrutura local do protótipo · não altera pastas do Android.',esc(notice)).replace('Importar arquivos escolhidos por você','Autorizar pasta do dispositivo');
+    if(data.loading||data.error||!root.bound)html=html.replace('Pasta vazia',data.loading?'Carregando…':data.error?'Pasta indisponível':'Nenhuma pasta autorizada').replace('Nenhum registro nesta pasta.',data.loading?'Aguarde a leitura.':'Use Selecionar pasta.');
+    return html;
+  };
+  const nativeMenu51=menu18;
+  menu18=function(){
+    const h=nativeMenu51();
+    return page==='browser'?h.replace('</div>',menuRow('Atualizar pasta','restart','nativeRefresh51')+'</div>'):h;
+  };
+  const nativeAct51=act;
+  act=function(a){
+    if(page==='browser'&&a==='pickfolder'){modal=null;nativeFolderError51='';render();window.ForjaFolders.choose();return}
+    if(page==='browser'&&a==='nativeRefresh51'){modal=null;const key=folderPath21.at(-1)||'';nativeFolders51.delete(key);nativeFolderError51='';render();return}
+    if(page==='browser'&&a.startsWith('folderOpen21:')){
+      const n=folderNodes21[Number(a.split(':')[1])];
+      if(n?.native51){
+        const r=n.native51;let body=note10('Arquivo real do dispositivo')+note10('Tipo: '+(r.mime||'Desconhecido'))+note10('Tamanho: '+(r.size==null?'Não informado':Number(r.size).toLocaleString('pt-BR')+' bytes'))+(r.modified?note10('Modificação: '+new Date(r.modified).toLocaleString('pt-BR')):'');
+        dlg10(n.name,body,'<button data-act="dismiss">Fechar</button>');return;
+      }
+    }
+    nativeAct51(a);
+  };
+}
 loadAssets29();
 initCovers38();
 render();
