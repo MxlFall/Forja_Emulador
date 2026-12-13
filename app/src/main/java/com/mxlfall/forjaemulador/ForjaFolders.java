@@ -34,15 +34,41 @@ public final class ForjaFolders {
         this.activity=activity; this.web=web;
         worker.execute(this::cleanOldExtractionStages);
     }
+    private java.io.File internalExtraction82(){return new java.io.File(activity.getFilesDir(),"extracted-games");}
+    private java.io.File sdExtraction82(String uuid) throws java.io.IOException {
+        android.os.storage.StorageManager manager=activity.getSystemService(android.os.storage.StorageManager.class);
+        if(manager==null)throw new java.io.IOException("Cartão SD indisponível");
+        for(java.io.File dir:activity.getExternalFilesDirs(null)){
+            if(dir==null)continue;
+            android.os.storage.StorageVolume volume=manager.getStorageVolume(dir);
+            if(volume==null||!volume.isRemovable()||volume.getUuid()==null||!"mounted".equals(android.os.Environment.getExternalStorageState(dir)))continue;
+            if(uuid!=null&&!uuid.equals(volume.getUuid()))continue;
+            return new java.io.File(dir,"extracted-games");
+        }
+        throw new java.io.IOException("Cartão SD indisponível");
+    }
+    private String extractionVolume82(java.io.File parent) throws java.io.IOException {
+        android.os.storage.StorageManager manager=activity.getSystemService(android.os.storage.StorageManager.class);
+        android.os.storage.StorageVolume volume=manager==null?null:manager.getStorageVolume(parent);
+        if(volume==null||!volume.isRemovable()||volume.getUuid()==null)throw new java.io.IOException("Cartão SD indisponível");
+        return volume.getUuid();
+    }
+    private java.io.File manifestRoot82(JSONObject owner) throws java.io.IOException {
+        String volume=owner==null?"":owner.optString("volume82","");
+        return volume.isEmpty()?internalExtraction82():sdExtraction82(volume);
+    }
     private void cleanOldExtractionStages(){
-        java.io.File parent=new java.io.File(activity.getFilesDir(),"extracted-games");
+        cleanExtractionParent82(internalExtraction82());
+        try{cleanExtractionParent82(sdExtraction82(null));}catch(Exception ignored){}
+    }
+    private void cleanExtractionParent82(java.io.File parent){
         java.io.File[] files=parent.listFiles();
         if(files==null)return;
         long cutoff=System.currentTimeMillis()-24L*60*60*1000;
         for(java.io.File file:files){
             if(closed)return;
             String name=file.getName();
-            if(name.matches("game-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.partial")&&file.lastModified()>0&&file.lastModified()<cutoff){
+            if((name.matches("game-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.partial")||name.matches("forja-extract-[0-9]+\\.zip"))&&file.lastModified()>0&&file.lastModified()<cutoff){
                 try{if(file.getCanonicalFile().equals(new java.io.File(parent.getCanonicalFile(),name)))ZipExtraction.remove(file);}catch(Exception ignored){}
             }
         }
@@ -601,11 +627,19 @@ public final class ForjaFolders {
                 for(ScanEntry row:scanChildren(tree,console,limit)){
                     if(!row.directory()&&row.name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")&&DocumentsContract.buildDocumentUriUsingTree(tree,row.id).equals(source)){match=row;break;}
                 }
-                if(match==null||!ZipExtraction.fits(activity.getCacheDir().getUsableSpace(),Math.max(0,match.size)))throw new IllegalArgumentException("Origem inválida ou espaço insuficiente");
+                if(match==null)throw new IllegalArgumentException("Origem inválida");
+                String destination=data.optString("destination82","internal");
+                if(!destination.equals("internal")&&!destination.equals("sd"))throw new SecurityException();
+                java.io.File manifestParent=internalExtraction82();
+                java.io.File parent=destination.equals("sd")?sdExtraction82(null):manifestParent;
+                if(!manifestParent.isDirectory()&&!manifestParent.mkdirs()||!parent.isDirectory()&&!parent.mkdirs())throw new java.io.IOException();
+                String volume82=destination.equals("sd")?extractionVolume82(parent):"";
+                java.io.File tempParent=destination.equals("sd")?parent:activity.getCacheDir();
+                if(!ZipExtraction.fits(tempParent.getUsableSpace(),Math.max(0,match.size)))throw new java.io.IOException("Espaço insuficiente");
                 if(data.optLong("archiveModified",-1)>0&&match.modified>0&&data.optLong("archiveModified")!=match.modified||data.optLong("archiveSize",-1)>0&&match.size>0&&data.optLong("archiveSize")!=match.size){result.put("changed",true);throw new java.io.IOException("ZIP alterado");}
                 if(extractionCancelled(request))throw new java.io.IOException();
                 extractProgress(request,"copy",0,match.size);
-                tmp=java.io.File.createTempFile("forja-extract-",".zip",activity.getCacheDir());
+                tmp=java.io.File.createTempFile("forja-extract-",".zip",tempParent);
                 try(java.io.InputStream in=activity.getContentResolver().openInputStream(source);java.io.OutputStream out=new java.io.FileOutputStream(tmp)){
                     if(in==null)throw new java.io.IOException();
                     byte[] buffer=new byte[65536];long copied=0,last=0,nextSpaceCheck=0;int n;
@@ -617,8 +651,6 @@ public final class ForjaFolders {
                     }
                     if(match.size>0&&copied!=match.size)throw new java.io.IOException("Origem alterada");
                 }
-                java.io.File parent=new java.io.File(activity.getFilesDir(),"extracted-games");
-                if(!parent.isDirectory()&&!parent.mkdirs())throw new java.io.IOException();
                 String token="game-"+java.util.UUID.randomUUID();
                 stage=new java.io.File(parent,token+".partial");
                 java.io.File dest=new java.io.File(parent,token);
@@ -636,15 +668,15 @@ public final class ForjaFolders {
                 if(dest.exists()||!stage.renameTo(dest))throw new java.io.IOException("Não foi possível finalizar");
                 stage=null;
                 JSONObject owner=new JSONObject();
-                owner.put("gameId",data.getString("gameId"));owner.put("system",data.getString("system"));owner.put("uri",source.toString());owner.put("member",data.getString("member"));owner.put("bytes",extracted.bytes);owner.put("files",extracted.files);owner.put("archiveSize",match.size);owner.put("archiveModified",match.modified);
+                owner.put("gameId",data.getString("gameId"));owner.put("system",data.getString("system"));owner.put("uri",source.toString());owner.put("member",data.getString("member"));owner.put("bytes",extracted.bytes);owner.put("files",extracted.files);owner.put("archiveSize",match.size);owner.put("archiveModified",match.modified);owner.put("volume82",volume82);
                 try{
-                    java.io.File manifest=new java.io.File(parent,token+".json");
+                    java.io.File manifest=new java.io.File(manifestParent,token+".json");
                     if(!manifest.createNewFile())throw new java.io.IOException();
                     try(java.io.OutputStream out=new java.io.FileOutputStream(manifest)){out.write(owner.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}
                 }catch(Exception ex){try{ZipExtraction.remove(dest);}catch(RuntimeException ignored){}throw ex;}
-                result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);result.put("archiveSize",match.size);result.put("archiveModified",match.modified);
+                result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);result.put("archiveSize",match.size);result.put("archiveModified",match.modified);result.put("storage82",volume82.isEmpty()?"internal":"sd");
             }catch(Exception ex){
-                try{if(extractionCancelled(request))result.put("cancelled",true);else result.put("error","Não foi possível extrair o ZIP. Confira a origem, o espaço livre e a integridade. O ZIP temporário e a extração precisam caber na memória interna.");}catch(Exception ignored){}
+                try{if(extractionCancelled(request))result.put("cancelled",true);else result.put("error","Não foi possível extrair o ZIP. Confira a origem, o espaço livre e a integridade. O ZIP temporário e a extração precisam caber no destino escolhido; confira se o cartão SD está montado.");}catch(Exception ignored){}
             }finally{
                 if(stage!=null&&stage.exists())try{ZipExtraction.remove(stage);}catch(RuntimeException ignored){}
                 if(tmp!=null&&!tmp.delete())android.util.Log.w("Forja","Temporary extraction ZIP could not be removed");
@@ -663,8 +695,11 @@ public final class ForjaFolders {
                 JSONObject data=new JSONObject(json);
                 String token=data.getString("root"),member=data.getString("member");
                 java.io.File parent=new java.io.File(activity.getFilesDir(),"extracted-games");
-                java.io.File root=ZipExtraction.copyRoot(parent,token);
+                ZipExtraction.copyRoot(parent,token);
                 java.io.File manifest=new java.io.File(parent,token+".json");
+                JSONObject recorded=manifest.isFile()?readCopyManifest(manifest):null;
+                if(recorded==null&&"sd".equals(data.optString("storage82")))throw new java.io.IOException("Manifesto indisponível");
+                java.io.File root=ZipExtraction.copyRoot(manifestRoot82(recorded),token);
                 boolean delete=data.optBoolean("delete",false);
                 if(!root.exists()){
                     result.put("status","missing");
@@ -725,14 +760,14 @@ public final class ForjaFolders {
                     if(!name.endsWith(".json"))continue;
                     String token=name.substring(0,name.length()-5);
                     try{
-                        java.io.File root=ZipExtraction.copyRoot(parent,token);
                         JSONObject owner=readCopyManifest(manifest);
+                        java.io.File root=ZipExtraction.copyRoot(manifestRoot82(owner),token);
                         if(!id.equals(owner.optString("gameId"))||!system.equals(owner.optString("system"))||!uri.equals(owner.optString("uri"))||!member.equals(owner.optString("member"))||size!=owner.optLong("archiveSize",-1)||modified!=owner.optLong("archiveModified",-1))continue;
                         if(!ZipExtraction.hasEntry(root,member))continue;
                         if(++matches>1)break;
                         ZipExtraction.Result measured=ZipExtraction.measure(root,()->closed);
                         if(measured.bytes!=owner.optLong("bytes",-1)||measured.files!=owner.optInt("files",-1)){matches--;continue;}
-                        found=new JSONObject().put("root",token).put("member",member).put("bytes",measured.bytes).put("files",measured.files).put("archiveSize",size).put("archiveModified",modified);
+                        found=new JSONObject().put("root",token).put("member",member).put("bytes",measured.bytes).put("files",measured.files).put("archiveSize",size).put("archiveModified",modified).put("storage82",owner.optString("volume82","").isEmpty()?"internal":"sd");
                     }catch(Exception ignored){}
                 }
                 if(matches==1&&found!=null)result.put("copy",found);

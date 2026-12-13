@@ -346,3 +346,8 @@ console.log('Restauração interrompida: decisão de confirmar ou reverter antes
 const bigGame81={id:'big',sourceUri53:'uri',archiveMember60:'game.bin'};
 assert.equal(bind61(bigGame81,{id:'big',uri:'uri',member:'game.bin'},{root:'game-12345678-1234-1234-1234-123456789abc',member:'game.bin',bytes:5*1024*1024*1024,files:4000}),true);
 console.log('ZIP grande: vínculo com tamanho superior a 4 GiB sem truncamento.');
+
+const extractableTest82=controlHelper74('// BEGIN extraction queue','// END extraction queue','extractionQueue82');
+const sample82={id:'a',sourceUri53:'uri',archiveMember60:'game.bin',archive:'game.zip'};
+assert.equal(JSON.stringify(extractableTest82([sample82,sample82,{...sample82,id:'b',extractedRoot61:'copy'},{...sample82,id:'c',archive:'x.rar'}])),'["a"]');
+console.log('Fila de extração: apenas novos ZIPs reconhecidos, sem duplicação ou cópia já existente.');
