@@ -9,6 +9,10 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.MimeTypeMap;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -29,6 +33,10 @@ public final class MainActivity extends Activity {
     private static final int PICK_FILES = 40;
     private boolean activityResumed;
     private boolean television;
+    private volatile boolean multiWindow;
+    private boolean immersiveApplied;
+    private int previousSystemUi;
+    private int previousInsetsBehavior;
     private int desiredOrientation=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     private WebView web;
     private ForjaFolders folders;
@@ -39,6 +47,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         UiModeManager mode=(UiModeManager)getSystemService(UI_MODE_SERVICE);
         television=mode!=null&&mode.getCurrentModeType()==Configuration.UI_MODE_TYPE_TELEVISION;
+        multiWindow=isInMultiWindowMode();
         web = new WebView(this);
         web.setBackgroundColor(0xff111111);
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
@@ -88,6 +97,7 @@ public final class MainActivity extends Activity {
     }
     private final class DisplayBridge {
         @JavascriptInterface public boolean isTelevision(){return television;}
+        @JavascriptInterface public boolean canRotate(){return !television&&!multiWindow;}
         @JavascriptInterface public void orientation(String value){
             final int requested;
             if("portrait".equals(value))requested=ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT;
@@ -98,6 +108,7 @@ public final class MainActivity extends Activity {
                 if(isFinishing()||isDestroyed())return;
                 desiredOrientation=requested;
                 applyDisplayOrientation();
+                applyGameImmersion();
             });
         }
     }
@@ -105,9 +116,36 @@ public final class MainActivity extends Activity {
         int next=television||isInMultiWindowMode()?ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED:desiredOrientation;
         if(getRequestedOrientation()!=next)setRequestedOrientation(next);
     }
+    private void applyGameImmersion(){
+        boolean wanted=activityResumed&&hasWindowFocus()&&!television&&!isInMultiWindowMode()
+            &&desiredOrientation!=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        if(wanted==immersiveApplied)return;
+        View decor=getWindow().getDecorView();
+        if(Build.VERSION.SDK_INT>=30){
+            WindowInsetsController controller=getWindow().getInsetsController();
+            if(controller==null)return;
+            if(wanted){
+                previousInsetsBehavior=controller.getSystemBarsBehavior();
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
+            }else{
+                controller.show(WindowInsets.Type.systemBars());
+                controller.setSystemBarsBehavior(previousInsetsBehavior);
+            }
+        }else{
+            if(wanted){
+                previousSystemUi=decor.getSystemUiVisibility();
+                decor.setSystemUiVisibility(previousSystemUi|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            }else decor.setSystemUiVisibility(previousSystemUi);
+        }
+        immersiveApplied=wanted;
+    }
     @Override public void onMultiWindowModeChanged(boolean inMultiWindow,Configuration config){
         super.onMultiWindowModeChanged(inMultiWindow,config);
+        multiWindow=inMultiWindow;
         applyDisplayOrientation();
+        applyGameImmersion();
+        if(web!=null)web.evaluateJavascript("window.ForjaNativeDisplayChanged93 && window.ForjaNativeDisplayChanged93()",null);
     }
     private static boolean isLocal(Uri uri) { return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) && (uri.getPort() == -1 || uri.getPort() == 443); }
     private static WebResourceResponse denied(int code, String reason) {
@@ -141,14 +179,15 @@ public final class MainActivity extends Activity {
         super.onResume();
         activityResumed=true;
         syncGamepadFocus();
+        applyGameImmersion();
         if(web!=null) web.evaluateJavascript("window.ForjaNativeResume56 && window.ForjaNativeResume56()",null);
     }
     private void syncGamepadFocus(){
         if(gamepads==null)return;
         if(activityResumed&&hasWindowFocus())gamepads.resume();else gamepads.pause();
     }
-    @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);syncGamepadFocus();}
-    @Override protected void onPause(){activityResumed=false;syncGamepadFocus();super.onPause();}
+    @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);syncGamepadFocus();applyGameImmersion();}
+    @Override protected void onPause(){activityResumed=false;syncGamepadFocus();applyGameImmersion();super.onPause();}
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){return gamepads!=null&&gamepads.key(event)||super.dispatchKeyEvent(event);}
     @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){return gamepads!=null&&gamepads.motion(event)||super.dispatchGenericMotionEvent(event);}
     @Override public void onBackPressed() {

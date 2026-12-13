@@ -24,3 +24,6 @@ A ponte nativa suspende gamepads durante perda de foco ou pausa, zera estados e 
 
 ## Orientação e navegação Android (grupo 7F)
 A função backNav15 vive no escopo fechado do bundle; a ponte global ForjaNativeBack92 invoca a função original sem simular teclado. A orientação passa pela ponte ForjaDisplay92 com retrato/paisagem/auto e fallback web quando indisponível. TV é detectada em execução; preferências do usuário preservadas, sem forçar orientação em TV ou multiwindow. Não implementa fullscreen nativo nem certifica renderização física. CI 7E aprovada (49144246544); 7F pendente.
+
+## Tela cheia Android (grupo 7G)
+Integração da sessão de jogo/editor às barras de sistema do Android (API 29 legado e API 30+ WindowInsetsController), restauradas ao sair/perder foco. TV e tela dividida não recebem imersão; aviso de rotação suprimido quando não aplicável. Solicitações de orientação repetidas são descartadas e novas preferências reaplicadas na renderização do jogo/editor. CI 7F aprovada (49144803798); 7G pendente. Testes físicos de gestos de sistema, rotação, teclado, diálogos SAF, multiwindow e retorno à biblioteca ainda necessários.

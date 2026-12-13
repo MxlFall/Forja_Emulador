@@ -393,3 +393,16 @@ assert.deepEqual(calls92,['portrait','landscape','auto']);
 bridge92.installNativeBack92(target92,()=>++backCount92);
 assert.equal(target92.ForjaNativeBack92(),1);assert.equal(target92.ForjaNativeBack92(),2);
 console.log('Display Android: orientação permitida, fallback web, TV e callback Back exportado.');
+
+const display93=vm.runInNewContext(display92+';({nativeCanRotate93,nativeDisplayRequest93})');
+assert.equal(display93.nativeCanRotate93(null),true);
+assert.equal(display93.nativeCanRotate93({canRotate:()=>false}),false);
+assert.equal(display93.nativeCanRotate93({canRotate(){throw Error('old bridge')}}),true);
+let requests93=[],native93={orientation:x=>requests93.push(x)},current93=null;
+for(const value of ['landscape','landscape','portrait','portrait','auto','auto'])current93=display93.nativeDisplayRequest93(native93,value,current93);
+assert.deepEqual(requests93,['landscape','portrait','auto']);
+assert.equal(current93,'auto');
+assert.equal(display93.nativeDisplayRequest93(null,'portrait',current93),'auto');
+assert.equal(display93.nativeDisplayRequest93({orientation(){throw Error('unavailable')}},'portrait',current93),'auto');
+assert.equal(display93.nativeDisplayRequest93(native93,'invalid',current93),'auto');
+console.log('Display Android: mudanças únicas, restauração automática, indisponibilidade de rotação e fallback.');

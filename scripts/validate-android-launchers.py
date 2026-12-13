@@ -54,3 +54,14 @@ assert 'runOnUiThread(()->{' in activity_source
 assert 'if(isFinishing()||isDestroyed())return;' in activity_source
 assert 'onMultiWindowModeChanged(boolean inMultiWindow,Configuration config)' in activity_source
 print("Android: ponte de orientação nativa, detecção TV, multiwindow e navegação explícita.")
+
+# Android 10 has legacy system UI flags; Android 11+ uses WindowInsetsController.
+assert 'Build.VERSION.SDK_INT>=30' in activity_source
+assert 'controller.hide(WindowInsets.Type.systemBars())' in activity_source
+assert 'controller.show(WindowInsets.Type.systemBars())' in activity_source
+assert 'decor.setSystemUiVisibility(previousSystemUi)' in activity_source
+assert 'activityResumed&&hasWindowFocus()&&!television&&!isInMultiWindowMode()' in activity_source
+assert 'multiWindow=inMultiWindow;' in activity_source
+assert 'window.ForjaNativeDisplayChanged93()' in activity_source
+assert 'if(window.ForjaDisplay92&&inGame15())syncNativeDisplay93(orientation15())' in js
+print("Android: tela cheia API 29/30+, restauração de barras, foco e atualização de orientação.")

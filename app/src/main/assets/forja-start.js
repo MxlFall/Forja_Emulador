@@ -761,16 +761,25 @@ function nativeOrientation92(bridge,value){
   try{bridge.orientation(value);return true}catch{return false}
 }
 function installNativeBack92(target,handler){target.ForjaNativeBack92=()=>handler()}
+function nativeCanRotate93(bridge){try{return !bridge||bridge.canRotate()!==false}catch{return true}}
+function nativeDisplayRequest93(bridge,value,previous){
+  if(!bridge||!['portrait','landscape','auto'].includes(value))return previous;
+  if(previous===value)return previous;
+  return nativeOrientation92(bridge,value)?value:previous;
+}
 // END Android display bridge
+let lastNativeDisplay93=null;
+function syncNativeDisplay93(value){lastNativeDisplay93=nativeDisplayRequest93(window.ForjaDisplay92,value,lastNativeDisplay93);return lastNativeDisplay93===value}
+window.ForjaNativeDisplayChanged93=()=>{orientationPromptDismiss15=false;adapt15();ensureFocus15()};
 function currentOrientation15(){return innerWidth>=innerHeight?'landscape':'portrait'}
 function inGame15(){return page==='game'||page==='editor'}
 function isTouch15(){return (navigator.maxTouchPoints||0)>0&&matchMedia('(pointer: coarse)').matches}
 function tv15(){return nativeTv92(window.ForjaDisplay92)||!!prefs['global|Configurações|Modo TV']||!!prefValue4('Modo TV',false,'Configurações')}
-async function lockOrientation15(){if(!inGame15()||rotationPending15)return;if(nativeOrientation92(window.ForjaDisplay92,orientation15())){orientationPromptDismiss15=false;adapt15();return}let wanted=orientation15(),attempt=++rotationAttempt15;rotationPending15=true;orientationPromptDismiss15=false;try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen&&isTouch15()){try{await document.documentElement.requestFullscreen({navigationUI:'hide'});if(document.fullscreenElement===document.documentElement)ownFullscreen15=true}catch(e){}}
+async function lockOrientation15(){if(!inGame15()||rotationPending15)return;if(syncNativeDisplay93(orientation15())){orientationPromptDismiss15=false;adapt15();return}let wanted=orientation15(),attempt=++rotationAttempt15;rotationPending15=true;orientationPromptDismiss15=false;try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen&&isTouch15()){try{await document.documentElement.requestFullscreen({navigationUI:'hide'});if(document.fullscreenElement===document.documentElement)ownFullscreen15=true}catch(e){}}
 if(attempt!==rotationAttempt15||!inGame15()){if(ownFullscreen15&&document.fullscreenElement){ownFullscreen15=false;await document.exitFullscreen().catch(()=>{})}return}
 if(screen.orientation?.lock){try{await screen.orientation.lock(wanted);if(attempt!==rotationAttempt15||!inGame15()){screen.orientation.unlock?.();return}locked15=true}catch(e){locked15=false}}
 }finally{rotationPending15=false;adapt15()}}
-function releaseOrientation15(){nativeOrientation92(window.ForjaDisplay92,'auto');rotationAttempt15++;if(locked15){try{screen.orientation?.unlock?.()}catch{}locked15=false}if(ownFullscreen15&&document.fullscreenElement){ownFullscreen15=false;document.exitFullscreen?.().catch(()=>{})}}
+function releaseOrientation15(){syncNativeDisplay93('auto');rotationAttempt15++;if(locked15){try{screen.orientation?.unlock?.()}catch{}locked15=false}if(ownFullscreen15&&document.fullscreenElement){ownFullscreen15=false;document.exitFullscreen?.().catch(()=>{})}}
 function aspect15(){let s=system4();return ['psp','wii','construct','tyrano','twine','html5','electron','flash','vn','rpgm'].includes(s)?16/9:s==='gb'||s==='gbc'?10/9:s==='gba'?3/2:s==='nds'?2/3:s==='3ds'?4/5:s==='j2me'?3/4:4/3}
 function controlScale33(w,h,tv=false){let short=Math.max(1,Math.min(w,h)),long=Math.max(w,h);return Math.max(.30,Math.min(tv?2.1:1.8,short/360*Math.min(1.12,Math.max(.92,Math.sqrt(long/640)))))}
 function controlRects33(entries,w,h,scale,custom=false,pulse=1.07){let pad=Math.min(5,w*.025,h*.025),out=entries.map(e=>{let size=Math.max(.1,e.size||1),bw=Math.max(1,e.bw),bh=Math.max(1,e.bh);let fit=Math.min(1,Math.max(.01,(w-2*pad)/(bw*scale*size*pulse)),Math.max(.01,(h-2*pad)/(bh*scale*size*pulse)));return {...e,fit,bw,bh,size,x:w*e.x/100,y:h*e.y/100}});
@@ -785,7 +794,7 @@ let r=z.getBoundingClientRect(),w=r.width||innerWidth,h=r.height||innerHeight,ar
 let fitW=Math.min(w,h*ar),fitH=fitW/ar;if(prefValue4('Modo de escala','Proporcional','Vídeo')==='Tela cheia'){fitW=w;fitH=h}z.style.setProperty('--screen-w15',fitW+'px');z.style.setProperty('--screen-h15',fitH+'px');let scale=controlScale33(w,h,tv);z.style.setProperty('--device-scale15',String(scale));z.dataset.orientation15=orientation15();
 fitControls33(z,w,h,scale);
 centerEditor27();
-let notice=z.querySelector('.rotation15'),show=isTouch15()&&currentOrientation15()!==orientation15()&&!orientationPromptDismiss15;if(show&&!notice){notice=document.createElement('div');notice.className='rotation15';notice.innerHTML='<span>Gire o dispositivo para '+(orientation15()==='landscape'?'paisagem':'retrato')+'.</span><button data-act="rotate15">Girar tela</button><button data-act="hideRotate15" aria-label="Dispensar aviso">'+I('close')+'</button>';z.appendChild(notice)}else if(!show&&notice)notice.remove()}
+let notice=z.querySelector('.rotation15'),show=isTouch15()&&!tv&&nativeCanRotate93(window.ForjaDisplay92)&&currentOrientation15()!==orientation15()&&!orientationPromptDismiss15;if(show&&!notice){notice=document.createElement('div');notice.className='rotation15';notice.innerHTML='<span>Gire o dispositivo para '+(orientation15()==='landscape'?'paisagem':'retrato')+'.</span><button data-act="rotate15">Girar tela</button><button data-act="hideRotate15" aria-label="Dispensar aviso">'+I('close')+'</button>';z.appendChild(notice)}else if(!show&&notice)notice.remove()}
 function visible15(e){if(!e||e.disabled||e.hidden||e.closest('[hidden]')||e.getAttribute('aria-hidden')==='true')return false;let r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>1&&r.height>1&&s.visibility!=='hidden'&&s.display!=='none'}
 let editMove34=false,selectEdit34=null;
 const navSelector34='button:not([disabled]),input:not([type="hidden"]):not([type="file"]):not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex="0"],[contenteditable="true"]';
@@ -884,7 +893,7 @@ if(activeGame34()&&n){clearCursor34();let held=new Set();for(let i=0;i<down.leng
 else{if(old.held.length||old.axesCount)releasePad75(p.index,old);if(n===1){if(edge(8))toggleCursor34();if(cursorMode34){let x=p.axes[0]||0,y=p.axes[1]||0;if(Math.abs(x)<.18)x=0;if(Math.abs(y)<.18)y=0;if(d&&!x&&!y){x=d==='right'?1:d==='left'?-1:0;y=d==='down'?1:d==='up'?-1:0}moveCursor34(x*17,y*17);if(edge(0))clickCursor34();if(edge(1))backNav15()}else{if(d&&(d!==old.d||now-old.at>210)){moveFocus15(d);next.at=now}if(edge(0))confirm15();if(edge(1))backNav15()}if(edge(4))scrollNav34(-1);if(edge(5))scrollNav34(1)}}padLast15[p.index]=next}
 for(let i of Object.keys(padLast15))if(!present.has(Number(i))){releasePad75(Number(i),padLast15[i]);delete padLast15[i]}if(!pads.length&&cursorMode34){cursorMode34=false;clearCursor34()}}
 setInterval(readPad15,65);
-const oldRender15=render;render=function(){oldRender15();let game=gameSession24();if(game&&!gameView15)orientationPromptDismiss15=false;if(!game&&gameView15)releaseOrientation15();gameView15=game;adapt15();ensureFocus15()};
+const oldRender15=render;render=function(){oldRender15();let game=gameSession24();if(game&&!gameView15)orientationPromptDismiss15=false;if(window.ForjaDisplay92&&inGame15())syncNativeDisplay93(orientation15());if(!game&&gameView15)releaseOrientation15();gameView15=game;adapt15();ensureFocus15()};
 const oldModal15=renderModal;renderModal=function(){oldModal15();ensureFocus15()};
 const oldAct15=act;act=function(a){let cmd=a.split(':')[0],wasGame=inGame15();if(cmd==='rotate15'){lockOrientation15();return}if(cmd==='hideRotate15'){orientationPromptDismiss15=true;adapt15();return}oldAct15(a);if(inGame15()&&(!wasGame||['play','editor','profileLayout14'].includes(cmd))&&isTouch15()){lockOrientation15()}};
 window.addEventListener('resize',()=>{adapt15();ensureFocus15()});screen.orientation?.addEventListener?.('change',()=>{orientationPromptDismiss15=false;adapt15()});document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)ownFullscreen15=false;adapt15()});
