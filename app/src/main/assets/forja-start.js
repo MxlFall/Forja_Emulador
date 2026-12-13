@@ -1,5 +1,54 @@
-(()=>{'use strict';
+(async()=>{'use strict';
+// BEGIN restore recovery decision
+function restoreRecovery80(journal,current){
+  if(!journal)return 'none';
+  if(typeof journal.target!=='string'||!journal.previous||typeof journal.previous!=='object'||Array.isArray(journal.previous))throw Error('Registro de recuperação inválido.');
+  return current===journal.target?'commit':'rollback';
+}
+// END restore recovery decision
+const restoreMarker80='forja-restore-pending80',restoreJournal80='restoreJournal80';
+function restoreDatabase80(){return new Promise((resolve,reject)=>{
+  const req=indexedDB.open('forja-original-v1',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('pack');
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Armazenamento ocupado.'));
+})}
+async function restoreTransaction80(work){
+  const db=await restoreDatabase80();
+  try{await new Promise((resolve,reject)=>{
+    const tx=db.transaction('pack','readwrite'),st=tx.objectStore('pack');
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Operação cancelada.'));
+    try{work(st,tx)}catch(e){tx.abort();reject(e)}
+  })}finally{db.close()}
+}
+async function recoverRestore80(){
+  if(localStorage.getItem(restoreMarker80)!=='1')return;
+  await restoreTransaction80((st,tx)=>{
+    const req=st.get(restoreJournal80);
+    req.onsuccess=()=>{
+      try{
+        const journal=req.result,decision=restoreRecovery80(journal,localStorage.getItem('forja-visual-v1'));
+        if(decision==='rollback')st.put(journal.previous,'covers38');
+        if(decision!=='none')st.delete(restoreJournal80);
+      }catch(e){tx.abort()}
+    };
+  });
+  localStorage.removeItem(restoreMarker80);
+}
+async function stageRestore80(target,covers){
+  localStorage.setItem(restoreMarker80,'1');
+  await restoreTransaction80((st,tx)=>{
+    const req=st.get('covers38');
+    req.onsuccess=()=>{
+      try{
+        const previous=req.result||{};
+        st.put({target,previous},restoreJournal80);
+        st.put({...previous,...covers},'covers38');
+      }catch(e){tx.abort()}
+    };
+  });
+}
 try{
+if(typeof window.ForjaFolders!=='undefined')await recoverRestore80();
 const systems=[
 ['3DO','Panasonic','3do','Opera','iso,chd,cue'],['Nintendo 3DS','Nintendo','3ds','Citra','3ds,cci,cxi'],['Arcade','Arcade','arcade','FinalBurn Neo, MAME 2003 Plus, MAME 2010','zip,7z'],['Atari 8-bit','Atari','atari','Atari800','atr,xex,atx'],['Atari 2600','Atari','2600','Stella','a26'],['Atari 7800','Atari','7800','ProSystem','a78'],['Atari Lynx','Atari','lynx','Beetle Lynx','lnx'],['ColecoVision','Coleco','coleco','Gearcoleco','col'],['Dreamcast','SEGA','dc','Flycast','gdi,cdi'],['GameCube','Nintendo','gc','Dolphin','gcm,rvz'],['Game Boy','Nintendo','gb','mGBA, VBA','gb'],['Game Boy Advance','Nintendo','gba','mGBA, VBA','gba'],['Game Boy Color','Nintendo','gbc','mGBA, VBA','gbc'],['Nintendo 64','Nintendo','n64','Mupen64Plus, Mupen64Plus-Next','n64,v64,z64'],['Nintendo DS','Nintendo','nds','Nintendo DS, melonDS, melonDS DS','nds'],['Neo Geo','SNK','neo','Geolith, FinalBurn Neo','neo'],['Nintendo NES','Nintendo','nes','NES, Nestopia, FDC','nes,unf,fds'],['Neo Geo Pocket','SNK','ngp','Beetle NGP','ngp,ngc'],['PC Engine','NEC','pce','Beetle PCE, Geargrafx','pce,sgx'],['Pokémon Mini','Nintendo','mini','PokeMini','min'],['PlayStation','Sony','ps1','PlayStation, Beetle PSX, SwanStation','bin,cue,pbp,chd'],['PlayStation 2','Sony','ps2','AetherSX2 (referência)','iso,chd,cso,gz'],['PlayStation Portable','Sony','psp','PPSSPP','iso,cso'],['Sharp X68000','Sharp','x68','PX68k','dim,xdf'],['Sega Saturn','SEGA','saturn','Saturn, Beetle Saturn','cue,chd'],['Sega 32X','SEGA','32x','PicoDrive','32x'],['Sega CD','SEGA','cd','Genesis Plus GX, PicoDrive','cue,chd'],['Game Gear','SEGA','gg','Genesis Plus GX','gg'],['Mega Drive','SEGA','md','Genesis Plus GX, PicoDrive','md,gen,smd'],['Master System','SEGA','ms','Genesis Plus GX','sms'],['Super Nintendo','Nintendo','snes','SNES, BSNES','sfc,smc'],['Wii','Nintendo','wii','Dolphin','wbfs,iso'],['WonderSwan','Bandai','ws','Beetle WonderSwan','ws,wsc'],['Visual Novel','PC','vn','Ren’Py 7, Ren’Py 8','rpy,rpyc,rpa'],['RPG Maker','PC','rpgm','RPG Maker XP, RPG Maker VX, RPG Maker VX Ace, RPG Maker MV, RPG Maker MZ, EasyRPG (referência)','rpgproject,rmmzproject,rvproj,rvproj2,rxproj'],['Construct','PC','construct','Construct 2, Construct 3','c2runtime,c3runtime'],['TyranoBuilder','PC','tyrano','TyranoBuilder','tyrano'],['Twine','PC','twine','Twine','twine'],['HTML5 / JavaScript','PC','html5','HTML5 / JavaScript','html,htm'],['Electron','PC','electron','Electron','asar'],['Adobe Flash','PC','flash','Ruffle (referência)','swf'],['Java ME','Celular antigo','j2me','Java ME (referência)','jar,jad'],['Jogos Android','Android','android','','apk,xapk,apks']
 ].map(([name,brand,id,cores,ext])=>({name,brand,id,cores:cores.split(', ').filter(Boolean),ext:ext.split(',')}));
@@ -2002,16 +2051,18 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   async function applyBackup78(plan){
     if(!plan||backupBusy78())return;
-    generalBusy78=true;let oldCovers=null,changed=false;
+    generalBusy78=true;
     try{
       if(!validateGeneral67(plan.data,systems.map(x=>x.id)))throw Error('Backup inválido.');
-      if(plan.covers){oldCovers=await coverDB38('covers38')||{};await storeCovers38({...oldCovers,...plan.covers});changed=true}
-      localStorage.setItem('forja-visual-v1',JSON.stringify(plan.data));
-      generalPending67=null;restoreData10=null;location.reload();
+      const target=JSON.stringify(plan.data);
+      if(plan.covers)await stageRestore80(target,plan.covers);
+      localStorage.setItem('forja-visual-v1',target);
+      generalPending67=null;restoreData10=null;location.reload();return;
     }catch(e){
-      if(changed)try{await storeCovers38(oldCovers)}catch{toast('Falha ao reverter capas. Os arquivos de backup foram preservados.');return}
+      try{await recoverRestore80()}catch{toast('Restauração interrompida. Reinicie o Forja para tentar recuperar os dados.');return}
       toast('Não foi possível restaurar. Confira o espaço disponível.');
-    }finally{generalBusy78=false}
+      generalBusy78=false;
+    }
   }
   function autoBackupTick78(){
     const cfg=backupAutoSettings78(),now=Date.now();

@@ -338,3 +338,7 @@ const due78=controlHelper74('// BEGIN portable backup manifest','// END portable
 const row78={id:'a',shape:'3x4',ext:'png',base64:'YWJj'};
 assert.equal(manifest78(backup67,[row78]).length,1);assert.equal(manifest78(backup67,[row78,row78]),null);assert.equal(manifest78(backup67,[{...row78,id:'other'}]),null);assert.equal(manifest78(backup67,[{...row78,ext:'svg'}]),null);assert.equal(manifest78(backup67,[{...row78,base64:'../!'}]),null);assert.equal(due78(false,0,100000000),false);assert.equal(due78(true,100000000,100000001),false);assert.equal(due78(true,100000000,186400000),true);
 console.log('Backup completo: manifesto de capas, identidade, duplicatas, formatos e intervalo automático.');
+
+const recovery80=controlHelper74('// BEGIN restore recovery decision','// END restore recovery decision','restoreRecovery80');
+assert.equal(recovery80(null,'old'),'none');assert.equal(recovery80({target:'new',previous:{}},'new'),'commit');assert.equal(recovery80({target:'new',previous:{}},'old'),'rollback');assert.equal(recovery80({target:'new',previous:{}},null),'rollback');assert.throws(()=>recovery80({target:'new',previous:[]},'new'));
+console.log('Restauração interrompida: decisão de confirmar ou reverter antes de inicializar.');
