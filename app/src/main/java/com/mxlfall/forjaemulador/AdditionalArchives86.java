@@ -11,7 +11,7 @@ import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry;
 import org.apache.commons.compress.archivers.sevenz.SevenZFile;
 import org.apache.commons.compress.archivers.sevenz.SevenZFileOptions;
 
-/** Readers adapted from Forja forja-rebuild. RAR4 and 7z only; no links or filesystem metadata restored. */
+/** Readers adapted from Forja forja-rebuild. RAR4, RAR5 and 7z; no links or filesystem metadata restored. */
 final class AdditionalArchives86 {
     static String format(String name){String n=name.toLowerCase(Locale.ROOT);return n.endsWith(".zip")?"zip":n.endsWith(".rar")?"rar":n.endsWith(".7z")?"7z":"";}
     static void check(BooleanSupplier stop)throws IOException{if(stop.getAsBoolean()||Thread.currentThread().isInterrupted())throw new InterruptedIOException("Cancelado");}
@@ -99,7 +99,7 @@ final class AdditionalArchives86 {
     static SevenZFile seven(File f)throws IOException{return new SevenZFile(f,SevenZFileOptions.builder().withMaxMemoryLimitInKb(64*1024).build());}
     static List<Entry> inspect(File f,String format,BooleanSupplier stop)throws Exception{
         List<Entry> out;
-        if("rar".equals(format)){preflight(f,stop);try(Archive ar=new Archive(f)){out=entries(ar,stop);}}
+        if("rar".equals(format)){if(ForjaRar5Import.matches(f))out=ForjaRar5Import.inspect(f,stop);else{preflight(f.getCanonicalFile(),stop);try(Archive ar=new Archive(f)){out=entries(ar,stop);}}}
         else if("7z".equals(format)){try(SevenZFile ar=seven(f)){out=entries(ar,stop);}}
         else throw new IOException("Formato inválido");
         validate(out,null);return out;
@@ -124,8 +124,21 @@ final class AdditionalArchives86 {
     }
     static ZipExtraction.Result extract(File f,String format,String member,BooleanSupplier stop,ZipExtraction.Progress progress,ZipExtraction.PublicSink85 sink)throws Exception{
         long written=0;int files=0;
-        if("rar".equals(format)){
-            preflight(f,stop);try(Archive ar=new Archive(f)){
+        if("rar".equals(format)&&ForjaRar5Import.matches(f)){
+            List<Entry> plan=ForjaRar5Import.inspect(f,stop);long total=validate(plan,member);progress.update(0,total);
+            try(ForjaRar5Import ar=new ForjaRar5Import(f)){
+                byte[] buffer=new byte[65536];int i=0;Entry e;
+                while((e=ar.next(stop))!=null){
+                    if(i>=plan.size())throw new IOException("Índice alterado");
+                    Entry prior=plan.get(i++);
+                    if(!e.path.equals(prior.path)||e.size!=prior.size||e.directory!=prior.directory)throw new IOException("Índice alterado");
+                    if(e.directory){ar.readTo(new OutputStream(){public void write(int v)throws IOException{throw new IOException("Pasta com conteúdo");}},buffer,stop);sink.directory(e.path);}
+                    else{written+=write(e,sink,out->ar.readTo(out,buffer,stop),stop,progress,written,total);files++;}
+                }
+                if(i!=plan.size())throw new IOException("Índice incompleto");
+            }
+        }else if("rar".equals(format)){
+            preflight(f.getCanonicalFile(),stop);try(Archive ar=new Archive(f)){
                 List<Entry> plan=entries(ar,stop);long total=validate(plan,member);progress.update(0,total);int i=0;
                 for(FileHeader h:ar.getFileHeaders()){Entry e=plan.get(i++);written+=write(e,sink,out->ar.extractFile(h,out),stop,progress,written,total);if(!e.directory)files++;}
             }

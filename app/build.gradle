@@ -37,12 +37,14 @@ android {
     }
     sourceSets {
         main.assets.srcDirs = [layout.buildDirectory.dir('generated/forjaAssets').get().asFile]
+        main.jniLibs.srcDir(layout.buildDirectory.dir('generated/rar5Jni'))
     }
 }
 
 def privateMark = rootProject.file('private-assets/forja-wordmark.svg')
 def preparedAssets = tasks.register('prepareForjaAssets', Sync) {
     from('src/main/assets')
+    from(layout.buildDirectory.file('generated/rar5Jni/libarchive-COPYING.txt')) { into 'licenses' }
     into(layout.buildDirectory.dir('generated/forjaAssets'))
     // An absent optional mark is a valid input state for internal debug validation.
     inputs.files(privateMark.isFile() ? [privateMark] : []).withPropertyName('privateWordmark')
