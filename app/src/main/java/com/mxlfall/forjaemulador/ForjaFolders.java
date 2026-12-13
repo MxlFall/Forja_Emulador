@@ -384,9 +384,12 @@ public final class ForjaFolders {
                         Uri doc=Uri.parse(item.getString("uri"));
                         if(!"content".equals(doc.getScheme()) || !java.util.Objects.equals(tree.getAuthority(),doc.getAuthority()) || !DocumentsContract.isTreeUri(doc) || !DocumentsContract.getTreeDocumentId(tree).equals(DocumentsContract.getTreeDocumentId(doc))) throw new SecurityException();
                         Uri safe=DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getDocumentId(doc));
-                        try(Cursor c=activity.getContentResolver().query(safe,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID},null,null,null)) {
-                            if(c!=null && c.moveToFirst()) status="available";
-                            else if(c!=null) status="unavailable";
+                        try(Cursor c=activity.getContentResolver().query(safe,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED},null,null,null)) {
+                            if(c!=null && c.moveToFirst()){
+                                status="available";
+                                if(!c.isNull(1))row.put("size",c.getLong(1));
+                                if(!c.isNull(2))row.put("modified",c.getLong(2));
+                            }else if(c!=null) status="unavailable";
                         }
                     } catch(RuntimeException ignored) {}
                     row.put("status",status);rows.put(row);
@@ -668,6 +671,50 @@ public final class ForjaFolders {
                 }
             }catch(Exception ex){try{result.put("error","Não foi possível verificar ou remover a cópia privada. Nenhum ZIP original foi alterado.");}catch(Exception ignored){}}
             evaluate("window.ForjaNativeCopyResult62 && window.ForjaNativeCopyResult62("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
+    private JSONObject readCopyManifest(java.io.File file) throws Exception {
+        if(!file.isFile()||file.length()>32768)throw new java.io.IOException();
+        java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+        try(java.io.InputStream in=new java.io.FileInputStream(file)){
+            byte[] buf=new byte[4096];int n;
+            while((n=in.read(buf))!=-1){if(bytes.size()+n>32768||closed)throw new java.io.IOException();bytes.write(buf,0,n);}
+        }
+        return new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
+    }
+    /** Discover an unlinked completed copy only for the exact current game and archive version. */
+    @JavascriptInterface public void recoverExtractedCopy(String json,String request){
+        if(closed||json==null||json.length()>16000||request==null||request.length()>40)return;
+        worker.execute(()->{
+            JSONObject result=new JSONObject();
+            try{
+                JSONObject data=new JSONObject(json);
+                String id=data.getString("gameId"),system=data.getString("system"),uri=data.getString("uri"),member=data.getString("member");
+                long size=data.optLong("archiveSize",0),modified=data.optLong("archiveModified",0);
+                if(size<=0||modified<=0)throw new java.io.IOException("Versão desconhecida");
+                java.io.File parent=new java.io.File(activity.getFilesDir(),"extracted-games");
+                java.io.File[] files=parent.listFiles();
+                JSONObject found=null;int checked=0,matches=0;
+                if(files!=null)for(java.io.File manifest:files){
+                    if(closed||++checked>6000)throw new java.io.IOException();
+                    String name=manifest.getName();
+                    if(!name.endsWith(".json"))continue;
+                    String token=name.substring(0,name.length()-5);
+                    try{
+                        java.io.File root=ZipExtraction.copyRoot(parent,token);
+                        JSONObject owner=readCopyManifest(manifest);
+                        if(!id.equals(owner.optString("gameId"))||!system.equals(owner.optString("system"))||!uri.equals(owner.optString("uri"))||!member.equals(owner.optString("member"))||size!=owner.optLong("archiveSize",-1)||modified!=owner.optLong("archiveModified",-1))continue;
+                        if(!ZipExtraction.hasEntry(root,member))continue;
+                        if(++matches>1)break;
+                        ZipExtraction.Result measured=ZipExtraction.measure(root,()->closed);
+                        if(measured.bytes!=owner.optLong("bytes",-1)||measured.files!=owner.optInt("files",-1)){matches--;continue;}
+                        found=new JSONObject().put("root",token).put("member",member).put("bytes",measured.bytes).put("files",measured.files).put("archiveSize",size).put("archiveModified",modified);
+                    }catch(Exception ignored){}
+                }
+                if(matches==1&&found!=null)result.put("copy",found);
+                else result.put("error",matches>1?"Mais de uma cópia encontrada; nenhuma foi vinculada.":"Nenhuma cópia compatível encontrada.");
+            }catch(Exception ex){try{result.put("error","Não foi possível recuperar a cópia. Atualize a biblioteca para confirmar a versão do ZIP.");}catch(Exception ignored){}}
+            evaluate("window.ForjaNativeRecover65 && window.ForjaNativeRecover65("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
     private void notifyWrite(String token,String message,String error) {
