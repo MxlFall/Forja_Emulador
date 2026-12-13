@@ -193,6 +193,83 @@ public final class ForjaFolders {
             } catch(Exception ex) { notifyWrite("","","Não foi possível concluir a estrutura. Autorize a pasta .Forja com escrita e confira conflitos de nomes. As pastas já criadas são mantidas."); }
         });
     }
+    private static final class ScanEntry {
+        String id,name,mime; long size;
+        boolean directory() { return DocumentsContract.Document.MIME_TYPE_DIR.equals(mime); }
+    }
+    private static final class ScanLimit {
+        int remaining=20000;
+        boolean partial;
+    }
+    private java.util.List<ScanEntry> scanChildren(Uri tree,String parent,ScanLimit limit) {
+        java.util.List<ScanEntry> rows=new java.util.ArrayList<>();
+        String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE,DocumentsContract.Document.COLUMN_SIZE};
+        try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildChildDocumentsUriUsingTree(tree,parent),columns,null,null,null)) {
+            if(c==null) { limit.partial=true; return rows; }
+            while(c.moveToNext()) {
+                if(closed || limit.remaining--<=0) { limit.partial=true; break; }
+                ScanEntry row=new ScanEntry();row.id=c.getString(0);row.name=c.getString(1);row.mime=c.getString(2);row.size=c.isNull(3)?0:c.getLong(3);
+                if(row.id!=null && row.name!=null && !row.name.startsWith(".") && !row.name.equalsIgnoreCase("- Dados dos Jogos") && !row.name.equalsIgnoreCase("- Dados") && !row.name.equalsIgnoreCase("- Capturas de Tela")) rows.add(row);
+            }
+        }
+        return rows;
+    }
+    private ScanEntry scanDirectory(Uri tree,String parent,String name,ScanLimit limit) {
+        for(ScanEntry r:scanChildren(tree,parent,limit)) if(r.directory() && r.name.equalsIgnoreCase(name)) return r;
+        return null;
+    }
+    private JSONObject scanFile(Uri tree,ScanEntry row,String path) throws Exception {
+        JSONObject o=new JSONObject();o.put("name",row.name);o.put("path",path);o.put("size",row.size);
+        o.put("uri",DocumentsContract.buildDocumentUriUsingTree(tree,row.id).toString());return o;
+    }
+    private void scanNested(Uri tree,String parent,String prefix,int depth,JSONArray files,ScanLimit limit,java.util.Set<String> visited) throws Exception {
+        if(!visited.add(parent)) return;
+        if(depth>5 || limit.remaining<=0) {limit.partial=true;return;}
+        for(ScanEntry row:scanChildren(tree,parent,limit)) {
+            if(row.directory()) scanNested(tree,row.id,prefix+row.name+"/",depth+1,files,limit,visited);
+            else if(files.length()<3000) files.put(scanFile(tree,row,prefix+row.name));
+            else {limit.partial=true;return;}
+        }
+    }
+    @JavascriptInterface public void scanGames(String json,String request) {
+        if(closed || json==null || json.length()>16000 || request==null || request.length()>40) return;
+        worker.execute(() -> {
+            JSONObject result=new JSONObject();
+            try {
+                String stored=activity.getPreferences(0).getString("forjaTree",null);
+                if(stored==null) throw new SecurityException();
+                Uri tree=Uri.parse(stored);String root=DocumentsContract.getTreeDocumentId(tree);
+                try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)) {
+                    if(c==null || !c.moveToFirst() || !".Forja".equalsIgnoreCase(c.getString(0))) throw new IllegalArgumentException();
+                }
+                JSONArray config=new JSONArray(json),groups=new JSONArray();
+                if(config.length()>43) throw new IllegalArgumentException();
+                ScanLimit limit=new ScanLimit();
+                for(int i=0;i<config.length() && limit.remaining>0 && !closed;i++) {
+                    JSONObject p=config.getJSONObject(i);
+                    ScanEntry brand=scanDirectory(tree,root,validName(p.getString("brand")),limit);
+                    if(brand==null) continue;
+                    ScanEntry console=scanDirectory(tree,brand.id,validName(p.getString("folder")),limit);
+                    if(console==null) continue;
+                    for(ScanEntry entry:scanChildren(tree,console.id,limit)) {
+                        if(groups.length()>=1000) {limit.partial=true;break;}
+                        JSONArray files=new JSONArray();
+                        if(entry.directory()) scanNested(tree,entry.id,"",0,files,limit,new java.util.HashSet<>());
+                        else files.put(scanFile(tree,entry,entry.name));
+                        if(files.length()==0)continue;
+                        JSONObject group=new JSONObject();
+                        group.put("system",p.getString("id"));group.put("name",entry.name);group.put("dir",entry.directory());
+                        group.put("uri",DocumentsContract.buildDocumentUriUsingTree(tree,entry.id).toString());group.put("files",files);groups.put(group);
+                    }
+                    if(groups.length()>=1000)break;
+                }
+                result.put("groups",groups);result.put("partial",limit.partial);
+            } catch(Exception ex) {
+                try {result.put("error","Autorize a pasta .Forja e confira a permissão de leitura antes de escanear.");}catch(Exception ignored){}
+            }
+            evaluate("window.ForjaNativeScanResult && window.ForjaNativeScanResult("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
     private void notifyWrite(String token,String message,String error) {
         evaluate("window.ForjaNativeFolderWrite && window.ForjaNativeFolderWrite("+JSONObject.quote(token)+","+JSONObject.quote(message)+","+JSONObject.quote(error)+")");
     }
