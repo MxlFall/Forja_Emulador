@@ -1403,7 +1403,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   window.ForjaNativeFolderChanged=function(error){
     nativeFolderError51=error||'';
-    if(!error){resetNative51();scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoSignatures57.clear();autoLast57.clear();autoGlobal57=0;sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
+    if(!error){resetNative51();restoreRequest58='';restoreGame58=null;restoreConfig58=null;scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoSignatures57.clear();autoLast57.clear();autoGlobal57=0;sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
     if(page==='browser')render();
   };
   currentFolder21=function(){
@@ -1589,6 +1589,41 @@ if(typeof window.ForjaFolders!=='undefined'){
     return {format:'forja-game-config',version:1,gameId:g.id,system:sys.id,brand:sys.brand==='Celular antigo'?'Celular':sys.brand,console:sys.id==='html5'?'HTML5 - JavaScript':safeName21(sys.name),name:g.name,configuration:conf};
   }
   // END native per-game export
+  // BEGIN individual restore validation
+  function validateRestore58(data,g){
+    const plain=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+    if(!g||!plain(data)||data.format!=='forja-game-config'||data.version!==1||data.gameId!==g.id||data.system!==g.system||!plain(data.configuration))return null;
+    const c=data.configuration,k='game:'+g.id,scope=k+'|';
+    if(c.gameId!==g.id)return null;
+    let count=0;
+    function safe(v,depth=0){
+      if(++count>50000||depth>24)return false;
+      if(v===null||typeof v==='string'||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v))return true;
+      if(typeof v!=='object')return false;
+      return Object.entries(v).every(([key,val])=>!['__proto__','constructor','prototype'].includes(key)&&safe(val,depth+1));
+    }
+    if(!safe(c))return null;
+    const buckets=['preferences','configuration','mappings','controlStyles'];
+    for(const b of buckets){
+      if(!plain(c[b]))return null;
+      if(!Object.keys(c[b]).every(key=>key.startsWith(scope)||b==='configuration'&&(key===k||key.startsWith('layout:'+scope))))return null;
+    }
+    if(!Array.isArray(c.combos))return null;
+    return c;
+  }
+  // END individual restore validation
+  let restoreRequest58='',restoreGame58=null,restoreConfig58=null;
+  window.ForjaNativeRestoreResult=function(request,result){
+    if(request!==restoreRequest58)return;
+    restoreRequest58='';
+    const g=restoreGame58;
+    if(result.error){restoreGame58=null;toast(result.error);return}
+    const config=validateRestore58(result.data,g);
+    if(!config||selected!==g||!games.includes(g)||document.hidden){restoreGame58=null;toast('Restauração indisponível ou arquivo inválido.');return}
+    restoreConfig58=config;
+    dlg10('Restaurar configuração do jogo',note10(g.name)+note10('Cópia: '+result.filename)+note10('Aplicar as configurações, mapeamentos, estilos e combos desta cópia? As outras configurações da biblioteca permanecem intactas. A configuração atual deste jogo pode ser exportada antes de continuar.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeRestoreApply58">Restaurar</button>');
+  };
+
   let nativeDataRequest55='',nativeDataPending55=null;
   window.ForjaNativeGameDataResult=function(request,result){
     if(request!==nativeDataRequest55)return;
@@ -1612,6 +1647,25 @@ if(typeof window.ForjaFolders!=='undefined'){
       const request=sourceRequest56;
       try{window.ForjaFolders.checkSources(JSON.stringify([{id:g.id,uri:g.entryUri53}]),request);toast('Verificando origem. Abra Localizar pasta novamente para consultar o resultado.')}catch(e){sourceRequest56='';sourcePending56.clear();toast('Não foi possível verificar.')}return
     }
+    if(a==='nativeRestore58'){
+      if(restoreRequest58||nativeDataRequest55)return;
+      const g=selected,sys=systems.find(s=>s.id===g?.system),data=nativeGamePayload55(g,sys,null);
+      if(!data){toast('Selecione um jogo real.');return}
+      restoreGame58=g;restoreConfig58=null;restoreRequest58=String(++nativeSerial51);
+      modal=null;render();
+      try{window.ForjaFolders.readGameData(JSON.stringify(data),restoreRequest58)}catch(e){restoreRequest58='';restoreGame58=null;toast('Não foi possível ler a cópia.')}return
+    }
+    if(a==='nativeRestoreApply58'){
+      const g=restoreGame58,c=restoreConfig58;
+      if(!g||!c||selected!==g||!games.includes(g))return;
+      const k='game:'+g.id,scope=k+'|';
+      for(const [dest,src,config] of [[prefs,c.preferences,false],[V4.configs,c.configuration,true],[mappings,c.mappings,false],[V4.controlStyles,c.controlStyles,false]]){
+        for(const key of Object.keys(dest))if(key.startsWith(scope)||config&&(key===k||key.startsWith('layout:'+scope)))delete dest[key];
+        Object.assign(dest,src);
+      }
+      V4.combos[k]=c.combos;
+      restoreGame58=null;restoreConfig58=null;save();modal=null;render();toast('Configuração do jogo restaurada.');return
+    }
     if(a==='exportGamePC'){
       if(nativeDataRequest55){toast('Exportação em andamento.');return}
       const g=selected,sys=systems.find(s=>s.id===g?.system);
@@ -1619,7 +1673,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       const confs=gameData21(g).find(n=>n.key==='confs')||gameData21(g)[0];
       const config=confs.children().find(n=>n.name==='config.json')?.data;
       nativeDataPending55=nativeGamePayload55(g,sys,config);
-      dlg10('Exportar configuração do jogo',note10('Salvar uma nova cópia na pasta de dados individuais do jogo em .Forja. Nenhum arquivo anterior será substituído.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeDataConfirm55">Salvar no Forja</button>');return
+      dlg10('Exportar configuração do jogo',note10('Salvar uma nova cópia na pasta de dados individuais do jogo em .Forja. Nenhum arquivo anterior será substituído.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeRestore58">Restaurar cópia</button><button data-act="nativeDataConfirm55">Salvar no Forja</button>');return
     }
     if(a==='nativeDataConfirm55'){
       if(!nativeDataPending55||nativeDataRequest55)return;

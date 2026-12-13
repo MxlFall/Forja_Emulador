@@ -320,6 +320,66 @@ public final class ForjaFolders {
             evaluate("window.ForjaNativeSourcesResult && window.ForjaNativeSourcesResult("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
+    private String findDirectory(Uri tree,String parent,String name) {
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,parent);
+        String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try(Cursor c=activity.getContentResolver().query(children,cols,null,null,null)) {
+            if(c==null) throw new IllegalStateException();
+            int remaining=20000;
+            while(c.moveToNext()) {
+                if(--remaining<0 || closed) throw new IllegalStateException();
+                if(name.equalsIgnoreCase(c.getString(1)) && DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))) return c.getString(0);
+            }
+        }
+        throw new IllegalStateException("Pasta não encontrada");
+    }
+    /** Read the most recent explicit export, without creating or modifying files. */
+    @JavascriptInterface public void readGameData(String json,String request) {
+        if(closed || json==null || json.length()>12000 || request==null || request.length()>40) return;
+        worker.execute(() -> {
+            JSONObject result=new JSONObject();
+            try {
+                JSONObject query=new JSONObject(json);
+                String id=query.getString("gameId"),system=query.getString("system");
+                if(id.isEmpty()||id.length()>4096||system.length()>64) throw new IllegalArgumentException();
+                String stored=activity.getPreferences(0).getString("forjaTree",null);
+                if(stored==null) throw new SecurityException();
+                Uri tree=Uri.parse(stored);String root=DocumentsContract.getTreeDocumentId(tree);
+                try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)) {
+                    if(c==null||!c.moveToFirst()||!".Forja".equalsIgnoreCase(c.getString(0))) throw new IllegalArgumentException();
+                }
+                byte[] hash=java.security.MessageDigest.getInstance("SHA-256").digest((system+"\n"+id).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                StringBuilder hex=new StringBuilder("Jogo-");
+                for(byte b:hash) hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
+                String parent=findDirectory(tree,root,validName(query.getString("brand")));
+                parent=findDirectory(tree,parent,validName(query.getString("console")));
+                parent=findDirectory(tree,parent,"- Dados dos Jogos");
+                parent=findDirectory(tree,parent,hex.toString());
+                parent=findDirectory(tree,parent,"Confs");
+                String latest=null,docId=null;
+                try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildChildDocumentsUriUsingTree(tree,parent),new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)) {
+                    if(c==null) throw new IllegalStateException();
+                    int remaining=20000;
+                    while(c.moveToNext()) {
+                        if(--remaining<0||closed) throw new IllegalStateException();
+                        String name=c.getString(1);
+                        if(name!=null&&name.matches("config-[0-9]{13}-[0-9a-fA-F-]{36}\\.json")&&!DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))&&(latest==null||name.compareTo(latest)>0)) {latest=name;docId=c.getString(0);}
+                    }
+                }
+                if(docId==null) throw new IllegalStateException();
+                java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+                try(java.io.InputStream in=activity.getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree,docId))) {
+                    if(in==null) throw new IllegalStateException();
+                    byte[] buf=new byte[8192];int n;
+                    while((n=in.read(buf))!=-1) {if(bytes.size()+n>512*1024||closed) throw new IllegalArgumentException();bytes.write(buf,0,n);}
+                }
+                JSONObject data=new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
+                if(!"forja-game-config".equals(data.getString("format"))||data.getInt("version")!=1||!id.equals(data.getString("gameId"))||!system.equals(data.getString("system"))) throw new IllegalArgumentException();
+                result.put("data",data);result.put("filename",latest);
+            } catch(Exception ex) {try {result.put("error","Nenhuma cópia válida encontrada. Confira a autorização da .Forja e exporte uma configuração antes de restaurar.");}catch(Exception ignored){}}
+            evaluate("window.ForjaNativeRestoreResult && window.ForjaNativeRestoreResult("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
     /** Explicit export only: stable per-game directory, never replace user files. */
     @JavascriptInterface public void exportGameData(String json,String request) {
         if(closed || json==null || request==null || request.length()>40) return;

@@ -90,3 +90,17 @@ assert.equal(due57(1000,1000,301000),true);
 assert.equal(due57(undefined,1000,60999),false);
 assert.equal(due57(undefined,1000,61000),true);
 console.log('Descoberta automática: intervalo por plataforma e limite global verificados.');
+
+const restoreStart58=source.indexOf('// BEGIN individual restore validation'),restoreEnd58=source.indexOf('// END individual restore validation',restoreStart58);
+assert.ok(restoreStart58>=0&&restoreEnd58>restoreStart58);
+const restore58=vm.runInNewContext(source.slice(restoreStart58,restoreEnd58)+';validateRestore58');
+const game58={id:'one',system:'n64'},config58={gameId:'one',preferences:{'game:one|audio':true},configuration:{'layout:game:one|n64':[]},mappings:{},controlStyles:{},combos:[]};
+const backup58={format:'forja-game-config',version:1,gameId:'one',system:'n64',configuration:config58};
+assert.equal(restore58(backup58,game58),config58);
+assert.equal(restore58(backup58,{id:'two',system:'n64'}),null);
+assert.equal(restore58({...backup58,system:'ps1'},game58),null);
+assert.equal(restore58({...backup58,configuration:{...config58,preferences:{'global|audio':false}}},game58),null);
+assert.equal(restore58({...backup58,configuration:{...config58,preferences:{'game:two|audio':false}}},game58),null);
+assert.equal(restore58({...backup58,configuration:{...config58,combos:{}}},game58),null);
+assert.equal(restore58({...backup58,configuration:{...config58,mappings:JSON.parse('{"game:one|key":{"__proto__":{}}}')}},game58),null);
+console.log('Restauração: identidade, escopo individual, formato e chaves perigosas verificados.');
