@@ -20,12 +20,13 @@ Nome Forja, pacote com.mxlfall.forjaemulador, Android 10/API 29 mínimo inicialm
 - [x] Confirmar primeira execução do workflow e resolver eventuais erros de build/lint. Primeira execução 49066813604: validação da interface aprovada; falha no setup-android@v3 ao procurar pacote obsoleto tools, antes de compilar. Corrigido no commit 9b3958c com SDK preinstalado e instalação somente dos componentes necessários. Segunda execução 49067224557: SDK, Gradle e validação estática passaram; prepareForjaAssets falhou porque Gradle exigiu o arquivo privado ausente, apesar de optional(). Corrigido em 6f80d4c declarando uma coleção vazia quando o arquivo não existe, com estado de presença como entrada. A release continua bloqueada sem o SVG e assinatura. Terceira execução: 49067386045 — concluída com sucesso, assembleDebug, lintDebug e existência do APK interno confirmados; não houve distribuição.
 - [ ] Nova chave permanente e backup seguro; nenhuma release criada.
 - [ ] Validar interface lado a lado em Android 10; preservar visual do Hatchable, não criar interface alternativa.
-- [x] Implementação inicial de navegação nativa de pastas via SAF: autorização persistente de leitura, consulta assíncrona, navegação no gerenciador original, pesquisa, atualização e propriedades dos arquivos. O usuário seleciona .Forja ou outra pasta pelo seletor Android; sem acesso irrestrito, escrita, importação automática ou abertura real de arquivos ainda. Testes Android pendentes.
-- [ ] Validar integração SAF em dispositivo, adicionar criação/organização das pastas, integração real da biblioteca e reconhecimento de jogos, configurações gerais/console/jogo, controles virtuais e físicos, perfis, combos, multiplayer local, capas, favoritos e histórico; verificar orientação e TV.
+- [x] Implementação inicial de navegação nativa de pastas via SAF: autorização persistente de leitura, consulta assíncrona, navegação no gerenciador original, pesquisa, atualização e propriedades dos arquivos. O usuário seleciona .Forja ou outra pasta pelo seletor Android; compilação/lint aprovados na execução 49067647044. Sem acesso irrestrito. Testes em dispositivo pendentes.
+- [x] Implementação de criação de pastas e estrutura .Forja via autorização persistente de escrita SAF. Menu existente, confirmação explícita, reutiliza pastas existentes sem substituir arquivos. Cria fabricantes, 43 plataformas, - Dados dos Jogos, - Dados e - Capturas de Tela. Nome de pasta HTML5 - JavaScript evita separador inválido, catálogo visual permanece igual. Sintaxe JS e 43 nomes verificados; compilação e teste em dispositivo pendentes.
+- [ ] Validar integração SAF em dispositivo, completar organização de dados por jogo, integração real da biblioteca e reconhecimento de jogos, configurações gerais/console/jogo, controles virtuais e físicos, perfis, combos, multiplayer local, capas, favoritos e histórico; verificar orientação e TV.
 - [ ] Testes e aprovação da fase sem motores.
 
 ## Próxima tarefa
-Conferir compilação da integração SAF e testar autorização e navegação reais no Android; depois integrar criação da estrutura .Forja, biblioteca e demais funções, recuperar recursos gráficos faltantes sem violar licenças e validar fidelidade visual. Compilação inicial aprovada; testes em dispositivo ainda pendentes. Verificar estado real do repositório antes de alterar. Não distribuir APK de debug ou sem assinatura permanente.
+Conferir compilação da criação de pastas e testar autorização, navegação e escrita reais no Android; depois integrar biblioteca e reconhecimento de jogos e demais funções, recuperar recursos gráficos faltantes sem violar licenças e validar fidelidade visual. Compilação inicial aprovada; testes em dispositivo ainda pendentes. Verificar estado real do repositório antes de alterar. Não distribuir APK de debug ou sem assinatura permanente.
 
 ## Histórico confirmado
 - f0782ec: iniciar novo Forja Android.
@@ -36,7 +37,8 @@ Conferir compilação da integração SAF e testar autorização e navegação r
 - 2da96af: workflow de compilação interna e lint, sem distribuição.
 - 9b3958c: corrigir preparação do SDK Android no runner hospedado.
 - 6f80d4c: corrigir entrada opcional do SVG privado na validação interna.
-- 80c668d, dfcd163, edade2a, 087dd0e: implementar ponte SAF de leitura e navegação no gerenciador original. Validação CI: 49067647044, queued.
+- 80c668d, dfcd163, edade2a, 087dd0e: implementar ponte SAF de leitura e navegação no gerenciador original. Validação CI: 49067647044, success (assembleDebug e lintDebug).
+- c479edf, 384d39d, 29aa621: criação de pastas e estrutura do Forja, nome de pasta HTML5 compatível. CI: 49067976867, in_progress.
 
 ## Etapa futura
 Após aprovação da base, migrar Visual Novel e RPG Maker e tradução offline/IA do antigo Forja. Depois motores retro, priorizando NES, SNES, N64, PS1, PSP. Não integrar antes da aprovação.
