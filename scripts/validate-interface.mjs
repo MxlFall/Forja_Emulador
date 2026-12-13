@@ -413,3 +413,9 @@ const listed95=copies95([{name:folder95,modified:1},{name:folder95+'.partial',mo
 assert.equal(listed95.length,2);assert.equal(listed95[0].partial,true);assert.equal(listed95[1].partial,false);
 assert.equal(copies95(null).length,0);
 console.log('Pastas públicas: identificadores limitados e distinção entre finalizadas e parciais.');
+
+const owned96=copies95([{name:folder95,owned:true},{name:folder95+'.partial',owned:true}]);
+assert.equal(owned96.find(x=>!x.partial).owned,true);
+assert.equal(owned96.find(x=>x.partial).owned,false);
+assert.equal(copies95([{name:folder95,owned:'true'}])[0].owned,false);
+console.log('Cópias públicas: ações somente para registro de propriedade válido; parciais protegidas.');

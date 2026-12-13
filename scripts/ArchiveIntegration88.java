@@ -65,6 +65,12 @@ public final class ArchiveIntegration88 {
         check(ZipExtraction.isPublicCopy95("Exportacao-"+publicToken+".partial"),"Partial public folder");
         check(!ZipExtraction.isPublicCopy95("../Extracao-"+publicToken),"Invalid public folder");
         check(!ZipExtraction.isPublicCopy95("Extracao-"+publicToken+".partial.partial"),"Invalid partial suffix");
+        String hash96="a".repeat(64);
+        check(ZipExtraction.publicMatches96(hash96,4,1,hash96,4,1),"Public record matches");
+        check(!ZipExtraction.publicMatches96(hash96,4,1,"b".repeat(64),4,1),"Public content changed");
+        check(!ZipExtraction.publicMatches96(hash96,4,1,hash96,5,1),"Public byte count changed");
+        check(!ZipExtraction.publicMatches96(hash96,4,1,hash96,4,2),"Public file count changed");
+        check(!ZipExtraction.publicMatches96("",4,1,"",4,1),"Unverified public record");
         File root=new File(args[0]);byte[] payload=Files.readAllBytes(new File(root,"payload.bin").toPath());
         for(String name:new String[]{"rar4.rar","rar5.rar","zip64.zip","plain.zip"})checkArchive(root,new File(root,name),name.endsWith(".rar")?"rar":"zip",null,payload);
         for(String name:new String[]{"rar4-crc.rar","rar5-crc.rar","rar5-header.rar","rar5-no-crc.rar"})reject(root,new File(root,name),"rar",null,MEMBER,false);

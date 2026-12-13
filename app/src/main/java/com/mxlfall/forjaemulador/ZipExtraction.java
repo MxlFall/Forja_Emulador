@@ -189,6 +189,14 @@ final class ZipExtraction {
         if(cancelled.getAsBoolean()||measured.bytes!=bytes||measured.files!=files||expected==null||!expected.matches("[0-9a-f]{64}"))return false;
         return expected.equals(treeDigest83(root,cancelled))&&!cancelled.getAsBoolean();
     }
+    static void digestNode96(java.security.MessageDigest digest,String path,boolean directory){
+        byte[] key=path.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        digest.update(java.nio.ByteBuffer.allocate(4).putInt(key.length).array());digest.update(key);
+        digest.update((byte)(directory?0:1));
+    }
+    static boolean publicMatches96(String expected,long bytes,int files,String actual,long actualBytes,int actualFiles){
+        return expected!=null&&expected.matches("[0-9a-f]{64}")&&expected.equals(actual)&&bytes>=0&&bytes==actualBytes&&files>=0&&files==actualFiles;
+    }
     static String treeDigest83(File root,BooleanSupplier cancelled) throws Exception {
         java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
         if(!root.isDirectory()||java.nio.file.Files.isSymbolicLink(root.toPath()))throw new IOException("Raiz inválida");
@@ -198,14 +206,13 @@ final class ZipExtraction {
             File f=queue.removeFirst();
             if(cancelled.getAsBoolean()||++entries>MAX_ENTRIES*4||!f.getCanonicalFile().equals(f.getAbsoluteFile()))throw new IOException("Cópia alterada");
             String name=f.equals(root)?"":f.getPath().substring(root.getPath().length()+1);
-            byte[] key=name.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-            digest.update(java.nio.ByteBuffer.allocate(4).putInt(key.length).array());digest.update(key);
+            digestNode96(digest,name,f.isDirectory());
             if(f.isDirectory()){
-                digest.update((byte)0);File[] children=f.listFiles();if(children==null)throw new IOException("Pasta indisponível");
+                File[] children=f.listFiles();if(children==null)throw new IOException("Pasta indisponível");
                 Arrays.sort(children,Comparator.comparing(File::getName));
                 for(File child:children){if(queue.size()>=MAX_ENTRIES*4)throw new IOException("Limite de entradas");queue.add(child);}
             }else if(f.isFile()){
-                digest.update((byte)1);try(InputStream in=new FileInputStream(f)){digest.update(digest83(in,cancelled).getBytes(java.nio.charset.StandardCharsets.US_ASCII));}
+                try(InputStream in=new FileInputStream(f)){digest.update(digest83(in,cancelled).getBytes(java.nio.charset.StandardCharsets.US_ASCII));}
             }else throw new IOException("Arquivo indisponível");
         }
         return hex83(digest.digest());

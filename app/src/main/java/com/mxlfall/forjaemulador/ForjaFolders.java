@@ -718,6 +718,7 @@ public final class ForjaFolders {
                     publicStage85=finalized;
                     verifyPublicFolder95(publicStage85,folder);
                     if(extractionCancelled(request)||!tree.equals(writableTree()))throw new java.io.IOException("Extração interrompida");
+                    recordPublic96(tree,publicStage85,folder,data,output.bytes,output.files,null,()->extractionCancelled(request));
                     result.put("publicPath85",".Forja/"+brandName+"/"+consoleName+"/- Dados dos Jogos/"+game+"/Extraídos/"+folder);
                     result.put("bytes",output.bytes);result.put("files",output.files);publicStage85=null;
                 }else{
@@ -888,12 +889,114 @@ public final class ForjaFolders {
                     if(!row.directory()||!ZipExtraction.isPublicCopy95(row.name))continue;
                     if(!names.add(row.name))throw new java.io.IOException("Pasta pública ambígua");
                     if(rows.length()>=200){truncated=true;continue;}
-                    rows.put(new JSONObject().put("name",row.name).put("partial",row.name.endsWith(".partial")).put("modified",row.modified));
+                    boolean owned=false;
+                    if(!row.name.endsWith(".partial"))try{owned=publicOwner96(readCopyManifest(publicRecord96(row.name)),data,tree,row);}catch(Exception ignored){}
+                    rows.put(new JSONObject().put("name",row.name).put("partial",row.name.endsWith(".partial")).put("modified",row.modified).put("owned",owned));
                 }
                 if(closed||!stored.equals(activity.getPreferences(0).getString("forjaTree",null)))throw new SecurityException();
                 result.put("rows",rows).put("partial",limit.partial||truncated);
             }catch(Exception ex){try{result.put("error","Pasta Extraídos ausente ou inacessível. Confira a autorização da .Forja.");}catch(Exception ignored){}}
             evaluate("window.ForjaPublicCopies95 && window.ForjaPublicCopies95("+JSONObject.quote(request)+","+result.toString()+")");
+        });
+    }
+    // Public copies are independent documents. Only a verified, app-owned record can be removed here.
+    private static final class PublicNode96 {
+        final String id,path;final boolean dir;
+        PublicNode96(String id,String path,boolean dir){this.id=id;this.path=path;this.dir=dir;}
+    }
+    private JSONObject publicDigest96(Uri tree,String root,java.util.function.BooleanSupplier stop)throws Exception{
+        java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
+        java.util.ArrayDeque<PublicNode96> queue=new java.util.ArrayDeque<>();
+        java.util.HashSet<String> seen=new java.util.HashSet<>();
+        queue.add(new PublicNode96(root,"",true));seen.add(root);
+        int entries=0,files=0;long total=0;byte[] buffer=new byte[65536];
+        while(!queue.isEmpty()){
+            if(stop.getAsBoolean()||++entries>ZipExtraction.MAX_ENTRIES*4)throw new java.io.IOException("Limite de verificação");
+            PublicNode96 node=queue.removeFirst();
+            ZipExtraction.digestNode96(digest,node.path,node.dir);
+            if(node.dir){
+                java.util.TreeMap<String,PublicNode96> children=new java.util.TreeMap<>();
+                String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+                try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildChildDocumentsUriUsingTree(tree,node.id),cols,null,null,null)){
+                    if(c==null)throw new java.io.IOException("Pasta indisponível");
+                    while(c.moveToNext()){
+                        if(stop.getAsBoolean()||seen.size()>=ZipExtraction.MAX_ENTRIES*4)throw new java.io.IOException("Limite de verificação");
+                        String id=c.getString(0),name=validName(c.getString(1));
+                        String path=node.path.isEmpty()?name:node.path+"/"+name;
+                        boolean dir=DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2));
+                        ZipExtraction.path(path,dir);
+                        if(id==null||!seen.add(id)||children.putIfAbsent(name,new PublicNode96(id,path,dir))!=null)throw new java.io.IOException("Pasta ambígua");
+                    }
+                }
+                queue.addAll(children.values());
+            }else{
+                if(++files>ZipExtraction.MAX_ENTRIES)throw new java.io.IOException("Limite de arquivos");
+                java.security.MessageDigest content=java.security.MessageDigest.getInstance("SHA-256");
+                try(java.io.InputStream in=activity.getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree,node.id))){
+                    if(in==null)throw new java.io.IOException("Arquivo indisponível");
+                    int n;while((n=in.read(buffer))!=-1){
+                        if(stop.getAsBoolean()||n>Long.MAX_VALUE-total)throw new java.io.IOException("Verificação interrompida");
+                        content.update(buffer,0,n);total+=n;
+                    }
+                }
+                digest.update(ZipExtraction.hex83(content.digest()).getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            }
+        }
+        return new JSONObject().put("hash",ZipExtraction.hex83(digest.digest())).put("bytes",total).put("files",files);
+    }
+    private java.io.File publicRecord96(String folder)throws Exception{
+        if(!ZipExtraction.isPublicCopy95(folder)||folder.endsWith(".partial"))throw new java.io.IOException("Identificador inválido");
+        java.io.File dir=new java.io.File(activity.getFilesDir(),"public-copy-records");
+        if(!dir.isDirectory()&&!dir.mkdir()||java.nio.file.Files.isSymbolicLink(dir.toPath()))throw new java.io.IOException("Registro indisponível");
+        return new java.io.File(dir,folder+".json");
+    }
+    private void recordPublic96(Uri tree,Uri uri,String folder,JSONObject data,long bytes,int files,String baseline,java.util.function.BooleanSupplier stop)throws Exception{
+        JSONObject measured=publicDigest96(tree,DocumentsContract.getDocumentId(uri),stop);
+        if(measured.getLong("bytes")!=bytes||measured.getInt("files")!=files||baseline!=null&&!baseline.equals(measured.getString("hash")))throw new java.io.IOException("Cópia pública alterada");
+        if(stop.getAsBoolean()||!tree.equals(writableTree()))throw new java.io.IOException("Operação interrompida");
+        JSONObject record=measured.put("gameId",data.getString("gameId")).put("system",data.getString("system")).put("tree",tree.toString()).put("document",DocumentsContract.getDocumentId(uri)).put("name",folder);
+        java.io.File target=publicRecord96(folder),pending=new java.io.File(target.getParentFile(),folder+".pending");
+        if(target.exists()||!pending.createNewFile())throw new java.io.IOException("Registro existente");
+        try{
+            try(java.io.FileOutputStream out=new java.io.FileOutputStream(pending)){out.write(record.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));out.getFD().sync();}
+            if(stop.getAsBoolean()||!tree.equals(writableTree())||target.exists()||!pending.renameTo(target))throw new java.io.IOException("Registro não finalizado");
+        }finally{if(pending.exists())pending.delete();}
+    }
+    private boolean publicOwner96(JSONObject record,JSONObject data,Uri tree,ScanEntry row){
+        return record.optString("gameId").equals(data.optString("gameId"))&&record.optString("system").equals(data.optString("system"))&&record.optString("tree").equals(tree.toString())&&record.optString("document").equals(row.id)&&record.optString("name").equals(row.name)&&record.optString("hash").matches("[0-9a-f]{64}");
+    }
+    @JavascriptInterface public void managePublicCopy96(String json,String request){
+        if(closed||json==null||json.length()>16000||request==null||request.isEmpty()||request.length()>40)return;
+        worker.execute(()->{
+            JSONObject result=new JSONObject();
+            try{
+                JSONObject data=new JSONObject(json);String name=data.getString("name");
+                java.io.File manifest=publicRecord96(name);JSONObject record=readCopyManifest(manifest);
+                String stored=activity.getPreferences(0).getString("forjaTree",null);if(stored==null)throw new SecurityException();
+                Uri tree=Uri.parse(stored);String parent=backupRoot(tree);
+                parent=findDirectory(tree,parent,validName(data.getString("brand")));
+                parent=findDirectory(tree,parent,validName(data.getString("console")));
+                parent=findDirectory(tree,parent,"- Dados dos Jogos");
+                String game="Jogo-"+ZipExtraction.hex83(java.security.MessageDigest.getInstance("SHA-256").digest((data.getString("system")+"\n"+data.getString("gameId")).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                parent=findDirectory(tree,parent,game);parent=findDirectory(tree,parent,"Extraídos");
+                ScanLimit limit=new ScanLimit();ScanEntry match=null;
+                for(ScanEntry row:scanChildren(tree,parent,limit))if(name.equals(row.name)){
+                    if(match!=null||!row.directory())throw new SecurityException();match=row;
+                }
+                if(limit.partial||match==null||!publicOwner96(record,data,tree,match))throw new SecurityException();
+                JSONObject measured=publicDigest96(tree,match.id,()->closed);
+                boolean verified=ZipExtraction.publicMatches96(record.getString("hash"),record.getLong("bytes"),record.getInt("files"),measured.getString("hash"),measured.getLong("bytes"),measured.getInt("files"));
+                if(closed||!stored.equals(activity.getPreferences(0).getString("forjaTree",null)))throw new SecurityException();
+                result.put("verified",verified).put("name",name).put("bytes",measured.getLong("bytes")).put("files",measured.getInt("files"));
+                if(data.optBoolean("delete")){
+                    if(!verified||!tree.equals(writableTree())||!record.getString("hash").equals(data.optString("confirmedHash")))throw new SecurityException();
+                    Uri uri=DocumentsContract.buildDocumentUriUsingTree(tree,match.id);
+                    verifyPublicFolder95(uri,name);
+                    if(!DocumentsContract.deleteDocument(activity.getContentResolver(),uri))throw new java.io.IOException("Exclusão recusada");
+                    result.put("removed",true);if(!manifest.delete())android.util.Log.w("Forja","Public copy record not removed");
+                }else if(verified)result.put("hash",record.getString("hash"));
+            }catch(Exception ex){try{result.put("error","Não foi possível verificar ou remover esta cópia pública. Compactado e cópia privada preservados; confira a pasta no gerenciador de arquivos.");}catch(Exception ignored){}}
+            evaluate("window.ForjaPublicManaged96 && window.ForjaPublicManaged96("+JSONObject.quote(request)+","+result.toString()+")");
         });
     }
     private void verifyPublicFolder95(Uri uri,String name)throws Exception{
@@ -962,6 +1065,7 @@ public final class ForjaFolders {
                 created=finalized;
                 verifyPublicFolder95(created,folder);
                 if(exportCancelled84(request)||!tree.equals(writableTree()))throw new java.io.IOException("Exportação interrompida");
+                recordPublic96(tree,created,folder,data,total,count,baseline,()->exportCancelled84(request));
                 result.put("path",".Forja/"+brand+"/"+console+"/- Dados dos Jogos/"+game+"/Extraídos/"+folder);
                 result.put("bytes",total);result.put("files",count);created=null;
             }catch(Exception ex){
