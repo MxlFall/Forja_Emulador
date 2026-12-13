@@ -21,3 +21,6 @@ Botão Voltar do Android invoca diretamente a função de navegação original b
 
 ## Foco dos controles (grupo 7D)
 A ponte nativa suspende gamepads durante perda de foco ou pausa, zera estados e cancela publicação adiada. Retoma somente com Activity ativa e foco da janela, sem duplicar a ativação. Proteção contra remoção de dispositivo durante leitura de eixos. CI do grupo 7C aprovada (49142791323). Ensaios físicos: abrir e cancelar seletor SAF, abrir painel de notificações, bloquear/desbloquear aparelho, desconectar e reconectar controle com botão/eixo acionado, repetir com dois a quatro controles, verificar teclado/mouse e retorno ao editor. Nenhuma garantia de validação física ainda.
+
+## Orientação e navegação Android (grupo 7F)
+A função backNav15 vive no escopo fechado do bundle; a ponte global ForjaNativeBack92 invoca a função original sem simular teclado. A orientação passa pela ponte ForjaDisplay92 com retrato/paisagem/auto e fallback web quando indisponível. TV é detectada em execução; preferências do usuário preservadas, sem forçar orientação em TV ou multiwindow. Não implementa fullscreen nativo nem certifica renderização física. CI 7E aprovada (49144246544); 7F pendente.

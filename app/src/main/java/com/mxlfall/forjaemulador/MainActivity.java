@@ -1,6 +1,10 @@
 package com.mxlfall.forjaemulador;
 
 import android.app.Activity;
+import android.app.UiModeManager;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
+import android.webkit.JavascriptInterface;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
@@ -24,6 +28,8 @@ public final class MainActivity extends Activity {
     private static final String HOME = "https://" + HOST + "/index.html";
     private static final int PICK_FILES = 40;
     private boolean activityResumed;
+    private boolean television;
+    private int desiredOrientation=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     private WebView web;
     private ForjaFolders folders;
     private NativeGamepads gamepads;
@@ -31,6 +37,8 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        UiModeManager mode=(UiModeManager)getSystemService(UI_MODE_SERVICE);
+        television=mode!=null&&mode.getCurrentModeType()==Configuration.UI_MODE_TYPE_TELEVISION;
         web = new WebView(this);
         web.setBackgroundColor(0xff111111);
         web.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
@@ -74,8 +82,32 @@ public final class MainActivity extends Activity {
         folders = new ForjaFolders(this, web);
         gamepads = new NativeGamepads(this,web);
         web.addJavascriptInterface(folders, "ForjaFolders");
+        web.addJavascriptInterface(new DisplayBridge(), "ForjaDisplay92");
         setContentView(web);
         if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
+    }
+    private final class DisplayBridge {
+        @JavascriptInterface public boolean isTelevision(){return television;}
+        @JavascriptInterface public void orientation(String value){
+            final int requested;
+            if("portrait".equals(value))requested=ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT;
+            else if("landscape".equals(value))requested=ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+            else if("auto".equals(value))requested=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+            else return;
+            runOnUiThread(()->{
+                if(isFinishing()||isDestroyed())return;
+                desiredOrientation=requested;
+                applyDisplayOrientation();
+            });
+        }
+    }
+    private void applyDisplayOrientation(){
+        int next=television||isInMultiWindowMode()?ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED:desiredOrientation;
+        if(getRequestedOrientation()!=next)setRequestedOrientation(next);
+    }
+    @Override public void onMultiWindowModeChanged(boolean inMultiWindow,Configuration config){
+        super.onMultiWindowModeChanged(inMultiWindow,config);
+        applyDisplayOrientation();
     }
     private static boolean isLocal(Uri uri) { return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) && (uri.getPort() == -1 || uri.getPort() == 443); }
     private static WebResourceResponse denied(int code, String reason) {
@@ -123,14 +155,14 @@ public final class MainActivity extends Activity {
         if (web == null) { super.onBackPressed(); return; }
         // System Back is navigation, not a keyboard key that a game can remap or hold.
         // Reuse the original UI's remote navigation logic, including the virtual keyboard.
-        web.evaluateJavascript("if(typeof backNav15==='function')backNav15();", null);
+        web.evaluateJavascript("window.ForjaNativeBack92 && window.ForjaNativeBack92()", null);
     }
     @Override protected void onSaveInstanceState(Bundle state) { if (web != null) web.saveState(state); super.onSaveInstanceState(state); }
     @Override protected void onDestroy() {
         if (pendingPicker != null) { pendingPicker.onReceiveValue(null); pendingPicker = null; }
         if (folders != null) { folders.close(); folders = null; }
         if(gamepads!=null){gamepads.close();gamepads=null;}
-        if (web != null) { web.removeJavascriptInterface("ForjaFolders"); web.destroy(); web = null; }
+        if (web != null) { web.removeJavascriptInterface("ForjaFolders"); web.removeJavascriptInterface("ForjaDisplay92"); web.destroy(); web = null; }
         super.onDestroy();
     }
 }

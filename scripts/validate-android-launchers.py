@@ -25,11 +25,12 @@ print("Android: launchers móveis/TV, touchscreen e gamepad opcionais, orientaç
 # Android Back must not be injected as a remappable or unbalanced keyboard key.
 activity_source = (root / "app/src/main/java/com/mxlfall/forjaemulador/MainActivity.java").read_text(encoding="utf-8")
 back_method = activity_source.split("public void onBackPressed()", 1)[1].split("@Override", 1)[0]
-assert "backNav15()" in back_method
+assert "window.ForjaNativeBack92()" in back_method
 assert "KeyboardEvent" not in back_method
 assert "super.onBackPressed()" in back_method
 js = (root / "app/src/main/assets/forja-start.js").read_text(encoding="utf-8")
 assert "function backNav15()" in js
+assert "installNativeBack92(window,backNav15)" in js
 print("Android: botão Voltar nativo separado da tecla Escape mapeável.")
 
 # Window focus loss and activity pause both suspend physical gamepads.
@@ -42,3 +43,14 @@ assert "if(!active||queued)return" in pads_source
 assert "if(active)return;active=true;refresh();publish();" in pads_source
 assert "InputDevice device=event.getDevice();if(device==null)return false;" in pads_source
 print("Android: suspensão de controles por foco, cancelamento de movimento pendente e dispositivo removido.")
+
+# Display requests must be whitelisted, marshalled to UI thread and not force TV/split screen.
+assert 'web.addJavascriptInterface(new DisplayBridge(), "ForjaDisplay92")' in activity_source
+assert 'web.removeJavascriptInterface("ForjaDisplay92")' in activity_source
+assert 'Configuration.UI_MODE_TYPE_TELEVISION' in activity_source
+assert 'television||isInMultiWindowMode()?' in activity_source
+assert 'getRequestedOrientation()!=next' in activity_source
+assert 'runOnUiThread(()->{' in activity_source
+assert 'if(isFinishing()||isDestroyed())return;' in activity_source
+assert 'onMultiWindowModeChanged(boolean inMultiWindow,Configuration config)' in activity_source
+print("Android: ponte de orientação nativa, detecção TV, multiwindow e navegação explícita.")

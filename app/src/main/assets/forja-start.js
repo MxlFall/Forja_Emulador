@@ -754,15 +754,23 @@ case'drawerHome14':case'drawerGames14':page='home';stack=[];category=null;manufa
 const portraitSystems15=new Set(['nds','3ds','j2me']);
 let ownFullscreen15=false,rotationPending15=false,rotationAttempt15=0,gameView15=false,locked15=false,focusMode15=false,focusEl15=null,focusKey15='',padLast15={},navLast15=0,lastDir15='',orientationPromptDismiss15=false;
 function orientation15(){let v=prefValue4('Orientação do layout','Automática','Aparência dos controles');if(v==='Automática')v=prefValue4('Orientação da tela','Automática','Vídeo');return v==='Retrato'?'portrait':v==='Paisagem'?'landscape':portraitSystems15.has(system4())?'portrait':'landscape'}
+// BEGIN Android display bridge
+function nativeTv92(bridge){try{return bridge?.isTelevision()===true}catch{return false}}
+function nativeOrientation92(bridge,value){
+  if(!bridge||!['portrait','landscape','auto'].includes(value))return false;
+  try{bridge.orientation(value);return true}catch{return false}
+}
+function installNativeBack92(target,handler){target.ForjaNativeBack92=()=>handler()}
+// END Android display bridge
 function currentOrientation15(){return innerWidth>=innerHeight?'landscape':'portrait'}
 function inGame15(){return page==='game'||page==='editor'}
 function isTouch15(){return (navigator.maxTouchPoints||0)>0&&matchMedia('(pointer: coarse)').matches}
-function tv15(){return !!prefs['global|Configurações|Modo TV']||!!prefValue4('Modo TV',false,'Configurações')}
-async function lockOrientation15(){if(!inGame15()||rotationPending15)return;let wanted=orientation15(),attempt=++rotationAttempt15;rotationPending15=true;orientationPromptDismiss15=false;try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen&&isTouch15()){try{await document.documentElement.requestFullscreen({navigationUI:'hide'});if(document.fullscreenElement===document.documentElement)ownFullscreen15=true}catch(e){}}
+function tv15(){return nativeTv92(window.ForjaDisplay92)||!!prefs['global|Configurações|Modo TV']||!!prefValue4('Modo TV',false,'Configurações')}
+async function lockOrientation15(){if(!inGame15()||rotationPending15)return;if(nativeOrientation92(window.ForjaDisplay92,orientation15())){orientationPromptDismiss15=false;adapt15();return}let wanted=orientation15(),attempt=++rotationAttempt15;rotationPending15=true;orientationPromptDismiss15=false;try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen&&isTouch15()){try{await document.documentElement.requestFullscreen({navigationUI:'hide'});if(document.fullscreenElement===document.documentElement)ownFullscreen15=true}catch(e){}}
 if(attempt!==rotationAttempt15||!inGame15()){if(ownFullscreen15&&document.fullscreenElement){ownFullscreen15=false;await document.exitFullscreen().catch(()=>{})}return}
 if(screen.orientation?.lock){try{await screen.orientation.lock(wanted);if(attempt!==rotationAttempt15||!inGame15()){screen.orientation.unlock?.();return}locked15=true}catch(e){locked15=false}}
 }finally{rotationPending15=false;adapt15()}}
-function releaseOrientation15(){rotationAttempt15++;if(locked15){try{screen.orientation?.unlock?.()}catch{}locked15=false}if(ownFullscreen15&&document.fullscreenElement){ownFullscreen15=false;document.exitFullscreen?.().catch(()=>{})}}
+function releaseOrientation15(){nativeOrientation92(window.ForjaDisplay92,'auto');rotationAttempt15++;if(locked15){try{screen.orientation?.unlock?.()}catch{}locked15=false}if(ownFullscreen15&&document.fullscreenElement){ownFullscreen15=false;document.exitFullscreen?.().catch(()=>{})}}
 function aspect15(){let s=system4();return ['psp','wii','construct','tyrano','twine','html5','electron','flash','vn','rpgm'].includes(s)?16/9:s==='gb'||s==='gbc'?10/9:s==='gba'?3/2:s==='nds'?2/3:s==='3ds'?4/5:s==='j2me'?3/4:4/3}
 function controlScale33(w,h,tv=false){let short=Math.max(1,Math.min(w,h)),long=Math.max(w,h);return Math.max(.30,Math.min(tv?2.1:1.8,short/360*Math.min(1.12,Math.max(.92,Math.sqrt(long/640)))))}
 function controlRects33(entries,w,h,scale,custom=false,pulse=1.07){let pad=Math.min(5,w*.025,h*.025),out=entries.map(e=>{let size=Math.max(.1,e.size||1),bw=Math.max(1,e.bw),bh=Math.max(1,e.bh);let fit=Math.min(1,Math.max(.01,(w-2*pad)/(bw*scale*size*pulse)),Math.max(.01,(h-2*pad)/(bh*scale*size*pulse)));return {...e,fit,bw,bh,size,x:w*e.x/100,y:h*e.y/100}});
@@ -793,6 +801,7 @@ function moveFocus15(dir){enableNav15();if(editMove34&&editMode&&!modal&&!keyPan
 let r=f.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,best=null,score=Infinity;for(let e of c){if(e===f)continue;let b=e.getBoundingClientRect(),dx=b.left+b.width/2-cx,dy=b.top+b.height/2-cy,primary=dir==='left'?-dx:dir==='right'?dx:dir==='up'?-dy:dy,perp=dir==='left'||dir==='right'?Math.abs(dy):Math.abs(dx);if(primary<2)continue;let cost=primary+perp*2.7+(perp>primary*1.5?300:0);if(cost<score){score=cost;best=e}}if(best)setFocus15(best);else{let sc=f.closest('main,.dialog,.menu,.drawer,.add-rows13,.platform-list17');if(sc&&['up','down'].includes(dir))sc.scrollBy({top:(dir==='down'?1:-1)*Math.max(40,sc.clientHeight*.65),behavior:'instant'})}}
 function confirm15(){enableNav15();let el=focusEl15;if(!el||!visible15(el))return;if(editMove34){editMove34=false;toast('Posição ajustada');return}if(editMode&&!modal&&el.matches('.ctrl[data-control]')){selectedButton13=el.dataset.control;applySelected13();editMove34=true;toast('Direcional move · confirmar termina');return}if(el.matches('select')){selectEdit34=selectEdit34===el?null:el;return}if(editable32(el)){if(el.id==='bindInput4'||el.id==='bindInput'){el.focus({preventScroll:true});return}rememberKeyTarget32(el);useKeyMode32(el);el.focus({preventScroll:true});if(!keyPanel32)keyboard10();ensureFocus15();return}if(el.matches('button,a,[data-act],input[type="checkbox"],input[type="radio"]')){el.click();ensureFocus15()}else el.focus()}
 function backNav15(){if(keyPanel32){closeKey32();ensureFocus15();return}if(selectEdit34){selectEdit34=null;return}if(editMove34){editMove34=false;toast('Posição ajustada');return}if(modal){modal=null;render()}else if(page==='game'){act('gamemenu')}else back()}
+installNativeBack92(window,backNav15);
 function scrollNav34(delta){let e=focusEl15?.closest('main,.dialog,.menu,.drawer')||document.querySelector('.shade .dialog,.shade .menu,.shade .drawer')||app.querySelector('main');if(e){e.scrollBy({top:delta*Math.max(50,e.clientHeight*.8),behavior:'instant'});let r=e.getBoundingClientRect(),c=focusCandidates15().filter(x=>{let b=x.getBoundingClientRect();return b.bottom>r.top&&b.top<r.bottom});if(c.length)setFocus15(delta>0?c[0]:c.at(-1),false)}}
 function sendInput34(detail){let z=$('#gamezone');if(z)z.dispatchEvent(new CustomEvent('forja:input',{bubbles:true,detail}))}
 const arrows34={up:'↑',down:'↓',left:'←',right:'→'};

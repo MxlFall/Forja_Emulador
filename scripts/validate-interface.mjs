@@ -375,3 +375,21 @@ console.log('Exclusão de original: vínculo, integridade disponível, origem co
 const exportGuard84=controlHelper74('// BEGIN public export guard','// END public export guard','canExport84');
 assert.equal(exportGuard84({extractedRoot61:'r'},{root:'r',status:'available',owned:true}),true);assert.equal(exportGuard84({extractedRoot61:'r'},{root:'x',status:'available',owned:true}),false);assert.equal(exportGuard84({extractedRoot61:'r'},{root:'r',status:'incomplete',owned:true}),false);assert.equal(exportGuard84({extractedRoot61:'r'},{root:'r',status:'available',owned:false}),false);
 console.log('Exportação pública: somente cópia própria e disponível.');
+
+const display92=source.slice(source.indexOf('// BEGIN Android display bridge'),source.indexOf('// END Android display bridge'));
+const bridge92=vm.runInNewContext(display92+';({nativeTv92,nativeOrientation92,installNativeBack92})');
+let calls92=[], backCount92=0, target92={};
+const fake92={isTelevision:()=>true,orientation:x=>calls92.push(x)};
+assert.equal(bridge92.nativeTv92(fake92),true);
+assert.equal(bridge92.nativeTv92(null),false);
+assert.equal(bridge92.nativeTv92({isTelevision(){throw Error('unavailable')}}),false);
+assert.equal(bridge92.nativeOrientation92(fake92,'portrait'),true);
+assert.equal(bridge92.nativeOrientation92(fake92,'landscape'),true);
+assert.equal(bridge92.nativeOrientation92(fake92,'auto'),true);
+assert.equal(bridge92.nativeOrientation92(fake92,'invalid'),false);
+assert.equal(bridge92.nativeOrientation92(null,'portrait'),false);
+assert.equal(bridge92.nativeOrientation92({orientation(){throw Error('unavailable')}},'portrait'),false);
+assert.deepEqual(calls92,['portrait','landscape','auto']);
+bridge92.installNativeBack92(target92,()=>++backCount92);
+assert.equal(target92.ForjaNativeBack92(),1);assert.equal(target92.ForjaNativeBack92(),2);
+console.log('Display Android: orientação permitida, fallback web, TV e callback Back exportado.');
