@@ -6,6 +6,25 @@ final class ZipMetadata88 {
     static int u16(RandomAccessFile r)throws IOException{return r.readUnsignedByte()|(r.readUnsignedByte()<<8);}
     static long u32(RandomAccessFile r)throws IOException{return (long)u16(r)|((long)u16(r)<<16);}
     static long u64(RandomAccessFile r)throws IOException{long low=u32(r),high=u32(r);if(high>0x7fffffffL)throw new IOException("Tamanho ZIP64 inválido");return low|(high<<32);}
+    private static long[] zip64(byte[] extra,boolean unpack,boolean pack,boolean local,boolean disk)throws IOException{
+        if(!unpack&&!pack&&!local&&!disk)return new long[0];
+        try(DataInputStream in=new DataInputStream(new ByteArrayInputStream(extra))){
+            while(in.available()>=4){
+                int type=in.readUnsignedByte()|(in.readUnsignedByte()<<8);
+                int length=in.readUnsignedByte()|(in.readUnsignedByte()<<8);
+                if(length>in.available())throw new IOException("Extra ZIP incompleto");
+                byte[] field=new byte[length];in.readFully(field);
+                if(type!=1)continue;
+                java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(field).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                int needed=(unpack?8:0)+(pack?8:0)+(local?8:0)+(disk?4:0);
+                if(length<needed)throw new IOException("Extra ZIP64 incompleto");
+                long[] values={unpack?b.getLong():-1,pack?b.getLong():-1,local?b.getLong():-1,disk?Integer.toUnsignedLong(b.getInt()):-1};
+                if(unpack&&values[0]<0||pack&&values[1]<0||local&&values[2]<0)throw new IOException("Tamanho ZIP64 inválido");
+                return values;
+            }
+        }
+        throw new IOException("Extra ZIP64 ausente");
+    }
     static void check(File file)throws IOException{
         try(RandomAccessFile r=new RandomAccessFile(file,"r")){
             long len=r.length(),end=-1;
@@ -36,9 +55,33 @@ final class ZipMetadata88 {
             for(long i=0;i<count;i++){
                 long pos=r.getFilePointer();
                 if(finish-pos<46||u32(r)!=0x02014b50L)throw new IOException("Diretório ZIP inválido");
-                r.seek(pos+28);
-                long fields=(long)u16(r)+u16(r)+u16(r);
-                if(fields>finish-pos-46)throw new IOException("Diretório ZIP incompleto");
+                r.seek(pos+8);
+                int flags=u16(r),method=u16(r);
+                r.seek(pos+20);
+                long packed=u32(r),unpacked=u32(r);
+                int nameLength=u16(r),extraLength=u16(r),commentLength=u16(r),entryDisk=u16(r);
+                long fields=(long)nameLength+extraLength+commentLength;
+                if(nameLength==0||fields>finish-pos-46)throw new IOException("Diretório ZIP incompleto");
+                r.seek(pos+42);long local=u32(r);
+                byte[] name=new byte[nameLength],extra=new byte[extraLength];
+                r.readFully(name);r.readFully(extra);
+                boolean u=unpacked==0xffffffffL,c=packed==0xffffffffL,l=local==0xffffffffL,d=entryDisk==65535;
+                if(u||c||l||d){
+                    long[] values=zip64(extra,u,c,l,d);
+                    if(u)unpacked=values[0];if(c)packed=values[1];if(l)local=values[2];
+                    if(d&&values[3]!=0)throw new IOException("ZIP multipartes");
+                }
+                if(entryDisk!=0&&!d)throw new IOException("ZIP multipartes");
+                if(local>offset||offset-local<30)throw new IOException("Cabeçalho local ZIP fora do arquivo");
+                r.seek(local);
+                if(u32(r)!=0x04034b50L)throw new IOException("Cabeçalho local ZIP inválido");
+                u16(r);int localFlags=u16(r),localMethod=u16(r);
+                if(localMethod!=method||(localFlags&0x809)!=(flags&0x809))throw new IOException("Cabeçalho local ZIP inconsistente");
+                r.seek(local+26);int localNameLength=u16(r),localExtraLength=u16(r);
+                long localFields=(long)localNameLength+localExtraLength;
+                if(localNameLength!=nameLength||localFields>offset-local-30||packed>offset-local-30-localFields)throw new IOException("Dados ZIP fora do arquivo");
+                byte[] localName=new byte[localNameLength];r.readFully(localName);
+                if(!java.util.Arrays.equals(name,localName))throw new IOException("Nome local ZIP inconsistente");
                 r.seek(pos+46+fields);
             }
             if(r.getFilePointer()!=finish)throw new IOException("Contagem ZIP inconsistente");

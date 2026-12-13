@@ -44,6 +44,23 @@ for label, raw in [('rar4', r4), ('rar5', r5)]:
     pos=raw.index(data)
     damaged[pos]^=0xff
     (root/(label+'-crc.rar')).write_bytes(damaged)
+# Small normal ZIP with independent central/local metadata corruption cases.
+with zipfile.ZipFile(root/'plain.zip','w') as archive:
+    archive.writestr(name.decode(),data)
+plain=(root/'plain.zip').read_bytes()
+cd=plain.index(b'PK\x01\x02')
+for label,position,replacement in [
+    ('disk',cd+34,struct.pack('<H',1)),
+    ('local-offset',cd+42,le(cd)),
+    ('packed-size',cd+20,le(len(plain)*2)),
+    ('method',cd+10,struct.pack('<H',99)),
+    ('flags',cd+8,struct.pack('<H',1)),
+    ('name',30,b'X'),
+    ('local-signature',0,b'XX'),
+    ('empty-name',cd+28,struct.pack('<H',0)),
+]:
+    bad=bytearray(plain);bad[position:position+len(replacement)]=replacement
+    (root/('zip-'+label+'.zip')).write_bytes(bad)
 zipfile.ZIP64_LIMIT=100
 with zipfile.ZipFile(root/'zip64.zip','w',allowZip64=True) as z:
     z.writestr(name.decode(),data)
