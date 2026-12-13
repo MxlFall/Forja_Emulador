@@ -21,6 +21,10 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.RenderProcessGoneDetail;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Button;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Collections;
@@ -63,7 +67,33 @@ public final class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setTextZoom(100);
         web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view,String url){if(gamepads!=null&&isLocal(Uri.parse(url)))gamepads.publish();}
+            @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
+                if(view!=web)return true;
+                // A terminated renderer cannot be reused. Cancel native work and allow an explicit retry.
+                if(folders!=null){folders.close();folders=null;}
+                if(gamepads!=null){gamepads.close();gamepads=null;}
+                pendingPicker=null;
+                desiredOrientation=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+                applyGameImmersion();applyDisplayOrientation();
+                web=null;
+                LinearLayout recovery=new LinearLayout(MainActivity.this);
+                recovery.setOrientation(LinearLayout.VERTICAL);
+                int padding=(int)(24*getResources().getDisplayMetrics().density);
+                recovery.setPadding(padding,padding,padding,padding);
+                recovery.setGravity(android.view.Gravity.CENTER);
+                recovery.setBackgroundColor(0xff111111);
+                TextView message=new TextView(MainActivity.this);
+                message.setTextColor(0xffffffff);
+                message.setText("A interface do Forja foi interrompida. Operações em andamento podem ter sido canceladas. Reabra para recuperar os dados já gravados.");
+                recovery.addView(message);
+                Button retry=new Button(MainActivity.this);retry.setText("Reabrir Forja");
+                retry.setOnClickListener(v->{if(!isFinishing()&&!isDestroyed())recreate();});
+                recovery.addView(retry);
+                setContentView(recovery);
+                view.destroy();
+                return true;
+            }
+            @Override public void onPageFinished(WebView view,String url){if(view==web&&gamepads!=null&&isLocal(Uri.parse(url)))gamepads.publish();}
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !isLocal(request.getUrl());
             }
@@ -81,6 +111,7 @@ public final class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if(view!=web){callback.onReceiveValue(null);return true;}
                 if (pendingPicker != null) pendingPicker.onReceiveValue(null);
                 pendingPicker = callback;
                 try { startActivityForResult(params.createIntent(), PICK_FILES); }
@@ -106,6 +137,7 @@ public final class MainActivity extends Activity {
             else return;
             runOnUiThread(()->{
                 if(isFinishing()||isDestroyed())return;
+                if(web==null)return;
                 desiredOrientation=requested;
                 applyDisplayOrientation();
                 applyGameImmersion();
@@ -178,6 +210,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         activityResumed=true;
+        if(web!=null)web.onResume();
         syncGamepadFocus();
         applyGameImmersion();
         if(web!=null) web.evaluateJavascript("window.ForjaNativeResume56 && window.ForjaNativeResume56()",null);
@@ -187,7 +220,7 @@ public final class MainActivity extends Activity {
         if(activityResumed&&hasWindowFocus())gamepads.resume();else gamepads.pause();
     }
     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);syncGamepadFocus();applyGameImmersion();}
-    @Override protected void onPause(){activityResumed=false;syncGamepadFocus();applyGameImmersion();super.onPause();}
+    @Override protected void onPause(){activityResumed=false;syncGamepadFocus();applyGameImmersion();if(web!=null)web.onPause();super.onPause();}
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){return gamepads!=null&&gamepads.key(event)||super.dispatchKeyEvent(event);}
     @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){return gamepads!=null&&gamepads.motion(event)||super.dispatchGenericMotionEvent(event);}
     @Override public void onBackPressed() {

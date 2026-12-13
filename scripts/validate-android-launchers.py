@@ -65,3 +65,13 @@ assert 'multiWindow=inMultiWindow;' in activity_source
 assert 'window.ForjaNativeDisplayChanged93()' in activity_source
 assert 'if(window.ForjaDisplay92&&inGame15())syncNativeDisplay93(orientation15())' in js
 print("Android: tela cheia API 29/30+, restauração de barras, foco e atualização de orientação.")
+
+# Renderer loss must cancel old bridges, detach the dead WebView, and require explicit retry.
+renderer = activity_source.split("public boolean onRenderProcessGone",1)[1].split("@Override",1)[0]
+assert "folders.close()" in renderer and "gamepads.close()" in renderer
+assert "pendingPicker=null" in renderer and "web=null" in renderer
+assert renderer.index("setContentView(recovery)") < renderer.index("view.destroy()")
+assert "retry.setOnClickListener" in renderer and "recreate()" in renderer
+assert "view==web&&gamepads!=null" in activity_source
+assert "web.onPause()" in activity_source and "web.onResume()" in activity_source
+print("Android: recuperação manual de renderer interrompido, encerramento de pontes e pausa/retomada.")
