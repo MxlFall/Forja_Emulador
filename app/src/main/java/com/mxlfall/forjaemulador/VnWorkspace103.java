@@ -70,6 +70,8 @@ final class VnWorkspace103 {
                 }else throw new IOException("Arquivo VN indisponível");
             }
             if(cancelled.getAsBoolean()||copied!=bytes||!expected.equals(ZipExtraction.hex83(digest.digest())))throw new IOException("Extração VN alterada");
+            // Start the retention window when preparation actually finishes.
+            if(!session.setLastModified(System.currentTimeMillis()))throw new IOException("Não foi possível registrar a preparação VN");
             committed=true;return output;
         }finally{if(!committed)discard(session);}
     }
@@ -95,6 +97,27 @@ final class VnWorkspace103 {
                 return !session.exists();
             }
         }catch(Exception ignored){return false;}
+    }
+    static final long ORPHAN_AGE110=24L*60*60*1000;
+    /** Startup maintenance is conservative: only aged, app-owned workspaces
+     * with no engine lease can be collected. Never follow links or traverse originals. */
+    static int cleanOrphans110(File extractionRoot,File leases,long now,BooleanSupplier cancelled)throws IOException{
+        if(extractionRoot==null||!extractionRoot.isDirectory()||Files.isSymbolicLink(extractionRoot.toPath()))return 0;
+        File parent=new File(extractionRoot.getCanonicalFile(),PARENT);
+        if(!parent.isDirectory()||Files.isSymbolicLink(parent.toPath())||!parent.equals(parent.getCanonicalFile()))return 0;
+        File[] children=parent.listFiles();
+        if(children==null)return 0;
+        int removed=0,checked=0;
+        for(File child:children){
+            if(cancelled.getAsBoolean()||++checked>1024)break;
+            if(!child.isDirectory()||Files.isSymbolicLink(child.toPath())||!child.equals(child.getCanonicalFile())||
+               !child.getName().matches("vn-session-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))continue;
+            long modified=child.lastModified();
+            if(modified<=0||modified>now||now-modified<ORPHAN_AGE110)continue;
+            if(cancelled.getAsBoolean())break;
+            if(discardIfIdle(child,leases))removed++;
+        }
+        return removed;
     }
     static void discard(File session){
         if(session==null)return;

@@ -60,6 +60,22 @@ public final class VnLaunchSourceTest {
             try{VnWorkspace103.prepare(wrapper,game,"0".repeat(64),()->false);throw new AssertionError("bad digest");}catch(IOException expectedFailure){}
             try{VnWorkspace103.prepare(wrapper,game,expected,()->true);throw new AssertionError("cancelled");}catch(IOException expectedFailure){}
             check(new File(root,"vn-work").list().length==0,"no failed stages");
+            File old=VnWorkspace103.prepare(wrapper,game,expected,()->false).getParentFile();
+            File busy=VnWorkspace103.prepare(wrapper,game,expected,()->false).getParentFile();
+            File fresh=VnWorkspace103.prepare(wrapper,game,expected,()->false).getParentFile();
+            long now=System.currentTimeMillis();
+            check(old.setLastModified(now-VnWorkspace103.ORPHAN_AGE110-1000),"age old");
+            check(busy.setLastModified(now-VnWorkspace103.ORPHAN_AGE110-1000),"age busy");
+            File other=new File(root,"vn-work/keep-me");check(other.mkdir(),"unrelated directory");
+            check(other.setLastModified(now-VnWorkspace103.ORPHAN_AGE110-1000),"age unrelated");
+            check(VnWorkspace103.cleanOrphans110(root,leases,now,()->true)==0&&old.exists(),"cancel preserves workspaces");
+            try(RandomAccessFile handle=new RandomAccessFile(VnWorkspace103.leaseFile(busy,leases),"rw");
+                java.nio.channels.FileLock lock=handle.getChannel().lock()){
+                check(VnWorkspace103.cleanOrphans110(root,leases,now,()->false)==1,"only aged idle removed");
+                check(!old.exists()&&busy.exists()&&fresh.exists()&&other.exists()&&game.exists(),"preserve active, fresh and unrelated");
+            }
+            check(VnWorkspace103.cleanOrphans110(root,leases,now,()->false)==1&&!busy.exists(),"recover orphan after process exit");
+            VnWorkspace103.discard(fresh);
             System.out.println("VN source and workspace preparation tests passed");
         }finally{try(java.util.stream.Stream<Path> paths=Files.walk(root.toPath())){for(Path p:paths.sorted(Comparator.reverseOrder()).toArray(Path[]::new))Files.deleteIfExists(p);}}
     }

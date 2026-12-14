@@ -75,7 +75,11 @@ public final class ForjaFolders {
     }
     private void cleanOldExtractionStages(){
         try{StorageMaintenance89.run(activity.getCacheDir(),true,System.currentTimeMillis(),true,()->closed);}catch(Exception ignored){}
-        for(java.io.File parent:mountedExtractionParents89())try{StorageMaintenance89.run(parent,false,System.currentTimeMillis(),true,()->closed);}catch(Exception ignored){}
+        for(java.io.File parent:mountedExtractionParents89())try{
+            StorageMaintenance89.run(parent,false,System.currentTimeMillis(),true,()->closed);
+            VnWorkspace103.cleanOrphans110(parent,new java.io.File(activity.getFilesDir(),"vn-leases"),
+                System.currentTimeMillis(),()->closed||((MainActivity)activity).vnSessionActive110()||vnPending102.get()!=null);
+        }catch(Exception ignored){}
     }
     @JavascriptInterface public void storageMaintenance89(String request,boolean remove){
         if(closed||request==null||!request.matches("[0-9]{1,40}"))return;

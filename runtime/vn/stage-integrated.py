@@ -47,6 +47,7 @@ ENV = r'''
                 forjaWorkspaceHandle109=new java.io.RandomAccessFile(lease,"rw");
                 forjaWorkspaceLock109=forjaWorkspaceHandle109.getChannel().tryLock();
                 if(forjaWorkspaceLock109==null)throw new java.io.IOException("VN workspace already running");
+                if(!game.isDirectory()||!game.canRead())throw new java.io.IOException("VN workspace no longer available");
             }
             nativeSetEnv("FORJA_GAME_DIR",game.getPath());
             nativeSetEnv("FORJA_SAVE_DIR",save.getPath());

@@ -38,7 +38,8 @@ public final class MainActivity extends Activity {
     private static final int STORAGE_PERMISSION = 43, ALL_FILES_SETTINGS = 44;
     private boolean storagePickerPending;
     private static final int VN_REQUEST102=45;
-    private boolean vnRunning102;
+    private volatile boolean vnRunning102;
+    boolean vnSessionActive110(){return vnRunning102;}
     private java.io.File vnWorkspace103;
     private String vnGameId107;
     private boolean activityResumed;
