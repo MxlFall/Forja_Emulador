@@ -156,7 +156,11 @@ public final class ForjaFolders {
             boolean wasGranted=canRead(uri);
             try{
                 if(closed)return;
-                activity.getContentResolver().takePersistableUriPermission(uri,flags);
+                if((flags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION)!=0) {
+                    activity.getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                } else {
+                    activity.getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                }
                 String grant=DocumentsContract.getTreeDocumentId(uri),root=grant;
                 String name;
                 try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(uri,grant),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){

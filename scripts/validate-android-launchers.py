@@ -96,6 +96,7 @@ assert "ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION" in activity_source
 assert "onRequestPermissionsResult" in activity_source and "finishStorageAuthorization()" in activity_source
 folder_source=(root/"app/src/main/java/com/mxlfall/forjaemulador/ForjaFolders.java").read_text(encoding="utf-8")
 assert 'putString("forjaRootId",root)' in folder_source
-assert "takePersistableUriPermission(uri,flags)" in folder_source
+assert "takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION)" in folder_source
+assert "takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)" in folder_source
 assert "rootId(tree)" in folder_source and "insideExternalRoot(tree,root,document)" in folder_source
 print("Android: adaptive icon, permissões API 29/30+, SAF persistente e raiz .Forja delimitada.")
