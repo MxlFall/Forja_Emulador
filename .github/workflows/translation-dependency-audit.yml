@@ -40,6 +40,19 @@ jobs:
           (root/'candidate-lock.json').write_text(json.dumps(lock,indent=2))
           PY
           python3 scripts/audit-dependencies.py --candidate-lock "$RUNNER_TEMP/translation-audit/build/inventory/candidate-lock.json" --report "$RUNNER_TEMP/translation-audit/build/inventory/advisories.json"
+      - name: Compile adapted original offline provider against Android SDK
+        run: |
+          set -euo pipefail
+          candidate="$RUNNER_TEMP/forja-offline-candidate"
+          mkdir -p "$candidate/src/main/java/com/mxlfall/forjaemulador"
+          cp runtime/translation/candidate/build.gradle runtime/translation/candidate/settings.gradle "$candidate/"
+          cp gradle.properties "$candidate/"
+          printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android"/>\n' > "$candidate/src/main/AndroidManifest.xml"
+          cp app/src/main/java/com/mxlfall/forjaemulador/{ForjaTranslations,ForjaTranslationStudio,TranslationFiles}.java "$candidate/src/main/java/com/mxlfall/forjaemulador/"
+          cp runtime/translation/candidate/*.java "$candidate/src/main/java/com/mxlfall/forjaemulador/"
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          gradle -p "$candidate" --no-daemon compileDebugJavaWithJavac candidateRuntimeInventory
+          cp "$candidate/build/candidate-android-inventory.json" "$RUNNER_TEMP/translation-audit/build/inventory/"
       - uses: actions/upload-artifact@v4
         with:
           name: translation-dependency-inventory

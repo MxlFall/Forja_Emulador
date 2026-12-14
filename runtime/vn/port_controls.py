@@ -35,7 +35,40 @@ def controls(generation):
     src=replace(src,'                if command == "advance":','                if command == "restart_game":\n                    return Confirm("Reiniciar o jogo? O progresso não salvo será perdido.", yes=Function(renpy.full_restart))()\n                if command == "advance":')
     # Only expose settings actually applied by this integrated runtime.
     src=replace(src,'                    for title, key in [("Economizar memória", "lowMemory"), ("Reduzir transições", "reduceTransitions"), ("Mostrar controles ao iniciar", "gamepad")]:\n                        textbutton (title + (": Sim" if draft.get(key, False) else ": Não")):\n                            text_size unit\n                            action ToggleDict(draft, key, true_value=True, false_value=False)\n','')
-    # Preserve original explicit extract-only hook before gameplay.
+    # Preserve digest identity and record bounded game-relative origin labels.
+    begin=src.index("        def _forja_build_catalog():")
+    end=src.index("        def _forja_extract_texts():",begin)
+    cat=src[begin:end]
+    cat=replace(cat,"            entries = {}","            entries = {}\n            origins = {}")
+    cat=replace(cat,"            def add(text):","            def add(text, filename):")
+    cat=replace(cat,'''                if ident in entries:
+                    return
+                size[0] += len(raw) + 100
+                if len(entries) >= 100000 or size[0] > 24 * 1024 * 1024:
+                    raise ValueError("Catálogo grande demais; original preservado.")
+                entries[ident] = text''','''                filename = (filename or "").replace("\\\\", "/")
+                if "/game/" in filename:
+                    filename = "game/" + filename.split("/game/", 1)[1]
+                elif not filename.startswith("game/"):
+                    filename = "game/" + filename.rsplit("/", 1)[-1]
+                if len(filename) > 512 or any(part in ("", ".", "..") for part in filename.split("/")):
+                    filename = "game/arquivo-desconhecido"
+                if ident not in entries:
+                    size[0] += len(raw) + 100
+                    if len(entries) >= 100000:
+                        raise ValueError("Catálogo grande demais; original preservado.")
+                    entries[ident] = text
+                    origins[ident] = set()
+                if filename not in origins[ident]:
+                    origins[ident].add(filename)
+                    size[0] += len(filename.encode("utf-8")) + 8
+                if size[0] > 24 * 1024 * 1024:
+                    raise ValueError("Catálogo grande demais; original preservado.")''')
+    cat=replace(cat,"add(node.what)","add(node.what, node.filename)")
+    cat=replace(cat,"add(item[0])","add(item[0], node.filename)")
+    cat=replace(cat,"add(text)","add(text, filename)")
+    cat=replace(cat,'"source":entries[k]', '"source":entries[k],"files":sorted(origins[k])')
+    src=src[:begin]+cat+src[end:]
     return src
 
 def stage_java(java):

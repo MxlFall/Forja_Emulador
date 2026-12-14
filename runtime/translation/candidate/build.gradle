@@ -1,0 +1,25 @@
+plugins { id 'com.android.library' version '8.7.3' }
+android {
+    namespace 'com.mxlfall.forjaemulador'
+    compileSdk 35
+    defaultConfig { minSdk 29 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    implementation 'com.google.mlkit:translate:17.0.3'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.squareup.okio:okio:3.6.0'
+}
+tasks.register('candidateRuntimeInventory') {
+    doLast {
+        def inventory=configurations.debugRuntimeClasspath.resolvedConfiguration.resolvedArtifacts.collect { a ->
+            [module:a.moduleVersion.id.toString(),file:a.file.name,sha256:java.security.MessageDigest.getInstance('SHA-256').digest(a.file.bytes).encodeHex().toString()]
+        }.sort { it.module }
+        def out=file('build/candidate-android-inventory.json')
+        out.parentFile.mkdirs()
+        out.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(inventory))
+    }
+}

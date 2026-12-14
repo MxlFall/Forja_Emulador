@@ -1842,7 +1842,17 @@ public final class ForjaFolders {
             if("prompt".equals(action)){
                 String prompt="Traduza os arquivos deste jogo fictício para PT-BR, seguindo todas as instruções do arquivo INSTRUÇÕES.txt contido no ZIP. Preserve a estrutura, os códigos e o conteúdo narrativo original. Devolva o ZIP traduzido, pronto para importação no Forja. Caso encontre limitações, oriente-me sobre como continuar a tradução.";
                 activity.runOnUiThread(()->{android.content.ClipboardManager c=(android.content.ClipboardManager)activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);if(c!=null)c.setPrimaryClip(android.content.ClipData.newPlainText("Forja",prompt));android.widget.Toast.makeText(activity,"Comando copiado",android.widget.Toast.LENGTH_SHORT).show();});
-            }else if("offline".equals(action)){translationMessage117("O tradutor offline está em revisão de dependências.");}
+            }else if("offline".equals(action)){
+                final java.lang.reflect.Method open;
+                try{open=Class.forName("com.mxlfall.forjaemulador.ForjaTranslationCenter").getMethod("open",Activity.class,java.io.File.class,boolean.class,Runnable.class);}
+                catch(ClassNotFoundException|NoSuchMethodException ex){translationMessage117("O tradutor offline está em revisão de dependências.");return;}
+                pending=true;
+                activity.runOnUiThread(()->{
+                    try{if(closed||activity.isFinishing())throw new IllegalStateException();
+                        open.invoke(null,activity,dir,rpg,(Runnable)()->translationBusy117.set(false));
+                    }catch(Exception ex){translationBusy117.set(false);translationMessage117("Tradutor offline indisponível.");}
+                });
+            }
             else if("extract".equals(action)){
                 if(!rpg){
                     VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed);

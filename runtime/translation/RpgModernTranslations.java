@@ -86,8 +86,8 @@ public final class RpgModernTranslations {
         if(data==null||!data.equals(new File(files.root,"data")))throw new IOException("Pasta data padrão não encontrada.");
         File[] candidates=PcGameValidator.files(data);
         Arrays.sort(candidates,Comparator.comparing(File::getName));
-        LinkedHashMap<String,String> texts=new LinkedHashMap<>();long[] size={0};
-        Text collect=source->{
+        LinkedHashMap<String,String> texts=new LinkedHashMap<>();Map<String,Set<String>> origins=new LinkedHashMap<>();long[] size={0};
+        for(File f:candidates)if(f.isFile()&&isData(files,f))walk(f,source->{
             if(source.length()>65536)throw new IOException("Texto excede limite técnico.");
             String id=ForjaTranslations.digest(source);
             if(!texts.containsKey(id)){
@@ -95,12 +95,14 @@ public final class RpgModernTranslations {
                 if(texts.size()>=ForjaTranslations.MAX_ROWS||size[0]>MAX_CATALOG)throw new IOException("Catálogo excede limite técnico.");
                 texts.put(id,source);
             }
+            Set<String> names=origins.computeIfAbsent(id,k->new LinkedHashSet<>());
+            if(names.add("data/"+f.getName()))size[0]+=f.getName().length()+12;
+            if(size[0]>MAX_CATALOG)throw new IOException("Catálogo excede limite técnico.");
             return source;
-        };
-        for(File f:candidates)if(f.isFile()&&isData(files,f))walk(f,collect);
+        });
         if(texts.isEmpty())throw new IOException("Nenhum texto compatível encontrado.");
         JSONArray rows=new JSONArray();
-        for(Map.Entry<String,String> e:texts.entrySet())rows.put(new JSONObject().put("id",e.getKey()).put("source",e.getValue()));
+        for(Map.Entry<String,String> e:texts.entrySet())rows.put(new JSONObject().put("id",e.getKey()).put("source",e.getValue()).put("files",new JSONArray(origins.get(e.getKey()))));
         String result=new JSONObject().put("entries",rows).toString();
         if(result.getBytes(StandardCharsets.UTF_8).length>ForjaTranslations.MAX_TOTAL)throw new IOException("Catálogo excede limite técnico.");
         GameData.write(ForjaTranslations.file(dir,"catalog.json"),result);

@@ -213,7 +213,7 @@ def stage(out,rgss):
             if target.exists() or "jni/"+rel.as_posix() in occupied:raise RuntimeError("Engine collision: "+str(rel))
             target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(item,target)
         shutil.copytree(rgss/"assets/forja-rpg-buttons",assets/"forja-rpg-buttons")
-        (assets/"forja-rpg-save-router.rb").write_bytes((LEGACY/"runtime/forja_rpg_saves.rb").read_bytes()+b"\n"+(LEGACY/"runtime/rpgm/forja_dialogue_mask_experiment.rb").read_bytes()+b"\n"+(HERE.parent/"translation/legacy-source/runtime/forja_rpg_translations.rb").read_bytes())
+        (assets/"forja-rpg-save-router.rb").write_bytes((LEGACY/"runtime/forja_rpg_saves.rb").read_bytes()+b"\n"+(LEGACY/"runtime/rpgm/forja_dialogue_mask_experiment.rb").read_bytes()+b"\n"+(HERE.parent/"translation/rgss-translations.rb").read_bytes())
         license_dir=assets/"licenses/rgss";license_dir.mkdir(parents=True)
         shutil.copy2(rgss/"LICENSE.mkxp-z",license_dir/"LICENSE.mkxp-z")
         shutil.copy2(LEGACY/"tools/rpgm-source-lock.json",license_dir/"source-lock.json")

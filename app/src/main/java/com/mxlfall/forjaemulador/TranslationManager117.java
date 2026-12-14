@@ -7,20 +7,27 @@ import java.util.concurrent.ExecutorService;
 import org.json.JSONObject;
 final class TranslationManager117 {
     final Activity host;final ExecutorService worker;final File dir;final boolean rpg;
+    private volatile String fileFilter="";
     TranslationManager117(Activity h,ExecutorService w,File d,boolean r){host=h;worker=w;dir=d;rpg=r;}
     void msg(String s){host.runOnUiThread(()->{if(!host.isFinishing())Toast.makeText(host,s,Toast.LENGTH_LONG).show();});}
     void open(String q,int filter,int page){
         worker.execute(()->{try{
             if(rpg)ForjaTranslations.prepareClassicCatalog(dir);
-            LinkedHashMap<String,String> cat=ForjaTranslations.catalog(dir);JSONObject patch=ForjaTranslations.patch(dir);
-            ArrayList<String> rows=new ArrayList<>();int done=0;
+            ForjaTranslations.Catalog catalog=ForjaTranslations.readCatalog(dir,true);
+            LinkedHashMap<String,String> cat=catalog.texts;JSONObject patch=ForjaTranslations.patch(dir);
+            String chosen=fileFilter;
+            TreeSet<String> fileNames=new TreeSet<>();
+            for(Set<String> names:catalog.files.values())fileNames.addAll(names);
+            ArrayList<String> files=new ArrayList<>();files.add("Todos os arquivos");files.addAll(fileNames);
+            ArrayList<String> rows=new ArrayList<>();int done=0,scopeTotal=0;
             for(String source:cat.values()){
+                if(!chosen.isEmpty()&&!catalog.files.get(source).contains(chosen))continue;scopeTotal++;
                 String t=patch.optString(source,"");boolean translated=!t.isEmpty();if(translated)done++;
                 if((filter==1&&!translated)||(filter==2&&translated)||!(source+" "+t).toLowerCase(Locale.ROOT).contains(q.toLowerCase(Locale.ROOT)))continue;rows.add(source);
             }
             int pages=Math.max(1,(rows.size()+39)/40),p=Math.max(0,Math.min(page,pages-1)),from=p*40;
             ArrayList<String> visible=new ArrayList<>(rows.subList(from,Math.min(rows.size(),from+40)));
-            int count=done,total=cat.size();
+            int count=done,total=scopeTotal;
             host.runOnUiThread(()->{
                 if(host.isFinishing())return;
                 LinearLayout body=new LinearLayout(host);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(16,12,16,12);
@@ -29,8 +36,9 @@ final class TranslationManager117 {
                 progress.setMax(Math.max(1,total));progress.setProgress(count);body.addView(progress);
                 EditText search=new EditText(host);search.setSingleLine(true);search.setHint("Pesquisar original ou tradução");search.setText(q);body.addView(search);
                 Spinner f=new Spinner(host);f.setAdapter(new ArrayAdapter<String>(host,android.R.layout.simple_spinner_dropdown_item,new String[]{"Todos","Traduzidos","Pendentes"}));f.setSelection(filter);body.addView(f);
+                Spinner file=new Spinner(host);file.setAdapter(new ArrayAdapter<String>(host,android.R.layout.simple_spinner_dropdown_item,files));file.setSelection(chosen.isEmpty()?0:Math.max(0,files.indexOf(chosen)));body.addView(file);
                 AlertDialog[] d=new AlertDialog[1];
-                Button apply=new Button(host);apply.setText("Pesquisar / filtrar");apply.setOnClickListener(v->{d[0].dismiss();open(search.getText().toString(),f.getSelectedItemPosition(),0);});body.addView(apply);
+                Button apply=new Button(host);apply.setText("Pesquisar / filtrar");apply.setOnClickListener(v->{d[0].dismiss();fileFilter=file.getSelectedItemPosition()==0?"":files.get(file.getSelectedItemPosition());open(search.getText().toString(),f.getSelectedItemPosition(),0);});body.addView(apply);
                 ListView list=new ListView(host);ArrayList<String> labels=new ArrayList<>();
                 for(String source:visible)labels.add(preview(source)+"\n"+preview(patch.optString(source,"Pendente")));
                 list.setAdapter(new ArrayAdapter<String>(host,android.R.layout.simple_list_item_1,labels));body.addView(list,new LinearLayout.LayoutParams(-1,Math.min(560,host.getResources().getDisplayMetrics().heightPixels/3)));
@@ -58,7 +66,7 @@ final class TranslationManager117 {
     }
     void replaceDialog(String q,int filter,int page){
         LinearLayout body=new LinearLayout(host);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(16,12,16,12);
-        TextView help=new TextView(host);help.setText("Apenas traduções já preenchidas, dentro da pesquisa atual. O original e os marcadores ficam intactos.");body.addView(help);
+        TextView help=new TextView(host);help.setText("Apenas traduções preenchidas, dentro da pesquisa e arquivo atuais. Textos idênticos em outros arquivos compartilham a tradução. O original e os marcadores ficam intactos.");body.addView(help);
         EditText find=new EditText(host),replacement=new EditText(host);
         find.setHint("Localizar texto");replacement.setHint("Substituir por");body.addView(find);body.addView(replacement);
         AlertDialog d=new AlertDialog.Builder(host).setTitle("Localizar e substituir").setView(body).setNegativeButton("Cancelar",(x,w)->open(q,filter,page)).setPositiveButton("Revisar",null).create();
@@ -67,11 +75,13 @@ final class TranslationManager117 {
             if(needle.isEmpty()||needle.length()>65536||target.length()>65536){find.setError("Informe o texto a localizar.");return;}
             d.dismiss();
             worker.execute(()->{try{
-                LinkedHashMap<String,String> catalog=ForjaTranslations.catalog(dir);
+                ForjaTranslations.Catalog catalog=ForjaTranslations.readCatalog(dir,true);
+                String chosen=fileFilter;
                 JSONObject base=ForjaTranslations.patch(dir),next=new JSONObject(base.toString());
                 int changed=0,skipped=0;
                 String query=q.toLowerCase(Locale.ROOT);
-                if(filter!=2)for(String source:catalog.values()){
+                if(filter!=2)for(String source:catalog.texts.values()){
+                    if(!chosen.isEmpty()&&!catalog.files.get(source).contains(chosen))continue;
                     String before=base.optString(source,"");
                     if(before.isEmpty()||!before.contains(needle)||!(source+" "+before).toLowerCase(Locale.ROOT).contains(query))continue;
                     if(needle.equals(target))continue;

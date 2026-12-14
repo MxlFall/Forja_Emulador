@@ -64,16 +64,29 @@ public final class ForjaTranslations {
         JSONArray rows=new JSONArray();HashSet<String> ids=new HashSet<>();
         try(BufferedReader in=new BufferedReader(new InputStreamReader(new FileInputStream(raw),StandardCharsets.US_ASCII))){
             String header=in.readLine();
-            if(header==null||!header.matches("FORJA-RGSS-CATALOG-1\\t[123]\\t[0-9]+"))throw new IOException("Catálogo RGSS inválido.");
+            if(header==null||!header.matches("FORJA-RGSS-CATALOG-[12]\\t[123]\\t[0-9]+"))throw new IOException("Catálogo RGSS inválido.");
+            boolean withFiles=header.startsWith("FORJA-RGSS-CATALOG-2");
             String line;
             while((line=in.readLine())!=null){
+                JSONArray origins=new JSONArray();
+                if(withFiles){
+                    int split=line.indexOf('\t');
+                    if(split<1||line.length()-split>131072)throw new IOException("Origem RGSS inválida.");
+                    String[] names=line.substring(split+1).split(",",-1);
+                    if(names.length>2048)throw new IOException("Origens RGSS demais.");
+                    for(String name:names){
+                        if(!name.matches("Data/[A-Za-z0-9]+\\.(rxdata|rvdata|rvdata2)"))throw new IOException("Origem RGSS inválida.");
+                        origins.put(name);
+                    }
+                    line=line.substring(0,split);
+                }
                 if(line.length()>131072||line.isEmpty()||(line.length()&1)!=0||!line.matches("[0-9a-f]+"))throw new IOException("Texto RGSS inválido.");
                 byte[] bytes=new byte[line.length()/2];
                 for(int i=0;i<bytes.length;i++)bytes[i]=(byte)Integer.parseInt(line.substring(i*2,i*2+2),16);
                 String source=new String(bytes,StandardCharsets.UTF_8);
                 if(!Arrays.equals(bytes,source.getBytes(StandardCharsets.UTF_8)))throw new IOException("UTF-8 RGSS inválido.");
                 String id=digest(source);
-                if(ids.add(id))rows.put(new JSONObject().put("id",id).put("source",source));
+                if(ids.add(id))rows.put(new JSONObject().put("id",id).put("source",source).put("files",origins));
                 if(rows.length()>MAX_ROWS)throw new IOException("Catálogo RGSS excede limite.");
             }
         }
@@ -102,20 +115,38 @@ public final class ForjaTranslations {
             }
         }
     }
-    public static LinkedHashMap<String,String> catalog(File dir)throws Exception{
+    static final class Catalog {
+        final LinkedHashMap<String,String> texts=new LinkedHashMap<>();
+        final Map<String,Set<String>> files=new HashMap<>();
+    }
+    public static LinkedHashMap<String,String> catalog(File dir)throws Exception{return readCatalog(dir,false).texts;}
+    static Catalog readCatalog(File dir,boolean includeFiles)throws Exception{
         prepareClassicCatalog(dir);
         File f=file(dir,"catalog.json");
         if(!f.isFile())throw new IOException("Extraia os textos do jogo antes de exportar.");
         JSONArray rows=new JSONObject(TranslationFiles.read(f,MAX_TOTAL)).getJSONArray("entries");
         if(rows.length()>MAX_ROWS)throw new IOException("Catálogo excede a capacidade deste pacote.");
-        LinkedHashMap<String,String> result=new LinkedHashMap<>();
+        Catalog catalog=new Catalog();LinkedHashMap<String,String> result=catalog.texts;
         for(int i=0;i<rows.length();i++){
             JSONObject row=rows.getJSONObject(i);String id=row.getString("id"),source=row.getString("source");
             if(source.length()>65536||!digest(source).equals(id)||result.put(id,source)!=null)
                 throw new IOException("Catálogo inválido.");
+            if(includeFiles){
+                Set<String> names=new LinkedHashSet<>();JSONArray list=row.optJSONArray("files");
+                if(list!=null){
+                    if(list.length()>2048)throw new IOException("Origens demais.");
+                    for(int j=0;j<list.length();j++){
+                        String name=list.getString(j);
+                        if(name.isEmpty()||name.length()>512||name.startsWith("/")||name.indexOf('\\')>=0||name.indexOf('\0')>=0||name.contains("../"))throw new IOException("Origem inválida.");
+                        names.add(name);
+                    }
+                }
+                if(names.isEmpty())names.add("Sem arquivo identificado");
+                catalog.files.put(source,names);
+            }
         }
         if(result.isEmpty())throw new IOException("Nenhum diálogo compatível encontrado.");
-        return result;
+        return catalog;
     }
     public static JSONObject patch(File dir)throws Exception{
         File f=file(dir,"patch.json");
