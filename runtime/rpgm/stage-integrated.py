@@ -98,10 +98,36 @@ def patch_sdl_permissions(sdl):
         ("public boolean connectBluetoothDevice(BluetoothDevice bluetoothDevice)","return false;"),
         ("public boolean isSteamController(BluetoothDevice bluetoothDevice)","return false;")):
         src=guard_method(src,sig,fallback,context="mContext")
-    src=replace(src,'        mContext.registerReceiver(mUsbBroadcast, filter);','        if (Build.VERSION.SDK_INT >= 33) mContext.registerReceiver(mUsbBroadcast, filter, Context.RECEIVER_NOT_EXPORTED);\n        else mContext.registerReceiver(mUsbBroadcast, filter);')
+    src=replace(src,'        mContext.registerReceiver(mUsbBroadcast, filter);','        forjaRegisterUsbReceiver(filter);')
+    src=replace(src,'    UsbManager getUSBManager() {',"""    // Android 29–32 have no RECEIVER_NOT_EXPORTED flag. The legacy
+    // receiver additionally verifies the actual UsbManager grant, and the
+    // permission PendingIntent is restricted to this app's package.
+    @android.annotation.SuppressLint("UnspecifiedRegisterReceiverFlag")
+    private void forjaRegisterUsbReceiver(IntentFilter filter) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            mContext.registerReceiver(mUsbBroadcast, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            mContext.registerReceiver(mUsbBroadcast, filter);
+        }
+    }
+
+    UsbManager getUSBManager() {""")
     src=replace(src,'        mContext.registerReceiver(mBluetoothBroadcast, filter);','        if (Build.VERSION.SDK_INT >= 33) mContext.registerReceiver(mBluetoothBroadcast, filter, Context.RECEIVER_EXPORTED);\n        else mContext.registerReceiver(mBluetoothBroadcast, filter);')
     src=replace(src,'handleUsbDevicePermission(usbDevice, intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false));','if (usbDevice != null && mUsbManager != null)\n                    handleUsbDevicePermission(usbDevice, intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false) && mUsbManager.hasPermission(usbDevice));')
     src=replace(src,'new Intent(HIDDeviceManager.ACTION_USB_PERMISSION), flags','new Intent(HIDDeviceManager.ACTION_USB_PERMISSION).setPackage(mContext.getPackageName()), flags')
+    path.write_text(src,encoding="utf-8")
+    # RPG Maker playback requires no microphone. Preserve JNI methods, but
+    # reject capture requests without declaring RECORD_AUDIO or recording.
+    path=sdl/"SDLAudioManager.java"
+    src=path.read_text(encoding="utf-8")
+    start='        if (isCapture) {\n            if (mAudioRecord == null) {'
+    end='        } else {\n            if (mAudioTrack == null) {'
+    if src.count(start)!=1 or src.count(end)!=1:
+        raise RuntimeError("SDL audio capture boundary changed")
+    src=cut(src,start,end)
+    src=replace(src,end,'        if (isCapture) {\n            return null; // No microphone access in the RGSS runtime.\n'+end)
+    if "new AudioRecord(" in src or "mAudioTrack.play();" not in src:
+        raise RuntimeError("SDL audio capture/playback invariant")
     path.write_text(src,encoding="utf-8")
 
 def stage(out,rgss):
