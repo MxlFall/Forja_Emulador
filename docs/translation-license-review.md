@@ -1,0 +1,23 @@
+# Revisão de dependências do tradutor offline — 14/12/2026
+
+Estado: **pendente de aprovação de distribuição**.
+
+## Evidência examinada
+
+- CI 49418660667: compilação isolada Android aprovada.
+- Artefato 16821573004: SHA-256 52ade288f3c54f7e95798240f95aa96c24e2b3a98c46f27a6508446a94f84aef, verificado localmente.
+- Inventário Android: 61 registros, 57 coordenadas Maven distintas.
+- Consulta OSV: no-known-matches, tanto no inventário inicial quanto no Android. Não comprova ausência de vulnerabilidades.
+
+## Classificação dos POMs
+
+- 51 coordenadas declaram Apache 2.0. O artefato não contém os textos LICENSE/NOTICE correspondentes; obter textos e avisos de origem exata e conferir antes de aprovar.
+- com.google.android.gms:play-services-base:18.5.0, play-services-basement:18.4.0 e play-services-tasks:18.2.0 declaram Android Software Development Kit License (https://developer.android.com/studio/terms.html).
+- com.google.mlkit:common:18.11.0 e com.google.mlkit:translate:17.0.3 declaram ML Kit Terms of Service (https://developers.google.com/ml-kit/terms).
+- com.google.guava:listenablefuture:1.0 não declara licença no POM obtido. Confirmar licença e avisos da versão exata.
+
+## Decisão e bloqueios
+
+A compilação e a classificação de metadados foram realizadas. A leitura dos termos atuais do fornecedor e dos textos completos de licença não foi possível neste atendimento, pois a navegação web está indisponível. A declaração de licença no POM não equivale a revisão de todos os avisos. Não alterar o lock de produção, não desativar os controles de distribuição e não declarar o tradutor integrado. Revisar direito de redistribuição, tratamento de dados técnicos e avisos aplicáveis antes da inclusão no APK.
+
+A revisão documental não requer recompilar os motores. A validação Android 49418334212 é independente e continua válida para o código a que se refere.
