@@ -169,8 +169,7 @@ jobs:
           fi
           "$manager" --sdk_root="$sdk" "platform-tools" "platforms;android-34" "platforms;android-36" "build-tools;34.0.0" "build-tools;36.0.0"
           python3 runtime/vn/prepare-runtimes.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json"
-          python3 -c 'from PIL import Image' || python3 -m pip install --user Pillow
-          python3 runtime/vn/stage-integrated.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json" --output "$RUNNER_TEMP/forja-vn-integrated"
+          "$RUNNER_TEMP/forja-brand-venv/bin/python" runtime/vn/stage-integrated.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json" --output "$RUNNER_TEMP/forja-vn-integrated"
           python3 runtime/rpgm/stage-integrated.py "$RUNNER_TEMP/forja-vn-integrated" --rgss "$RUNNER_TEMP/forja-rgss-native"
           echo "FORJA_VN_GENERATED=$RUNNER_TEMP/forja-vn-integrated" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
@@ -181,7 +180,13 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Compilar internamente, sem publicar APK
-        run: gradle --no-daemon :app:compileDebugJavaWithJavac :app:validateArchiveReaders :app:assembleDebug :app:lintDebug
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gradle --no-daemon :app:compileDebugJavaWithJavac :app:validateArchiveReaders :app:assembleDebug :app:lintDebug; then
+            find app/build -type f -name 'lint-results-debug.txt' -print -exec cat {} \;
+            exit 1
+          fi
       - name: Confirmar APK de validação
         run: python3 scripts/verify-apk.py app/build/outputs/apk/debug/app-debug.apk
       - name: Auditoria conjunta de dependências e segurança

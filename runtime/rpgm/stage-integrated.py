@@ -43,6 +43,65 @@ def stage_classic_java(out):
     src=replace(src,'if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Capture directory");','if(dir==null||!dir.isDirectory()||!dir.canWrite())throw new IOException("Capture directory");')
     (native/"ForjaRpgSharedControls.java").write_text(src,encoding="utf-8")
 
+
+def guard_method(source,signature,fallback,indent="    ",context="mManager==null?null:mManager.getContext()",cleanup=""):
+    # Known pinned SDL Java methods: keep their original implementation and
+    # handle permission denial/revocation at the actual Android API boundary.
+    anchor=indent+signature+" {"
+    if source.count(anchor)!=1:raise RuntimeError("SDL permission anchor: "+signature)
+    start=source.index(anchor)+len(anchor)
+    end=source.index("\n"+indent+"}",start)
+    body=source[start:end]
+    if cleanup:
+        failure=cleanup+" "+fallback
+    else:
+        failure=fallback
+    return source[:start]+"\n"+indent+"    if (!forjaBluetoothAllowed("+context+")) { "+failure+" }\n"+indent+"    try {"+body+"\n"+indent+"    } catch (SecurityException denied) { "+failure+" }"+source[end:]
+
+def patch_sdl_permissions(sdl):
+    helper="""
+    static boolean forjaBluetoothAllowed(Context context) {
+        if (context == null) return false;
+        String permission = Build.VERSION.SDK_INT >= 31
+                ? android.Manifest.permission.BLUETOOTH_CONNECT : android.Manifest.permission.BLUETOOTH;
+        return context.getPackageManager().checkPermission(permission, context.getPackageName())
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+"""
+    path=sdl/"HIDDeviceBLESteamController.java"
+    src=path.read_text(encoding="utf-8")
+    src=replace(src,'    private static final String TAG = "hidapi";','    private static final String TAG = "hidapi";'+helper)
+    src=replace(src,'        boolean mResult = true;','        boolean mResult = true;\n        boolean mPermissionDenied = false;')
+    src=guard_method(src,"public void run()","return;",indent="        ",context="SDL.getContext()",cleanup="mResult=false; mPermissionDenied=true;")
+    src=replace(src,'                    mCurrentOperation.run();','                    mCurrentOperation.run();\n                    if (mCurrentOperation.mPermissionDenied) { mOperations.clear(); mCurrentOperation=null; mIsConnected=false; mIsRegistered=false; }')
+    for sig,fallback in (
+        ("private BluetoothGatt connectGatt(boolean managed)","return null;"),
+        ("protected int getConnectionState()","return BluetoothProfile.STATE_DISCONNECTED;"),
+        ("public void reconnect()","return;"),
+        ("protected void checkConnectionForChromebookIssue()","return;"),
+        ("private boolean probeService(HIDDeviceBLESteamController controller)","return false;"),
+        ("public void onServicesDiscovered(BluetoothGatt gatt, int status)","return;"),
+        ("public void onDescriptorWrite(BluetoothGatt gatt, BluetoothGattDescriptor descriptor, int status)","return;")):
+        src=guard_method(src,sig,fallback)
+    src=replace(src,'                        mGatt.discoverServices();','                        if (mGatt != null && forjaBluetoothAllowed(mManager==null?null:mManager.getContext())) {\n                            try { mGatt.discoverServices(); } catch (SecurityException denied) { mIsConnected=false; }\n                        }')
+    src=replace(src,'            g.disconnect();\n            g.close();','            try { g.disconnect(); } catch (SecurityException denied) { }\n            try { g.close(); } catch (SecurityException denied) { }')
+    src=replace(src,'        if (getConnectionState() != BluetoothProfile.STATE_CONNECTED) {\n            mGatt.disconnect();','        if (getConnectionState() != BluetoothProfile.STATE_CONNECTED) {\n            if (mGatt != null) mGatt.disconnect();')
+    path.write_text(src,encoding="utf-8")
+    path=sdl/"HIDDeviceManager.java"
+    src=path.read_text(encoding="utf-8")
+    src=replace(src,'    private void initializeBluetooth() {','    private static boolean forjaBluetoothAllowed(Context context) { return HIDDeviceBLESteamController.forjaBluetoothAllowed(context); }\n\n    private void initializeBluetooth() {')
+    for sig,fallback in (
+        ("private void initializeBluetooth()","return;"),
+        ("public void chromebookConnectionHandler()","return;"),
+        ("public boolean connectBluetoothDevice(BluetoothDevice bluetoothDevice)","return false;"),
+        ("public boolean isSteamController(BluetoothDevice bluetoothDevice)","return false;")):
+        src=guard_method(src,sig,fallback,context="mContext")
+    src=replace(src,'        mContext.registerReceiver(mUsbBroadcast, filter);','        if (Build.VERSION.SDK_INT >= 33) mContext.registerReceiver(mUsbBroadcast, filter, Context.RECEIVER_NOT_EXPORTED);\n        else mContext.registerReceiver(mUsbBroadcast, filter);')
+    src=replace(src,'        mContext.registerReceiver(mBluetoothBroadcast, filter);','        if (Build.VERSION.SDK_INT >= 33) mContext.registerReceiver(mBluetoothBroadcast, filter, Context.RECEIVER_EXPORTED);\n        else mContext.registerReceiver(mBluetoothBroadcast, filter);')
+    src=replace(src,'handleUsbDevicePermission(usbDevice, intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false));','if (usbDevice != null && mUsbManager != null)\n                    handleUsbDevicePermission(usbDevice, intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false) && mUsbManager.hasPermission(usbDevice));')
+    src=replace(src,'new Intent(HIDDeviceManager.ACTION_USB_PERMISSION), flags','new Intent(HIDDeviceManager.ACTION_USB_PERMISSION).setPackage(mContext.getPackageName()), flags')
+    path.write_text(src,encoding="utf-8")
+
 def stage(out,rgss):
     java=out/"rpgm-java/com/mxlfall/forja"
     java.mkdir(parents=True,exist_ok=False)
@@ -77,6 +136,12 @@ def stage(out,rgss):
         stage_classic_java(out)
         sdl=out/"rpgm-java/com/forja/rgss/sdl"
         shutil.copytree(rgss/"java/com/forja/rgss/sdl",sdl)
+        patch_sdl_permissions(sdl)
+        # Optional direct BLE gamepad transport; Android input events continue
+        # working without Nearby Devices permission. Never grant it silently.
+        for name,extra in (("android.permission.BLUETOOTH",{NS+"maxSdkVersion":"30"}),("android.permission.BLUETOOTH_CONNECT",{})):
+            if not any(e.get(NS+"name")==name for e in manifest.getroot().findall("uses-permission")):
+                manifest.getroot().insert(0,ET.Element("uses-permission",{NS+"name":name,**extra}))
         spec=importlib.util.spec_from_file_location("original_rgss",LEGACY/"tools/rpgm_integrated_lab.py")
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
         activity=sdl/"SDLActivity.java";activity.write_text(module.patch_rgss_keyboard(activity.read_text()),encoding="utf-8")
