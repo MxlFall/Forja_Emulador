@@ -28,10 +28,16 @@ def sha(path):
     with path.open("rb") as f:
         for block in iter(lambda:f.read(1024*1024),b""):h.update(block)
     return h.hexdigest()
+def command_env(cwd,env):
+    # Python cwd alone does not update PWD. The pinned vendor Makefile uses
+    # ${PWD}/build-$(ABI) rather than CURDIR for all dependency prefixes.
+    result=dict(os.environ if env is None else env)
+    result["PWD"]=str(Path(cwd).resolve() if cwd is not None else Path.cwd().resolve())
+    return result
 def run(*args,cwd=None,env=None):
-    subprocess.run([str(x) for x in args],cwd=cwd,env=env,check=True)
+    subprocess.run([str(x) for x in args],cwd=cwd,env=command_env(cwd,env),check=True)
 def capture(*args,cwd=None,env=None):
-    return subprocess.check_output([str(x) for x in args],cwd=cwd,env=env,text=True)
+    return subprocess.check_output([str(x) for x in args],cwd=cwd,env=command_env(cwd,env),text=True)
 def load(name,path):
     spec=importlib.util.spec_from_file_location(name,path)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
@@ -123,7 +129,12 @@ def build(output):
                 for name,links in LOCK["required_submodules"].items():
                     for rel in links:collector.notices(up/"app/jni"/name/rel,notices/name/rel)
                 collector.notices(up/"app/jni/libiconv",notices/"libiconv",False)
-            run("make","ABI="+abi,cwd=up/"app/jni",env=env)
+            jni=up/"app/jni"
+            run("make","ABI="+abi,"PWD="+str(jni),cwd=jni,env=env)
+            prefix=jni/("build-"+abi)/"lib"
+            required=("libopenal.so","libruby.so","libpixman-1.a","libiconv.a","libcrypto.a","libssl.a")
+            missing=[name for name in required if not (prefix/name).is_file()]
+            if missing:raise RuntimeError("Native dependencies missing under "+str(prefix)+": "+str(missing))
             run("sh","make_xxd.sh",cwd=up/"app/jni/mkxp-z",env=env)
             run("python3",shadow/"tools/rpgm_prepare.py",up,abi,cwd=shadow,env=env)
             run("python3",shadow/"tools/rpgm_smoke_prepare.py",up,fixtures,cwd=shadow,env=env)
