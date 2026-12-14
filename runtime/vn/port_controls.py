@@ -79,6 +79,7 @@ def stage_java(java):
             src=replace(src,'        layout.finish(save);','        layout.finish(save);\n        if(save)returnLayoutEdits107(launcherBefore107);\n        launcherBefore107=null;')
             src=replace(src,'prefs.edit().putString("keyboard.size",n==1?"medium":"small").apply();notifyChanged();','prefs.edit().putString("keyboard.size",n==1?"medium":"small").apply();returnLauncherEdit107("keyboard.size",n==1?"medium":"small");notifyChanged();')
             src=replace(src,'prefs.edit().putString(ForjaProfileRules.KEYBOARD_MODE,ForjaProfileRules.keyboardModes()[i]).apply();','prefs.edit().putString(ForjaProfileRules.KEYBOARD_MODE,ForjaProfileRules.keyboardModes()[i]).apply();\n                returnLauncherEdit107("keyboard.mode",ForjaProfileRules.keyboardModes()[i]);')
+            src=replace(src,'prefs.edit().putInt("joystick.model",i+1).apply();applyJoystick();','prefs.edit().putInt("joystick.model",i+1).apply();returnLauncherEdit107("joystick.model",Integer.toString(i+1));applyJoystick();')
             src=replace(src,'prefs.edit().putString(ForjaControlPreviews.COLOR_KEY,i==1?"gold":"white").apply();','prefs.edit().putString(ForjaControlPreviews.COLOR_KEY,i==1?"gold":"white").apply();\n            returnLauncherEdit107("controls.color",i==1?"gold":"white");')
         if name=="ForjaProfileRules":
             # The new held-event bridge supports real groups, using the shared timed executor.

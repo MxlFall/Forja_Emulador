@@ -2816,8 +2816,9 @@ function vnControlDefaults104(g,prefs,configs,styles,layouts){
   };
   const out={'controls.color':get('Aparência dos controles','Estilo de botões','Branco')==='Dourado'?'gold':'white',
     'keyboard.mode':!get('Controles de PC','Usar teclado Forja sempre',true)?'android':get('Controles de PC','Abrir teclado automaticamente',false)?'auto':'manual',
-    'keyboard.size':get('Controles de PC','Tamanho do teclado','Pequeno')==='Médio'?'medium':'small'};
-  const aliases={'Forja':'forja','Menu':'forja','Captura':'capture','Captura de tela':'capture','↑':'up','↓':'down','←':'left','→':'right','OK':'ok','Enter':'ok','Escape':'back','Voltar':'back','Avançar':'advance','Ocultar':'hide','Teclado':'keyboard','Configurações':'settings','Salvar estado':'slots','Salvar rápido':'quick_save','Carregar rápido':'quick_load','Sair':'quit','Mostrar':'controls_show','Ocultar controles':'controls_hide'};
+    'keyboard.size':get('Controles de PC','Tamanho do teclado','Pequeno')==='Médio'?'medium':'small',
+    'joystick.model':String(Math.max(1,Math.min(5,Math.round(Number(get('Aparência dos controles','Modelo de joystick','1'))||1))))};
+  const aliases={'Forja':'forja','Menu':'forja','Captura':'capture','Captura de tela':'capture','↑':'up','↓':'down','←':'left','→':'right','OK':'ok','Enter':'ok','Escape':'back','Voltar':'back','Space':'advance','Avançar':'advance','Analógico 1':'stick','Joystick':'stick','Cursor':'stick','Ocultar':'hide','Teclado':'keyboard','Configurações':'settings','Salvar estado':'slots','Salvar rápido':'quick_save','Carregar rápido':'quick_load','Sair':'quit','Mostrar':'controls_show','Ocultar controles':'controls_hide'};
   let layout=null,appearance={};
   for(const scope of chain){
     if(prefs['layout.factory41.'+scope+'|vn']==='factory')break;
@@ -2826,6 +2827,9 @@ function vnControlDefaults104(g,prefs,configs,styles,layouts){
   }
   if(!layout&&!chain.some(k=>prefs['layout.factory41.'+k+'|vn']==='factory')&&Array.isArray(layouts.vn))layout=layouts.vn;
   if(layout){
+    const analog=layout.some(e=>Array.isArray(e)&&aliases[e[0]]==='stick');
+    const digital=layout.some(e=>Array.isArray(e)&&['D-pad','↑','↓','←','→'].includes(e[0]));
+    if(analog!==digital)out.joystick=String(analog);
     const assigned=new Set();
     for(let i=0;i<Math.min(layout.length,128);i++){
       const e=layout[i],id=Array.isArray(e)?aliases[e[0]]:null;
@@ -2907,6 +2911,7 @@ function vnReturnEdits107(id,edits,prefs,configs,styles,layouts,factory){
     set(scope+'|Controles de PC|Abrir teclado automaticamente',edits['keyboard.mode']==='auto');
   }
   if(['small','medium'].includes(edits['keyboard.size']))set(scope+'|Controles de PC|Tamanho do teclado',edits['keyboard.size']==='medium'?'Médio':'Pequeno');
+  if(/^[1-5]$/.test(String(edits['joystick.model'])))set(scope+'|Aparência dos controles|Modelo de joystick',String(edits['joystick.model']));
   const fields=Object.keys(edits).filter(x=>/^layout\.v1\.[a-z_]+\.(x|y|size|opacity)$/.test(x));
   if(!fields.length)return changed;
   let source=null,sourceStyle={};
@@ -2917,7 +2922,7 @@ function vnReturnEdits107(id,edits,prefs,configs,styles,layouts,factory){
   source=source||layouts.vn||factory;
   if(!Array.isArray(source))return changed;
   const next=source.map(x=>[...x]),nextStyles=JSON.parse(JSON.stringify(sourceStyle));
-  const aliases={forja:['Menu','Forja'],capture:['Captura','Captura de tela'],ok:['Enter','OK'],back:['Escape','Voltar'],advance:['Space','Avançar'],hide:['Ocultar'],keyboard:['Teclado'],settings:['Configurações'],slots:['Salvar estado'],quick_save:['Salvar rápido'],quick_load:['Carregar rápido'],quit:['Sair'],controls_show:['Mostrar'],controls_hide:['Ocultar controles'],up:['↑'],down:['↓'],left:['←'],right:['→']};
+  const aliases={forja:['Menu','Forja'],capture:['Captura','Captura de tela'],ok:['Enter','OK'],back:['Escape','Voltar'],advance:['Space','Avançar'],hide:['Ocultar'],keyboard:['Teclado'],settings:['Configurações'],slots:['Salvar estado'],quick_save:['Salvar rápido'],quick_load:['Carregar rápido'],quit:['Sair'],controls_show:['Mostrar'],controls_hide:['Ocultar controles'],stick:['Analógico 1','Joystick','Cursor'],up:['↑'],down:['↓'],left:['←'],right:['→']};
   let layoutChanged=false;
   for(const field of fields){
     const [, , id2,property]=field.split('.'),names=aliases[id2]||[],ix=next.findIndex(x=>names.includes(x[0])),n=Number(edits[field]);

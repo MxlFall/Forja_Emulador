@@ -255,6 +255,8 @@ public final class MainActivity extends Activity {
         intent.putExtra("forja_game_dir",plan.game.getPath());
         if(plan.workspace!=null)intent.putExtra("forja_workspace_id109",plan.workspace.getName());
         intent.putExtra("forja_save_dir",plan.saves.getPath());
+        // Reuse the previous motor\u0027s source-URI profile identity across engines/workspaces.
+        if(gameId!=null&&gameId.startsWith("saf53:vn:"))intent.putExtra("forja_source_uri",gameId.substring("saf53:vn:".length()));
         intent.putExtra("forja_show_controls",showControls);
         intent.putExtra("forja_keyboard_mode",keyboardMode);
         intent.putExtra("forja_control_defaults",controlDefaults);

@@ -552,7 +552,7 @@ public final class ForjaFolders {
             java.util.Iterator<String> keys=clean.keys();
             while(keys.hasNext()){
                 String key=keys.next();
-                if(!key.startsWith("layout.v1.")&&!key.equals("controls.color")&&!key.startsWith("keyboard."))keys.remove();
+                if(!key.startsWith("layout.v1.")&&!key.equals("controls.color")&&!key.startsWith("keyboard.")&&!key.equals("joystick.model"))keys.remove();
             }
             if(clean.length()>0)evaluate("window.ForjaVnControlEdits107 && window.ForjaVnControlEdits107("+JSONObject.quote(gameId)+","+clean.toString()+")");
         }catch(Exception ignored){}
@@ -574,6 +574,7 @@ public final class ForjaFolders {
             if(key.equals("controls.color")&&java.util.Arrays.asList("white","gold").contains(value)||
                key.equals("keyboard.mode")&&java.util.Arrays.asList("android","auto","manual").contains(value)||
                key.equals("keyboard.size")&&java.util.Arrays.asList("small","medium").contains(value)){clean.put(key,value);continue;}
+            if((key.equals("joystick.model")&&value.matches("[1-5]"))||(key.equals("joystick")&&value.matches("true|false"))){clean.put(key,value);continue;}
             if(key.matches("pad\\.v1\\.standard:key:(19|20|21|22|96|97|99|100|102|103|104|105|106|107|108|109|110)")||
                key.matches("button\\.v1\\.(up|down|left|right|ok|back|advance|menu)")){
                 if(value.matches("(|off|forja\\.(menu|capture|quick_save|quick_load|controls_hide)|(confirm|cancel|advance|menu|left|up|right|down)(,(confirm|cancel|advance|menu|left|up|right|down)){0,5})")||
@@ -581,7 +582,7 @@ public final class ForjaFolders {
                     clean.put(key,value);
                 continue;
             }
-            if(!key.matches("layout\\.v1\\.(forja|capture|up|down|left|right|ok|back|advance|hide|keyboard|settings|slots|quick_save|quick_load|quit|controls_show|controls_hide)\\.(x|y|size|opacity)"))continue;
+            if(!key.matches("layout\\.v1\\.(forja|capture|up|down|left|right|ok|back|advance|hide|keyboard|settings|slots|quick_save|quick_load|quit|controls_show|controls_hide|stick)\\.(x|y|size|opacity)"))continue;
             try{
                 double n=Double.parseDouble(value);
                 if(Double.isNaN(n)||Double.isInfinite(n))continue;

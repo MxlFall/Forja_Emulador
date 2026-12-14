@@ -491,3 +491,16 @@ assert.equal(JSON.stringify(vnPerf108({id:'g'},{})),JSON.stringify({fps:0,cache:
 assert.equal(JSON.stringify(vnPerf108({id:'g'},{'global|Desempenho|Predefinição':'Alta','console:vn|Desempenho|Predefinição':'Leve'})),JSON.stringify({fps:20,cache:64,predict:2}));
 assert.equal(JSON.stringify(vnPerf108({id:'g'},{'global|Desempenho|Predefinição':'Leve','game:g|Desempenho|Predefinição':'Personalizado','game:g|Desempenho|Limite de quadros':'30 FPS','game:g|Desempenho|Memória econômica':false})),JSON.stringify({fps:30,cache:0,predict:-1}));
 console.log('VN performance projection validated');
+
+const vnStick111=vnDefaults104({id:'g'},{'game:g|Aparência dos controles|Modelo de joystick':'4'},{'layout:game:g|vn':[['Space',50,80],['Analógico 1',25,70]]},{'game:g|vn':{1:{size:120}}},{});
+assert.equal(vnStick111['layout.v1.advance.x'],'0.5');
+assert.equal(vnStick111['layout.v1.stick.x'],'0.25');
+assert.equal(vnStick111['layout.v1.stick.size'],'120');
+assert.equal(vnStick111['joystick'],'true');assert.equal(vnStick111['joystick.model'],'4');
+assert.equal(vnDefaults104({id:'g'},{},{'layout:game:g|vn':[['D-pad',20,70]]},{},{})['joystick'],'false');
+assert.equal(vnDefaults104({id:'g'},{},{'layout:game:g|vn':[['D-pad',20,70],['Analógico 1',20,40]]},{},{})['joystick'],undefined);
+const p111={},c111={'layout:game:g|vn':[['Analógico 1',20,70]]},s111={};
+assert.equal(vnEdits107('g',{'joystick.model':'5','layout.v1.stick.x':'0.35'},p111,c111,s111,{},[]),true);
+assert.equal(p111['game:g|Aparência dos controles|Modelo de joystick'],'5');
+assert.equal(c111['layout:game:g|vn'][0][1],35);
+console.log('VN legacy joystick and current layout aliases validated');
