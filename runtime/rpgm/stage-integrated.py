@@ -47,10 +47,12 @@ def stage_classic_java(out):
 def guard_method(source,signature,fallback,indent="    ",context="mManager==null?null:mManager.getContext()",cleanup=""):
     # Known pinned SDL Java methods: keep their original implementation and
     # handle permission denial/revocation at the actual Android API boundary.
-    anchor=indent+signature+" {"
+    # Include the line boundary: deeper anonymous Runnable.run() methods
+    # must not match the exact GattOperation.run() declaration.
+    anchor="\n"+indent+signature+" {"
     if source.count(anchor)!=1:raise RuntimeError("SDL permission anchor: "+signature)
     start=source.index(anchor)+len(anchor)
-    end=source.index("\n"+indent+"}",start)
+    end=source.index("\n"+indent+"}\n",start)
     body=source[start:end]
     if cleanup:
         failure=cleanup+" "+fallback
@@ -170,5 +172,14 @@ def stage(out,rgss):
     manifest.write(out/"AndroidManifest.xml",encoding="utf-8",xml_declaration=True)
     print("Staged original MV/MZ and "+("RGSS1/2/3" if rgss else "no native RGSS payload"),flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("output",type=Path);p.add_argument("--rgss",type=Path);a=p.parse_args()
-    stage(a.output,a.rgss)
+    p=argparse.ArgumentParser();p.add_argument("output",type=Path,nargs="?");p.add_argument("--rgss",type=Path);p.add_argument("--check-sdl",type=Path);a=p.parse_args()
+    if a.check_sdl:
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="forja-sdl-preflight-") as directory:
+            copy=Path(directory)/"sdl"
+            shutil.copytree(a.check_sdl/"java/com/forja/rgss/sdl",copy)
+            patch_sdl_permissions(copy)
+            print("All pinned SDL permission anchors verified",flush=True)
+    elif a.output:
+        stage(a.output,a.rgss)
+    else:p.error("output or --check-sdl required")
