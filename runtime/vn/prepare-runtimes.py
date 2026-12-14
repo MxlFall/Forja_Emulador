@@ -55,7 +55,7 @@ def prepend(path, name, body):
 def replace(path, old, new):
     s = path.read_text(encoding="utf-8")
     if s.count(old) != 1:
-        raise RuntimeError("Unexpected upstream layout: " + str(path))
+        raise RuntimeError("Unexpected upstream layout: " + str(path) + " / " + repr(old[:240]))
     path.write_text(s.replace(old, new, 1), encoding="utf-8")
 
 def download(work, version, kind, hashes):
@@ -119,7 +119,7 @@ def patch_sdk(sdk, generation):
             for fn in filenames:''')
     replace(location, 'os.path.getmtime(os.path.join(self.directory, fn))', 'os.path.getmtime(self.filename(slotname))')
     if generation == "8":
-        old = "    # 1. User savedir.\n    location_add(renpy.config.savedir)\n\n    # 2. Game-local savedir.\n    if (not renpy.mobile) and (not renpy.macapp):\n        location_add(os.path.join(renpy.config.gamedir, \"saves\"))\n\n    # 3. Extra savedirs.\n    for i in renpy.config.extra_savedirs:\n        location_add(i)"
+        old = "    # 1. User savedir.\n    location_add(renpy.config.savedir)\n\n    # 2. Game-local savedir.\n    if (not renpy.mobile) and (not renpy.macapp):\n        path = os.path.join(renpy.config.gamedir, \"saves\")\n        location_add(path)\n\n    # 3. Extra savedirs.\n    for i in renpy.config.extra_savedirs:\n        location_add(i)"
         new = '''    selected = os.environ.get("FORJA_SAVE_DIR")
     if selected:
         renpy.config.savedir = selected
