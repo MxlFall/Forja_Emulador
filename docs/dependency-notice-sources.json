@@ -1,0 +1,32 @@
+{
+  "com.github.junrar:junrar:8.1.2": {
+    "repository": "https://github.com/junrar/junrar.git",
+    "tags": [
+      "v8.1.2",
+      "8.1.2"
+    ]
+  },
+  "net.lingala.zip4j:zip4j:2.11.5": {
+    "repository": "https://github.com/srikanth-lingala/zip4j.git",
+    "tags": [
+      "v2.11.5",
+      "2.11.5"
+    ]
+  },
+  "org.slf4j:slf4j-api:2.0.17": {
+    "repository": "https://github.com/qos-ch/slf4j.git",
+    "tags": [
+      "v_2.0.17",
+      "slf4j-2.0.17",
+      "v2.0.17",
+      "2.0.17"
+    ]
+  },
+  "org.tukaani:xz:1.10": {
+    "repository": "https://github.com/tukaani-project/xz-java.git",
+    "tags": [
+      "v1.10",
+      "1.10"
+    ]
+  }
+}

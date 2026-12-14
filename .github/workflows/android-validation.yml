@@ -8,6 +8,8 @@ on:
       - '*.gradle'
       - 'gradle.properties'
       - 'scripts/**'
+      - 'docs/dependency-lock.json'
+      - 'docs/dependency-notice-sources.json'
       - 'runtime/rar5/**'
       - '.github/workflows/android-validation.yml'
   workflow_dispatch:
@@ -125,28 +127,6 @@ jobs:
           python3 scripts/audit-dependencies.py
       - name: Mostrar inventário de dependências para revisão
         run: cat app/build/generated/dependencyNotices/inventory.json
-      - name: Testar versões candidatas das dependências afetadas
-        id: candidates
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -euo pipefail
-          gradle --no-daemon -PforjaArchiveCandidate=true :app:reportArchiveCandidate
-          python3 scripts/audit-dependencies.py --candidate-lock app/build/generated/dependency-candidate-lock.json --report app/build/generated/dependency-candidate-audit.json
-          fixtures="$RUNNER_TEMP/forja-candidate-fixtures"
-          python3 scripts/archive_fixtures88.py "$fixtures"
-          mkdir -p "$fixtures/Game"
-          cp "$fixtures/payload.bin" "$fixtures/Game/game.bin"
-          seven="$(command -v 7z || command -v 7zz || true)"
-          if [[ -n "$seven" ]]; then
-            (cd "$fixtures" && "$seven" a -t7z -pforja-fixture-88 -mhe=on protected.7z Game/game.bin)
-          fi
-          FORJA_ARCHIVE_FIXTURES="$fixtures" gradle --no-daemon -PforjaArchiveCandidate=true :app:validateArchiveReaders
-      - name: Registrar resultado da tentativa de atualização
-        if: always()
-        run: |
-          mkdir -p app/build/generated
-          printf '%s\n' '${{ steps.candidates.outcome }}' > app/build/generated/dependency-candidate-test.txt
       - uses: actions/upload-artifact@v4
         with:
           name: forja-inventario-licencas
@@ -154,7 +134,5 @@ jobs:
             app/build/generated/dependencyNotices/
             app/build/generated/rar5Jni/libarchive-COPYING.txt
             app/build/generated/dependency-audit.json
-            app/build/generated/dependency-candidate-*.json
-            app/build/generated/dependency-candidate-test.txt
           retention-days: 7
           if-no-files-found: error

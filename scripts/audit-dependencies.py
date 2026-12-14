@@ -2,7 +2,7 @@
 """Project build audit: resolved binary identity, license-text coverage, OSV advisory check.
 Never sends paths, secrets or user files. An unavailable advisory service is not a clean scan.
 """
-import argparse, datetime, json, re, sys, urllib.request
+import argparse, datetime, hashlib, json, re, sys, urllib.request
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -29,6 +29,26 @@ def check_inventory(items,lock,base):
         if not valid: missing.append(name)
     if seen!=lock['maven']: raise ValueError('Runtime dependency lock mismatch')
     return sorted(missing)
+def upstream_pending(items,lock,base):
+    pending=[]
+    for item in items:
+        receipt=item.get('upstreamNoticeSource')
+        if not receipt:continue
+        name=item['module']
+        group,artifact,version=name.split(':')
+        folder=base/group/artifact/version
+        if not re.fullmatch(r'[a-f0-9]{40}',receipt.get('commit','')) or not isinstance(receipt.get('files'),dict) or not receipt['files']:
+            raise ValueError('Invalid upstream notice receipt: '+name)
+        for file,digest in receipt['files'].items():
+            if not re.fullmatch(r'[A-Za-z0-9._-]+',file) or not re.fullmatch(r'[a-f0-9]{64}',digest):
+                raise ValueError('Invalid upstream notice digest: '+name)
+            target=folder/file
+            if not target.is_file() or target.is_symlink() or hashlib.sha256(target.read_bytes()).hexdigest()!=digest:
+                raise ValueError('Upstream notice differs: '+name+'/'+file)
+        approved=lock.get('approvedUpstreamNotices',{}).get(name)
+        if not approved or approved.get('commit')!=receipt['commit'] or approved.get('files')!=receipt['files']:
+            pending.append(name)
+    return sorted(pending)
 def queries(lock):
     result=[]
     for module in sorted(lock['maven']):
@@ -89,8 +109,9 @@ def main():
         missing=check_inventory(items,lock,args.inventory.parent)
     native=ROOT/'app/build/generated/rar5Jni/libarchive-COPYING.txt'
     if missing is not None and (not native.is_file() or native.stat().st_size==0):missing.append('libarchive COPYING')
+    pending=[] if args.candidate_lock else upstream_pending(items,lock,args.inventory.parent)
     q=queries(lock)
-    result={'checkedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'binaryLock':'candidate-only' if args.candidate_lock else 'match','missingLicenseTexts':missing,'advisoryStatus':'unavailable','findings':[],'scope':[name for name,_ in q]}
+    result={'checkedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'binaryLock':'candidate-only' if args.candidate_lock else 'match','missingLicenseTexts':missing,'pendingUpstreamNoticeReview':pending,'advisoryStatus':'unavailable','findings':[],'scope':[name for name,_ in q]}
     try:
         req=urllib.request.Request('https://api.osv.dev/v1/querybatch',data=json.dumps({'queries':[v for _,v in q]}).encode(),headers={'Content-Type':'application/json','User-Agent':'Forja-build-audit/1'})
         with urllib.request.urlopen(req,timeout=45) as resp:
@@ -103,6 +124,6 @@ def main():
     args.report.parent.mkdir(parents=True,exist_ok=True)
     args.report.write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result,indent=2))
-    if args.enforce and (missing or result['advisoryStatus']!='no-known-matches'):
-        raise SystemExit('Distribution blocked: missing license texts, advisories or unavailable scan.')
+    if args.enforce and (missing or pending or result['advisoryStatus']!='no-known-matches'):
+        raise SystemExit('Distribution blocked: missing/unreviewed license texts, advisories or unavailable scan.')
 if __name__=='__main__':main()

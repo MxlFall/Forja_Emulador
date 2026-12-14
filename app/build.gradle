@@ -60,6 +60,8 @@ def noticesDir = layout.buildDirectory.dir('generated/dependencyNotices')
 def collectNotices = tasks.register('collectDependencyNotices') {
     inputs.files(configurations.debugRuntimeClasspath)
     inputs.file(rootProject.file('docs/dependency-lock.json'))
+    inputs.file(rootProject.file('docs/dependency-notice-sources.json'))
+    inputs.file(rootProject.file('scripts/collect-versioned-notices.py'))
     outputs.dir(noticesDir)
     doLast {
         def out = noticesDir.get().asFile
@@ -158,6 +160,9 @@ def collectNotices = tasks.register('collectDependencyNotices') {
         }
         inventory.each { item -> item.declaredLicenses = declarations[item.module] ?: [] }
         new File(out,'inventory.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(inventory))
+        project.exec {
+            commandLine 'python3', rootProject.file('scripts/collect-versioned-notices.py'), out
+        }
     }
 }
 def preparedAssets = tasks.register('prepareForjaAssets', Sync) {
@@ -178,11 +183,13 @@ tasks.matching { it.name in ['preReleaseBuild','prePersonalBuild'] }.configureEa
     }
 }
 
-// Pinned versions already used by Forja's forja-rebuild branch; internal validation only.
+// Exact versions observed in CI 49181521139. No floating versions in the APK.
 dependencies {
     implementation 'org.apache.commons:commons-compress:1.27.1'
     implementation 'org.tukaani:xz:1.10'
-    implementation 'com.github.junrar:junrar:7.5.5'
+    implementation 'com.github.junrar:junrar:8.1.2'
+    implementation 'org.apache.commons:commons-lang3:3.22.0'
+    implementation 'org.slf4j:slf4j-api:2.0.17'
     // Candidate for encrypted ZIP (ZipCrypto/AES); release remains blocked pending review.
     implementation 'net.lingala.zip4j:zip4j:2.11.5'
 }
@@ -206,35 +213,6 @@ tasks.matching { it.name == 'prePersonalBuild' }.configureEach {
 }
 
 configurations { archiveValidation { extendsFrom implementation } }
-// Isolated upgrade experiment: only the host archive test classpath is affected.
-// APK variants keep their exact reviewed versions and strict binary lock.
-def candidateAudit = providers.gradleProperty('forjaArchiveCandidate').map { it == 'true' }.orElse(false)
-if (candidateAudit.get()) {
-    configurations.archiveValidation.resolutionStrategy {
-        cacheDynamicVersionsFor 0, 'seconds'
-        eachDependency { requested ->
-            if ((requested.requested.group == 'com.github.junrar' && requested.requested.name == 'junrar') ||
-                (requested.requested.group == 'org.apache.commons' && requested.requested.name == 'commons-lang3')) {
-                requested.useVersion('latest.release')
-                requested.because('Isolated security upgrade experiment, never packaged')
-            }
-        }
-    }
-}
-tasks.register('reportArchiveCandidate') {
-    doLast {
-        if (!candidateAudit.get()) throw new GradleException('Candidate mode required')
-        def observed = configurations.archiveValidation.resolvedConfiguration.resolvedArtifacts.collectEntries { artifact ->
-            [(artifact.moduleVersion.id.toString()):java.security.MessageDigest.getInstance('SHA-256').digest(artifact.file.bytes).encodeHex().toString()]
-        }
-        def locked = new groovy.json.JsonSlurper().parse(rootProject.file('docs/dependency-lock.json'))
-        def report = [evidence:'Isolated host archive classpath; candidate only, no approval or APK',maven:observed,native:locked.native]
-        def output = layout.buildDirectory.file('generated/dependency-candidate-lock.json').get().asFile
-        output.parentFile.mkdirs()
-        output.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(report))
-        println(output.text)
-    }
-}
 tasks.register('compileArchiveValidation', JavaCompile) {
     source files('src/main/java/com/mxlfall/forjaemulador/AdditionalArchives86.java',
                  'src/main/java/com/mxlfall/forjaemulador/Rar4Headers98.java',
@@ -247,6 +225,13 @@ tasks.register('compileArchiveValidation', JavaCompile) {
                  'src/main/java/com/mxlfall/forjaemulador/BackupTransfer90.java',
                  '../scripts/ArchiveIntegration88.java')
     classpath = configurations.archiveValidation
+    doFirst {
+        def lock = new groovy.json.JsonSlurper().parse(rootProject.file('docs/dependency-lock.json'))
+        def observed = configurations.archiveValidation.resolvedConfiguration.resolvedArtifacts.collectEntries { artifact ->
+            [(artifact.moduleVersion.id.toString()):java.security.MessageDigest.getInstance('SHA-256').digest(artifact.file.bytes).encodeHex().toString()]
+        }
+        if (observed != lock.maven) throw new GradleException('Classificação de testes diverge do lock de produção')
+    }
     destinationDirectory.set(layout.buildDirectory.dir('archiveValidation/classes'))
     options.encoding = 'UTF-8'
     sourceCompatibility = '17'
