@@ -30,6 +30,10 @@ def stage(out,rgss):
     src=replace(src,'                if(translationPatch!=null&&RpgModernTranslations.isData(files,f))\n                    data=RpgModernTranslations.translated(files,f,translationPatch);\n','')
     src=replace(src,'    private org.json.JSONObject translationPatch;\n','')
     src=replace(src,'ForjaFolders.captureRoot(ForjaFolders.root())','ForjaFolders.capture(this)')
+    # ForjaButtonArt already resolves approved legacy aliases and private installed art.
+    # Do not revive the old VirtualButtons installer or unbounded fallback decoding.
+    src=replace(src,"            if(bitmap==null){\n                File current=VirtualButtons.current(this);\n                if(current!=null){File f=new File(current,entry);if(f.isFile()&&f.getAbsoluteFile().equals(f.getCanonicalFile()))bitmap=android.graphics.BitmapFactory.decodeFile(f.getPath());}\n            }\n",'')
+    if 'VirtualButtons.' in src:raise RuntimeError('Unexpected legacy button loader reference')
     src=replace(src,'        setGameControls(false);\n','        setGameControls(getIntent().getBooleanExtra("forja_show_controls",false));\n') if src.count('        setGameControls(false);\n')==1 else replace(src,'        setGameControls(false);','        setGameControls(getIntent().getBooleanExtra("forja_show_controls",false));')
     src=replace(src,'()->{closeDrawer();showKeyboard();},null,this::quit','()->{closeDrawer();showKeyboard();},this::quit')
     src=replace(src,'        super.onDestroy();','        RenPyGames.closeLease();\n        super.onDestroy();')
