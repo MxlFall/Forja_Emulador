@@ -262,7 +262,11 @@ public final class MainActivity extends Activity {
         if(plan.workspace!=null)intent.putExtra("forja_workspace_id109",plan.workspace.getName());
         intent.putExtra("forja_save_dir",plan.saves.getPath());
         // Reuse the previous motor\u0027s source-URI profile identity across engines/workspaces.
-        if(gameId!=null&&gameId.startsWith("saf53:vn:"))intent.putExtra("forja_source_uri",gameId.substring("saf53:vn:".length()));
+        if(gameId!=null&&gameId.startsWith("saf53:vn:")){
+            String uri=gameId.substring("saf53:vn:".length());
+            intent.putExtra("forja_source_uri",uri);
+            intent.putExtra("forja_translation_dir",ForjaTranslations.directory(this,"vn",uri).getPath());
+        }
         intent.putExtra("forja_show_controls",showControls);
         intent.putExtra("forja_keyboard_mode",keyboardMode);
         intent.putExtra("forja_control_defaults",controlDefaults);
@@ -315,6 +319,7 @@ public final class MainActivity extends Activity {
         }
         if(request==ALL_FILES_SETTINGS){finishStorageAuthorization();return;}
         if (request == ForjaFolders.REQUEST && folders != null) { folders.selected(result, data); return; }
+        if(request==ForjaFolders.TRANSLATION_REQUEST117&&folders!=null){folders.translationSelected117(result,data);return;}
         if (request == ForjaFolders.BACKUP_EXPORT_REQUEST79 && folders != null) { folders.backupExportSelected79(result, data); return; }
         if (request == PICK_FILES && pendingPicker != null) {
             ValueCallback<Uri[]> cb = pendingPicker;

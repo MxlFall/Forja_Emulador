@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     assert "com.forja.rgss.sdl.SDLActivity" in classic
     assert "ForjaRpgSharedControls" in classic and "RpgClassicSlotsPanel.open" in classic
     assert "ForjaRpgSaves.install(" in router and "RpgClassicPerformance.apply(" in router
-    assert "ForjaTranslations." not in router and "ForjaRpgTranslations.install" not in router
+    assert "ForjaTranslations." in router and "ForjaRpgTranslations.install" in router
     assert "dir==null||!dir.isDirectory()" in classic_controls
     assert "ForjaFolders.capture((android.app.Activity)c)" in router
     assert "ForjaDiagnostics116.install" in classic and "Copiar diagnóstico" in classic_controls
@@ -66,7 +66,7 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     assert 'new ByteArrayInputStream(mediaPatch)' in modern
     for name in ("RpgMvCompat","RpgWebFiles","RpgDesktopFiles","RpgModernConfig"):
         assert (java/(name+".java")).read_bytes()==(HERE/"legacy-source/app/src/main/java/com/mxlfall/forja"/(name+".java")).read_bytes()
-    for forbidden in ("VirtualButtons.","ForjaTranslations.","RpgModernTranslations.","translationPatch","ForjaFolders.root()"):
+    for forbidden in ("VirtualButtons.","ForjaFolders.root()"):
         assert forbidden not in modern, "Unadapted legacy reference: "+forbidden
     for required in ("buttonArt.load(entry)","ForjaFolders.capture(this)","RenPyGames.closeLease()","setBlockNetworkLoads(true)","new RpgWebFiles(","new RpgWebSaves(","RpgMvCompat.adapt(","forja-modern-media.js"):
         assert required in modern,"Lost original runtime capability: "+required

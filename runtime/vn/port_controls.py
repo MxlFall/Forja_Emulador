@@ -35,8 +35,13 @@ def controls(generation):
     src=replace(src,'                if command == "advance":','                if command == "restart_game":\n                    return Confirm("Reiniciar o jogo? O progresso não salvo será perdido.", yes=Function(renpy.full_restart))()\n                if command == "advance":')
     # Only expose settings actually applied by this integrated runtime.
     src=replace(src,'                    for title, key in [("Economizar memória", "lowMemory"), ("Reduzir transições", "reduceTransitions"), ("Mostrar controles ao iniciar", "gamepad")]:\n                        textbutton (title + (": Sim" if draft.get(key, False) else ": Não")):\n                            text_size unit\n                            action ToggleDict(draft, key, true_value=True, false_value=False)\n','')
-    # Translation is intentionally deferred; no translation path or extraction command.
-    src=replace(src,'return _forja_extract_texts()','return renpy.notify("Tradução será integrada com RPG Maker.")')
+    # Retain original script extraction and request it only on explicit user action.
+    src=replace(src,'                renpy.display.presplash.forja_progress("First interaction")','''                renpy.display.presplash.forja_progress("First interaction")
+                directory = _forja_os.environ.get("FORJA_TRANSLATION_DIR", "")
+                request = _forja_os.path.join(directory, "extract-request")
+                if directory and _forja_os.path.isfile(request):
+                    _forja_build_catalog()
+                    _forja_os.remove(request)''')
     return src
 
 def stage_java(java):
@@ -316,7 +321,10 @@ ENV=r'''
             nativeSetEnv("FORJA_GENERAL_CONFIG",general);
             nativeSetEnv("FORJA_GAME_CONFIG_PATH",new File(session,"performance-game.json").getPath());
             nativeSetEnv("FORJA_GENERAL_PATH",new File(session,"performance-general.json").getPath());
-            nativeSetEnv("FORJA_TRANSLATION_DIR","");
+            String translation=getIntent().getStringExtra("forja_translation_dir");
+            File translationRoot=new File(getFilesDir(),"translation-data/vn").getCanonicalFile();
+            File translationDir=translation==null?null:new File(translation).getCanonicalFile();
+            nativeSetEnv("FORJA_TRANSLATION_DIR",translationDir!=null&&translationRoot.equals(translationDir.getParentFile())&&translationDir.getName().matches("[0-9a-f]{64}")?translationDir.getPath():"");
             String capture=getIntent().getStringExtra("forja_capture_dir");
             nativeSetEnv("FORJA_CAPTURE_DIR",capture==null?"":capture);
 '''

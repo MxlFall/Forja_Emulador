@@ -1824,4 +1824,72 @@ public final class ForjaFolders {
     private void notifyChange(String error) { evaluate("window.ForjaNativeFolderChanged && window.ForjaNativeFolderChanged("+JSONObject.quote(error)+")"); }
     private void evaluate(String script) { activity.runOnUiThread(() -> { if(!closed) web.evaluateJavascript(script,null); }); }
     void close() { closed=true;vnPending102.set(null);rpgPending113.set(null);pendingBackup79=null;pendingBackupRequest79=null;if(pendingLargeBackup90!=null)pendingLargeBackup90.delete();pendingLargeBackup90=null;worker.execute(()->{clearUpload90();clearDownload90();});worker.shutdown(); }
+
+    static final int TRANSLATION_REQUEST117=117;
+    private java.io.File translationPending117;
+    private boolean translationImport117,translationRpg117;
+    private final java.util.concurrent.atomic.AtomicBoolean translationBusy117=new java.util.concurrent.atomic.AtomicBoolean();
+    private void translationMessage117(String m){activity.runOnUiThread(()->{if(!closed&&!activity.isFinishing())new android.app.AlertDialog.Builder(activity).setTitle("Tradução").setMessage(m).setPositiveButton("Fechar",null).show();});}
+    @JavascriptInterface public void translation117(String json,String action){
+        if(closed||json==null||json.length()>16000||!java.util.Arrays.asList("extract","export","prompt","import","manage","toggle","offline").contains(action))return;
+        if(!translationBusy117.compareAndSet(false,true))return;
+        worker.execute(()->{boolean pending=false;try{
+            if(vnPending102.get()!=null||rpgPending113.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Feche o jogo antes de editar a tradução.");
+            JSONObject data=new JSONObject(json);String sys=data.getString("system"),uri=data.getString("uri"),id=data.getString("gameId");
+            if(!java.util.Arrays.asList("vn","rpgm").contains(sys)||!id.equals("saf53:"+sys+":"+uri)||id.length()>4096)throw new SecurityException("Identidade inválida");
+            boolean rpg="rpgm".equals(sys);java.io.File dir=ForjaTranslations.directory(activity,sys,uri);
+            if("prompt".equals(action)){
+                String prompt="Traduza os arquivos deste jogo fictício para PT-BR, seguindo todas as instruções do arquivo INSTRUÇÕES.txt contido no ZIP. Preserve a estrutura, os códigos e o conteúdo narrativo original. Devolva o ZIP traduzido, pronto para importação no Forja. Caso encontre limitações, oriente-me sobre como continuar a tradução.";
+                activity.runOnUiThread(()->{android.content.ClipboardManager c=(android.content.ClipboardManager)activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);if(c!=null)c.setPrimaryClip(android.content.ClipData.newPlainText("Forja",prompt));android.widget.Toast.makeText(activity,"Comando copiado",android.widget.Toast.LENGTH_SHORT).show();});
+            }else if("offline".equals(action)){translationMessage117("O tradutor offline está em revisão de dependências.");}
+            else if("extract".equals(action)){
+                if(rpg&&data.optString("root","").isEmpty()){
+                    java.io.File game=resolvePcFolder113(uri,"RPG Maker");
+                    if("modern".equals(RpgLaunchSource113.kind(game))){
+                        Object count=Class.forName("com.mxlfall.forja.RpgModernTranslations").getMethod("extractGame",java.io.File.class,java.io.File.class).invoke(null,game,dir);
+                        translationMessage117(count+" textos preparados, sem abrir o jogo.");return;
+                    }
+                }
+                TranslationFiles.write(ForjaTranslations.file(dir,"extract-request"),"1");translationMessage117("Abra o jogo uma vez para preparar os textos pelo motor original; depois volte à tradução.");
+            }else if("toggle".equals(action)){
+                boolean enabled=ForjaTranslations.enabled(dir);if(!enabled&&ForjaTranslations.patch(dir).length()==0)throw new java.io.IOException("Importe ou edite uma tradução primeiro.");
+                ForjaTranslations.enable(dir,!enabled);translationMessage117(enabled?"Tradução desativada; textos mantidos.":"Tradução ativada na próxima abertura.");
+            }else if("manage".equals(action)){new TranslationManager117(activity,worker,dir,rpg).open("",0,0);}
+            else {
+                if(rpg)ForjaTranslations.prepareClassicCatalog(dir);
+                if("export".equals(action)){
+                    ForjaTranslations.catalog(dir);pending=true;
+                    activity.runOnUiThread(()->{
+                        if(closed||activity.isFinishing()){translationBusy117.set(false);return;}
+                        new android.app.AlertDialog.Builder(activity).setTitle("Exportar ZIP").setItems(new String[]{"Salvar no Forja","Escolher pasta"},(d,n)->{
+                            if(n==0)worker.execute(()->{Uri dest=null;try{
+                                Uri tree=writableTree();String parent=ensureDirectory(tree,rootId(tree),"- Dados");parent=ensureDirectory(tree,parent,"Traduções");
+                                dest=createExportEntry84(tree,parent,"Forja-"+System.currentTimeMillis()+"-"+java.util.UUID.randomUUID().toString().substring(0,8)+".zip","application/zip");
+                                try(java.io.OutputStream out=activity.getContentResolver().openOutputStream(dest,"w")){if(out==null)throw new java.io.IOException("Destino inválido");ForjaTranslations.exportZip(dir,out);}
+                                translationMessage117("ZIP salvo em .Forja/- Dados/Traduções.");
+                            }catch(Exception ex){if(dest!=null)try{DocumentsContract.deleteDocument(activity.getContentResolver(),dest);}catch(Exception ignored){}translationMessage117("Não foi possível salvar.");}finally{translationBusy117.set(false);}});
+                            else openTranslationPicker117(dir,false,rpg);
+                        }).setNegativeButton("Cancelar",(d,w)->translationBusy117.set(false)).setOnCancelListener(d->translationBusy117.set(false)).show();
+                    });
+                }else{pending=true;activity.runOnUiThread(()->openTranslationPicker117(dir,true,rpg));}
+            }
+        }catch(Exception ex){translationMessage117(ex instanceof java.io.IOException&&ex.getMessage()!=null?ex.getMessage():"Não foi possível preparar a tradução.");}
+        finally{if(!pending)translationBusy117.set(false);}});
+    }
+    private void openTranslationPicker117(java.io.File dir,boolean importing,boolean rpg){
+        if(closed||activity.isFinishing()){translationBusy117.set(false);return;}
+        translationPending117=dir;translationImport117=importing;translationRpg117=rpg;
+        try{Intent i=new Intent(importing?Intent.ACTION_OPEN_DOCUMENT:Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(importing?"*/*":"application/zip");if(!importing)i.putExtra(Intent.EXTRA_TITLE,"Forja-traducao-"+System.currentTimeMillis()+".zip");activity.startActivityForResult(i,TRANSLATION_REQUEST117);}
+        catch(RuntimeException e){translationPending117=null;translationBusy117.set(false);translationMessage117("Seletor indisponível.");}
+    }
+    void translationSelected117(int result,Intent data){
+        java.io.File dir=translationPending117;boolean importing=translationImport117,rpg=translationRpg117;translationPending117=null;
+        if(dir==null||result!=Activity.RESULT_OK||data==null||data.getData()==null||!"content".equals(data.getData().getScheme())){translationBusy117.set(false);return;}
+        Uri uri=data.getData();
+        worker.execute(()->{try{
+            if(importing)try(java.io.InputStream in=activity.getContentResolver().openInputStream(uri)){if(in==null)throw new java.io.IOException("ZIP indisponível");if(rpg)ForjaTranslations.prepareClassicCatalog(dir);translationMessage117(ForjaTranslations.importZip(dir,in,rpg).message());}
+            else try(java.io.OutputStream out=activity.getContentResolver().openOutputStream(uri,"w")){if(out==null)throw new java.io.IOException("Destino inválido");ForjaTranslations.exportZip(dir,out);translationMessage117("ZIP exportado.");}
+        }catch(Exception e){translationMessage117("Não foi possível concluir a operação. Confira o catálogo e o ZIP.");}finally{translationBusy117.set(false);}});
+    }
+
 }

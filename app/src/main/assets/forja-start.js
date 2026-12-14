@@ -322,7 +322,7 @@ return rows}
 settingsData['Motor e compatibilidade']=[];
 settingsData['Recursos do jogo']=[['Arquivos e recursos',[['RTP / Fontes / Saves','folder','Registrar arquivos locais','resourcesPC'],['Aplicar patch (referência)','folder','Registrar pacote sem modificar o jogo','patchPC'],['Verificar arquivos','info','','verifyPC']]]];
 settingsData['Biblioteca e importação']=[['Biblioteca',[['Pasta padrão dos jogos','folder','Caminho de referência','text'],T('Detectar motor automaticamente','chip',true),T('Verificar arquivos necessários','folder',true),T('Memorizar ordenação','library',true),T('Pesquisar subpastas','folder',true),T('Ler informações de arquivos ZIP','folder',true),['Backup geral','save','Exportar biblioteca, preferências e metadados','backupPC'],['Restaurar backup','download','Importar com confirmação','restorePC']]]];
-settingsData['Controles de PC']=[['Entrada',[T('Sem controles ativos por padrão','eye',true),T('Usar teclado Forja sempre','key',true),T('Abrir teclado automaticamente','key'),C('Tamanho do teclado','key',['Pequeno','Médio']),T('Simulação de mouse','game',true),R('Sensibilidade do cursor (%)','game',100,20,200),T('Toque como clique','game',true),T('Ocultar controles com toque','eye',true),['Testar teclado Forja','key','','keyboardPC']]]];
+settingsData['Controles de PC']=[['Entrada',[T('Sem controles ativos por padrão','eye',true),C('Modo do teclado','key',['Teclado Forja manual','Teclado do aparelho','Teclado Forja automático']),C('Tamanho do teclado','key',['Pequeno','Médio']),T('Simulação de mouse','game',true),R('Sensibilidade do cursor (%)','game',100,20,200),T('Toque como clique','game',true),T('Ocultar controles com toque','eye',true),['Testar teclado Forja','key','','keyboardPC']]]];
 settingsData['Configurações'][2][1].unshift(P('Biblioteca e importação','folder'));
 settingsData['Aparência'][0][1].push(C('Cor de destaque','grid',['Padrão','Azul','Dourado','Verde','Vermelho']),T('Seguir tema do sistema','phone'));
 settingsData['Sistema'][0][1].push(R('Fechar após inatividade (min; 0 = nunca)','history',0,0,120),T('Funções experimentais','chip'));
@@ -359,13 +359,13 @@ let keyPanel32=null,keyTarget32=null,keyPage32=null,keyShift32=false,keySymbols3
 function editable32(e){return !!e?.isConnected&&!e.disabled&&!e.readOnly&&(e.matches('textarea,input:not([type]),input[type="text"],input[type="search"],input[type="email"],input[type="password"],input[type="tel"],input[type="url"],input[type="number"]')||e.isContentEditable)}
 function rememberKeyTarget32(e){if(!editable32(e)||keyPanel32?.contains(e))return;keyTarget32=e;keyPage32=page}
 function restoreKeyMode32(){if(!keyModeRestore32)return;let [e,old]=keyModeRestore32;if(e.isConnected){if(old===null)e.removeAttribute('inputmode');else e.setAttribute('inputmode',old)}keyModeRestore32=null}
-function useKeyMode32(e){if(!editable32(e)||!prefValue4('Usar teclado Forja sempre',true,'Controles de PC'))return;if(keyModeRestore32?.[0]===e)return;restoreKeyMode32();keyModeRestore32=[e,e.getAttribute('inputmode')];e.setAttribute('inputmode','none')}
+function useKeyMode32(e){if(!editable32(e)||keyboardPreference117(prefs,[scopeKey4(),...(scope4==='game'?['console:'+system4()]:[]),'global'])==='android')return;if(keyModeRestore32?.[0]===e)return;restoreKeyMode32();keyModeRestore32=[e,e.getAttribute('inputmode')];e.setAttribute('inputmode','none')}
 function closeKey32(){keyPanel32?.remove();keyPanel32=null;restoreKeyMode32()}
 function keyBounds32(){if(!keyPanel32)return;let r=keyPanel32.getBoundingClientRect(),v=window.visualViewport,w=v?.width||innerWidth,h=v?.height||innerHeight,st=getComputedStyle(document.documentElement),safe=n=>Math.max(0,parseFloat(st.getPropertyValue('--safe-'+n+'33'))||0),l=safe('left')+4,t=safe('top')+4;let x=Math.max(l,Math.min(Math.max(l,w-r.width-safe('right')-4),r.left)),y=Math.max(t,Math.min(Math.max(t,h-r.height-safe('bottom')-4),r.top));Object.assign(keyPanel32.style,{left:x+'px',top:y+'px',bottom:'auto',right:'auto',transform:'none'});}
 function keyPress32(k){if(k==='@shift'){keyShift32=!keyShift32;keyRender32();return}if(k==='@symbols'){keySymbols32=!keySymbols32;keyRender32();keyBounds32();return}let t=keyPage32===page&&editable32(keyTarget32)?keyTarget32:null;let value=k==='@space'?' ':k==='@enter'?'\n':k==='@back'?'':k;let key=k==='@space'?' ':k==='@enter'?'Enter':k==='@back'?'Backspace':k;if(t){t.focus({preventScroll:true});if(t.isContentEditable){if(k==='@back')document.execCommand('delete');else document.execCommand('insertText',false,value)}else if(k==='@enter'&&t.tagName==='INPUT'){t.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true,cancelable:true}));t.dispatchEvent(new KeyboardEvent('keyup',{key:'Enter',code:'Enter',bubbles:true}));}else{let a=t.selectionStart??t.value.length,b=t.selectionEnd??a;if(k==='@back'&&a===b&&a>0){let before=Array.from(t.value.slice(0,a)).pop()||'';a-=before.length}try{t.setRangeText(value,a,b,'end')}catch{t.value=t.value.slice(0,a)+value+t.value.slice(b)}t.dispatchEvent(new Event('input',{bubbles:true}));}}else if(page==='game'&&!editMode&&!modal){const detail={key,text:value};sendInput34({source:'forja-keyboard',type:'key',player:1,...detail,pressed:true});sendInput34({source:'forja-keyboard',type:'key',player:1,...detail,pressed:false,text:''});let z=$('#gamezone');if(z)z.dispatchEvent(new CustomEvent('forja:keyboard',{bubbles:true,detail}))}if(keyShift32&&!keySymbols32&&k.length===1&&/[a-zç]/i.test(k)){keyShift32=false;keyRender32()}}
 function keyRender32(){if(!keyPanel32)return;let rows=keySymbols32?[Array.from('1234567890'),Array.from('!@#$%&*()-'),Array.from('_+=/\\:;?.,'),Array.from('áéíóúàâêôãõçü'),['[',']','{','}','<','>','|','~','^','"',"'"]]:[Array.from('1234567890'),Array.from('qwertyuiop'),Array.from('asdfghjklç'),Array.from('zxcvbnm,.?')];let keys=keyPanel32.querySelector('.keyrows32');keys.replaceChildren();function button(k,label=k,weight=1){let b=document.createElement('button');b.type='button';b.tabIndex=0;b.dataset.key34='keyboard:'+k;b.textContent=label;b.style.flex=String(weight);b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',()=>keyPress32(k));return b}for(let row of rows){let line=document.createElement('div');for(let k of row){if(keyShift32)k=k.toUpperCase();line.append(button(k))}keys.append(line)}let line=document.createElement('div');line.append(button('@shift',keyShift32?'⇧✓':'⇧',1.2),button('@symbols',keySymbols32?'ABC':'?123',1.5),button('@space','Espaço',4),button('@back','⌫',1.4),button('@enter','↵',1.4));keys.append(line);if(focusMode15||tv15())ensureFocus15()}
 function keyboard10(){if(keyPanel32){closeKey32();return}rememberKeyTarget32(document.activeElement);if(modal?.type==='gamemenu'){modal=null;document.querySelector('.shade')?.remove()}if(keyPage32!==page||!editable32(keyTarget32))keyTarget32=null;if(keyTarget32)useKeyMode32(keyTarget32);keyPage32=page;keyShift32=false;keySymbols32=false;let panel=document.createElement('section');panel.className='forja-key32'+(prefValue4('Tamanho do teclado','Pequeno','Controles de PC')==='Médio'?' medium32':'');panel.setAttribute('aria-label','Teclado Forja');panel.innerHTML='<div class="keybar32"><span class="keyhandle32" title="Arrastar teclado">⠿ Teclado Forja</span><button type="button" aria-label="Fechar teclado">×</button></div><div class="keyrows32"></div>';document.body.append(panel);keyPanel32=panel;let close=panel.querySelector('.keybar32 button');close.addEventListener('pointerdown',e=>e.preventDefault());close.addEventListener('click',closeKey32);let handle=panel.querySelector('.keyhandle32'),pos=F11.keyboard.position32;if(pos&&Number.isFinite(pos.x)&&Number.isFinite(pos.y)){panel.style.left=pos.x+'px';panel.style.top=pos.y+'px';panel.style.bottom='auto';panel.style.transform='none'}handle.addEventListener('pointerdown',e=>{e.preventDefault();let r=panel.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;handle.setPointerCapture(e.pointerId);handle.onpointermove=ev=>{Object.assign(panel.style,{left:(ev.clientX-dx)+'px',top:(ev.clientY-dy)+'px',bottom:'auto',transform:'none'});keyBounds32()};let end=()=>{handle.onpointermove=null;let r=panel.getBoundingClientRect();F11.keyboard.position32={x:r.left,y:r.top};save()};handle.onpointerup=handle.onpointercancel=end});keyRender32();keyBounds32()}
-function autoKey32(){return prefValue4('Abrir teclado automaticamente',false,'Controles de PC')&&prefValue4('Usar teclado Forja sempre',true,'Controles de PC')}
+function autoKey32(){return keyboardPreference117(prefs,[scopeKey4(),...(scope4==='game'?['console:'+system4()]:[]),'global'])==='auto'}
 document.addEventListener('pointerdown',e=>{if(editable32(e.target)&&autoKey32()){rememberKeyTarget32(e.target);useKeyMode32(e.target)}},true);
 document.addEventListener('focusin',e=>{if(!editable32(e.target))return;rememberKeyTarget32(e.target);if(keyPanel32)useKeyMode32(e.target);else if(autoKey32())keyboard10()});
 window.addEventListener('resize',keyBounds32);window.visualViewport?.addEventListener('resize',keyBounds32);
@@ -1459,7 +1459,7 @@ settingsData['Gerenciar dados de jogos']=[['Dados e configurações',[['Backup g
 keep44('Controles',['Editar layout','Modelo de controles','Perfis de controle','Combos','Analógicos','Aparência dos controles','Funções do emulador','Ocultar botões','Perfil universal','Restaurar mapeamento herdado','Jogador 1','Jogador 2','Jogador 3','Jogador 4','Vínculo multiplayer'],['Tela sensível ao toque','DualShock','Ativar L3 e R3','Modo D-pad','Associação de mapeamento','L1 + R1 abre menu','Desativar analógico para digital','Limite analógico para digital','Gestos','Sensor']);
 keep44('Aparência dos controles',['Estilo de botões','Opacidade dos botões (%)','Tamanho dos botões (%)','Pulsar ao toque','Intensidade da pulsação (%)','Modelo de joystick','Modelo de direcional'],['Botões originais do Forja','Estilo de analógico','Espaçamento (%)','Ocultar círculo do analógico','Orientação do layout']);
 keep44('Analógicos',['Calibrar analógico'],['Analógico direito personalizado']);
-keep44('Controles de PC',['Sem controles ativos por padrão','Usar teclado Forja sempre','Abrir teclado automaticamente','Tamanho do teclado','Testar teclado Forja'],['Ocultar controles com toque']);
+keep44('Controles de PC',['Sem controles ativos por padrão','Modo do teclado','Tamanho do teclado','Testar teclado Forja'],['Ocultar controles com toque']);
 keep44('Vídeo',['Orientação da tela','Modo de escala'],['Resolução renderizada','Filtro de vídeo padrão']);
 let scale44=settingsData['Vídeo'][0][1].find(r=>r[0]==='Modo de escala');scale44[4]=['Proporcional','Tela cheia'];
 settingsData['Vídeo'][0][1].push(C('Proporção da imagem','screen',['Automática','4:3','16:9']));
@@ -2821,12 +2821,24 @@ function rpgPayload113(g){
 }
 // END RPG Maker native launch request
 // BEGIN VN launcher control defaults
+function keyboardPreference117(store,chain){
+  for(const scope of chain){
+    const key=scope+'|Controles de PC|',mode=store[key+'Modo do teclado'];
+    if(mode==='Teclado do aparelho')return 'android';
+    if(mode==='Teclado Forja automático')return 'auto';
+    if(mode==='Teclado Forja manual')return 'manual';
+    if(store[key+'Usar teclado Forja sempre']===false)return 'android';
+    if(store[key+'Abrir teclado automaticamente']!==undefined)return store[key+'Abrir teclado automaticamente']?'auto':'manual';
+    if(store[key+'Usar teclado Forja sempre']===true)return 'manual';
+  }
+  return 'manual';
+}
 function vnControlDefaults104(g,prefs,configs,styles,layouts,system='vn'){
   const chain=['game:'+g.id,'console:'+system,'global'],get=(page,name,fallback)=>{
     for(const scope of chain){const v=prefs[scope+'|'+page+'|'+name];if(v!==undefined)return v}return fallback;
   };
   const out={'controls.color':get('Aparência dos controles','Estilo de botões','Branco')==='Dourado'?'gold':'white',
-    'keyboard.mode':!get('Controles de PC','Usar teclado Forja sempre',true)?'android':get('Controles de PC','Abrir teclado automaticamente',false)?'auto':'manual',
+    'keyboard.mode':keyboardPreference117(prefs,chain),
     'keyboard.size':get('Controles de PC','Tamanho do teclado','Pequeno')==='Médio'?'medium':'small',
     'joystick.model':String(Math.max(1,Math.min(5,Math.round(Number(get('Aparência dos controles','Modelo de joystick','1'))||1))))};
   const aliases={'Forja':'forja','Menu':'forja','Captura':'capture','Captura de tela':'capture','↑':'up','↓':'down','←':'left','→':'right','OK':'ok','Enter':'ok','Escape':'back','Voltar':'back','Space':'advance','Avançar':'advance','Analógico 1':'stick','Joystick':'stick','Cursor':'stick','Ocultar':'hide','Teclado':'keyboard','Configurações':'settings','Salvar estado':'slots','Salvar rápido':'quick_save','Carregar rápido':'quick_load','Sair':'quit','Mostrar':'controls_show','Ocultar controles':'controls_hide'};
@@ -2921,8 +2933,7 @@ function vnReturnEdits107(id,edits,prefs,configs,styles,layouts,factory){
   const set=(key,value)=>{if(prefs[key]!==value){prefs[key]=value;changed=true}};
   if(edits['controls.color']==='gold'||edits['controls.color']==='white')set(scope+'|Aparência dos controles|Estilo de botões',edits['controls.color']==='gold'?'Dourado':'Branco');
   if(['android','manual','auto'].includes(edits['keyboard.mode'])){
-    set(scope+'|Controles de PC|Usar teclado Forja sempre',edits['keyboard.mode']!=='android');
-    set(scope+'|Controles de PC|Abrir teclado automaticamente',edits['keyboard.mode']==='auto');
+    set(scope+'|Controles de PC|Modo do teclado',({android:'Teclado do aparelho',auto:'Teclado Forja automático',manual:'Teclado Forja manual'})[edits['keyboard.mode']]);
   }
   if(['small','medium'].includes(edits['keyboard.size']))set(scope+'|Controles de PC|Tamanho do teclado',edits['keyboard.size']==='medium'?'Médio':'Pequeno');
   if(/^[1-5]$/.test(String(edits['joystick.model'])))set(scope+'|Aparência dos controles|Modelo de joystick',String(edits['joystick.model']));
@@ -3026,7 +3037,7 @@ if(window.ForjaFolders){
     if(!available){dlg10('Visual Novel',note10('O motor Ren’Py não está disponível nesta compilação.'));return}
     const controlPref=(name,fallback)=>prefs['game:'+g.id+'|Controles de PC|'+name]??prefs['console:vn|Controles de PC|'+name]??prefs['global|Controles de PC|'+name]??fallback;
     data.showControls=!controlPref('Sem controles ativos por padrão',true);
-    data.keyboardMode=!controlPref('Usar teclado Forja sempre',true)?'android':controlPref('Abrir teclado automaticamente',false)?'auto':'manual';
+    data.keyboardMode=keyboardPreference117(prefs,['game:'+g.id,'console:vn','global']);
     data.controlDefaults={...vnControlDefaults104(g,prefs,V4.configs,V4.controlStyles,layouts),...vnMappings105(g,mappings,V4.combos,F11.universal)};
     data.performance=vnRuntimePerformance112(g,prefs);
     data.performanceGeneral=vnRuntimePerformance112({id:''},prefs);
@@ -3095,6 +3106,34 @@ if(window.ForjaFolders){
   };
 }
 // END RPG Maker Android bridge
+for(const key of Object.keys(prefs)){
+  if(key.endsWith('|Controles de PC|Usar teclado Forja sempre')||key.endsWith('|Controles de PC|Abrir teclado automaticamente')){
+    const scope=key.split('|Controles de PC|')[0],target=scope+'|Controles de PC|Modo do teclado';
+    if(prefs[target]===undefined)prefs[target]=({android:'Teclado do aparelho',auto:'Teclado Forja automático',manual:'Teclado Forja manual'})[keyboardPreference117(prefs,[scope])];
+  }
+}
+const settings117=settings;
+settings=function(){
+  let html=settings117();
+  if(page==='Controles'&&scope4==='global'&&!html.includes('page:Controles de PC'))html=html.replace('</main>',group('Entrada de PC',item('Controles de PC','key','Modo do teclado','page:Controles de PC',I('chev')))+'</main>');
+  return html;
+};
+if(window.ForjaFolders&&typeof window.ForjaFolders.translation117==='function'){
+  translationPage10=function(){
+    const valid=selected&&['vn','rpgm'].includes(selected.system)&&!selected.demo;
+    return '<main class="prefs">'+group('Central de tradução',valid?item('Preparar textos do jogo','folder','Catálogo protegido por IDs','tr117:extract')+item('Exportar ZIP para IA','upload','Salvar no Forja ou escolher pasta','tr117:export')+item('Copiar comando para IA','key','','tr117:prompt')+item('Importar tradução','download','ZIP completo ou parcial','tr117:import')+item('Gerenciar tradução','settings','Progresso e edição manual','tr117:manage')+item('Ativar/desativar tradução','check','Preserva o original e a tradução','tr117:toggle')+item('Tradução offline','chip','Dependência em revisão','tr117:offline'):note10('Escolha um jogo VN ou RPG Maker da biblioteca.'))+'</main>';
+  };
+  const act117=act;
+  act=function(a){
+    if(typeof a==='string'&&a.startsWith('tr117:')){
+      const g=selected,payload=g?.system==='vn'?vnPayload102(g,''):rpgPayload113(g);
+      if(!payload||payload.error){toast(payload?.error||'Escolha um jogo da biblioteca');return}
+      try{window.ForjaFolders.translation117(JSON.stringify(payload),a.slice(6))}catch(e){toast('Ferramenta indisponível')}
+      return;
+    }
+    return act117.apply(this,arguments);
+  };
+}
 loadAssets29();
 initCovers38();
 render();

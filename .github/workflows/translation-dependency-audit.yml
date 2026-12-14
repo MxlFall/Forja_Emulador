@@ -1,0 +1,30 @@
+name: Translation dependency candidate
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'runtime/translation/**'
+      - '.github/workflows/translation-dependency-audit.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Inventory offline model candidate, without modifying application
+        run: |
+          mkdir -p "$RUNNER_TEMP/translation-audit"
+          cp runtime/translation/audit.gradle "$RUNNER_TEMP/translation-audit/build.gradle"
+          gradle -p "$RUNNER_TEMP/translation-audit" --no-daemon inventory
+      - uses: actions/upload-artifact@v4
+        with:
+          name: translation-dependency-inventory
+          path: ${{ runner.temp }}/translation-audit/build/inventory

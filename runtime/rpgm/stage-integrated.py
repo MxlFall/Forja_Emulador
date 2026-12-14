@@ -28,11 +28,24 @@ def stage_classic_java(out):
     path.write_text(src,encoding="utf-8")
     src=(JAVA/"RpgLabLaunch.java").read_text(encoding="utf-8")
     src=cut(src,'            // The translation implementation','        }\n        JSONObject config=')
+    src=replace(src,'        }\n        JSONObject config=', '''            if(!fixture&&!extractOnly){
+                File dir=com.mxlfall.forjaemulador.ForjaTranslations.directory(c,"rpgm",g.uri);
+                File raw=com.mxlfall.forjaemulador.ForjaTranslations.file(dir,"rgss-catalog.hex");
+                File patch=new File(session,"translation.hex");
+                File request=com.mxlfall.forjaemulador.ForjaTranslations.file(dir,"extract-request");
+                boolean extracting=request.isFile();
+                if(com.mxlfall.forjaemulador.ForjaTranslations.enabled(dir))com.mxlfall.forjaemulador.ForjaTranslations.writeClassicPatch(dir,patch);
+                String installTranslation="\\nForjaRpgTranslations.install("+rgss+", "+rubyPath(patch)+", "+rubyPath(raw)+", "+extracting+", false)\\n";
+                out.write(installTranslation.getBytes(StandardCharsets.UTF_8));
+                if(extracting&&!request.delete())throw new IOException("Não foi possível consumir o pedido de extração.");
+            }
+        }
+        JSONObject config=''')
     src=replace(src,'File captures=fixture?ForjaFolders.dir(c.getFilesDir(),"forja-smoke-captures"):ForjaFolders.captureRoot(ForjaFolders.root());',
         'File captures=null;try{captures=ForjaFolders.capture((android.app.Activity)c);}catch(IOException ignored){}')
     src=replace(src,'.put("captures",captures.getAbsolutePath())','.put("captures",captures==null?"":captures.getAbsolutePath())')
     src=replace(src,'.put("controlVisible",controls.visibleInitially)','.put("controlVisible",i.getBooleanExtra("forja_show_controls",false))')
-    if "ForjaTranslations." in src or "ForjaRpgTranslations.install" in src:raise RuntimeError("Translation must remain deferred")
+    if "ForjaRpgTranslations.install" not in src:raise RuntimeError("Missing RGSS translation adapter")
     src=replace(src," por este laboratório."," pelo motor RGSS.")
     (java/"RpgLabLaunch.java").write_text(src,encoding="utf-8")
     native=out/"rpgm-java/com/hatkid/mkxpz";native.mkdir(parents=True)
@@ -154,10 +167,9 @@ def stage(out,rgss):
     src=replace(src,'            android.util.Log.e("ForjaModern","Falha ao iniciar MV/MZ",e);','            com.mxlfall.forjaemulador.ForjaDiagnostics116.failure(this,"rpgm",e);\n            android.util.Log.e("ForjaModern","Falha ao iniciar MV/MZ",e);')
     src=replace(src,'                    Toast.makeText(RpgModernActivity.this,"O motor WebView encerrou a execução.",Toast.LENGTH_LONG).show();','                    recordDiagnostic("WebView encerrado; crash="+detail.didCrash());\n                    Toast.makeText(RpgModernActivity.this,"O motor WebView encerrou a execução.",Toast.LENGTH_LONG).show();')
     src=replace(src,'drawerItem("Diagnóstico RPG Maker",android.R.drawable.ic_menu_info_details,()->{closeDrawer();showDiagnostic();});','drawerItem("Copiar diagnóstico",android.R.drawable.ic_menu_info_details,()->{closeDrawer();com.mxlfall.forjaemulador.ForjaDiagnostics116.show(this,"rpgm");});')
-    src=cut(src,'            try{\n                File translationDir=','            try(InputStream in=getAssets().open("forja-modern-save.js"))')
-    src=cut(src,'            if(translationPatch!=null&&RpgModernTranslations.isData(files,f)){','            long size=f.length()')
-    src=replace(src,'                if(translationPatch!=null&&RpgModernTranslations.isData(files,f))\n                    data=RpgModernTranslations.translated(files,f,translationPatch);\n','')
-    src=replace(src,'    private org.json.JSONObject translationPatch;\n','')
+    src=replace(src,'File translationDir=ForjaFolders.dir(ForjaFolders.dir(home,"Confs"),"Traducao");','File translationDir=com.mxlfall.forjaemulador.ForjaTranslations.directory(this,"rpgm",source);')
+    src=replace(src,'import java.io.*;','import java.io.*;\nimport com.mxlfall.forjaemulador.ForjaTranslations;')
+    # Preserve original data-only MV/MZ translation response.
     src=replace(src,'ForjaFolders.captureRoot(ForjaFolders.root())','ForjaFolders.capture(this)')
     # ForjaButtonArt already resolves approved legacy aliases and private installed art.
     # Do not revive the old VirtualButtons installer or unbounded fallback decoding.
@@ -166,6 +178,7 @@ def stage(out,rgss):
     src=replace(src,'        setGameControls(false);\n','        setGameControls(getIntent().getBooleanExtra("forja_show_controls",false));\n') if src.count('        setGameControls(false);\n')==1 else replace(src,'        setGameControls(false);','        setGameControls(getIntent().getBooleanExtra("forja_show_controls",false));')
     src=replace(src,'()->{closeDrawer();showKeyboard();},null,this::quit','()->{closeDrawer();showKeyboard();},this::quit')
     src=replace(src,'        super.onDestroy();','        RenPyGames.closeLease();\n        super.onDestroy();')
+    shutil.copy2(HERE.parent/"translation/RpgModernTranslations.java",java/"RpgModernTranslations.java")
     (java/"RpgModernActivity.java").write_text(src,encoding="utf-8")
     assets=out/"assets"
     for name in ("forja-modern-save.js","forja-modern-media.js","forja-modern-performance.js","forja-desktop.js"):
@@ -200,7 +213,7 @@ def stage(out,rgss):
             if target.exists() or "jni/"+rel.as_posix() in occupied:raise RuntimeError("Engine collision: "+str(rel))
             target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(item,target)
         shutil.copytree(rgss/"assets/forja-rpg-buttons",assets/"forja-rpg-buttons")
-        (assets/"forja-rpg-save-router.rb").write_bytes((LEGACY/"runtime/forja_rpg_saves.rb").read_bytes()+b"\n"+(LEGACY/"runtime/rpgm/forja_dialogue_mask_experiment.rb").read_bytes())
+        (assets/"forja-rpg-save-router.rb").write_bytes((LEGACY/"runtime/forja_rpg_saves.rb").read_bytes()+b"\n"+(LEGACY/"runtime/rpgm/forja_dialogue_mask_experiment.rb").read_bytes()+b"\n"+(HERE.parent/"translation/legacy-source/runtime/forja_rpg_translations.rb").read_bytes())
         license_dir=assets/"licenses/rgss";license_dir.mkdir(parents=True)
         shutil.copy2(rgss/"LICENSE.mkxp-z",license_dir/"LICENSE.mkxp-z")
         shutil.copy2(LEGACY/"tools/rpgm-source-lock.json",license_dir/"source-lock.json")
