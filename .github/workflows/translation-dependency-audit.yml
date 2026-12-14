@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   inventory:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -50,10 +50,35 @@ jobs:
           printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android"/>\n' > "$candidate/src/main/AndroidManifest.xml"
           cp app/src/main/java/com/mxlfall/forjaemulador/{ForjaTranslations,ForjaTranslationStudio,TranslationFiles}.java "$candidate/src/main/java/com/mxlfall/forjaemulador/"
           cp runtime/translation/candidate/*.java "$candidate/src/main/java/com/mxlfall/forjaemulador/"
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [[ ! -f "$sdk/platforms/android-35/android.jar" || ! -x "$sdk/build-tools/35.0.0/aapt2" ]]; then
+            manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+            if [[ ! -x "$manager" ]]; then
+              manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"
+            fi
+            test -x "$manager"
+            "$manager" --sdk_root="$sdk" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          export ANDROID_HOME="$sdk"
+          export ANDROID_SDK_ROOT="$sdk"
           gradle -p "$candidate" --no-daemon compileDebugJavaWithJavac candidateRuntimeInventory
           cp "$candidate/build/candidate-android-inventory.json" "$RUNNER_TEMP/translation-audit/build/inventory/"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'translation-audit/build/inventory'
+          items=json.loads((root/'candidate-android-inventory.json').read_text())
+          lock=json.loads(Path('docs/dependency-lock.json').read_text())
+          hashes={}
+          for item in items:
+              old=hashes.setdefault(item['module'],item['sha256'])
+              assert old==item['sha256'],item['module']
+          lock['maven']=hashes
+          (root/'android-candidate-lock.json').write_text(json.dumps(lock,indent=2))
+          PY
+          python3 scripts/audit-dependencies.py --candidate-lock "$RUNNER_TEMP/translation-audit/build/inventory/android-candidate-lock.json" --report "$RUNNER_TEMP/translation-audit/build/inventory/android-advisories.json"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: translation-dependency-inventory
           path: ${{ runner.temp }}/translation-audit/build/inventory
