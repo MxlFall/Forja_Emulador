@@ -464,11 +464,12 @@ const vnMaps105=vm.runInNewContext(source.slice(vnMapsStart105,vnMapsEnd105)+';v
 const m105={'game:g|Jogador 1|Enter':['Button 2'],'global|Jogador 1|Escape':['Button 1'],'game:g|Funções do emulador|Menu do jogo':['Button 9']};
 const c105={'game:g':[{target:'Enter',mode:'Sequencial (ordem estrita)',inputs:['↑','Space'],delay:80}]};
 const projection105=vnMaps105({id:'g'},m105,c105,{});
-assert.equal(projection105['pad.v1.standard:key:99'],'seq.v1:50/200/up;50/200/advance');
+assert.equal(projection105['pad.v1.standard:key:99'],'seq.v1:100/80/up;100/80/advance');
 assert.equal(projection105['pad.v1.standard:key:96'],'');
 assert.equal(projection105['pad.v1.standard:key:97'],'cancel');
 assert.equal(projection105['pad.v1.standard:key:108'],'forja.menu');
-assert.equal(projection105['button.v1.ok'],'seq.v1:50/200/up;50/200/advance');
-assert.equal(vnMaps105({id:'g'},m105,{'game:g':[{target:'Enter',mode:'Simultâneo',inputs:['↑','Space']}]}, {})['button.v1.ok'],'off');
+assert.equal(projection105['button.v1.ok'],'seq.v1:100/80/up;100/80/advance');
+assert.equal(vnMaps105({id:'g'},m105,{'game:g':[{target:'Enter',mode:'Simultâneo',inputs:['↑','Space']}]}, {})['button.v1.ok'],'up,advance');
+assert.equal(vnMaps105({id:'g'},m105,{'game:g':[{target:'Enter',mode:'Misto',inputs:['↑','Space','Escape'],joins:[true,false],delay:120}]}, {})['button.v1.ok'],'seq.v1:100/120/up,advance;100/120/cancel');
 assert.equal(vnMaps105({id:'g'},m105,{}, {active:true,values:{Enter:['Button 3']}})['pad.v1.standard:key:100'],'confirm');
 console.log('VN launcher mapping projection validated');

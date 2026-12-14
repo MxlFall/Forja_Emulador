@@ -2859,9 +2859,14 @@ function vnMappings105(g,mappings,combos,universal){
     for(const k of chain){
       const c=(Array.isArray(combos[k])?combos[k]:[]).find(x=>x?.target===name);
       if(!c)continue;
-      if(c.mode!=='Sequencial (ordem estrita)'||!Array.isArray(c.inputs)||c.inputs.length<2||c.inputs.length>6||c.inputs.some(x=>!actions[x]))return '';
-      const gap=Math.max(200,Math.min(1000,Math.round(Number(c.delay)||80)));
-      return 'seq.v1:'+c.inputs.map(x=>'50/'+gap+'/'+actions[x]).join(';');
+      if(!['Simultâneo','Sequencial (ordem estrita)','Misto'].includes(c.mode)||!Array.isArray(c.inputs)||c.inputs.length<2||c.inputs.length>6||c.inputs.some(x=>!actions[x]))return '';
+      const joins=c.mode==='Misto'?c.joins:c.inputs.slice(1).map(()=>c.mode==='Simultâneo');
+      if(!Array.isArray(joins)||joins.length!==c.inputs.length-1||joins.some(x=>typeof x!=='boolean'))return '';
+      const stages=[[actions[c.inputs[0]]]];
+      for(let i=1;i<c.inputs.length;i++){const action=actions[c.inputs[i]];if(joins[i-1]){if(!stages.at(-1).includes(action))stages.at(-1).push(action)}else stages.push([action])}
+      if(c.mode==='Simultâneo')return stages[0].join(',');
+      const gap=Math.max(60,Math.min(1000,Math.round(Number(c.delay)||80)));
+      return 'seq.v1:'+stages.map(group=>'100/'+gap+'/'+group.join(',')).join(';');
     }
     return actions[name];
   }

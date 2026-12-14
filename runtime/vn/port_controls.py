@@ -28,6 +28,8 @@ def controls(generation):
         src=replace(src,'with open(temp, "w", encoding="utf-8")','with _forja_io.open(temp, "w", encoding="utf-8")')
         src=replace(src,'_forja_json.dump(dict(draft), stream, ensure_ascii=False)','stream.write(_forja_json.dumps(dict(draft), ensure_ascii=False).decode("utf-8") if isinstance(_forja_json.dumps(dict(draft), ensure_ascii=False), bytes) else _forja_json.dumps(dict(draft), ensure_ascii=False))')
         src=replace(src,"_forja_os.replace(temp, path)","_forja_os.rename(temp, path)")
+    src=replace(src,'        def _forja_poll_bridge(_initialized=[False]):',(HERE/"held-input.rpy.inc").read_text(encoding="utf-8")+'        def _forja_poll_bridge(_initialized=[False]):')
+    src=replace(src,'    timer 0.20 repeat True action Function(_forja_poll_bridge, _update_screens=False)','    timer 0.20 repeat True action Function(_forja_poll_bridge, _update_screens=False)\n    timer 0.05 repeat True action Function(_forja_poll_held, _update_screens=False)')
     # Translation is intentionally deferred; no translation path or extraction command.
     src=replace(src,'return _forja_extract_texts()','return renpy.notify("Tradução será integrada com RPG Maker.")')
     return src
@@ -54,15 +56,13 @@ def stage_java(java):
                 inherited=merged;''')
             src=replace(src,'if(commandEngine!=ForjaProfileRules.CommandEngine.RGSS||input==null||codes.length!=ForjaProfileRules.commandIds(commandEngine).length)return;','if(input==null||codes.length!=ForjaProfileRules.commandIds(commandEngine).length)return;')
         if name=="ForjaProfileRules":
-            # Ren'Py's bridge consumes discrete actions; permit only separated single-action steps.
+            # The new held-event bridge supports real groups, using the shared timed executor.
             src=replace(src,'if(engine==CommandEngine.RENPY||codes==null||codes.length!=commandIds(engine).length)return null;','if(codes==null||codes.length!=commandIds(engine).length)return null;')
-            src=replace(src,'ComboStep step=steps.get(i);','ComboStep step=steps.get(i);\n            if(engine==CommandEngine.RENPY&&(step.commands.contains(",")||step.holdMs+step.gapMs<250))return null;')
-            src=replace(src,'if(timedComboValue(value))return engine!=CommandEngine.RENPY&&parseTimedCombo(engine,value)!=null?value:null;','''if(timedComboValue(value)){
-            java.util.List<ComboStep> steps=parseTimedCombo(engine,value);
-            if(steps==null)return null;
-            if(engine==CommandEngine.RENPY)for(ComboStep step:steps)if(step.commands.contains(",")||step.holdMs+step.gapMs<250)return null;
-            return value;
-        }''')
+            src=replace(src,'if(timedComboValue(value))return engine!=CommandEngine.RENPY&&parseTimedCombo(engine,value)!=null?value:null;','if(timedComboValue(value))return parseTimedCombo(engine,value)!=null?value:null;')
+            src=replace(src,'return engine==CommandEngine.RENPY&&normalized!=null&&normalized.indexOf(\',\')>=0?null:normalized;','return normalized;')
+        if name=="ForjaControlPreviews":
+            src=replace(src,'engine==ForjaProfileRules.CommandEngine.RENPY?null:ForjaProfileRules.parseTimedCombo(engine,value)','ForjaProfileRules.parseTimedCombo(engine,value)')
+            src=replace(src,'        if(engine==ForjaProfileRules.CommandEngine.RENPY)return;','')
         if name=="ForjaGamepad":
             src=replace(src,'String value=digital(inherited.get(PAD_PREFIX+id));','''String semantic=inherited.get(PAD_PREFIX+id);
         if(semantic==null&&engine==ForjaProfileRules.CommandEngine.RENPY){
@@ -70,6 +70,10 @@ def stage_java(java):
             if(split>=0)semantic=inherited.get(PAD_PREFIX+"standard"+id.substring(split));
         }
         String value=digital(semantic);''')
+            src=replace(src,'        if(engine==ForjaProfileRules.CommandEngine.RENPY&&result.length>1)result=new int[0];','')
+            src=replace(src,'        if(engine==ForjaProfileRules.CommandEngine.RENPY){chooseDiscrete(activity,id);return;}','')
+            src=replace(src,'        if(engine==ForjaProfileRules.CommandEngine.RENPY){chooseDiscrete(activity,null);return;}','')
+            src=replace(src,'engine==ForjaProfileRules.CommandEngine.RENPY?"Editar comando individual":"Editar comandos simultâneos"','"Editar comandos simultâneos"')
         if name=="ForjaVisual":
             src=replace(src,'"Teclado","Tradução","Sair"','"Teclado","Sair"')
             src=replace(src,'"key","globe","close"','"key","close"')
@@ -79,6 +83,23 @@ def stage_java(java):
     edge=(LEGACY/"runtime/android/ForjaEdgeControls.java").read_text(encoding="utf-8")
     edge=replace(edge,'()->gameKeyboard(),()->closeAndSend("extract_texts"),()->closeAndSend("quit")','()->gameKeyboard(),()->closeAndSend("quit")')
     edge=replace(edge,'            boolean exact=false;','            if(bitmap==null)bitmap=controlEditor.buttonImage(path);\n            boolean exact=isForge&&bitmap!=null;')
+    edge=replace(edge,'    private final File bridge, artwork;','    private final File bridge, artwork;\n    private final ForjaHeldInput106 heldInput;')
+    edge=replace(edge,'super(activity);host=activity;bridge=commands;','super(activity);host=activity;bridge=commands;heldInput=new ForjaHeldInput106(bridge);')
+    edge=replace(edge,'''        ForjaInputState navigation=new ForjaInputState((code,down)->{
+            if(!down)return;
+            switch(code){
+                case KeyEvent.KEYCODE_ENTER: send("ok");break;
+                case KeyEvent.KEYCODE_ESCAPE: send("back");break;
+                case KeyEvent.KEYCODE_Z: send("advance");break;
+                case KeyEvent.KEYCODE_X: send("menu");break;
+                case KeyEvent.KEYCODE_DPAD_LEFT: send("left");break;
+                case KeyEvent.KEYCODE_DPAD_UP: send("up");break;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: send("right");break;
+                case KeyEvent.KEYCODE_DPAD_DOWN: send("down");break;
+            }
+        });''','''        ForjaInputState navigation=new ForjaInputState(heldInput::key);''')
+    edge=replace(edge,'public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}}','public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}heldInput.releaseAll();}')
+    shutil.copy2(HERE/"ForjaHeldInput106.java",java.with_name("ForjaHeldInput106.java"))
     edge=replace(edge,'''        controlEditor.enableDiscreteBindings(command->{
             if(!quickAvailable()||!visible)return;
             if("confirm".equals(command))send("ok");

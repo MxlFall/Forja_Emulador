@@ -551,8 +551,8 @@ public final class ForjaFolders {
                key.equals("keyboard.size")&&java.util.Arrays.asList("small","medium").contains(value)){clean.put(key,value);continue;}
             if(key.matches("pad\\.v1\\.standard:key:(19|20|21|22|96|97|99|100|102|103|104|105|106|107|108|109|110)")||
                key.matches("button\\.v1\\.(up|down|left|right|ok|back|advance|menu)")){
-                if(value.matches("(|off|confirm|cancel|advance|menu|left|up|right|down|forja\\.(menu|capture|quick_save|quick_load|controls_hide))")||
-                   value.matches("seq\\.v1:50/(20[0-9]|2[1-9][0-9]|[3-9][0-9]{2}|1000)/(confirm|cancel|advance|menu|left|up|right|down)(;50/(20[0-9]|2[1-9][0-9]|[3-9][0-9]{2}|1000)/(confirm|cancel|advance|menu|left|up|right|down)){1,5}"))
+                if(value.matches("(|off|forja\\.(menu|capture|quick_save|quick_load|controls_hide)|(confirm|cancel|advance|menu|left|up|right|down)(,(confirm|cancel|advance|menu|left|up|right|down)){0,5})")||
+                   value.matches("seq\\.v1:100/([6-9][0-9]|[1-9][0-9]{2}|1000)/(confirm|cancel|advance|menu|left|up|right|down)(,(confirm|cancel|advance|menu|left|up|right|down)){0,5}(;100/([6-9][0-9]|[1-9][0-9]{2}|1000)/(confirm|cancel|advance|menu|left|up|right|down)(,(confirm|cancel|advance|menu|left|up|right|down)){0,5}){0,5}"))
                     clean.put(key,value);
                 continue;
             }
