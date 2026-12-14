@@ -206,8 +206,10 @@ ENV=r'''
             if(!session.mkdir())throw new java.io.IOException("VN controls bridge unavailable");
             forjaUiDir=session;
             nativeSetEnv("FORJA_UI_DIR",session.getAbsolutePath());
-            nativeSetEnv("FORJA_CONFIG","{}");
-            nativeSetEnv("FORJA_GENERAL_CONFIG","{}");
+            String performance=getIntent().getStringExtra("forja_performance108");
+            if(performance==null||performance.length()>256)performance="{}";
+            nativeSetEnv("FORJA_CONFIG",performance);
+            nativeSetEnv("FORJA_GENERAL_CONFIG",performance);
             nativeSetEnv("FORJA_TRANSLATION_DIR","");
             String capture=getIntent().getStringExtra("forja_capture_dir");
             nativeSetEnv("FORJA_CAPTURE_DIR",capture==null?"":capture);

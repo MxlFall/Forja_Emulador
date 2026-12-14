@@ -483,3 +483,11 @@ assert.equal(p107['game:g|Aparência dos controles|Estilo de botões'],'Dourado'
 assert.equal(c107['layout:game:g|vn'][1][1],50);assert.equal(c107['layout:console:vn|vn'][1][1],88);assert.equal(s107['game:g|vn'][1].opacity,60);
 assert.equal(vnEdits107('other',{'layout.v1.ok.x':'-1','controls.color':'invalid'},{},{},{},{},[]),false);
 console.log('VN return control edits validated');
+
+const vnPerfStart108=source.indexOf('// BEGIN VN performance projection'),vnPerfEnd108=source.indexOf('// END VN performance projection',vnPerfStart108);
+assert.ok(vnPerfStart108>=0&&vnPerfEnd108>vnPerfStart108);
+const vnPerf108=vm.runInNewContext(source.slice(vnPerfStart108,vnPerfEnd108)+';vnPerformance108');
+assert.equal(JSON.stringify(vnPerf108({id:'g'},{})),JSON.stringify({fps:0,cache:0,predict:-1}));
+assert.equal(JSON.stringify(vnPerf108({id:'g'},{'global|Desempenho|Predefinição':'Alta','console:vn|Desempenho|Predefinição':'Leve'})),JSON.stringify({fps:20,cache:64,predict:2}));
+assert.equal(JSON.stringify(vnPerf108({id:'g'},{'global|Desempenho|Predefinição':'Leve','game:g|Desempenho|Predefinição':'Personalizado','game:g|Desempenho|Limite de quadros':'30 FPS','game:g|Desempenho|Memória econômica':false})),JSON.stringify({fps:30,cache:0,predict:-1}));
+console.log('VN performance projection validated');

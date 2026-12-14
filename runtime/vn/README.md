@@ -24,3 +24,5 @@ Mapeamentos reconhecidos do Jogador 1 e funções Forja são projetados para có
 O bridge de entrada mantida (106) envia KEYDOWN/KEYUP para o event loop Ren'Py, com journal limitado e recuperação de estado. Permite usar o executor compartilhado de combos simultâneos, sequenciais e mistos; mantém o keymap padrão (Enter, Page Up, Ctrl, Esc, direcionais). O comportamento real deve ser validado em jogos, especialmente keymaps personalizados. Sem sincronização bidirecional de perfis ainda.
 
 Retorno 107 sincroniza ajustes individuais explicitamente salvos de layout reconhecido, cor e teclado após retorno normal à biblioteca. Não altera preferências gerais/console nem sincroniza ainda perfis nomeados ou mapeamentos específicos de hardware. Validação em aparelho pendente.
+
+Blocos 3 e 4 agrupados: a configuração de desempenho 108 usa os parâmetros já suportados pelo script Ren'Py (fps, cache MiB e predição). Leve, Padrão, Alta e Personalizado projetados a partir da interface existente por escopo de jogo/console/geral. Outros controles genéricos de emulação não são declarados aplicados à VN. Validação de desempenho real e sincronização de perfis ainda pendentes.

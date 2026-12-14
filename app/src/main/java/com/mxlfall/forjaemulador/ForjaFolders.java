@@ -525,12 +525,13 @@ public final class ForjaFolders {
                 String requestedKeyboard=data.optString("keyboardMode","manual");
                 final String keyboardMode=java.util.Arrays.asList("android","auto","manual").contains(requestedKeyboard)?requestedKeyboard:"manual";
                 final String controlDefaults=vnControlDefaults104(data.optJSONObject("controlDefaults")).toString();
+                final String performance=vnPerformance108(data.optJSONObject("performance")).toString();
                 final String captureDir=vnCaptureDir104();
                 VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||!request.equals(vnPending102.get()));
                 activity.runOnUiThread(()->{
                     if(!vnPending102.compareAndSet(request,null)||closed){releaseVnWorkspace103(plan.workspace);return;}
                     try{
-                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir,data.optString("gameId"));
+                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir,data.optString("gameId"),performance);
                         vnResult102(request,true,"",plan.engine);
                     }catch(Exception ex){releaseVnWorkspace103(plan.workspace);vnResult102(request,false,"Não foi possível abrir o motor VN. Confira se o Forja está ativo.","");}
                 });
@@ -551,6 +552,14 @@ public final class ForjaFolders {
             }
             if(clean.length()>0)evaluate("window.ForjaVnControlEdits107 && window.ForjaVnControlEdits107("+JSONObject.quote(gameId)+","+clean.toString()+")");
         }catch(Exception ignored){}
+    }
+    private static JSONObject vnPerformance108(JSONObject input)throws org.json.JSONException{
+        int fps=input==null?0:input.optInt("fps",0),cache=input==null?0:input.optInt("cache",0),predict=input==null?-1:input.optInt("predict",-1);
+        JSONObject clean=new JSONObject();
+        clean.put("fps",java.util.Arrays.asList(0,15,20,30,60).contains(fps)?fps:0);
+        clean.put("cache",java.util.Arrays.asList(0,64,128,160,256).contains(cache)?cache:0);
+        clean.put("predict",java.util.Arrays.asList(-1,0,2,8,16,32).contains(predict)?predict:-1);
+        return clean;
     }
     private static JSONObject vnControlDefaults104(JSONObject input)throws org.json.JSONException{
         JSONObject clean=new JSONObject();

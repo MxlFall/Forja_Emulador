@@ -2935,6 +2935,20 @@ function vnReturnEdits107(id,edits,prefs,configs,styles,layouts,factory){
   return changed;
 }
 // END VN return control edits
+// BEGIN VN performance projection
+function vnPerformance108(g,prefs){
+  const chain=['game:'+g.id,'console:vn','global'];
+  function get(name,fallback){for(const scope of chain){const v=prefs[scope+'|Desempenho|'+name];if(v!==undefined)return v}return fallback}
+  const preset=get('Predefinição','Padrão');
+  if(preset==='Leve')return {fps:20,cache:64,predict:2};
+  if(preset==='Alta')return {fps:60,cache:256,predict:32};
+  if(preset==='Personalizado'){
+    const frame=get('Limite de quadros','Automático'),eco=get('Memória econômica',true)===true;
+    return {fps:frame==='30 FPS'?30:frame==='60 FPS'?60:0,cache:eco?64:0,predict:eco?2:-1};
+  }
+  return {fps:0,cache:0,predict:-1};
+}
+// END VN performance projection
 if(window.ForjaFolders){
   let vnPending102=null,vnSequence102=0;
   window.ForjaVnControlEdits107=function(id,edits){
@@ -2972,6 +2986,7 @@ if(window.ForjaFolders){
     data.showControls=!controlPref('Sem controles ativos por padrão',true);
     data.keyboardMode=!controlPref('Usar teclado Forja sempre',true)?'android':controlPref('Abrir teclado automaticamente',false)?'auto':'manual';
     data.controlDefaults={...vnControlDefaults104(g,prefs,V4.configs,V4.controlStyles,layouts),...vnMappings105(g,mappings,V4.combos,F11.universal)};
+    data.performance=vnPerformance108(g,prefs);
     const request=String(Date.now())+String(++vnSequence102);
     vnPending102={request,id:g.id,uri:g.sourceUri53};
     dlg10('Preparar Visual Novel',note10(data.root?'Verificando a extração e preparando uma área temporária no mesmo armazenamento. A cópia original permanece intacta. Execute apenas jogos confiáveis.':'Verificando os arquivos e o motor do jogo. Execute somente jogos de origem confiável.'),'<button data-act="dismiss">Cancelar</button>');
