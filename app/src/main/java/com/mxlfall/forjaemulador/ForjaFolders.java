@@ -573,9 +573,11 @@ public final class ForjaFolders {
         clean.put("predict",java.util.Arrays.asList(-1,0,2,8,16,32).contains(predict)?predict:-1);
         return clean;
     }
-    private static JSONObject vnControlDefaults104(JSONObject input)throws org.json.JSONException{
+    private static JSONObject vnControlDefaults104(JSONObject input)throws org.json.JSONException{return controlDefaults116(input,false);}
+    private static JSONObject controlDefaults116(JSONObject input,boolean rpg)throws org.json.JSONException{
         JSONObject clean=new JSONObject();
         if(input==null||input.length()>140)return clean;
+        String command=rpg?"(confirm|cancel|advance|menu|left|up|right|down|dash|pageup|pagedown)":"(confirm|cancel|advance|menu|left|up|right|down)";
         java.util.Iterator<String> keys=input.keys();
         while(keys.hasNext()){
             String key=keys.next(),value=input.optString(key,"");
@@ -584,13 +586,14 @@ public final class ForjaFolders {
                key.equals("keyboard.size")&&java.util.Arrays.asList("small","medium").contains(value)){clean.put(key,value);continue;}
             if((key.equals("joystick.model")&&value.matches("[1-5]"))||(key.equals("joystick")&&value.matches("true|false"))){clean.put(key,value);continue;}
             if(key.matches("pad\\.v1\\.standard:key:(19|20|21|22|96|97|99|100|102|103|104|105|106|107|108|109|110)")||
-               key.matches("button\\.v1\\.(up|down|left|right|ok|back|advance|menu)")){
-                if(value.matches("(|off|forja\\.(menu|capture|quick_save|quick_load|controls_hide)|(confirm|cancel|advance|menu|left|up|right|down)(,(confirm|cancel|advance|menu|left|up|right|down)){0,5})")||
-                   value.matches("seq\\.v1:100/([6-9][0-9]|[1-9][0-9]{2}|1000)/(confirm|cancel|advance|menu|left|up|right|down)(,(confirm|cancel|advance|menu|left|up|right|down)){0,5}(;100/([6-9][0-9]|[1-9][0-9]{2}|1000)/(confirm|cancel|advance|menu|left|up|right|down)(,(confirm|cancel|advance|menu|left|up|right|down)){0,5}){0,5}"))
+               key.matches("button\\.v1\\.(up|down|left|right|ok|back|advance|menu"+(rpg?"|dash|pageup|pagedown":"")+")")){
+                String group=command+"(,"+command+"){0,5}",stage="100/([6-9][0-9]|[1-9][0-9]{2}|1000)/"+group;
+                if(value.length()<=2048&&(value.matches("(|off|forja\\.(menu|capture|quick_save|quick_load|controls_hide)|"+group+")")||
+                   value.matches("seq\\.v1:"+stage+"(;"+stage+"){0,5}")))
                     clean.put(key,value);
                 continue;
             }
-            if(!key.matches("layout\\.v1\\.(forja|capture|up|down|left|right|ok|back|advance|hide|keyboard|settings|slots|quick_save|quick_load|quit|controls_show|controls_hide|stick)\\.(x|y|size|opacity)"))continue;
+            if(!key.matches("layout\\.v1\\.(forja|capture|up|down|left|right|ok|back|advance|hide|keyboard|settings|slots|quick_save|quick_load|quit|controls_show|controls_hide|stick"+(rpg?"|menu|dash|pageup|pagedown":"")+")\\.(x|y|size|opacity)"))continue;
             try{
                 double n=Double.parseDouble(value);
                 if(Double.isNaN(n)||Double.isInfinite(n))continue;
@@ -736,12 +739,13 @@ public final class ForjaFolders {
                 if(!((MainActivity)activity).hasRpgActivity113(kind))throw new java.io.IOException("Motor RPG Maker indisponível nesta compilação.");
                 final java.io.File selected=game,cleanup=workspace;
                 final String capture=vnCaptureDir104();
-                final String controls=vnControlDefaults104(data.optJSONObject("controlDefaults")).toString();
+                final String controls=controlDefaults116(data.optJSONObject("controlDefaults"),true).toString();
+                final String performance=RpgSettings116.performance(data.optJSONObject("performance")).toString();
                 final boolean show=data.optBoolean("showControls",false),universal=data.optBoolean("universal112",false);
                 activity.runOnUiThread(()->{
                     if(!rpgPending113.compareAndSet(request,null)||closed){releaseVnWorkspace103(cleanup);return;}
                     try{
-                        ((MainActivity)activity).openRpg113(selected,cleanup,kind,source,name,capture,controls,show,universal);
+                        ((MainActivity)activity).openRpg113(selected,cleanup,kind,source,name,capture,controls,show,universal,performance);
                         rpgResult113(request,true,"");
                     }catch(Exception ex){releaseVnWorkspace103(cleanup);rpgResult113(request,false,"Não foi possível abrir o RPG Maker.");}
                 });
@@ -750,6 +754,9 @@ public final class ForjaFolders {
                 if(rpgPending113.compareAndSet(request,null)&&!closed)rpgResult113(request,false,ex instanceof VnWorkspace103.InsufficientSpace?"Espaço insuficiente para preparar a cópia RPG Maker.":ex.getMessage()==null?"Não foi possível preparar RPG Maker.":ex.getMessage());
             }
         });
+    }
+    @JavascriptInterface public void showDiagnostic116(String system){
+        if(!closed&&java.util.Arrays.asList("vn","rpgm","all").contains(system))activity.runOnUiThread(()->ForjaDiagnostics116.show(activity,system));
     }
     private void rpgResult113(String request,boolean launched,String message){
         try{JSONObject result=new JSONObject().put("launched",launched).put("message",message);

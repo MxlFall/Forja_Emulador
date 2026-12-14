@@ -109,7 +109,7 @@ function coreList(){let brands={};systems.filter(s=>s.cores.length).forEach(s=>{
 function gameOptions(){let g=selected;return '<main class="prefs">'+group('Opções do jogo',item('Continuar','play','Retomar a última sessão','resumeSelected38')+item('Reiniciar','restart','Iniciar visualização do jogo','play')+item('Carregar estado','download','Escolher estado salvo','loadSlot')+item('Vínculo multiplayer','game','Associar jogadores aos controles','mapping:Multiplayer')+item('Configurações do jogo','settings','Configurações avançadas do jogo','page:Configurações do jogo')+item(g?.favorite?'Remover dos favoritos':'Adicionar aos favoritos','star','','favorite')+item('Remover da lista','trash','','removegame'))+group('Seleção de jogos',item(g?.name||'Escolher um jogo','folder','Arquivo selecionado','add')+item('Importar um jogo','download','Selecionar arquivos do dispositivo','add')+item('Jogos recentes','history','','recent'))+group('Configurações da plataforma',item('Controles','game','Configurações de controle','page:Controles')+item('Configurações do console','settings','Configurações avançadas','consoleconfig')+item('Cartões de memória','save','','page:Cartões de memória')+item('Motor multimídia','screen','Configurações de áudio e vídeo','page:Motor multimídia'))+'</main>'}
 function corePage(){return '<main class="prefs">'+group('Opções do jogo',item('Continuar','play','Retomar jogo','play')+item('Reiniciar','restart','Iniciar jogo','play')+item('Vínculo multiplayer','game','','mapping:Multiplayer')+item('Configurações do jogo','settings','','page:Configurações do jogo'))+group('Seleção de jogos',item('Escolher um jogo','folder','','add')+item('Importar um jogo','download','Selecionar arquivo no dispositivo','add')+item('Jogos recentes','history','','recent')+item('Filtrar nomes de arquivos','filter','','toggle:Filtrar nomes de arquivos'))+group('Núcleo',item('Controles','game','Configurações do núcleo atual','page:Controles')+item('Configurações do núcleo','chip','Configurações avançadas','page:Configurações do núcleo')+item('Cartões de memória','save','','page:Cartões de memória')+item('Menu do sistema','settings','','play')+item('Motor multimídia','screen','Áudio e vídeo','page:Motor multimídia'))+'</main>'}
 function prefKey(t){return (['Configurações','Vídeo','Áudio','Gerenciar arquivos','Gerenciar dados de jogos','Gerenciar núcleos','Galeria de jogos'].includes(page)?'global':selectedCore||selected?.system||category||'global')+'|'+page+'|'+t}
-function settings(){let sections=settingsData[page];if(!sections)return '<main class="prefs"><div class="about">'+I('info')+'<h2>'+esc(page)+'</h2><p>Forja · protótipo visual e funcional. A execução de jogos depende dos motores Android.</p></div></main>';return '<main class="prefs">'+sections.map(([g,rows])=>group(g,rows.map(([t,i,sub,type,val,min,max])=>{let k=prefKey(t),v=typeof prefValue4==='function'?prefValue4(t,val):prefs[k]??val;if(type==='range')return '<div class="range"><label>'+esc(t)+'<span id="val-'+esc(t.replace(/[^a-z0-9]/gi,''))+'">'+esc(v)+'</span></label><input data-pref="'+esc(k)+'" type="range" min="'+min+'" max="'+max+'" value="'+v+'"></div>';if(type==='toggle')return item(t,i,sub,'togglepref:'+k+'|'+(!!v),'<span class="toggle '+(v?'on':'')+'"></span>');if(type==='choice')return item(t,i,(typeof prefValue4==='function'?prefValue4(t,val[0]):prefs[k]||val[0])+(sub?' · '+sub:''),'choice:'+t,I('chev'));if(type==='text')return item(t,i,prefs[k]||sub,'text:'+t,I('chev'));return item(t,i,sub,type==='page'?'page:'+(val||t):type==='mapping'?'mapping:'+t:type,I('chev'))}).join(''))).join('')+'</main>'}
+function settings(){let sections=settingsData[page];if(!sections)return '<main class="prefs"><div class="about">'+I('info')+'<h2>'+esc(page)+'</h2><p>Forja · gerenciador de jogos e emuladores.</p></div></main>';return '<main class="prefs">'+sections.map(([g,rows])=>group(g,rows.map(([t,i,sub,type,val,min,max])=>{let k=prefKey(t),v=typeof prefValue4==='function'?prefValue4(t,val):prefs[k]??val;if(type==='range')return '<div class="range"><label>'+esc(t)+'<span id="val-'+esc(t.replace(/[^a-z0-9]/gi,''))+'">'+esc(v)+'</span></label><input data-pref="'+esc(k)+'" type="range" min="'+min+'" max="'+max+'" value="'+v+'"></div>';if(type==='toggle')return item(t,i,sub,'togglepref:'+k+'|'+(!!v),'<span class="toggle '+(v?'on':'')+'"></span>');if(type==='choice')return item(t,i,(typeof prefValue4==='function'?prefValue4(t,val[0]):prefs[k]||val[0])+(sub?' · '+sub:''),'choice:'+t,I('chev'));if(type==='text')return item(t,i,prefs[k]||sub,'text:'+t,I('chev'));return item(t,i,sub,type==='page'?'page:'+(val||t):type==='mapping'?'mapping:'+t:type,I('chev'))}).join(''))).join('')+'</main>'}
 let mappingTitle='Jogador 1';
 function buttons(){let id=typeof system4==='function'?system4():selected?.system||category||'n64';if(id==='n64')return ['L','R','Z','↑','↓','←','→','A','B','C↑','C↓','C←','C→','Start'];if(id==='ps1'||id==='psp')return ['L1','R1','L2','R2','↑','↓','←','→','△','○','×','□','Start','Select'];if(['nes','gb','gbc'].includes(id))return ['↑','↓','←','→','A','B','Start','Select'];if(id==='md')return ['↑','↓','←','→','A','B','C','X','Y','Z','Start'];return ['L','R','↑','↓','←','→','A','B','X','Y','Start','Select']}
 function mapKey(b){return (category||selected?.system||'global')+'|'+mappingTitle+'|'+b}
@@ -353,7 +353,7 @@ async function zipEntries10(f){if(f.size<22)throw Error('ZIP inválido');let tai
 function translationPage10(){let t=data10('translations');return '<main class="prefs">'+group('Tradução do jogo',note10('Ferramenta local de organização de textos. Não traduz automaticamente nem altera os arquivos do jogo.')+item('Selecionar textos originais','folder','TXT, JSON ou RPY; leitura local','textSourcePC')+item('Exportar para tradução por IA','upload',t.source.length+' entradas originais','translationExport')+item('Copiar comando de tradução','key','Preservar IDs, variáveis e códigos','translationPrompt')+item('Importar tradução','download',t.translated.length+' entradas traduzidas','translationImport')+item('Visualizar textos','info','','translationReview')+item('Exportar tradução validada','save','','translationDownload')+item('Restaurar idioma original','restart','Remove apenas a tradução guardada','translationClear'))+'</main>'}
 function pluginPage10(){let arr=data10('plugins');return '<main class="prefs">'+group('Plugins MV / MZ',item('Importar lista plugins.js','folder','Lê configuração sem executar JavaScript','pluginImport')+item('Adicionar plugin','add','','pluginNew')+arr.map((p,i)=>item(p.name,'chip',p.description||'Configuração local','pluginEdit:'+i,'<span class="toggle '+(p.enabled?'on':'')+'"></span>')).join('')+item('Exportar configuração','upload','','pluginExport'))+note10('Alterações não modificam os arquivos originais do jogo. A exportação permite revisar a configuração.')+'</main>'}
 function resourcesPage10(){let arr=data10('resources');return '<main class="prefs">'+group('Recursos registrados',item('Adicionar RTP, fonte, save ou patch','folder','Registra nomes e tamanhos locais','resourceFile')+arr.map((r,i)=>item(r.name,'folder',r.kind+' · '+r.size+' bytes','resourceOpen:'+i)).join(''))+note10('Arquivos registrados como metadados. Instalação, extração e aplicação de patches exigem o aplicativo Android.')+'</main>'}
-function diagnosticPage10(){let arr=data10('logs');return '<main class="prefs">'+group('Diagnóstico',item('Verificar arquivos do jogo','info','','verifyPC')+item('Exportar relatório','upload','','diagExport')+item('Limpar registros','trash','','diagClear')+note10('Registros do protótipo, não logs de execução do motor.')+arr.map(x=>'<div class="pref"><div class="info"><strong>'+esc(x.message)+'</strong><small>'+esc(new Date(x.time).toLocaleString('pt-BR'))+'</small></div></div>').join(''))+'</main>'}
+function diagnosticPage10(){let arr=data10('logs');return '<main class="prefs">'+group('Diagnóstico',item('Verificar arquivos do jogo','info','','verifyPC')+item('Copiar diagnóstico','copy','','diagCopy116')+item('Exportar relatório','upload','','diagExport')+item('Limpar registros','trash','','diagClear')+note10('O diagnóstico nativo mostra a última sessão do motor. Os registros abaixo são da biblioteca.')+arr.map(x=>'<div class="pref"><div class="info"><strong>'+esc(x.message)+'</strong><small>'+esc(new Date(x.time).toLocaleString('pt-BR'))+'</small></div></div>').join(''))+'</main>'}
 function verify10(){let g=selected;if(!g){toast('Selecione um jogo');return}let count=g.fileCount||0,ev=g.evidence||[];dlg10('Verificar arquivos',note10('Motor: '+(g.engine||'Não identificado'))+note10('Arquivo inicial: '+(g.entry||g.filename||'Não informado'))+note10('Arquivos observados na importação: '+count)+note10(ev.length?'Indícios: '+ev.join('; '):'Sem verificação de estrutura.')+note10('O navegador não mantém acesso permanente à pasta. Selecione-a novamente para conferir o estado atual.'),'<button data-act="dismiss">Fechar</button><button data-act="verifyFolderPC">Selecionar pasta</button>');log10('Verificação de metadados: '+g.name)}
 let keyPanel32=null,keyTarget32=null,keyPage32=null,keyShift32=false,keySymbols32=false,keyModeRestore32=null;
 function editable32(e){return !!e?.isConnected&&!e.disabled&&!e.readOnly&&(e.matches('textarea,input:not([type]),input[type="text"],input[type="search"],input[type="email"],input[type="password"],input[type="tel"],input[type="url"],input[type="number"]')||e.isContentEditable)}
@@ -409,6 +409,7 @@ case'pluginExport':dl10('forja-plugins.json',data10('plugins').map(p=>({name:p.n
 case'resourceFile':case'patchPC':file10(cmd==='patchPC'?'patch':'resource');return;
 case'resourceOpen':{let r=data10('resources')[Number(v)];dlg10(r.name,note10(r.kind+' · '+r.size+' bytes'),'<button data-act="resourceDelete:'+v+'">Remover registro</button><button data-act="dismiss">Fechar</button>');return}
 case'resourceDelete':data10('resources').splice(Number(v),1);save();modal=null;render();return;
+case'diagCopy116':{try{window.ForjaFolders.showDiagnostic116(selected?.system==='vn'?'vn':selected?.system==='rpgm'?'rpgm':'all')}catch(e){toast('Diagnóstico nativo indisponível.')}return;}
 case'diagExport':dl10('forja-diagnostico.json',{engine:engine10(),game:selected?.name||'',logs:data10('logs')});return;
 case'diagClear':P10.logs[context10()]=[];save();render();return;
 case'keyboardPC':keyboard10();return;
@@ -2820,8 +2821,8 @@ function rpgPayload113(g){
 }
 // END RPG Maker native launch request
 // BEGIN VN launcher control defaults
-function vnControlDefaults104(g,prefs,configs,styles,layouts){
-  const chain=['game:'+g.id,'console:vn','global'],get=(page,name,fallback)=>{
+function vnControlDefaults104(g,prefs,configs,styles,layouts,system='vn'){
+  const chain=['game:'+g.id,'console:'+system,'global'],get=(page,name,fallback)=>{
     for(const scope of chain){const v=prefs[scope+'|'+page+'|'+name];if(v!==undefined)return v}return fallback;
   };
   const out={'controls.color':get('Aparência dos controles','Estilo de botões','Branco')==='Dourado'?'gold':'white',
@@ -2829,13 +2830,14 @@ function vnControlDefaults104(g,prefs,configs,styles,layouts){
     'keyboard.size':get('Controles de PC','Tamanho do teclado','Pequeno')==='Médio'?'medium':'small',
     'joystick.model':String(Math.max(1,Math.min(5,Math.round(Number(get('Aparência dos controles','Modelo de joystick','1'))||1))))};
   const aliases={'Forja':'forja','Menu':'forja','Captura':'capture','Captura de tela':'capture','↑':'up','↓':'down','←':'left','→':'right','OK':'ok','Enter':'ok','Escape':'back','Voltar':'back','Space':'advance','Avançar':'advance','Analógico 1':'stick','Joystick':'stick','Cursor':'stick','Ocultar':'hide','Teclado':'keyboard','Configurações':'settings','Salvar estado':'slots','Salvar rápido':'quick_save','Carregar rápido':'quick_load','Sair':'quit','Mostrar':'controls_show','Ocultar controles':'controls_hide'};
+  if(system==='rpgm')Object.assign(aliases,{'Z':'advance','X':'menu','Shift':'dash','Page Up':'pageup','Page Down':'pagedown','Q':'pageup','W':'pagedown'});
   let layout=null,appearance={};
   for(const scope of chain){
-    if(prefs['layout.factory41.'+scope+'|vn']==='factory')break;
-    const k=scope+'|vn',saved=configs['layout:'+k];
+    if(prefs['layout.factory41.'+scope+'|'+system]==='factory')break;
+    const k=scope+'|'+system,saved=configs['layout:'+k];
     if(Array.isArray(saved)){layout=saved;appearance=styles[k]||{};break}
   }
-  if(!layout&&!chain.some(k=>prefs['layout.factory41.'+k+'|vn']==='factory')&&Array.isArray(layouts.vn))layout=layouts.vn;
+  if(!layout&&!chain.some(k=>prefs['layout.factory41.'+k+'|'+system]==='factory')&&Array.isArray(layouts[system]))layout=layouts[system];
   if(layout){
     const analog=layout.some(e=>Array.isArray(e)&&aliases[e[0]]==='stick');
     const digital=layout.some(e=>Array.isArray(e)&&['D-pad','↑','↓','←','→'].includes(e[0]));
@@ -2855,11 +2857,12 @@ function vnControlDefaults104(g,prefs,configs,styles,layouts){
 }
 // END VN launcher control defaults
 // BEGIN VN launcher mapping projection
-function vnMappings105(g,mappings,combos,universal){
-  const chain=['game:'+g.id,'console:vn','global'];
+function vnMappings105(g,mappings,combos,universal,system='vn'){
+  const chain=['game:'+g.id,'console:'+system,'global'];
   const keys=[96,97,99,100,102,103,104,105,109,108,106,107,19,20,21,22,110];
   const actions={'Enter':'confirm','OK':'confirm','Escape':'cancel','Voltar':'cancel','Space':'advance','Avançar':'advance','↑':'up','↓':'down','←':'left','→':'right'};
   const tools={'Menu do jogo':'forja.menu','Captura de tela':'forja.capture','Salvar rápido':'forja.quick_save','Carregar rápido':'forja.quick_load','Ocultar controles':'forja.controls_hide'};
+  if(system==='rpgm')Object.assign(actions,{'Z':'advance','X':'menu','Shift':'dash','Page Up':'pageup','Page Down':'pagedown','Q':'pageup','W':'pagedown'});
   const out={},selected=new Map();
   function binding(name,player){
     if(player==='Jogador 1'&&universal?.active){
@@ -2903,6 +2906,7 @@ function vnMappings105(g,mappings,combos,universal){
   }
   for(const [index,value] of selected)out['pad.v1.standard:key:'+keys[index]]=value;
   const touch={'Enter':'ok','OK':'ok','Escape':'back','Voltar':'back','Space':'advance','Avançar':'advance','↑':'up','↓':'down','←':'left','→':'right'};
+  if(system==='rpgm')Object.assign(touch,{'Z':'advance','X':'menu','Shift':'dash','Page Up':'pageup','Page Down':'pagedown','Q':'pageup','W':'pagedown'});
   for(const [name,id] of Object.entries(touch)){
     const value=command(name);
     if(value!==actions[name])out['button.v1.'+id]=value||'off';
@@ -3039,6 +3043,17 @@ if(window.ForjaFolders){
   };
 }
 // BEGIN RPG Maker Android bridge
+function rpgPerformance116(g,prefs){
+  const scopes=['game:'+g.id,'console:rpgm','global'];
+  const get=name=>{for(const scope of scopes){const v=prefs[scope+'|Desempenho|'+name];if(v!==undefined)return v}};
+  const preset=get('Predefinição');
+  if(!['Leve','Padrão','Alta','Personalizado'].includes(preset))return {fps:-1,classic:-1};
+  if(preset==='Leve')return {fps:20,classic:0};
+  if(preset==='Alta')return {fps:60,classic:4};
+  if(preset==='Padrão')return {fps:0,classic:3};
+  const limit=get('Limite de quadros'),skip=get('Frameskip'),eco=get('Memória econômica');
+  return {fps:limit==='30 FPS'?30:limit==='60 FPS'?60:0,classic:5,skip:typeof skip==='string'&&skip!=='Desativado',smooth:eco===false,solid:false};
+}
 if(window.ForjaFolders){
   let rpgPending113=null,rpgSeq113=0;
   const oldStart113=startGame,oldAct113=act;
@@ -3062,8 +3077,9 @@ if(window.ForjaFolders){
     if(!available){dlg10('RPG Maker',note10('Os motores RPG Maker não estão disponíveis nesta compilação.'));return}
     const pref=(name,fallback)=>prefs['game:'+g.id+'|Controles de PC|'+name]??prefs['console:rpgm|Controles de PC|'+name]??prefs['global|Controles de PC|'+name]??fallback;
     data.showControls=!pref('Sem controles ativos por padrão',true);
-    data.controlDefaults={};
-    data.universal112=false;
+    data.controlDefaults={...vnControlDefaults104(g,prefs,V4.configs,V4.controlStyles,layouts,'rpgm'),...vnMappings105(g,mappings,V4.combos,F11.universal,'rpgm')};
+    data.universal112=F11.universal?.active===true;
+    data.performance=rpgPerformance116(g,prefs);
     const request=String(Date.now())+String(++rpgSeq113);
     rpgPending113={request,id:g.id,uri:g.sourceUri53};
     dlg10('Preparar RPG Maker',note10(data.root?'Validando a extração e preparando uma cópia de execução. Execute somente jogos confiáveis.':'Validando os arquivos do jogo. Execute somente jogos confiáveis.'),'<button data-act="dismiss">Cancelar</button>');

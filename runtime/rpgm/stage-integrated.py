@@ -22,6 +22,10 @@ def stage_classic_java(out):
     java.mkdir(parents=True,exist_ok=True)
     for name in ("RpgClassicPerformance","RpgClassicSlots","RpgClassicSlotsPanel","RpgSaveCopies","RpgControlSettings","RpgControlSettingsStore","RpgLaunchPlan"):
         shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
+    path=java/"RpgClassicPerformance.java"
+    src=path.read_text(encoding="utf-8")
+    src=replace(src,'        int mode=index(settings);','        settings=com.mxlfall.forjaemulador.RpgSettings116.classic(settings,c);\n        int mode=index(settings);')
+    path.write_text(src,encoding="utf-8")
     src=(JAVA/"RpgLabLaunch.java").read_text(encoding="utf-8")
     src=cut(src,'            // The translation implementation','        }\n        JSONObject config=')
     src=replace(src,'File captures=fixture?ForjaFolders.dir(c.getFilesDir(),"forja-smoke-captures"):ForjaFolders.captureRoot(ForjaFolders.root());',
@@ -29,6 +33,7 @@ def stage_classic_java(out):
     src=replace(src,'.put("captures",captures.getAbsolutePath())','.put("captures",captures==null?"":captures.getAbsolutePath())')
     src=replace(src,'.put("controlVisible",controls.visibleInitially)','.put("controlVisible",i.getBooleanExtra("forja_show_controls",false))')
     if "ForjaTranslations." in src or "ForjaRpgTranslations.install" in src:raise RuntimeError("Translation must remain deferred")
+    src=replace(src," por este laboratório."," pelo motor RGSS.")
     (java/"RpgLabLaunch.java").write_text(src,encoding="utf-8")
     native=out/"rpgm-java/com/hatkid/mkxpz";native.mkdir(parents=True)
     src=(LEGACY/"runtime/rpgm/ForjaPrivateActivity.java").read_text(encoding="utf-8")
@@ -37,10 +42,14 @@ def stage_classic_java(out):
     # than extracting a file to nativeLibraryDir. SDL's existing loader and the
     # package verifier check the actual library, not its extraction policy.
     src=replace(src,'            if(!new File(getApplicationInfo().nativeLibraryDir,"libmkxp-z.so").isFile())\n                throw new IllegalStateException("Motor RGSS indisponível nesta arquitetura.");\n','')
+    src=replace(src,'    @Override protected void onCreate(Bundle state){','    @Override protected void onCreate(Bundle state){\n        com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"rpgm");')
+    src=replace(src,'            Log.e("ForjaRGSS","Falha ao preparar jogo",e);','            com.mxlfall.forjaemulador.ForjaDiagnostics116.failure(this,"rpgm",e);\n            Log.e("ForjaRGSS","Falha ao preparar jogo",e);')
+    src=replace(src,'            generation=prepared.getInt("rgss");','            generation=prepared.getInt("rgss");\n            com.mxlfall.forjaemulador.ForjaDiagnostics116.record(this,"rpgm","RGSS "+generation+" preparado");')
     (native/"MainActivity.java").write_text(src,encoding="utf-8")
     src=(LEGACY/"runtime/rpgm/ForjaRpgSharedControls.java").read_text(encoding="utf-8")
     src=replace(src,'()->{closeDrawer();showKeyboard(false);},null,this::confirmQuit','()->{closeDrawer();showKeyboard(false);},this::confirmQuit')
     src=replace(src,'if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Capture directory");','if(dir==null||!dir.isDirectory()||!dir.canWrite())throw new IOException("Capture directory");')
+    src=replace(src,'        drawerPage="game";closePanel();drawer.removeAllViews();','        drawerPage="game";closePanel();drawer.removeAllViews();\n        item("Copiar diagnóstico",android.R.drawable.ic_menu_info_details,()->{closeDrawer();com.mxlfall.forjaemulador.ForjaDiagnostics116.show(activity,"rpgm");});')
     (native/"ForjaRpgSharedControls.java").write_text(src,encoding="utf-8")
 
 
@@ -138,6 +147,13 @@ def stage(out,rgss):
     for name in classes:shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
     shutil.copy2(HERE/"RpgRuntimePaths113.java",java/"RpgRuntimePaths113.java")
     src=(JAVA/"RpgModernActivity.java").read_text(encoding="utf-8")
+    src=replace(src,'        super.onCreate(state);','        super.onCreate(state);\n        com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"rpgm");')
+    src=replace(src,'        universalControls=state.universalActive;\n        Map<String,String> values=state.inherited(system,gameId);','        boolean launcherUniversal=getIntent().getBooleanExtra("forja_universal112",false);\n        universalControls=state.universalActive||launcherUniversal;\n        Map<String,String> values=com.mxlfall.forjaemulador.RpgSettings116.controls(this,state.inherited(system,gameId),state.universalActive);')
+    src=replace(src,'int renderLimit=RpgModernPerformance.limit(this,home);','int renderLimit=com.mxlfall.forjaemulador.RpgSettings116.modern(this,RpgModernPerformance.limit(this,home));')
+    src=replace(src,'        if(diagnosticFile==null)return;','        com.mxlfall.forjaemulador.ForjaDiagnostics116.record(this,"rpgm",message);\n        if(diagnosticFile==null)return;')
+    src=replace(src,'            android.util.Log.e("ForjaModern","Falha ao iniciar MV/MZ",e);','            com.mxlfall.forjaemulador.ForjaDiagnostics116.failure(this,"rpgm",e);\n            android.util.Log.e("ForjaModern","Falha ao iniciar MV/MZ",e);')
+    src=replace(src,'                    Toast.makeText(RpgModernActivity.this,"O motor WebView encerrou a execução.",Toast.LENGTH_LONG).show();','                    recordDiagnostic("WebView encerrado; crash="+detail.didCrash());\n                    Toast.makeText(RpgModernActivity.this,"O motor WebView encerrou a execução.",Toast.LENGTH_LONG).show();')
+    src=replace(src,'drawerItem("Diagnóstico RPG Maker",android.R.drawable.ic_menu_info_details,()->{closeDrawer();showDiagnostic();});','drawerItem("Copiar diagnóstico",android.R.drawable.ic_menu_info_details,()->{closeDrawer();com.mxlfall.forjaemulador.ForjaDiagnostics116.show(this,"rpgm");});')
     src=cut(src,'            try{\n                File translationDir=','            try(InputStream in=getAssets().open("forja-modern-save.js"))')
     src=cut(src,'            if(translationPatch!=null&&RpgModernTranslations.isData(files,f)){','            long size=f.length()')
     src=replace(src,'                if(translationPatch!=null&&RpgModernTranslations.isData(files,f))\n                    data=RpgModernTranslations.translated(files,f,translationPatch);\n','')

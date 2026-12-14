@@ -17,4 +17,51 @@ const ctx=vm.createContext({calls,window:{ForjaFolders:{
   launchRpg113:(json,request)=>calls.push(['launch',JSON.parse(json),request]),
   cancelRpg113:request=>calls.push(['cancel',request])
 }}});
-const setup=String.raw
+const setup=String.raw`
+const uri='content://com.android.externalstorage.documents/tree/primary%3A.Forja/document/primary%3A.Forja%2FPC%2FRPG%20Maker%2FGame';
+const game={id:'saf53:rpgm:'+uri,system:'rpgm',sourceUri53:uri,name:'Teste'};
+let selected=game,modal=null;const games=[game],prefs={},mappings={},V4={configs:{},controlStyles:{},combos:{}},layouts={},F11={universal:{active:false}};
+function startGame(){calls.push(['previous-start'])}
+function act(a){calls.push(['previous-act',a])}
+function save(){calls.push(['save'])}
+function render(){calls.push(['render'])}
+function toast(message){calls.push(['toast',message])}
+function note10(message){return message}
+function dlg10(title,html,actions){modal={type:'v4html',title,html,actions};calls.push(['dialog',title])}
+`;
+
+const projection=source.slice(source.indexOf('// BEGIN VN launcher control defaults'),source.indexOf('// END VN launcher mapping projection'));
+vm.runInContext(setup+source.slice(payloadStart,payloadEnd)+projection+source.slice(start,end),ctx);
+const run=code=>vm.runInContext(code,ctx);
+run('startGame()');
+let launch=calls.find(x=>x[0]==='launch');
+assert.ok(launch);
+assert.equal(launch[1].system,'rpgm');
+assert.equal(launch[1].gameId,'saf53:rpgm:'+launch[1].uri);
+assert.equal(launch[1].name,'Teste');
+assert.equal(launch[1].showControls,false);
+assert.equal(launch[1].performance.fps,-1);
+assert.equal(launch[1].controlDefaults['keyboard.mode'],'manual');
+run('startGame()');assert.equal(calls.filter(x=>x[0]==='launch').length,1);
+run('window.ForjaRpgResult113("stale",{launched:true})');assert.equal(run('game.playCount'),undefined);
+run('window.ForjaRpgResult113('+JSON.stringify(launch[2])+',{launched:true})');
+assert.equal(run('game.playCount'),1);assert.equal(run('modal'),null);
+run('selected={...game,archiveMember60:"Game/www/index.html"};startGame()');
+assert.equal(calls.filter(x=>x[0]==='launch').length,1);
+assert.ok(run('modal.actions').includes('nativeExtract61'));
+run('selected=game;prefs["console:rpgm|Desempenho|Predefinição"]="Leve";prefs["console:rpgm|Aparência dos controles|Estilo de botões"]="Dourado";mappings["console:rpgm|Jogador 1|Shift"]="button 4";F11.universal={active:true,byPlayer:{"Jogador 1":{Enter:"button 2"}}};startGame()');
+launch=calls.filter(x=>x[0]==='launch').at(-1);
+assert.equal(launch[1].controlDefaults['controls.color'],'gold');
+assert.equal(launch[1].controlDefaults['pad.v1.standard:key:102'],'dash');
+assert.equal(launch[1].controlDefaults['pad.v1.standard:key:99'],'confirm');
+assert.equal(launch[1].performance.fps,20);
+assert.equal(launch[1].performance.classic,0);
+assert.equal(launch[1].universal112,true);
+run('act("back")');
+assert.equal(calls.filter(x=>x[0]==='cancel').at(-1)[1],launch[2]);
+run('window.ForjaRpgResult113('+JSON.stringify(launch[2])+',{launched:true})');assert.equal(run('game.playCount'),1);
+run('selected={...game,system:"vn"};startGame()');assert.equal(calls.at(-1)[0],'previous-start');
+run('selected=game;startGame()');launch=calls.filter(x=>x[0]==='launch').at(-1);
+run('window.ForjaRpgResult113('+JSON.stringify(launch[2])+',{launched:false,message:"Teste de erro"})');
+assert.equal(calls.at(-1)[1],'Teste de erro');assert.equal(run('game.playCount'),1);
+console.log('RPG Maker bridge: native request, mappings, performance, cancellation, stale result, archive refusal, history and VN delegation passed');

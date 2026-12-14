@@ -270,9 +270,10 @@ public final class MainActivity extends Activity {
         intent.putExtra("forja_performance108",performance);
         intent.putExtra("forja_performance_general112",generalPerformance);
         intent.putExtra("forja_universal112",universal);
+        ForjaDiagnostics116.begin(this,"vn","Ren’Py "+plan.engine);
         vnRunning102=true;vnWorkspace103=plan.workspace;vnGameId107=gameId;
         try{startActivityForResult(intent,VN_REQUEST102);}
-        catch(RuntimeException ex){vnRunning102=false;vnWorkspace103=null;vnGameId107=null;throw ex;}
+        catch(RuntimeException ex){ForjaDiagnostics116.failure(this,"vn",ex);vnRunning102=false;vnWorkspace103=null;vnGameId107=null;throw ex;}
     }
 
     private android.content.ComponentName rpgComponent113(String kind){
@@ -286,21 +287,24 @@ public final class MainActivity extends Activity {
             return info.enabled&&!info.exported&&(getPackageName()+("modern".equals(kind)?":modern":":rgss")).equals(info.processName);
         }catch(Exception ex){return false;}
     }
-    void openRpg113(java.io.File game,java.io.File workspace,String kind,String uri,String name,String capture,String controls,boolean show,boolean universal)throws IOException{
+    void openRpg113(java.io.File game,java.io.File workspace,String kind,String uri,String name,String capture,String controls,boolean show,boolean universal,String performance)throws IOException{
         if(isFinishing()||isDestroyed()||!activityResumed||!hasWindowFocus()||vnSessionActive110()||!hasRpgActivity113(kind))throw new IOException("Motor RPG Maker indisponível");
         Intent intent=new Intent().setComponent(rpgComponent113(kind));
         intent.putExtra("forja_uri",uri).putExtra("forja_name",name).putExtra("forja_rgss_uri",uri).putExtra("forja_rgss_title",name);
         intent.putExtra("forja_game_dir",game.getCanonicalPath()).putExtra("forja_capture_dir",capture);
         if(workspace!=null)intent.putExtra("forja_workspace_id109",workspace.getName());
         intent.putExtra("forja_control_defaults",controls).putExtra("forja_show_controls",show).putExtra("forja_universal112",universal);
+        intent.putExtra("forja_rpg_performance116",performance);
+        ForjaDiagnostics116.begin(this,"rpgm",kind);
         rpgRunning113=true;rpgWorkspace113=workspace;
         try{startActivityForResult(intent,RPG_REQUEST113);}
-        catch(RuntimeException ex){rpgRunning113=false;rpgWorkspace113=null;throw ex;}
+        catch(RuntimeException ex){ForjaDiagnostics116.failure(this,"rpgm",ex);rpgRunning113=false;rpgWorkspace113=null;throw ex;}
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if(request==RPG_REQUEST113){rpgRunning113=false;java.io.File workspace=rpgWorkspace113;rpgWorkspace113=null;if(folders!=null)folders.releaseVnWorkspace103(workspace);return;}
+        if(request==RPG_REQUEST113){ForjaDiagnostics116.record(this,"rpgm","Retorno do motor: "+result);rpgRunning113=false;java.io.File workspace=rpgWorkspace113;rpgWorkspace113=null;if(folders!=null)folders.releaseVnWorkspace103(workspace);return;}
         if(request==VN_REQUEST102){
+            ForjaDiagnostics116.record(this,"vn","Retorno do motor: "+result);
             vnRunning102=false;java.io.File workspace=vnWorkspace103;vnWorkspace103=null;
             String gameId=vnGameId107;vnGameId107=null;
             if(folders!=null){

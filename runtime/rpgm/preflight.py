@@ -37,9 +37,12 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     assert "ForjaTranslations." not in router and "ForjaRpgTranslations.install" not in router
     assert "dir==null||!dir.isDirectory()" in classic_controls
     assert "ForjaFolders.capture((android.app.Activity)c)" in router
+    assert "ForjaDiagnostics116.install" in classic and "Copiar diagnóstico" in classic_controls
+    assert "RpgSettings116.classic" in (out/"rpgm-java/com/mxlfall/forja/RpgClassicPerformance.java").read_text(encoding="utf-8")
     assets=out/"assets"
     java=out/"rpgm-java/com/mxlfall/forja"
     modern=(java/"RpgModernActivity.java").read_text(encoding="utf-8")
+    assert "RpgSettings116.controls" in modern and "RpgSettings116.modern" in modern and "ForjaDiagnostics116.show" in modern
     for forbidden in ("VirtualButtons.","ForjaTranslations.","RpgModernTranslations.","translationPatch","ForjaFolders.root()"):
         assert forbidden not in modern, "Unadapted legacy reference: "+forbidden
     for required in ("buttonArt.load(entry)","ForjaFolders.capture(this)","RenPyGames.closeLease()","setBlockNetworkLoads(true)","new RpgWebFiles(","new RpgWebSaves(","RpgMvCompat.adapt(","forja-modern-media.js"):

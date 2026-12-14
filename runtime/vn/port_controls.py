@@ -144,6 +144,7 @@ def stage_java(java):
             KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_RIGHT,KeyEvent.KEYCODE_DPAD_DOWN});''')
     # Recover edits from the old settings tool in the same Activity result as
     # control edits. Only session-private bounded files are accepted.
+    edge=replace(edge,'        if("game_settings".equals(menuPage)){','        if("game_settings".equals(menuPage)){\n            item("Copiar diagnóstico",android.R.drawable.ic_menu_info_details,true,()->{opened=false;updateVisibility();com.mxlfall.forjaemulador.ForjaDiagnostics116.show(host,"vn");});')
     edge=replace(edge,'            pollAutomaticKeyboard();','            pollAutomaticKeyboard();\n            collectPerformance112();')
     edge=replace(edge,'    private void send(String command){','''    public void collectPerformance112(){
         for(String scope:new String[]{"game","general"}){

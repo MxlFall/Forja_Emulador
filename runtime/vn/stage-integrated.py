@@ -49,6 +49,8 @@ ENV = r'''
                 if(forjaWorkspaceLock109==null)throw new java.io.IOException("VN workspace already running");
                 if(!game.isDirectory()||!game.canRead())throw new java.io.IOException("VN workspace no longer available");
             }
+            com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"vn");
+            com.mxlfall.forjaemulador.ForjaDiagnostics116.record(this,"vn","Diretórios e sessão Ren’Py preparados");
             nativeSetEnv("FORJA_GAME_DIR",game.getPath());
             nativeSetEnv("FORJA_SAVE_DIR",save.getPath());
             nativeSetEnv("FORJA_SLOT_DIR",slots.getPath());
@@ -57,6 +59,7 @@ ENV = r'''
             nativeSetEnv("ANDROID_OLD_PUBLIC",logs.getPath());
             nativeSetEnv("FORJA_COMMON_DIR",installForjaCommon().getPath());
         } catch (java.io.IOException | RuntimeException error) {
+            com.mxlfall.forjaemulador.ForjaDiagnostics116.failure(this,"vn",error);
             throw new IllegalStateException("Forja VN launch preparation failed",error);
         }
 '''
