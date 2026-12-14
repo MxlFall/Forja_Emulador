@@ -49,7 +49,13 @@ public final class VnLaunchSourceTest {
             check(runtime.engine.equals(a.engine)&&runtime.saves.equals(a.saves)&&runtime.slots.equals(a.slots),"workspace keeps engine and data");
             put(working,"script.rpyc","runtime-generated");
             check(expected.equals(ZipExtraction.treeDigest83(wrapper,()->false)),"original unchanged");
-            VnWorkspace103.discard(runtime.workspace);
+            File leases=new File(root,"leases");
+            File lease=VnWorkspace103.leaseFile(runtime.workspace,leases);
+            try(RandomAccessFile handle=new RandomAccessFile(lease,"rw");
+                java.nio.channels.FileLock lock=handle.getChannel().lock()){
+                check(!VnWorkspace103.discardIfIdle(runtime.workspace,leases)&&working.isDirectory(),"running workspace protected");
+            }
+            check(VnWorkspace103.discardIfIdle(runtime.workspace,leases),"idle workspace discarded");
             check(!working.exists()&&game.exists(),"cleanup only workspace");
             try{VnWorkspace103.prepare(wrapper,game,"0".repeat(64),()->false);throw new AssertionError("bad digest");}catch(IOException expectedFailure){}
             try{VnWorkspace103.prepare(wrapper,game,expected,()->true);throw new AssertionError("cancelled");}catch(IOException expectedFailure){}

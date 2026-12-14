@@ -73,6 +73,29 @@ final class VnWorkspace103 {
             committed=true;return output;
         }finally{if(!committed)discard(session);}
     }
+    /** Session names are generated locally; locks live in internal app storage even
+     * when the game workspace is on a removable volume. */
+    static File leaseFile(File session,File leaseRoot)throws IOException{
+        if(session==null||session.getParentFile()==null||!PARENT.equals(session.getParentFile().getName())||
+           !session.getName().matches("vn-session-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")||
+           !session.equals(session.getCanonicalFile()))throw new IOException("Invalid VN workspace");
+        if(!leaseRoot.isDirectory()&&!leaseRoot.mkdirs())throw new IOException("VN lease unavailable");
+        File lease=new File(leaseRoot.getCanonicalFile(),session.getName()+".lock");
+        if(!lease.equals(lease.getCanonicalFile()))throw new IOException("Invalid VN lease");
+        return lease;
+    }
+    static boolean discardIfIdle(File session,File leaseRoot){
+        if(session==null)return true;
+        try{
+            File lease=leaseFile(session,leaseRoot);
+            try(RandomAccessFile handle=new RandomAccessFile(lease,"rw");
+                java.nio.channels.FileLock lock=handle.getChannel().tryLock()){
+                if(lock==null)return false;
+                discard(session);
+                return !session.exists();
+            }
+        }catch(Exception ignored){return false;}
+    }
     static void discard(File session){
         if(session==null)return;
         try{

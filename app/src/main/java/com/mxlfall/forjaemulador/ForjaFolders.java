@@ -622,7 +622,18 @@ public final class ForjaFolders {
     /** Worker-only preparation for the non-exported VN runtime; never returns filesystem paths to JS. */
     void releaseVnWorkspace103(java.io.File workspace){
         if(workspace==null)return;
-        try{worker.execute(()->VnWorkspace103.discard(workspace));}
+        try{worker.execute(()->{
+            try{
+                if(!workspace.equals(workspace.getCanonicalFile()))return;
+                boolean known=false;
+                for(java.io.File parent:mountedExtractionParents89()){
+                    java.io.File expected=new java.io.File(parent.getCanonicalFile(),VnWorkspace103.PARENT);
+                    if(expected.equals(workspace.getParentFile())){known=true;break;}
+                }
+                if(known&&!VnWorkspace103.discardIfIdle(workspace,new java.io.File(activity.getFilesDir(),"vn-leases")))
+                    android.util.Log.w("Forja","VN workspace retained: engine lease active or storage unavailable");
+            }catch(Exception ignored){}
+        });}
         catch(java.util.concurrent.RejectedExecutionException ex){
             // Activity already destroyed: do not risk deleting a live runtime.
             android.util.Log.w("Forja","VN workspace retained after launcher shutdown");

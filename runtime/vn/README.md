@@ -26,3 +26,5 @@ O bridge de entrada mantida (106) envia KEYDOWN/KEYUP para o event loop Ren'Py, 
 Retorno 107 sincroniza ajustes individuais explicitamente salvos de layout reconhecido, cor e teclado após retorno normal à biblioteca. Não altera preferências gerais/console nem sincroniza ainda perfis nomeados ou mapeamentos específicos de hardware. Validação em aparelho pendente.
 
 Blocos 3 e 4 agrupados: a configuração de desempenho 108 usa os parâmetros já suportados pelo script Ren'Py (fps, cache MiB e predição). Leve, Padrão, Alta e Personalizado projetados a partir da interface existente por escopo de jogo/console/geral. Outros controles genéricos de emulação não são declarados aplicados à VN. Validação de desempenho real e sincronização de perfis ainda pendentes.
+
+A sessão 109 guarda identidade e workspace no Bundle do launcher. O processo SDL mantém um lease privado de workspace até seu término; a limpeza do launcher só remove área conhecida quando consegue lock exclusivo. O teste JVM verifica retenção durante uso e descarte após liberação. Recuperação em dispositivo real e limpeza residual após encerramento anormal ainda pendentes.

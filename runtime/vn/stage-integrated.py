@@ -34,6 +34,20 @@ ENV = r'''
             if (!slots.getParentFile().equals(save.getParentFile()) || !logs.getParentFile().equals(save.getParentFile()))
                 throw new java.io.IOException("Invalid VN data path");
             for (File f : new File[]{save,slots,logs}) if (!f.isDirectory() && !f.mkdirs()) throw new java.io.IOException("VN data unavailable");
+            String sessionId=getIntent().getStringExtra("forja_workspace_id109");
+            if(sessionId!=null){
+                if(!sessionId.matches("vn-session-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")||
+                   !"game".equals(game.getName())||!sessionId.equals(game.getParentFile().getName())||
+                   !"vn-work".equals(game.getParentFile().getParentFile().getName()))
+                    throw new java.io.IOException("Invalid VN workspace lease");
+                File leases=new File(getFilesDir(),"vn-leases");
+                if(!leases.isDirectory()&&!leases.mkdirs())throw new java.io.IOException("VN lease unavailable");
+                File lease=new File(leases.getCanonicalFile(),sessionId+".lock");
+                if(!lease.equals(lease.getCanonicalFile()))throw new java.io.IOException("Invalid VN lease");
+                forjaWorkspaceHandle109=new java.io.RandomAccessFile(lease,"rw");
+                forjaWorkspaceLock109=forjaWorkspaceHandle109.getChannel().tryLock();
+                if(forjaWorkspaceLock109==null)throw new java.io.IOException("VN workspace already running");
+            }
             nativeSetEnv("FORJA_GAME_DIR",game.getPath());
             nativeSetEnv("FORJA_SAVE_DIR",save.getPath());
             nativeSetEnv("FORJA_SLOT_DIR",slots.getPath());
@@ -66,6 +80,10 @@ PRIVATE += r'''
         }
 '''
 COMMON = r'''
+    // Retain the lease until the SDL process actually exits, not merely until
+    // the Activity returns a result while native threads may still access files.
+    private java.io.RandomAccessFile forjaWorkspaceHandle109;
+    private java.nio.channels.FileLock forjaWorkspaceLock109;
     private File installForjaCommon() throws java.io.IOException {
         boolean legacy = this instanceof ForjaLegacyActivity;
         File root = new File(getFilesDir(), legacy ? "vn-runtime/7.8.7/common" : "vn-runtime/8.5.0/common").getCanonicalFile();

@@ -55,6 +55,13 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if(state!=null&&state.getBoolean("vn.running109",false)){
+            String id=state.getString("vn.game109"),path=state.getString("vn.workspace109");
+            if(id!=null&&id.startsWith("saf53:vn:")&&id.length()<=4096){
+                vnRunning102=true;vnGameId107=id;
+                if(path!=null)vnWorkspace103=new java.io.File(path);
+            }
+        }
         UiModeManager mode=(UiModeManager)getSystemService(UI_MODE_SERVICE);
         television=mode!=null&&mode.getCurrentModeType()==Configuration.UI_MODE_TYPE_TELEVISION;
         multiWindow=isInMultiWindowMode();
@@ -245,6 +252,7 @@ public final class MainActivity extends Activity {
             throw new IOException("Motor VN indisponível");
         Intent intent=new Intent().setComponent(vnComponent102(plan.engine));
         intent.putExtra("forja_game_dir",plan.game.getPath());
+        if(plan.workspace!=null)intent.putExtra("forja_workspace_id109",plan.workspace.getName());
         intent.putExtra("forja_save_dir",plan.saves.getPath());
         intent.putExtra("forja_show_controls",showControls);
         intent.putExtra("forja_keyboard_mode",keyboardMode);
@@ -298,7 +306,15 @@ public final class MainActivity extends Activity {
         // Reuse the original UI's remote navigation logic, including the virtual keyboard.
         web.evaluateJavascript("window.ForjaNativeBack92 && window.ForjaNativeBack92()", null);
     }
-    @Override protected void onSaveInstanceState(Bundle state) { if (web != null) web.saveState(state); super.onSaveInstanceState(state); }
+    @Override protected void onSaveInstanceState(Bundle state) {
+        if(web!=null)web.saveState(state);
+        state.putBoolean("vn.running109",vnRunning102);
+        if(vnRunning102&&vnGameId107!=null){
+            state.putString("vn.game109",vnGameId107);
+            if(vnWorkspace103!=null)state.putString("vn.workspace109",vnWorkspace103.getPath());
+        }
+        super.onSaveInstanceState(state);
+    }
     @Override protected void onDestroy() {
         if (pendingPicker != null) { pendingPicker.onReceiveValue(null); pendingPicker = null; }
         if (folders != null) { folders.close(); folders = null; }
