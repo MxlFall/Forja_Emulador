@@ -75,3 +75,27 @@ assert "retry.setOnClickListener" in renderer and "recreate()" in renderer
 assert "view==web&&gamepads!=null" in activity_source
 assert "web.onPause()" in activity_source and "web.onResume()" in activity_source
 print("Android: recuperação manual de renderer interrompido, encerramento de pontes e pausa/retomada.")
+
+# Adaptive launcher and Android 10 / 11+ storage permission contract.
+assert app.get(ns+"icon") == "@mipmap/ic_forja_adaptive"
+assert app.get(ns+"roundIcon") == "@mipmap/ic_forja_adaptive"
+adaptive=ET.parse(root/"app/src/main/res/mipmap-anydpi-v26/ic_forja_adaptive.xml").getroot()
+assert adaptive.tag=="adaptive-icon"
+assert adaptive.find("background").get(ns+"drawable")=="@color/forja_launcher_background"
+assert adaptive.find("foreground").get(ns+"drawable")=="@drawable/ic_forja_foreground"
+fg=ET.parse(root/"app/src/main/res/drawable/ic_forja_foreground.xml").getroot()
+old=ET.parse(root/"app/src/main/res/drawable/ic_forja.xml").getroot()
+assert not fg.findall("path")
+assert ET.tostring(fg.find("group"))==ET.tostring(old.find("group"))
+perms={p.get(ns+"name"):p.get(ns+"maxSdkVersion") for p in manifest.findall("uses-permission")}
+assert perms["android.permission.READ_EXTERNAL_STORAGE"]=="29"
+assert perms["android.permission.WRITE_EXTERNAL_STORAGE"]=="29"
+assert "android.permission.MANAGE_EXTERNAL_STORAGE" in perms
+assert app.get(ns+"requestLegacyExternalStorage")=="true"
+assert "ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION" in activity_source
+assert "onRequestPermissionsResult" in activity_source and "finishStorageAuthorization()" in activity_source
+folder_source=(root/"app/src/main/java/com/mxlfall/forjaemulador/ForjaFolders.java").read_text(encoding="utf-8")
+assert 'putString("forjaRootId",root)' in folder_source
+assert "takePersistableUriPermission(uri,flags)" in folder_source
+assert "rootId(tree)" in folder_source and "insideExternalRoot(tree,root,document)" in folder_source
+print("Android: adaptive icon, permissões API 29/30+, SAF persistente e raiz .Forja delimitada.")

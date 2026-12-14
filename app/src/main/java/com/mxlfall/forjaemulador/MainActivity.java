@@ -35,6 +35,8 @@ public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/index.html";
     private static final int PICK_FILES = 40;
+    private static final int STORAGE_PERMISSION = 43, ALL_FILES_SETTINGS = 44;
+    private boolean storagePickerPending;
     private boolean activityResumed;
     private boolean television;
     private volatile boolean multiWindow;
@@ -197,8 +199,35 @@ public final class MainActivity extends Activity {
         String type = dot < 0 ? null : MimeTypeMap.getSingleton().getMimeTypeFromExtension(p.substring(dot + 1));
         return type == null ? "application/octet-stream" : type;
     }
+    /** Called only when the user explicitly chooses storage in the library. */
+    void authorizeStorageThenChoose() {
+        if(storagePickerPending || folders==null || isFinishing() || isDestroyed())return;
+        storagePickerPending=true;
+        try {
+            if(Build.VERSION.SDK_INT>=30) {
+                if(!android.os.Environment.isExternalStorageManager()) {
+                    Intent settings=new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,Uri.parse("package:"+getPackageName()));
+                    startActivityForResult(settings,ALL_FILES_SETTINGS);return;
+                }
+            } else if(checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)!=android.content.pm.PackageManager.PERMISSION_GRANTED
+                   || checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE,android.Manifest.permission.WRITE_EXTERNAL_STORAGE},STORAGE_PERMISSION);return;
+            }
+        } catch(RuntimeException ignored) { /* Scoped SAF access works even when special access is unavailable. */ }
+        finishStorageAuthorization();
+    }
+    private void finishStorageAuthorization(){
+        if(!storagePickerPending)return;
+        storagePickerPending=false;
+        if(folders!=null&&!isFinishing()&&!isDestroyed())folders.openTreePicker();
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(request,permissions,results);
+        if(request==STORAGE_PERMISSION)finishStorageAuthorization();
+    }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(request==ALL_FILES_SETTINGS){finishStorageAuthorization();return;}
         if (request == ForjaFolders.REQUEST && folders != null) { folders.selected(result, data); return; }
         if (request == ForjaFolders.BACKUP_EXPORT_REQUEST79 && folders != null) { folders.backupExportSelected79(result, data); return; }
         if (request == PICK_FILES && pendingPicker != null) {

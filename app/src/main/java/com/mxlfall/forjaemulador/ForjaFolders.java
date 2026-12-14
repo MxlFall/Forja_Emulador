@@ -102,44 +102,86 @@ public final class ForjaFolders {
         });
     }
     @JavascriptInterface public void choose() {
+        activity.runOnUiThread(() -> {if(!closed)((MainActivity)activity).authorizeStorageThenChoose();});
+    }
+    void openTreePicker() {
         activity.runOnUiThread(() -> {
             if (closed) return;
             try {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+                String previous=activity.getPreferences(0).getString("forjaTree",null);
+                if(previous!=null){
+                    Uri saved=Uri.parse(previous);
+                    i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUriUsingTree(saved,rootId(saved)));
+                } else {
+                    i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:Documents"));
+                }
                 activity.startActivityForResult(i, REQUEST);
             } catch (RuntimeException ex) { notifyChange("Não foi possível abrir o seletor de pastas."); }
         });
     }
+    /** The SAF grant may be a parent directory; actual operations remain inside .Forja. */
+    private String rootId(Uri tree) {
+        android.content.SharedPreferences prefs=activity.getPreferences(0);
+        String grant=DocumentsContract.getTreeDocumentId(tree);
+        if(!tree.toString().equals(prefs.getString("forjaTree",null)))return grant;
+        String root=prefs.getString("forjaRootId",grant);
+        if(!root.equals(grant)&&!insideExternalRoot(tree,grant,root))throw new SecurityException("Pasta raiz inválida");
+        return root;
+    }
+    private static boolean insideExternalRoot(Uri tree,String root,String child) {
+        return "com.android.externalstorage.documents".equals(tree.getAuthority()) &&
+            (child.equals(root)||child.startsWith(root.endsWith(":")?root:root+"/")) &&
+            !child.contains("/../")&&!child.endsWith("/..")&&!child.contains("/./");
+    }
+    private boolean canRead(Uri tree){
+        for(android.content.UriPermission p:activity.getContentResolver().getPersistedUriPermissions())
+            if(p.getUri().equals(tree)&&p.isReadPermission())return true;
+        return false;
+    }
+    private void releaseTree(Uri tree){
+        try{for(android.content.UriPermission p:activity.getContentResolver().getPersistedUriPermissions())if(p.getUri().equals(tree)){
+            int flags=(p.isReadPermission()?Intent.FLAG_GRANT_READ_URI_PERMISSION:0)|(p.isWritePermission()?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:0);
+            if(flags!=0)activity.getContentResolver().releasePersistableUriPermission(tree,flags);
+        }}catch(RuntimeException ignored){}
+    }
     void selected(int result, Intent data) {
-        if (closed || result != Activity.RESULT_OK || data == null || data.getData() == null) return;
+        if(closed || result!=Activity.RESULT_OK || data==null || data.getData()==null)return;
         Uri uri=data.getData();
-        try {
-            if (!DocumentsContract.isTreeUri(uri)) throw new SecurityException();
-            int flags=data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            if ((flags & Intent.FLAG_GRANT_READ_URI_PERMISSION)==0) throw new SecurityException();
-            if ((flags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0) {
-                activity.getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            } else {
-                activity.getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            }
+        int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        if(!DocumentsContract.isTreeUri(uri)||(flags&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0){notifyChange("Autorize a leitura da pasta .Forja.");return;}
+        worker.execute(()->{
             String old=activity.getPreferences(0).getString("forjaTree",null);
-            activity.getPreferences(0).edit().putString("forjaTree",uri.toString()).apply();
-            if (old!=null && !old.equals(uri.toString())) {
-                try { for (android.content.UriPermission permission:activity.getContentResolver().getPersistedUriPermissions()) {
-                    if (permission.getUri().equals(Uri.parse(old))) {
-                        if (permission.isReadPermission() && permission.isWritePermission()) {
-                            activity.getContentResolver().releasePersistableUriPermission(permission.getUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                        } else if (permission.isReadPermission()) {
-                            activity.getContentResolver().releasePersistableUriPermission(permission.getUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        } else if (permission.isWritePermission()) {
-                            activity.getContentResolver().releasePersistableUriPermission(permission.getUri(), Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                        }
+            boolean wasGranted=canRead(uri);
+            try{
+                if(closed)return;
+                activity.getContentResolver().takePersistableUriPermission(uri,flags);
+                String grant=DocumentsContract.getTreeDocumentId(uri),root=grant;
+                String name;
+                try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(uri,grant),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
+                    if(c==null||!c.moveToFirst()||!DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(1)))throw new SecurityException();
+                    name=c.getString(0);
+                }
+                if(!".Forja".equalsIgnoreCase(name)){
+                    if(!"com.android.externalstorage.documents".equals(uri.getAuthority()))throw new SecurityException();
+                    // Hidden folders are sometimes not displayed by DocumentsUI. Resolve only the explicit .Forja child.
+                    try{root=findDirectory(uri,grant,".Forja");}
+                    catch(IllegalStateException ex){
+                        if((flags&Intent.FLAG_GRANT_WRITE_URI_PERMISSION)==0)throw ex;
+                        root=ensureDirectory(uri,grant,".Forja");
                     }
-                } } catch (RuntimeException ignored) {}
+                    if(!insideExternalRoot(uri,grant,root)||root.equals(grant))throw new SecurityException();
+                }
+                if(closed)throw new IllegalStateException();
+                if(!activity.getPreferences(0).edit().putString("forjaTree",uri.toString()).putString("forjaRootId",root).commit())throw new IllegalStateException();
+                if(old!=null&&!old.equals(uri.toString()))releaseTree(Uri.parse(old));
+                ids.clear();tokens.clear();notifyChange("");
+            }catch(Exception ex){
+                if(!wasGranted&&!uri.toString().equals(old))releaseTree(uri);
+                notifyChange("Não foi possível autorizar .Forja. Escolha a pasta .Forja ou Documents no armazenamento interno ou cartão SD, com leitura e escrita.");
             }
-            worker.execute(() -> { ids.clear(); tokens.clear(); notifyChange(""); });
-        } catch (RuntimeException ex) { notifyChange("Não foi possível guardar a permissão da pasta."); }
+        });
     }
     @JavascriptInterface public void list(String token, String request) {
         if (closed || token == null || request == null || token.length()>40 || request.length()>40) return;
@@ -147,13 +189,13 @@ public final class ForjaFolders {
             JSONObject result=new JSONObject();
             try {
                 String stored=activity.getPreferences(0).getString("forjaTree",null);
-                result.put("bound",stored!=null);
+                result.put("bound",stored!=null && canRead(Uri.parse(stored)));
                 result.put("writable",stored!=null && canWrite(Uri.parse(stored)));
                 JSONArray entries=new JSONArray();
                 result.put("entries",entries);
                 if (stored!=null) {
                     Uri tree=Uri.parse(stored);
-                    String root=DocumentsContract.getTreeDocumentId(tree);
+                    String root=rootId(tree);
                     String id=token.isEmpty()?root:ids.get(token);
                     if (id==null) throw new SecurityException("Pasta não autorizada");
                     String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE,DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED};
@@ -227,7 +269,7 @@ public final class ForjaFolders {
         worker.execute(() -> {
             try {
                 Uri tree=writableTree();
-                String parent=token.isEmpty()?DocumentsContract.getTreeDocumentId(tree):ids.get(token);
+                String parent=token.isEmpty()?rootId(tree):ids.get(token);
                 if(parent==null) throw new SecurityException();
                 ensureDirectory(tree,parent,name);
                 notifyWrite(token,"Pasta disponível.","");
@@ -239,7 +281,7 @@ public final class ForjaFolders {
         worker.execute(() -> {
             try {
                 Uri tree=writableTree();
-                String root=DocumentsContract.getTreeDocumentId(tree);
+                String root=rootId(tree);
                 try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)) {
                     if(c==null || !c.moveToFirst() || !".Forja".equalsIgnoreCase(c.getString(0))) throw new IllegalArgumentException();
                 }
@@ -354,7 +396,7 @@ public final class ForjaFolders {
             try {
                 String stored=activity.getPreferences(0).getString("forjaTree",null);
                 if(stored==null) throw new SecurityException();
-                Uri tree=Uri.parse(stored);String root=DocumentsContract.getTreeDocumentId(tree);
+                Uri tree=Uri.parse(stored);String root=rootId(tree);
                 try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)) {
                     if(c==null || !c.moveToFirst() || !".Forja".equalsIgnoreCase(c.getString(0))) throw new IllegalArgumentException();
                 }
@@ -428,7 +470,9 @@ public final class ForjaFolders {
                     try {
                         Uri doc=Uri.parse(item.getString("uri"));
                         if(!"content".equals(doc.getScheme()) || !java.util.Objects.equals(tree.getAuthority(),doc.getAuthority()) || !DocumentsContract.isTreeUri(doc) || !DocumentsContract.getTreeDocumentId(tree).equals(DocumentsContract.getTreeDocumentId(doc))) throw new SecurityException();
-                        Uri safe=DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getDocumentId(doc));
+                        String grant=DocumentsContract.getTreeDocumentId(tree),root=rootId(tree),document=DocumentsContract.getDocumentId(doc);
+                        if(!root.equals(grant)&&!insideExternalRoot(tree,root,document))throw new SecurityException();
+                        Uri safe=DocumentsContract.buildDocumentUriUsingTree(tree,document);
                         try(Cursor c=activity.getContentResolver().query(safe,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED},null,null,null)) {
                             if(c!=null && c.moveToFirst()){
                                 status="available";
@@ -472,7 +516,7 @@ public final class ForjaFolders {
                 if(id.isEmpty()||id.length()>4096||system.length()>64) throw new IllegalArgumentException();
                 String stored=activity.getPreferences(0).getString("forjaTree",null);
                 if(stored==null) throw new SecurityException();
-                Uri tree=Uri.parse(stored);String root=DocumentsContract.getTreeDocumentId(tree);
+                Uri tree=Uri.parse(stored);String root=rootId(tree);
                 try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)) {
                     if(c==null||!c.moveToFirst()||!".Forja".equalsIgnoreCase(c.getString(0))) throw new IllegalArgumentException();
                 }
@@ -583,7 +627,7 @@ public final class ForjaFolders {
                 String gameId=data.getString("gameId");
                 if(gameId.isEmpty() || gameId.length()>4096) throw new IllegalArgumentException();
                 Uri tree=writableTree();
-                String root=DocumentsContract.getTreeDocumentId(tree);
+                String root=rootId(tree);
                 try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)) {
                     if(c==null || !c.moveToFirst() || !".Forja".equalsIgnoreCase(c.getString(0))) throw new IllegalArgumentException();
                 }
@@ -632,7 +676,7 @@ public final class ForjaFolders {
                 JSONObject data=new JSONObject(json);
                 String stored=activity.getPreferences(0).getString("forjaTree",null);
                 if(stored==null)throw new SecurityException();
-                Uri tree=Uri.parse(stored);String root=DocumentsContract.getTreeDocumentId(tree);
+                Uri tree=Uri.parse(stored);String root=rootId(tree);
                 try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){
                     if(c==null||!c.moveToFirst()||!".Forja".equalsIgnoreCase(c.getString(0)))throw new SecurityException();
                 }
@@ -1172,7 +1216,7 @@ public final class ForjaFolders {
                 if(id.isEmpty()||id.length()>4096||system.isEmpty()||system.length()>64)throw new java.io.IOException();
                 String stored=activity.getPreferences(0).getString("forjaTree",null);
                 if(stored==null)throw new SecurityException();
-                Uri tree=Uri.parse(stored);String root=DocumentsContract.getTreeDocumentId(tree);
+                Uri tree=Uri.parse(stored);String root=rootId(tree);
                 try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){
                     if(c==null||!c.moveToFirst()||!".Forja".equalsIgnoreCase(c.getString(0)))throw new SecurityException();
                 }
@@ -1205,7 +1249,7 @@ public final class ForjaFolders {
         });
     }
     private String backupRoot(Uri tree) throws Exception {
-        String root=DocumentsContract.getTreeDocumentId(tree);
+        String root=rootId(tree);
         try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){
             if(c==null||!c.moveToFirst()||!".Forja".equalsIgnoreCase(c.getString(0)))throw new SecurityException();
         }

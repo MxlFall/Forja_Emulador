@@ -1549,9 +1549,9 @@ if(typeof window.ForjaFolders!=='undefined'){
     const {node,trail}=currentFolder21(),key=trail.length>1?node.key:'';
     requestNative51(key);
     const data=nativeFolders51.get(key),root=nativeFolders51.get('');
-    const notice=nativeFolderError51||data.error||(data.loading?'Carregando pasta…':!root.bound?'Selecione a pasta .Forja ou a pasta que contém seus jogos.':root.writable?'Pasta real do Android · leitura e escrita autorizadas.':'Pasta real do Android · somente leitura.');
-    let html=oldBrowserNative51().replace('Documents/.Forja</button>',esc(root.name||'.Forja')+'</button>').replace('Estrutura local do protótipo · não altera pastas do Android.',esc(notice)).replace('Importar arquivos escolhidos por você','Autorizar pasta do dispositivo');
-    if(data.loading||data.error||!root.bound)html=html.replace('Pasta vazia',data.loading?'Carregando…':data.error?'Pasta indisponível':'Nenhuma pasta autorizada').replace('Nenhum registro nesta pasta.',data.loading?'Aguarde a leitura.':'Use Selecionar pasta.');
+    const notice=nativeFolderError51||data.error||(data.loading?'Carregando pasta…':!root.bound?'Autorize o armazenamento e escolha .Forja ou Documents (interno ou SD).':root.writable?'Pasta real do Android · leitura e escrita autorizadas.':'Pasta real do Android · somente leitura.');
+    let html=oldBrowserNative51().replace('Documents/.Forja</button>',esc(root.name||'.Forja')+'</button>').replace('Estrutura local do protótipo · não altera pastas do Android.',esc(notice)).replace('Importar arquivos escolhidos por você','Autorizar armazenamento / SD');
+    if(data.loading||data.error||!root.bound)html=html.replace('Pasta vazia',data.loading?'Carregando…':data.error?'Pasta indisponível':'Nenhuma pasta autorizada').replace('Nenhum registro nesta pasta.',data.loading?'Aguarde a leitura.':'Use Selecionar pasta; escolha .Forja ou Documents no armazenamento interno ou SD.');
     return html;
   };
   let nativeWriting52=false;
