@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Validate the actual modern RPGM staging on approved assets before native builds."""
+from pathlib import Path
+import importlib.util
+import json
+import re
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+import zipfile
+
+sys.dont_write_bytecode=True
+HERE=Path(__file__).resolve().parent
+ROOT=HERE.parents[1]
+def load(name,path):
+    spec=importlib.util.spec_from_file_location(name,path)
+    mod=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+vn=load("vn_port",ROOT/"runtime/vn/port_controls.py")
+rpg=load("rpg_port",HERE/"stage-integrated.py")
+ns="{http://schemas.android.com/apk/res/android}"
+with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
+    out=Path(tmp)
+    art_hash=vn.stage_art(out)
+    assert len(art_hash)==64
+    (out/"AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application><activity android:name="org.renpy.android.PythonSDLActivity" android:exported="false"/></application></manifest>',encoding="utf-8")
+    rpg.stage(out,None)
+    assets=out/"assets"
+    java=out/"rpgm-java/com/mxlfall/forja"
+    modern=(java/"RpgModernActivity.java").read_text(encoding="utf-8")
+    for forbidden in ("VirtualButtons.","ForjaTranslations.","RpgModernTranslations.","translationPatch","ForjaFolders.root()"):
+        assert forbidden not in modern, "Unadapted legacy reference: "+forbidden
+    for required in ("buttonArt.load(entry)","ForjaFolders.capture(this)","RenPyGames.closeLease()","setBlockNetworkLoads(true)","new RpgWebFiles(","new RpgWebSaves(","RpgMvCompat.adapt(","forja-modern-media.js"):
+        assert required in modern,"Lost original runtime capability: "+required
+    activities=ET.parse(out/"AndroidManifest.xml").getroot().find("application").findall("activity")
+    by_name={a.get(ns+"name"):a for a in activities}
+    assert len(by_name)==2
+    activity=by_name["com.mxlfall.forja.RpgModernActivity"]
+    assert activity.get(ns+"exported")=="false" and activity.get(ns+"process")==":modern"
+    assert not activity.findall("intent-filter")
+    assert "org.renpy.android.PythonSDLActivity" in by_name
+    with zipfile.ZipFile(assets/"forja-art/Forja_Botoes.zip") as z:
+        assert (assets/"forja-oval.png").read_bytes()==z.read("14_forja/forja.png")
+        aliases=json.loads(z.read("migracao_v4.json"))
+        for old,new in aliases.items():assert new in z.namelist(),old
+        for entry in re.findall(r'"((?:cursores_1|03_acao|02_funcoes|11_forja)/[a-z0-9_]+\.png)"',modern):
+            assert entry in aliases or entry in z.namelist(),"Unresolved default button: "+entry
+    for asset in ("forja-modern-save.js","forja-modern-media.js","forja-modern-performance.js","forja-desktop.js"):
+        assert (assets/asset).read_bytes()==(HERE/"legacy-source/app/src/main/assets"/asset).read_bytes()
+    for src in (ROOT/"app/src/main/java/com/mxlfall/forjaemulador").glob("*.java"):
+        assert re.search(r"(?m)^package com\.mxlfall\.forjaemulador;",src.read_text(encoding="utf-8")),str(src)
+    for src in java.glob("*.java"):
+        assert re.search(r"(?m)^package com\.mxlfall\.forja;",src.read_text(encoding="utf-8")),str(src)
+    print("RPGM preflight passed: exact original JS, approved art aliases, Java staging, package names and private manifest. Not an Android runtime test.")

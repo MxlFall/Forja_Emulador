@@ -523,6 +523,7 @@ public final class ForjaFolders {
         }
         worker.execute(()->{
             try{
+                if(rpgPending113.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Outra operação em andamento");
                 if(!vnRuntimeAvailable102())throw new java.io.IOException("Motor VN indisponível neste APK");
                 JSONObject data=new JSONObject(json);
                 boolean showControls=data.optBoolean("showControls",false);
@@ -1805,5 +1806,5 @@ public final class ForjaFolders {
     }
     private void notifyChange(String error) { evaluate("window.ForjaNativeFolderChanged && window.ForjaNativeFolderChanged("+JSONObject.quote(error)+")"); }
     private void evaluate(String script) { activity.runOnUiThread(() -> { if(!closed) web.evaluateJavascript(script,null); }); }
-    void close() { closed=true;vnPending102.set(null);pendingBackup79=null;pendingBackupRequest79=null;if(pendingLargeBackup90!=null)pendingLargeBackup90.delete();pendingLargeBackup90=null;worker.execute(()->{clearUpload90();clearDownload90();});worker.shutdown(); }
+    void close() { closed=true;vnPending102.set(null);rpgPending113.set(null);pendingBackup79=null;pendingBackupRequest79=null;if(pendingLargeBackup90!=null)pendingLargeBackup90.delete();pendingLargeBackup90=null;worker.execute(()->{clearUpload90();clearDownload90();});worker.shutdown(); }
 }

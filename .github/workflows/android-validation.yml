@@ -57,8 +57,11 @@ jobs:
           javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
           python3 scripts/test-rpgm-launch.py
+          node scripts/test-rpgm-bridge.mjs
       - name: Validar fontes e testes originais RPG Maker
         run: python3 runtime/rpgm/validate-port.py
+      - name: Revisar integração RPG Maker antes do build pesado
+        run: '"$RUNNER_TEMP/forja-brand-venv/bin/python" runtime/rpgm/preflight.py'
       - name: SDK Android 35
         shell: bash
         run: |
@@ -151,7 +154,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Compilar internamente, sem publicar APK
-        run: gradle --no-daemon :app:validateArchiveReaders :app:assembleDebug :app:lintDebug
+        run: gradle --no-daemon :app:compileDebugJavaWithJavac :app:validateArchiveReaders :app:assembleDebug :app:lintDebug
       - name: Confirmar APK de validação
         run: python3 scripts/verify-apk.py app/build/outputs/apk/debug/app-debug.apk
       - name: Auditoria conjunta de dependências e segurança

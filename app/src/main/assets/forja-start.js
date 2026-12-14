@@ -3038,11 +3038,7 @@ if(window.ForjaFolders){
     return beforeVnAct102(a);
   };
 }
-loadAssets29();
-initCovers38();
-render();
-}catch(e){console.error('Forja initialization:',e);const n=document.querySelector('#startup-status');if(n)n.textContent='Falha ao iniciar: '+e.message;else{const x=document.createElement('div');x.style.padding='16px';x.textContent='Falha ao iniciar: '+e.message;document.body.appendChild(x)}}
-})();
+// BEGIN RPG Maker Android bridge
 if(window.ForjaFolders){
   let rpgPending113=null,rpgSeq113=0;
   const oldStart113=startGame,oldAct113=act;
@@ -3075,10 +3071,16 @@ if(window.ForjaFolders){
     catch(e){window.ForjaRpgResult113(request,{launched:false,message:'Falha ao solicitar RPG Maker.'})}
   };
   act=function(a){
-    if(rpgPending113&&a==='dismiss'){
+    if(rpgPending113&&(a==='dismiss'||a==='back')){
       const pending=rpgPending113;rpgPending113=null;
       try{window.ForjaFolders.cancelRpg113(pending.request)}catch(e){}
     }
     return oldAct113.apply(this,arguments);
   };
 }
+// END RPG Maker Android bridge
+loadAssets29();
+initCovers38();
+render();
+}catch(e){console.error('Forja initialization:',e);const n=document.querySelector('#startup-status');if(n)n.textContent='Falha ao iniciar: '+e.message;else{const x=document.createElement('div');x.style.padding='16px';x.textContent='Falha ao iniciar: '+e.message;document.body.appendChild(x)}}
+})();
