@@ -207,7 +207,7 @@ tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
 tasks.matching { it.name == 'prePersonalBuild' }.configureEach {
     doFirst {
         if (env.FORJA_PERSONAL_USE != 'confirmed') throw new GradleException('Compilação pessoal: confirmar uso privado e não distribuição.')
-        if (env.GITHUB_ACTIONS == 'true' && env.FORJA_REPOSITORY_PRIVATE != 'true') throw new GradleException('Compilação pessoal em Actions exige repositório privado.')
+        if (env.GITHUB_ACTIONS == 'true' && env.FORJA_REPOSITORY_PRIVATE != 'true' && env.FORJA_ENCRYPTED_TEST != 'true') throw new GradleException('Compilação pessoal em Actions exige repositório privado ou artefato criptografado.')
         if (!(env.FORJA_CERT_SHA256 ==~ /[0-9a-fA-F]{64}/)) throw new GradleException('Certificado permanente não configurado.')
     }
 }

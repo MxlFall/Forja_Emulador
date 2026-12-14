@@ -149,3 +149,5 @@ Trabalhar com até dez tarefas relacionadas por rodada, sem impor dez mudanças 
 Após aprovação da base, migrar Visual Novel e RPG Maker e tradução offline/IA do antigo Forja. Depois motores retro, priorizando NES, SNES, N64, PS1, PSP. Não integrar antes da aprovação.
 
 Atualizar este arquivo a cada etapa concluída com commits, testes efetivamente executados, pendências e próxima tarefa. Não declarar funções prontas sem validação.
+
+- APK de teste pessoal: repositório permanece público para evitar limite de minutos privados. Workflow android-personal permite confirmação de uso pessoal com artefato exclusivamente ZIP AES-256, protegido por secret independente FORJA_TEST_PASSWORD (24–128 letras/números aleatórios, não reutilizar chave ou senha de assinatura). Verificação do certificado permanente, auditoria e hashes permanecem obrigatórias. A CI não publica APK claro em repositório público; release pública final continua bloqueada. Execução manual e teste físico pendentes.

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       personal_use:
-        description: 'Confirmo uso exclusivamente pessoal, sem redistribuição, e aceito testar uma base ainda em revisão.'
+        description: 'Confirmo uso exclusivamente pessoal, sem redistribuição. Em repositório público o APK será entregue apenas em ZIP criptografado.'
         type: boolean
         required: true
         default: false
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   personal:
-    if: github.ref == 'refs/heads/main' && github.event.repository.private == true && inputs.personal_use == true
+    if: github.ref == 'refs/heads/main' && inputs.personal_use == true
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     environment: forja-release
@@ -26,6 +26,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Conferir disponibilidade da senha exclusiva do ZIP
+        if: github.event.repository.private != true
+        env:
+          FORJA_TEST_PASSWORD: ${{ secrets.FORJA_TEST_PASSWORD }}
+        shell: bash
+        run: |
+          set +x
+          if [[ ! "$FORJA_TEST_PASSWORD" =~ ^[A-Za-z0-9]{24,128}$ ]]; then
+            echo "::error::Configure FORJA_TEST_PASSWORD no ambiente forja-release: senha aleatória exclusiva de 24 a 128 letras e números."
+            exit 1
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -130,6 +141,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.FORJA_KEY_PASSWORD }}
           FORJA_PERSONAL_USE: confirmed
           FORJA_REPOSITORY_PRIVATE: '${{ github.event.repository.private }}'
+          FORJA_ENCRYPTED_TEST: 'true'
           FORJA_CERT_SHA256: ${{ vars.FORJA_CERT_SHA256 }}
         run: |
           set -euo pipefail
@@ -147,9 +159,58 @@ jobs:
           cp app/build/outputs/apk/personal/app-personal.apk "$RUNNER_TEMP/forja-release/Forja.apk"
           python3 scripts/verify-apk.py --release "$RUNNER_TEMP/forja-release/Forja.apk"
           (cd "$RUNNER_TEMP/forja-release" && sha256sum Forja.apk > SHA256SUMS.txt)
+      - name: Proteger APK pessoal antes de disponibilizar artefato público
+        if: github.event.repository.private != true
+        shell: bash
+        env:
+          FORJA_TEST_PASSWORD: ${{ secrets.FORJA_TEST_PASSWORD }}
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          [[ "$FORJA_TEST_PASSWORD" =~ ^[A-Za-z0-9]{24,128}$ ]]
+          src="$RUNNER_TEMP/forja-release"
+          dst="$RUNNER_TEMP/forja-encrypted"
+          trap 'rm -rf "$src"' EXIT
+          mkdir -m 700 "$dst"
+          seven="$(command -v 7z || command -v 7zz)"
+          (cd "$src" && "$seven" a -tzip -mem=AES256 -p"$FORJA_TEST_PASSWORD" "$dst/Forja-pessoal.zip" Forja.apk SHA256SUMS.txt >/dev/null)
+          "$seven" t -p"$FORJA_TEST_PASSWORD" "$dst/Forja-pessoal.zip" >/dev/null
+          python3 - "$dst/Forja-pessoal.zip" <<'PY'
+          import sys, zipfile, struct
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert set(z.namelist()) == {'Forja.apk','SHA256SUMS.txt'}
+              for i in z.infolist():
+                  assert i.flag_bits & 1 and i.compress_type == 99, 'Entry is not AES encrypted'
+                  extra=i.extra
+                  aes=False
+                  while len(extra)>=4:
+                      typ,n=struct.unpack_from('<HH',extra)
+                      assert n<=len(extra)-4
+                      data=extra[4:4+n]
+                      if typ==0x9901:
+                          assert n==7 and data[2:4]==b'AE' and data[4]==3, 'Not AES-256'
+                          aes=True
+                      extra=extra[4+n:]
+                  assert aes, 'Missing AES metadata'
+          PY
       - uses: actions/upload-artifact@v4
+        if: github.event.repository.private != true
+        with:
+          name: Forja-pessoal-protegido
+          path: ${{ runner.temp }}/forja-encrypted/Forja-pessoal.zip
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: github.event.repository.private == true
         with:
           name: Forja-pessoal-assinado
           path: ${{ runner.temp }}/forja-release/
           retention-days: 1
           if-no-files-found: error
+      - name: Limpar APK e temporários
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "$RUNNER_TEMP/forja-release" "$RUNNER_TEMP/forja-encrypted"
+          rm -rf app/build/outputs/apk/personal
