@@ -57,6 +57,8 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
           javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
+          javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/RenPyOriginalSaves.java scripts/RenPyOriginalSavesTest.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.RenPyOriginalSavesTest
           python3 scripts/test-rpgm-launch.py
           node scripts/test-rpgm-bridge.mjs
       - name: Validar fontes e testes originais RPG Maker

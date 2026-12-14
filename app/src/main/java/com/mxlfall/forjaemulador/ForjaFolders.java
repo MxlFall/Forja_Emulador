@@ -535,10 +535,20 @@ public final class ForjaFolders {
                 final boolean universal=data.optBoolean("universal112",false);
                 final String captureDir=vnCaptureDir104();
                 VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||!request.equals(vnPending102.get()));
+                // Original game-local saves are imported on the worker, never
+                // overwritten, and remain separated by the selected engine.
+                String imported="";
+                if(!closed&&request.equals(vnPending102.get()))try{
+                    if(!plan.saves.isDirectory()&&!plan.saves.mkdirs())throw new java.io.IOException("Pasta de saves indisponível");
+                    RenPyOriginalSaves.Result result=RenPyOriginalSaves.run(plan.game,plan.saves);
+                    if(result.copied>0||result.conflicts>0)imported=result.message();
+                }catch(java.io.IOException e){imported="Importação de saves originais incompleta; os arquivos originais foram preservados.";}
+                final String importMessage=imported;
                 activity.runOnUiThread(()->{
                     if(!vnPending102.compareAndSet(request,null)||closed){releaseVnWorkspace103(plan.workspace);return;}
                     try{
                         ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir,data.optString("gameId"),performance,generalPerformance,universal);
+                        if(!importMessage.isEmpty())ForjaDiagnostics116.record(activity,"vn",importMessage);
                         vnResult102(request,true,"",plan.engine);
                     }catch(Exception ex){releaseVnWorkspace103(plan.workspace);vnResult102(request,false,"Não foi possível abrir o motor VN. Confira se o Forja está ativo.","");}
                 });

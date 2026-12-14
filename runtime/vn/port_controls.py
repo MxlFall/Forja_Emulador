@@ -245,6 +245,62 @@ UI=r'''
         forjaEdge=new ForjaEdgeControls(this,forjaUiDir,null,getIntent().getBooleanExtra("forja_show_controls",false));
         mLayout.addView(forjaEdge,new android.widget.RelativeLayout.LayoutParams(-1,-1));
     }
+    private android.widget.LinearLayout forjaLoading;
+    private android.widget.TextView forjaLoadingText;
+    private android.widget.ProgressBar forjaLoadingBar;
+    private long forjaLoadingStart;
+    private final android.os.Handler forjaLoadingHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable forjaLoadingTick = new Runnable() {
+        @Override public void run() {
+            if (forjaLoading == null || isFinishing() || isDestroyed()) return;
+            String phase = "Preparando motor...";
+            int percent = -1;
+            File logs=forjaSessionLogs;
+            if (logs != null) {
+                File report = new File(logs,"progress.txt");
+                try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(report))) {
+                    String value = reader.readLine();
+                    String detail = reader.readLine();
+                    if (value != null) percent = Integer.parseInt(value);
+                    if (detail != null && !detail.isEmpty()) phase = detail;
+                } catch (Exception ignored) {}
+            }
+            long seconds = (android.os.SystemClock.elapsedRealtime()-forjaLoadingStart)/1000;
+            String duration = String.format(java.util.Locale.ROOT,"%02d:%02d",seconds/60,seconds%60);
+            boolean measured = percent >= 0 && percent <= 100;
+            if (forjaLoadingBar.isIndeterminate() == measured) forjaLoadingBar.setIndeterminate(!measured);
+            if (measured) forjaLoadingBar.setProgress(percent);
+            forjaLoadingText.setText(phase+(measured?"  "+percent+"% da etapa":"")+"  •  "+duration);
+            forjaLoadingHandler.postDelayed(this,500);
+        }
+    };
+    private void showForjaLoading() {
+        if (forjaLoading != null || mLayout == null) return;
+        forjaLoadingStart = android.os.SystemClock.elapsedRealtime();
+        forjaLoading = new android.widget.LinearLayout(this);
+        forjaLoading.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int margin = (int)(24*getResources().getDisplayMetrics().density);
+        forjaLoading.setPadding(margin,8,margin,margin);
+        forjaLoadingText = new android.widget.TextView(this);
+        forjaLoadingText.setTextColor(0xffD7B66D);
+        forjaLoadingText.setTextSize(13);
+        forjaLoadingText.setGravity(android.view.Gravity.CENTER);
+        forjaLoadingBar = new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        forjaLoadingBar.setMax(100);
+        forjaLoadingBar.setIndeterminate(true);
+        forjaLoadingBar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffD7B66D));
+        forjaLoadingBar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xffD7B66D));
+        forjaLoading.addView(forjaLoadingText,new android.widget.LinearLayout.LayoutParams(-1,-2));
+        forjaLoading.addView(forjaLoadingBar,new android.widget.LinearLayout.LayoutParams(-1,-2));
+        android.widget.RelativeLayout.LayoutParams lp = new android.widget.RelativeLayout.LayoutParams(-1,-2);
+        lp.addRule(android.widget.RelativeLayout.ALIGN_PARENT_BOTTOM);
+        mLayout.addView(forjaLoading,lp);
+        forjaLoadingHandler.post(forjaLoadingTick);
+    }
+    private void hideForjaLoading() {
+        forjaLoadingHandler.removeCallbacks(forjaLoadingTick);
+        if (forjaLoading != null) { mLayout.removeView(forjaLoading); forjaLoading=null; }
+    }
 '''
 
 ENV=r'''
@@ -267,6 +323,7 @@ ENV=r'''
 
 def patch_activity(source):
     source=replace(source,'nativeSetEnv("FORJA_COMMON_DIR",installForjaCommon().getPath());','nativeSetEnv("FORJA_COMMON_DIR",installForjaCommon().getPath());'+ENV)
-    source=replace(source,"if (mActivity.mPresplash != null) {","mActivity.showForjaEdge();\n                if (mActivity.mPresplash != null) {")
+    source=replace(source,"mLayout.addView(mPresplash, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.FILL_PARENT, ViewGroup.LayoutParams.FILL_PARENT));","mLayout.addView(mPresplash, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.FILL_PARENT, ViewGroup.LayoutParams.FILL_PARENT));\n            showForjaLoading();")
+    source=replace(source,"if (mActivity.mPresplash != null) {","mActivity.hideForjaLoading();\n                mActivity.showForjaEdge();\n                if (mActivity.mPresplash != null) {")
     i=source.rfind("}")
     return source[:i]+UI+source[i:]

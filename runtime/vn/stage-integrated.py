@@ -49,6 +49,9 @@ ENV = r'''
                 if(forjaWorkspaceLock109==null)throw new java.io.IOException("VN workspace already running");
                 if(!game.isDirectory()||!game.canRead())throw new java.io.IOException("VN workspace no longer available");
             }
+            forjaSessionLogs=logs;
+            com.mxlfall.forjaemulador.ForjaDiagnostics116.attachVnLogs(this,logs);
+            nativeSetEnv("FORJA_LAUNCH_EPOCH",Double.toString(System.currentTimeMillis()/1000.0));
             com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"vn");
             com.mxlfall.forjaemulador.ForjaDiagnostics116.record(this,"vn","Diretórios e sessão Ren’Py preparados");
             nativeSetEnv("FORJA_GAME_DIR",game.getPath());
@@ -86,13 +89,26 @@ PRIVATE += r'''
 COMMON = r'''
     // Retain the lease until the SDL process actually exits, not merely until
     // the Activity returns a result while native threads may still access files.
+    private File forjaSessionLogs;
+    private String forjaAssetVersion(String asset) throws java.io.IOException {
+        try (java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open(asset),"UTF-8"))) {
+            String version=in.readLine();
+            if(version==null||!version.matches("[0-9a-f]{64}"))throw new java.io.IOException("Invalid runtime asset version");
+            return version;
+        }
+    }
     private java.io.RandomAccessFile forjaWorkspaceHandle109;
     private java.nio.channels.FileLock forjaWorkspaceLock109;
     private File installForjaCommon() throws java.io.IOException {
         boolean legacy = this instanceof ForjaLegacyActivity;
         File root = new File(getFilesDir(), legacy ? "vn-runtime/7.8.7/common" : "vn-runtime/8.5.0/common").getCanonicalFile();
-        File ready = new File(root,".forja-controls-112");
-        if (ready.isFile() && (new File(root,"_errorhandling.rpym").isFile() || new File(root,"_errorhandling.rpymc").isFile())) return root;
+        File ready = new File(root,".forja-controls-"+forjaAssetVersion(legacy?"forja7/controls.sha256":"forja8/controls.sha256"));
+        if (ready.isFile() && new File(root,"zz_forja_controls.rpy").isFile() &&
+            (new File(root,"_errorhandling.rpym").isFile() || new File(root,"_errorhandling.rpymc").isFile())) return root;
+        // Remove old version markers before replacing files, so a failed install
+        // never certifies a partial update and a downgrade can refresh the script.
+        File[] markers=root.listFiles((dir,name)->name.startsWith(".forja-controls-"));
+        if(markers!=null)for(File marker:markers)if(!marker.delete())throw new java.io.IOException("Cannot refresh VN common marker");
         if (!root.isDirectory() && !root.mkdirs()) throw new java.io.IOException("VN common unavailable");
         byte[] buffer = new byte[65536]; int count=0; long total=0;
         try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(getAssets().open(legacy ? "forja7/common.zip" : "forja8/common.zip"))) {
@@ -191,6 +207,8 @@ def main():
     for name in ("RenPy-7.8.7-license.rst","RenPy-8.5.0-license.rst"):
         shutil.copy2(notices/name,lic/name)
     report["controls"]=port_controls.add_common(args.work,args.output)
+    for generation in ("7","8"):
+        (args.output/"assets"/("forja"+generation)/"controls.sha256").write_text(report["controls"][generation]["source_sha256"]+"\n",encoding="ascii")
     report["control_art_sha256"]=port_controls.stage_art(args.output)
     (args.output/"assets/forja-vn-runtime.json").write_text(json.dumps(report,sort_keys=True))
     # Debug-only overlay, no launcher filter and no exported game activity.

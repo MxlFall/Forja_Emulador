@@ -102,7 +102,44 @@ def patch_sdk(sdk, generation):
         prepend(loader, "find_apks", 'if os.environ.get("FORJA_COMMON_DIR"):\n    return')
     else:
         replace(loader, "if renpy.android:\n    import android.apk", 'if renpy.android and not os.environ.get("FORJA_COMMON_DIR"):\n    import android.apk')
-    prepend(sdk / "renpy/display/presplash.py", "sleep", 'if __import__("os").environ.get("FORJA_GAME_DIR"):\n    return')
+    presplash=sdk / "renpy/display/presplash.py"
+    prepend(presplash, "sleep", 'if __import__("os").environ.get("FORJA_GAME_DIR"):\n    return')
+    # Original tested phase reporting, shared by both supported generations.
+    import runpy
+    progress=runpy.run_path(str(Path(__file__).resolve().parent/"legacy-source/tools/forja_progress.py"))["PROGRESS"]
+    with presplash.open("a",encoding="utf-8") as out:
+        out.write(progress)
+    prepend(presplash,"progress","forja_progress(kind, done, total)")
+    prepend(sdk/"renpy/main.py","log_clock","import renpy.display.presplash\nrenpy.display.presplash.forja_progress(s)")
+    prepend(entry,"main",'''folder = os.environ.get("FORJA_LOG_DIR")
+if folder:
+    try:
+        with open(os.path.join(folder, "startup.txt"), "a") as out:
+            out.write("Python: main started\\n")
+    except (IOError, OSError):
+        pass''')
+    # Preserve Python traceback for early startup errors; do not swallow errors.
+    entry_source=entry.read_text(encoding="utf-8")
+    pattern=r'(?m)^if __name__ == "__main__":\s*\n[ \t]+main\(\)'
+    replacement='''if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        folder = os.environ.get("FORJA_LOG_DIR")
+        if folder:
+            try:
+                import traceback
+                with open(os.path.join(folder, "traceback.txt"), "a") as out:
+                    traceback.print_exc(file=out)
+            except (IOError, OSError):
+                pass
+        raise'''
+    # Older SDK may have a different entrypoint; its normal traceback.txt is
+    # still collected. Only replace a known exact layout.
+    if len(re.findall(pattern,entry_source))==1:
+        entry_source=re.sub(pattern,lambda m:replacement,entry_source,count=1)
+        compile(entry_source,str(entry),"exec")
+        entry.write_text(entry_source,encoding="utf-8")
 
     # Reuse the tested legacy save routing, never mix game-local and external saves.
     location = sdk / "renpy/savelocation.py"

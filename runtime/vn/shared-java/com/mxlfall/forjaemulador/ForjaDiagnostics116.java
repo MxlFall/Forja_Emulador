@@ -37,7 +37,50 @@ public final class ForjaDiagnostics116 {
         AtomicFile f=new AtomicFile(file(c,system));FileOutputStream out=null;
         try{out=f.startWrite();out.write(text.getBytes(StandardCharsets.UTF_8));f.finishWrite(out);}catch(IOException e){if(out!=null)f.failWrite(out);}
     }
+    private static File vnPointer(Context c){return new File(c.getFilesDir(),"diagnostic-vn-source.txt");}
+    private static boolean validVnLogs(Context c,File logs)throws IOException{
+        File root=new File(c.getFilesDir(),"vn-data").getCanonicalFile();
+        File canonical=logs.getCanonicalFile();
+        return canonical.equals(logs.getAbsoluteFile())&&canonical.getPath().startsWith(root.getPath()+File.separator)
+            &&"logs".equals(canonical.getName())&&canonical.getParentFile().getName().matches("RenPy[78]")
+            &&canonical.getParentFile().getParentFile().getName().matches("[0-9a-f]{64}");
+    }
+    public static synchronized void attachVnLogs(Context c,File logs){
+        try{
+            if(!validVnLogs(c,logs))return;
+            // Only discard last-run report files, never user saves or game files.
+            for(String name:new String[]{"startup.txt","progress.txt","traceback.txt","error.txt","log.txt"}){
+                File f=new File(logs,name);
+                if(f.equals(f.getCanonicalFile())&&f.isFile()&&!f.delete())record(c,"vn","Relatório antigo não removido: "+name);
+            }
+            AtomicFile pointer=new AtomicFile(vnPointer(c));
+            FileOutputStream out=null;
+            try{out=pointer.startWrite();out.write(logs.getPath().getBytes(StandardCharsets.UTF_8));pointer.finishWrite(out);}
+            catch(IOException e){if(out!=null)pointer.failWrite(out);}
+        }catch(IOException e){record(c,"vn","Relatórios Python indisponíveis");}
+    }
+    private static String vnReports(Context c){
+        StringBuilder report=new StringBuilder();
+        try{
+            byte[] pointer=java.nio.file.Files.readAllBytes(vnPointer(c).toPath());
+            if(pointer.length>2048)return "";
+            File logs=new File(new String(pointer,StandardCharsets.UTF_8));
+            if(!validVnLogs(c,logs))return "";
+            for(String name:new String[]{"startup.txt","progress.txt","traceback.txt","error.txt","log.txt"}){
+                File f=new File(logs,name);
+                if(!f.isFile()||!f.equals(f.getCanonicalFile()))continue;
+                try(RandomAccessFile in=new RandomAccessFile(f,"r")){
+                    int length=(int)Math.min(8192L,in.length());
+                    byte[] bytes=new byte[length];in.seek(in.length()-length);in.readFully(bytes);
+                    report.append("\n--- ").append(name).append(" ---\n");
+                    for(String line:new String(bytes,StandardCharsets.UTF_8).split("\\r?\\n"))report.append(clean(line)).append('\n');
+                }catch(IOException ignored){}
+            }
+        }catch(IOException ignored){}
+        return report.toString();
+    }
     public static synchronized void begin(Context c,String system,String engine){
+        if("vn".equals(system))new AtomicFile(vnPointer(c)).delete();
         write(c,system,"Forja | "+clean(engine)+"\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+") | "+clean(Build.MANUFACTURER+" "+Build.MODEL)+"\nRAM máxima JVM: "+Runtime.getRuntime().maxMemory()/1048576+" MiB\nInício: "+new java.util.Date()+"\n");
     }
     public static synchronized void record(Context c,String system,String event){
@@ -63,7 +106,7 @@ public final class ForjaDiagnostics116 {
         record(a,system,"Atividade do motor iniciada");
     }
     public static void show(Activity a,String system){
-        String report="all".equals(system)?"Visual Novel\n"+read(a,"vn")+"\nRPG Maker\n"+read(a,"rpgm"):read(a,system);
+        String report="all".equals(system)?"Visual Novel\n"+read(a,"vn")+vnReports(a)+"\nRPG Maker\n"+read(a,"rpgm"):read(a,system)+("vn".equals(system)?vnReports(a):"");
         if(report.trim().isEmpty())report="Nenhum diagnóstico registrado.";
         final String value=report;
         new AlertDialog.Builder(a).setTitle("Diagnóstico — última sessão").setMessage(value+"\n\nRevise o texto antes de compartilhar.")
