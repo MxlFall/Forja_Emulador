@@ -16,6 +16,10 @@ import zipfile
 
 VERSIONS = {"7": "7.8.7", "8": "8.5.0"}
 PINNED = {
+    "8.5.0": {
+        "sdk.tar.bz2": "c7c3c04499749d9842ba666559cf8e2947264301a016fe6e937031d3b22b9db2",
+        "rapt.zip": "e56d1ab5b9c80a926750c2152b9b0a3e8430b54414c116439bbb6e6cb38554e9",
+    },
     "7.8.7": {
         "sdk.tar.bz2": "65466068af7c181a143f13d84b0ddf7a6aa58dd8d26e7ccd97cdcadecabcae5a",
         "rapt.zip": "b212bba59594d976afaee4f30eb9ee2d0170bf030d240b0e165d8b422b722a3a",
@@ -160,6 +164,7 @@ def build(work, output, generation, report):
         if apk.testzip() is not None:
             raise RuntimeError("Corrupt runtime probe APK")
         (output / "private.mp3").write_bytes(apk.read("assets/private.mp3"))
+        report["apk_assets"] = sorted(n for n in apk.namelist() if n.startswith("assets/"))
         for abi in ABIS:
             path = output / "lib" / abi / "librenpython.so"
             path.parent.mkdir(parents=True)

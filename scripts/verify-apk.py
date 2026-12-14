@@ -35,6 +35,18 @@ def main():
     with zipfile.ZipFile(args.apk) as apk:
         for abi in ("arm64-v8a","armeabi-v7a","x86_64"):
             require(apk.getinfo(f"lib/{abi}/libforja_rar5.so").file_size > 0, "Biblioteca nativa ausente")
+        if os.environ.get("FORJA_VN_GENERATED"):
+            require(not args.release, "VN experimental apenas debug")
+            for abi in ("arm64-v8a","armeabi-v7a","x86_64"):
+                for name in ("librenpython.so","librenpython7.so"):
+                    require(apk.getinfo(f"lib/{abi}/{name}").file_size > 0,"Motor VN ausente: "+abi+"/"+name)
+            for name in ("private.mp3","forja7/private.mp3","forja7/common.zip","forja8/common.zip","licenses/renpy/RenPy-7.8.7-license.rst","licenses/renpy/RenPy-8.5.0-license.rst"):
+                require(apk.getinfo("assets/"+name).file_size > 0,"Recurso VN ausente: "+name)
+            report=json.loads(apk.read("assets/forja-vn-runtime.json"))
+            require(report["shared_jni"]["compatible"],"JNI VN não validado")
+            manifest=subprocess.check_output([str(sdk/"aapt"),"dump","xmltree",str(args.apk),"AndroidManifest.xml"],text=True)
+            for activity in ("org.renpy.android.PythonSDLActivity","org.renpy.android.ForjaLegacyActivity"):
+                require(activity in manifest,"Activity VN ausente: "+activity)
         require(apk.getinfo("assets/licenses/libarchive-COPYING.txt").file_size > 0, "Licença nativa ausente")
         inventory = json.loads(apk.read("assets/licenses/dependencies/inventory.json"))
         require(isinstance(inventory,list) and len(inventory)==len(lock["maven"]), "Inventário de dependências ausente ou incompleto")

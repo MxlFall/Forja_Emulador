@@ -11,6 +11,9 @@ on:
       - 'docs/dependency-lock.json'
       - 'docs/dependency-notice-sources.json'
       - 'runtime/rar5/**'
+      - 'runtime/vn/prepare-runtimes.py'
+      - 'runtime/vn/stage-integrated.py'
+      - 'runtime/vn/licenses/**'
       - '.github/workflows/android-validation.yml'
   workflow_dispatch:
 
@@ -24,7 +27,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -116,6 +119,28 @@ jobs:
             (cd "$fixtures" && "$seven" a -t7z -pforja-fixture-88 -mhe=on protected.7z Game/game.bin)
           fi
           echo "FORJA_ARCHIVE_FIXTURES=$fixtures" >> "$GITHUB_ENV"
+      - name: Preparar runtimes VN fixados para integração debug
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Gerar biblioteca RenPy compartilhada sem publicar APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$manager" ]]; then
+            manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"
+          fi
+          "$manager" --sdk_root="$sdk" "platform-tools" "platforms;android-34" "platforms;android-36" "build-tools;34.0.0" "build-tools;36.0.0"
+          python3 runtime/vn/prepare-runtimes.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json"
+          python3 runtime/vn/stage-integrated.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json" --output "$RUNNER_TEMP/forja-vn-integrated"
+          echo "FORJA_VN_GENERATED=$RUNNER_TEMP/forja-vn-integrated" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'

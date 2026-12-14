@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Stage a generated RAPT library and isolated runtime assets for Forja debug integration."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import xml.etree.ElementTree as ET
+import zipfile
+
+NS = "{http://schemas.android.com/apk/res/android}"
+ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64")
+
+def replace(source, old, new):
+    if source.count(old) != 1:
+        raise RuntimeError("Unexpected Java upstream anchor: " + old)
+    return source.replace(old, new, 1)
+
+ENV = r'''
+        try {
+            File game = new File(getIntent().getStringExtra("forja_game_dir")).getCanonicalFile();
+            File save = new File(getIntent().getStringExtra("forja_save_dir")).getCanonicalFile();
+            File data = new File(getFilesDir(),"vn-data").getCanonicalFile();
+            if (!game.isDirectory() || !game.canRead() ||
+                !save.getPath().startsWith(data.getPath()+File.separator) ||
+                !"Saves".equals(save.getName()) ||
+                !(this instanceof ForjaLegacyActivity ? "RenPy7" : "RenPy8").equals(save.getParentFile().getName()) ||
+                !save.getParentFile().getParentFile().getName().matches("[0-9a-f]{64}"))
+                throw new java.io.IOException("Invalid Forja VN launch");
+            File slots = new File(save.getParentFile(),"Slots").getCanonicalFile();
+            File logs = new File(save.getParentFile(),"logs").getCanonicalFile();
+            if (!slots.getParentFile().equals(save.getParentFile()) || !logs.getParentFile().equals(save.getParentFile()))
+                throw new java.io.IOException("Invalid VN data path");
+            for (File f : new File[]{save,slots,logs}) if (!f.isDirectory() && !f.mkdirs()) throw new java.io.IOException("VN data unavailable");
+            nativeSetEnv("FORJA_GAME_DIR",game.getPath());
+            nativeSetEnv("FORJA_SAVE_DIR",save.getPath());
+            nativeSetEnv("FORJA_SLOT_DIR",slots.getPath());
+            nativeSetEnv("FORJA_LOG_DIR",logs.getPath());
+            nativeSetEnv("ANDROID_PUBLIC",logs.getPath());
+            nativeSetEnv("ANDROID_OLD_PUBLIC",logs.getPath());
+            nativeSetEnv("FORJA_COMMON_DIR",installForjaCommon().getPath());
+        } catch (java.io.IOException | RuntimeException error) {
+            throw new IllegalStateException("Forja VN launch preparation failed",error);
+        }
+'''
+PRIVATE = r'''
+        File forjaPrivate = new File(getFilesDir(), this instanceof ForjaLegacyActivity ? "vn-runtime/7.8.7/private" : "vn-runtime/8.5.0/private").getCanonicalFile();
+'''
+# getCanonicalFile throws checked IOException; use trusted internal constant paths here.
+PRIVATE = PRIVATE.replace(".getCanonicalFile()", "")
+PRIVATE += r'''
+        if (!forjaPrivate.isDirectory() && !forjaPrivate.mkdirs()) throw new IllegalStateException("VN private directory unavailable");
+        if (this instanceof ForjaLegacyActivity) {
+            File ready = new File(forjaPrivate,".forja-ready");
+            if (!ready.isFile()) {
+                AssetExtract ae = new AssetExtract(this);
+                if (!ae.extractTar("forja7/private.mp3",forjaPrivate.getAbsolutePath())) throw new IllegalStateException("RenPy 7 private extraction failed");
+                try { if (!ready.createNewFile() && !ready.isFile()) throw new java.io.IOException("VN marker"); }
+                catch (java.io.IOException e) { throw new IllegalStateException(e); }
+            }
+            new File(forjaPrivate,"main.pyo").delete();
+        } else {
+            unpackData("private",forjaPrivate);
+        }
+'''
+COMMON = r'''
+    private File installForjaCommon() throws java.io.IOException {
+        boolean legacy = this instanceof ForjaLegacyActivity;
+        File root = new File(getFilesDir(), legacy ? "vn-runtime/7.8.7/common" : "vn-runtime/8.5.0/common").getCanonicalFile();
+        File ready = new File(root,".forja-ready");
+        if (ready.isFile() && (new File(root,"_errorhandling.rpym").isFile() || new File(root,"_errorhandling.rpymc").isFile())) return root;
+        if (!root.isDirectory() && !root.mkdirs()) throw new java.io.IOException("VN common unavailable");
+        byte[] buffer = new byte[65536]; int count=0; long total=0;
+        try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(getAssets().open(legacy ? "forja7/common.zip" : "forja8/common.zip"))) {
+            java.util.zip.ZipEntry entry;
+            while ((entry=zip.getNextEntry())!=null) {
+                if (++count>20000) throw new java.io.IOException("VN common entry limit");
+                File target = new File(root,entry.getName()).getCanonicalFile();
+                if (!target.getPath().startsWith(root.getPath()+File.separator)) throw new java.io.IOException("VN common unsafe path");
+                File folder = entry.isDirectory()?target:target.getParentFile();
+                if (!folder.isDirectory() && !folder.mkdirs()) throw new java.io.IOException("VN common directory failed");
+                if (!entry.isDirectory()) try (java.io.OutputStream out = new java.io.FileOutputStream(target)) {
+                    int n;
+                    while ((n=zip.read(buffer))!=-1) {
+                        total+=n;
+                        if(total>512L*1024*1024)throw new java.io.IOException("VN common size limit");
+                        out.write(buffer,0,n);
+                    }
+                }
+                zip.closeEntry();
+            }
+        }
+        if (!new File(root,"_errorhandling.rpym").isFile() && !new File(root,"_errorhandling.rpymc").isFile()) throw new java.io.IOException("VN common missing error handler");
+        if (!ready.createNewFile() && !ready.isFile()) throw new java.io.IOException("VN common marker failed");
+        return root;
+    }
+'''
+
+def patch_activity(path):
+    source = path.read_text(encoding="utf-8")
+    source = replace(source, 'unpackData("private", getFilesDir());', PRIVATE)
+    source = replace(source, 'nativeSetEnv("ANDROID_PRIVATE", getFilesDir().getAbsolutePath());', 'nativeSetEnv("ANDROID_PRIVATE", forjaPrivate.getAbsolutePath());')
+    needle = 'nativeSetEnv("ANDROID_APK", apkFilePath);'
+    source = replace(source, needle, needle + ENV)
+    i = source.rfind("}")
+    if i < 0:
+        raise RuntimeError("Missing activity terminator")
+    path.write_text(source[:i] + COMMON + source[i:], encoding="utf-8")
+    path.with_name("ForjaLegacyActivity.java").write_text(
+        'package org.renpy.android;\npublic class ForjaLegacyActivity extends PythonSDLActivity {\n'
+        '    @Override protected String[] getLibraries() { return new String[]{"renpython7"}; }\n}\n', encoding="utf-8")
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--work",type=Path,required=True)
+    p.add_argument("--report",type=Path,required=True)
+    p.add_argument("--output",type=Path,required=True)
+    args=p.parse_args()
+    report=json.loads(args.report.read_text())
+    if not report["shared_jni"]["compatible"] or not all(v["pinned"] for e in report["engines"].values() for v in e["archives"].values()):
+        raise RuntimeError("Runtime payloads not validated and pinned")
+    project=args.work/"work8/renpy-8.5.0-sdk/rapt/project"
+    module=project/"renpyandroid"
+    java=list(module.rglob("PythonSDLActivity.java"))
+    if len(java)!=1:
+        raise RuntimeError("Unexpected RAPT module")
+    sdl=list(module.rglob("SDLActivity.java"))
+    if len(sdl)!=1 or "getLibraries()" not in sdl[0].read_text():
+        raise RuntimeError("SDL library selection must be verified")
+    patch_activity(java[0])
+    # Build the library with the official RAPT toolchain, not the old Forja application.
+    subprocess.run(["bash",str(project/"gradlew"),":renpyandroid:assembleRelease","--no-daemon"],cwd=project,check=True)
+    aars=list((module/"build/outputs/aar").glob("*-release.aar"))
+    if len(aars)!=1: raise RuntimeError("Expected one RAPT runtime library")
+    args.output.mkdir(parents=True,exist_ok=False)
+    with zipfile.ZipFile(aars[0]) as aar:
+        manifest=ET.fromstring(aar.read("AndroidManifest.xml"))
+        app=manifest.find("application")
+        # Reject unexpected exported entry points/launcher instead of silently merging them.
+        if app is not None:
+            for element in app:
+                if element.tag in ("activity","activity-alias","service","receiver","provider"):
+                    if element.get(NS+"exported") != "false" or element.find("intent-filter") is not None:
+                        raise RuntimeError("Unexpected runtime manifest component: "+str(element.attrib))
+        for abi in ABIS:
+            if aar.getinfo("jni/"+abi+"/librenpython.so").file_size<=0: raise RuntimeError("Missing native runtime")
+    shutil.copy2(aars[0],args.output/"renpyandroid.aar")
+    for abi in ABIS:
+        dst=args.output/"jni"/abi/"librenpython7.so"
+        dst.parent.mkdir(parents=True)
+        shutil.copy2(args.work/"payload7/lib"/abi/"librenpython.so",dst)
+    for generation in ("7","8"):
+        dest=args.output/"assets"/("forja"+generation);dest.mkdir(parents=True)
+        shutil.copy2(args.work/("payload"+generation)/"common.zip",dest/"common.zip")
+        shutil.copy2(args.work/("payload"+generation)/"private.mp3",dest/"private.mp3" if generation=="7" else dest.parent/"private.mp3")
+    # Original RAPT private version resource may be expected by unpackData().
+    # Preserve the version identity as an asset if present in the original generated app.
+    generated_assets=project/"app/src/main/assets"
+    for item in generated_assets.glob("private*"):
+        if item.is_file() and item.name!="private.mp3":
+            shutil.copy2(item,args.output/"assets"/item.name)
+    # Add exact official license documents already preserved in the legacy repository.
+    notices=Path(__file__).resolve().parent/"licenses"
+    lic=args.output/"assets/licenses/renpy";lic.mkdir(parents=True)
+    for name in ("RenPy-7.8.7-license.rst","RenPy-8.5.0-license.rst"):
+        shutil.copy2(notices/name,lic/name)
+    (args.output/"assets/forja-vn-runtime.json").write_text(json.dumps(report,sort_keys=True))
+    # Debug-only overlay, no launcher filter and no exported game activity.
+    (args.output/"AndroidManifest.xml").write_text('''<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+      <activity android:name="org.renpy.android.PythonSDLActivity" android:exported="false" android:process=":renpy8" android:excludeFromRecents="true" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"/>
+      <activity android:name="org.renpy.android.ForjaLegacyActivity" android:exported="false" android:process=":renpy7" android:excludeFromRecents="true" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"/>
+    </application>
+</manifest>''',encoding="utf-8")
+    print("Generated debug-only dual runtime library and assets")
+
+if __name__=="__main__": main()
