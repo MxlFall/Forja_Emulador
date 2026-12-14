@@ -109,6 +109,11 @@ def main():
         missing=check_inventory(items,lock,args.inventory.parent)
     native=ROOT/'app/build/generated/rar5Jni/libarchive-COPYING.txt'
     if missing is not None and (not native.is_file() or native.stat().st_size==0):missing.append('libarchive COPYING')
+    if not args.candidate_lock:
+        for name,digest in lock['reviewedNoticeHashes'].items():
+            target=(args.inventory.parent/name.removeprefix('dependencies/')) if name.startswith('dependencies/') else native
+            if not target.is_file() or target.is_symlink() or hashlib.sha256(target.read_bytes()).hexdigest()!=digest:
+                raise ValueError('Reviewed notice missing or changed: '+name)
     pending=[] if args.candidate_lock else upstream_pending(items,lock,args.inventory.parent)
     q=queries(lock)
     result={'checkedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'binaryLock':'candidate-only' if args.candidate_lock else 'match','missingLicenseTexts':missing,'pendingUpstreamNoticeReview':pending,'advisoryStatus':'unavailable','findings':[],'scope':[name for name,_ in q]}

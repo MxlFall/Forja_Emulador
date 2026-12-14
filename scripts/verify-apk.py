@@ -19,6 +19,7 @@ def main():
     parser.add_argument("--release", action="store_true")
     args = parser.parse_args()
     ref = json.loads((ROOT / "scripts/hatchable-v50-reference.json").read_text())
+    lock = json.loads((ROOT / "docs/dependency-lock.json").read_text())
     sdk = Path(os.environ["ANDROID_HOME"]) / "build-tools/35.0.0"
     require(args.apk.is_file(), "APK ausente")
     badging = subprocess.check_output([str(sdk / "aapt"), "dump", "badging", str(args.apk)], text=True)
@@ -36,7 +37,10 @@ def main():
             require(apk.getinfo(f"lib/{abi}/libforja_rar5.so").file_size > 0, "Biblioteca nativa ausente")
         require(apk.getinfo("assets/licenses/libarchive-COPYING.txt").file_size > 0, "Licença nativa ausente")
         inventory = json.loads(apk.read("assets/licenses/dependencies/inventory.json"))
-        require(isinstance(inventory,list) and len(inventory)>0, "Inventário de dependências ausente")
+        require(isinstance(inventory,list) and len(inventory)==len(lock["maven"]), "Inventário de dependências ausente ou incompleto")
+        require({item["module"]:item["sha256"] for item in inventory}==lock["maven"], "Inventário do APK diferente do lock")
+        for name,digest in lock["reviewedNoticeHashes"].items():
+            require(hashlib.sha256(apk.read("assets/licenses/"+name)).hexdigest()==digest,"Licença revisada diferente no APK: "+name)
         for name, digest in ref["exactAssets"].items():
             require(hashlib.sha256(apk.read("assets/"+name)).hexdigest() == ref["approvedBrandAssets"].get(name,digest), "Recurso diferente: "+name)
         require(hashlib.sha256(apk.read("assets/assets/logos/forja-wordmark.svg")).hexdigest() == ref["originalDesignWordmarkHash"], "Marca própria diferente")

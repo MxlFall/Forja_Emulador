@@ -1,5 +1,5 @@
 {
-  "evidence": "CI 49181521139 / job 151295297298: exact resolved host candidate hashes, no OSV matches at scan time, archive regression passed. Promoted to Android runtime pending full validation.",
+  "evidence": "CI 49181521139 (host candidate) and CI 49194831771 (complete Android build, APK validation, archive tests, OSV no known matches). License artifact 16709374240 downloaded and reviewed; archive SHA-256 6805f5176b67210414e0db2d06fa324ecf4dc83af05f8e3f73b41bd0bd98adaf. Observed hashes, not upstream signatures.",
   "maven": {
     "org.apache.commons:commons-compress:1.27.1": "293d80f54b536b74095dcd7ea3cf0a29bbfc3402519281332495f4420d370d16",
     "org.tukaani:xz:1.10": "95c63c1a55b22dd6453890a419cc1a640f790bbf7d8ae82db1e30aefefb08888",
@@ -14,5 +14,41 @@
     "repository": "https://github.com/libarchive/libarchive.git",
     "commit": "d114ceee6de08a7a60ff1209492ba38bf9436f79"
   },
-  "approvedUpstreamNotices": {}
+  "approvedUpstreamNotices": {
+    "com.github.junrar:junrar:8.1.2": {
+      "commit": "b9b61cedd7c0b7fcbd2ab6b4cc6413e2bb9e481d",
+      "files": {
+        "LICENSE": "9d90c3649d4eb064ce2fff366a7421107fbbc3c65d8eede45df5dec95e4e016c"
+      }
+    },
+    "net.lingala.zip4j:zip4j:2.11.5": {
+      "commit": "8e2b74980b0f12a6fe6a4a8cdbfed626782a15c8",
+      "files": {
+        "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "NOTICE": "1bcbd5b08dde5c467713ff4e6a4908850569e39630a73c5c693ca2369a90ccba"
+      }
+    },
+    "org.tukaani:xz:1.10": {
+      "commit": "0f5ee02ca950b5e7cdadf89f8c314388092ad64c",
+      "files": {
+        "COPYING": "1e77ef26cee5216d6531e49cbf2f6111a0270dc7b322fc65477063c5aff88766"
+      }
+    }
+  },
+  "reviewedNoticeHashes": {
+    "dependencies/commons-codec/commons-codec/1.17.1/LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "dependencies/commons-codec/commons-codec/1.17.1/NOTICE.txt": "fc5bececcc4708ba23267644c1dbca212cfb015f21713f8080f99e441592d2e2",
+    "dependencies/com.github.junrar/junrar/8.1.2/LICENSE": "9d90c3649d4eb064ce2fff366a7421107fbbc3c65d8eede45df5dec95e4e016c",
+    "dependencies/commons-io/commons-io/2.16.1/LICENSE.txt": "8c6db340475136df3c1201d458fa5755698eace76e510471ecc9d857d6083dac",
+    "dependencies/commons-io/commons-io/2.16.1/NOTICE.txt": "67c72e54966f6545bd78b068b6f8ab1cabb5dd040d8a299e5ce00401ebdd030c",
+    "dependencies/net.lingala.zip4j/zip4j/2.11.5/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "dependencies/net.lingala.zip4j/zip4j/2.11.5/NOTICE": "1bcbd5b08dde5c467713ff4e6a4908850569e39630a73c5c693ca2369a90ccba",
+    "dependencies/org.apache.commons/commons-compress/1.27.1/LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "dependencies/org.apache.commons/commons-compress/1.27.1/NOTICE.txt": "28a309fd415da6e802ecf85061a451f7ac4353f3610f2982f7af29e9d1529289",
+    "dependencies/org.apache.commons/commons-lang3/3.22.0/LICENSE.txt": "b1d2870f1a00e4d7f56576e5f0870cba109e041f8af66866cf5b499478e654e7",
+    "dependencies/org.apache.commons/commons-lang3/3.22.0/NOTICE.txt": "cf09f75076609b76308528f42dd3c1595643a9a1fc5c275600fd578c567f1821",
+    "dependencies/org.slf4j/slf4j-api/2.0.17/LICENSE.txt": "4e7f90c86ab51278228bce153122f1d8df30149d13ce9ef524c8444a84c32dcc",
+    "dependencies/org.tukaani/xz/1.10/COPYING": "1e77ef26cee5216d6531e49cbf2f6111a0270dc7b322fc65477063c5aff88766",
+    "libarchive-COPYING.txt": "30e556b3959e3985d66efefec5eaac51d4995053caa1d3cffe6eb916f146f229"
+  }
 }

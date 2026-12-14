@@ -118,7 +118,9 @@ jobs:
           gradle-version: '8.9'
           cache-disabled: true
       - name: Testar base antes de usar segredos
-        run: gradle --no-daemon :app:validateArchiveReaders :app:lintDebug
+        run: |
+          gradle --no-daemon :app:validateArchiveReaders :app:lintDebug :app:collectDependencyNotices
+          python3 scripts/audit-dependencies.py --enforce
       - name: Gerar APK pessoal com assinatura permanente
         shell: bash
         env:
