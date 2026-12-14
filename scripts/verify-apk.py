@@ -44,6 +44,13 @@ def main():
                 require(apk.getinfo("assets/"+name).file_size > 0,"Recurso VN ausente: "+name)
             report=json.loads(apk.read("assets/forja-vn-runtime.json"))
             require(report["shared_jni"]["compatible"],"JNI VN não validado")
+            import io
+            for generation in ("7","8"):
+                common=apk.read("assets/forja"+generation+"/common.zip")
+                require(hashlib.sha256(common).hexdigest()==report["controls"][generation]["common_sha256"],"Common VN alterado")
+                with zipfile.ZipFile(io.BytesIO(common)) as archive:
+                    require(hashlib.sha256(archive.read("zz_forja_controls.rpy")).hexdigest()==report["controls"][generation]["source_sha256"] and report["controls"][generation]["lint"],"Controles VN não validados")
+            require(hashlib.sha256(apk.read("assets/forja-art/Forja_Botoes.zip")).hexdigest()==report["control_art_sha256"],"Arte VN alterada")
             manifest=subprocess.check_output([str(sdk/"aapt"),"dump","xmltree",str(args.apk),"AndroidManifest.xml"],text=True)
             for activity in ("org.renpy.android.PythonSDLActivity","org.renpy.android.ForjaLegacyActivity"):
                 require(activity in manifest,"Activity VN ausente: "+activity)

@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import xml.etree.ElementTree as ET
 import zipfile
+import port_controls
 
 NS = "{http://schemas.android.com/apk/res/android}"
 ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -68,7 +69,7 @@ COMMON = r'''
     private File installForjaCommon() throws java.io.IOException {
         boolean legacy = this instanceof ForjaLegacyActivity;
         File root = new File(getFilesDir(), legacy ? "vn-runtime/7.8.7/common" : "vn-runtime/8.5.0/common").getCanonicalFile();
-        File ready = new File(root,".forja-ready");
+        File ready = new File(root,".forja-controls-104");
         if (ready.isFile() && (new File(root,"_errorhandling.rpym").isFile() || new File(root,"_errorhandling.rpymc").isFile())) return root;
         if (!root.isDirectory() && !root.mkdirs()) throw new java.io.IOException("VN common unavailable");
         byte[] buffer = new byte[65536]; int count=0; long total=0;
@@ -92,6 +93,7 @@ COMMON = r'''
             }
         }
         if (!new File(root,"_errorhandling.rpym").isFile() && !new File(root,"_errorhandling.rpymc").isFile()) throw new java.io.IOException("VN common missing error handler");
+        new File(root,"zz_forja_controls.rpyc").delete();
         if (!ready.createNewFile() && !ready.isFile()) throw new java.io.IOException("VN common marker failed");
         return root;
     }
@@ -106,7 +108,8 @@ def patch_activity(path):
     i = source.rfind("}")
     if i < 0:
         raise RuntimeError("Missing activity terminator")
-    path.write_text(source[:i] + COMMON + source[i:], encoding="utf-8")
+    path.write_text(port_controls.patch_activity(source[:i] + COMMON + source[i:]), encoding="utf-8")
+    port_controls.stage_java(path)
     path.with_name("ForjaLegacyActivity.java").write_text(
         'package org.renpy.android;\npublic class ForjaLegacyActivity extends PythonSDLActivity {\n'
         '    @Override protected String[] getLibraries() { return new String[]{"renpython7"}; }\n}\n', encoding="utf-8")
@@ -165,6 +168,8 @@ def main():
     lic=args.output/"assets/licenses/renpy";lic.mkdir(parents=True)
     for name in ("RenPy-7.8.7-license.rst","RenPy-8.5.0-license.rst"):
         shutil.copy2(notices/name,lic/name)
+    report["controls"]=port_controls.add_common(args.work,args.output)
+    report["control_art_sha256"]=port_controls.stage_art(args.output)
     (args.output/"assets/forja-vn-runtime.json").write_text(json.dumps(report,sort_keys=True))
     # Debug-only overlay, no launcher filter and no exported game activity.
     (args.output/"AndroidManifest.xml").write_text('''<manifest xmlns:android="http://schemas.android.com/apk/res/android">

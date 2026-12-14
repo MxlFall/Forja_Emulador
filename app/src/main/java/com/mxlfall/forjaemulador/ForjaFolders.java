@@ -521,11 +521,14 @@ public final class ForjaFolders {
             try{
                 if(!vnRuntimeAvailable102())throw new java.io.IOException("Motor VN indisponível neste APK");
                 JSONObject data=new JSONObject(json);
+                boolean showControls=data.optBoolean("showControls",false);
+                String requestedKeyboard=data.optString("keyboardMode","manual");
+                final String keyboardMode=java.util.Arrays.asList("android","auto","manual").contains(requestedKeyboard)?requestedKeyboard:"manual";
                 VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||!request.equals(vnPending102.get()));
                 activity.runOnUiThread(()->{
                     if(!vnPending102.compareAndSet(request,null)||closed){releaseVnWorkspace103(plan.workspace);return;}
                     try{
-                        ((MainActivity)activity).openVn102(plan);
+                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode);
                         vnResult102(request,true,"",plan.engine);
                     }catch(Exception ex){releaseVnWorkspace103(plan.workspace);vnResult102(request,false,"Não foi possível abrir o motor VN. Confira se o Forja está ativo.","");}
                 });

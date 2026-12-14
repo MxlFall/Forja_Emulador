@@ -2836,6 +2836,9 @@ if(window.ForjaFolders){
     let available=false;
     try{available=window.ForjaFolders.vnRuntimeAvailable102()}catch(e){}
     if(!available){dlg10('Visual Novel',note10('O motor Ren’Py não está disponível nesta compilação.'));return}
+    const controlPref=(name,fallback)=>prefs['game:'+g.id+'|Controles de PC|'+name]??prefs['console:vn|Controles de PC|'+name]??prefs['global|Controles de PC|'+name]??fallback;
+    data.showControls=!controlPref('Sem controles ativos por padrão',true);
+    data.keyboardMode=!controlPref('Usar teclado Forja sempre',true)?'android':controlPref('Abrir teclado automaticamente',false)?'auto':'manual';
     const request=String(Date.now())+String(++vnSequence102);
     vnPending102={request,id:g.id,uri:g.sourceUri53};
     dlg10('Preparar Visual Novel',note10(data.root?'Verificando a extração e preparando uma área temporária no mesmo armazenamento. A cópia original permanece intacta. Execute apenas jogos confiáveis.':'Verificando os arquivos e o motor do jogo. Execute somente jogos de origem confiável.'),'<button data-act="dismiss">Cancelar</button>');
