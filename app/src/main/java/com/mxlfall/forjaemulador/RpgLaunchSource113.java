@@ -12,8 +12,21 @@ final class RpgLaunchSource113 {
         if("RPG Maker 2000/2003".equals(type))throw new IOException("RPG Maker 2000/2003: jogo reconhecido, motor de execução ainda indisponível.");
         throw new IOException("Arquivos-base RPG Maker ausentes ou incompatíveis.");
     }
+    // The same bounded canonical-path policy used by the VN launcher, without
+    // making the RPG detector's standalone host test depend on VN classes.
+    private static File within(File root,String relative)throws IOException{
+        if(relative==null||relative.isEmpty()||relative.length()>4096||relative.indexOf('\\')>=0||relative.indexOf(0)>=0)throw new IOException("Caminho inválido");
+        File boundary=root.getCanonicalFile(),current=boundary;
+        for(String part:relative.split("/",-1)){
+            if(part.isEmpty()||part.equals(".")||part.equals(".."))throw new IOException("Caminho inválido");
+            current=new File(current,part);
+            if(java.nio.file.Files.isSymbolicLink(current.toPath())||!current.equals(current.getCanonicalFile()))throw new IOException("Link simbólico não permitido");
+        }
+        if(!current.getPath().startsWith(boundary.getPath()+File.separator))throw new IOException("Caminho fora da origem");
+        return current;
+    }
     static File archive(File root,String member)throws IOException{
-        File boundary=root.getCanonicalFile(),candidate=VnLaunchSource.within(boundary,member);
+        File boundary=root.getCanonicalFile(),candidate=within(boundary,member);
         if(!candidate.exists())throw new IOException("Entrada RPG Maker ausente");
         if(!candidate.isDirectory())candidate=candidate.getParentFile();
         for(int depth=0;depth<64&&candidate!=null;depth++,candidate=candidate.getParentFile()){

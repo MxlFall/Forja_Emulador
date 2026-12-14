@@ -18,6 +18,11 @@ public final class RpgLaunchSource113Test {
             File old=new File(root,"2000");put(old,"RPG_RT.ldb");put(old,"RPG_RT.lmt");put(old,"RPG_RT.ini");
             try{RpgLaunchSource113.kind(old);throw new AssertionError("2000 incorrectly supported");}catch(IOException expected){}
             try{RpgLaunchSource113.archive(root,"../outside");throw new AssertionError("traversal");}catch(IOException expected){}
+            for(String invalid:new String[]{"/MV","MV//www","MV/../XP","MV\\www","MV/./www"}){
+                try{RpgLaunchSource113.archive(root,invalid);throw new AssertionError("invalid path accepted: "+invalid);}catch(IOException expected){}
+            }
+            Files.createSymbolicLink(new File(root,"linked").toPath(),mv.toPath());
+            try{RpgLaunchSource113.archive(root,"linked/www");throw new AssertionError("symbolic link accepted");}catch(IOException expected){}
             System.out.println("RPG Maker original detector and extraction routing passed");
         }finally{try(java.util.stream.Stream<Path> files=Files.walk(root.toPath())){for(Path p:files.sorted(Comparator.reverseOrder()).toArray(Path[]::new))Files.deleteIfExists(p);}}
     }

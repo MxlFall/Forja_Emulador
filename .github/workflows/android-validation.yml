@@ -56,8 +56,9 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
           javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
-          javac -encoding UTF-8 -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/ZipExtraction.java app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forja/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/RpgLaunchSource113.java scripts/RpgLaunchSource113Test.java
-          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.RpgLaunchSource113Test
+          mkdir -p /tmp/forja-rpgm-launch-tests
+          javac -encoding UTF-8 -d /tmp/forja-rpgm-launch-tests app/src/main/java/com/mxlfall/forja/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/RpgLaunchSource113.java scripts/RpgLaunchSource113Test.java
+          java -cp /tmp/forja-rpgm-launch-tests com.mxlfall.forjaemulador.RpgLaunchSource113Test
       - name: Validar fontes e testes originais RPG Maker
         run: python3 runtime/rpgm/validate-port.py
       - name: SDK Android 35
