@@ -505,7 +505,48 @@ public final class ForjaFolders {
         }
         throw new IllegalStateException("Pasta não encontrada");
     }
-    /** Worker-only preparation for the future non-exported VN runtime; never returns filesystem paths to JS. */
+    private final java.util.concurrent.atomic.AtomicReference<String> vnPending102=new java.util.concurrent.atomic.AtomicReference<>();
+    @JavascriptInterface public boolean vnRuntimeAvailable102(){
+        return !closed&&((MainActivity)activity).hasVnRuntime102();
+    }
+    @JavascriptInterface public void cancelVn102(String request){
+        if(request!=null)vnPending102.compareAndSet(request,null);
+    }
+    @JavascriptInterface public void launchVn102(String json,String request){
+        if(closed||request==null||!request.matches("[0-9]{1,40}")||json==null||json.length()>16000)return;
+        if(!vnPending102.compareAndSet(null,request)){
+            vnResult102(request,false,"Já existe uma preparação VN em andamento.","");return;
+        }
+        worker.execute(()->{
+            try{
+                if(!vnRuntimeAvailable102())throw new java.io.IOException("Motor VN indisponível neste APK");
+                JSONObject data=new JSONObject(json);
+                // The source is revalidated on every launch. Do not run against a verified
+                // archive snapshot: Ren'Py may compile scripts in place and change its digest.
+                if(!data.optString("root","").isEmpty()||!data.optString("member","").isEmpty())
+                    throw new java.io.IOException("Jogo compactado: abra uma pasta descompactada na biblioteca");
+                VnLaunchSource.Plan plan=prepareVnLaunch(data);
+                activity.runOnUiThread(()->{
+                    if(!vnPending102.compareAndSet(request,null)||closed)return;
+                    try{
+                        ((MainActivity)activity).openVn102(plan);
+                        vnResult102(request,true,"",plan.engine);
+                    }catch(Exception ex){vnResult102(request,false,"Não foi possível abrir o motor VN. Confira se o Forja está ativo.","");}
+                });
+            }catch(Exception ex){
+                if(vnPending102.compareAndSet(request,null)&&!closed)
+                    vnResult102(request,false,"Não foi possível preparar o jogo VN. Confira a pasta, a autorização de armazenamento e os arquivos-base.","");
+            }
+        });
+    }
+    private void vnResult102(String request,boolean launched,String message,String engine){
+        try{
+            JSONObject result=new JSONObject().put("launched",launched).put("message",message).put("engine",engine);
+            evaluate("window.ForjaVnResult102 && window.ForjaVnResult102("+JSONObject.quote(request)+","+result.toString()+")");
+        }catch(org.json.JSONException ignored){}
+    }
+
+    /** Worker-only preparation for the non-exported VN runtime; never returns filesystem paths to JS. */
     VnLaunchSource.Plan prepareVnLaunch(JSONObject data) throws Exception {
         if(closed||activeExtraction.get()!=null||publicExport84.get()!=null)throw new java.io.IOException("Operação de arquivos em andamento");
         String id=data.getString("gameId"),source=data.getString("uri"),choice=data.optString("engine","auto");
@@ -1598,5 +1639,5 @@ public final class ForjaFolders {
     }
     private void notifyChange(String error) { evaluate("window.ForjaNativeFolderChanged && window.ForjaNativeFolderChanged("+JSONObject.quote(error)+")"); }
     private void evaluate(String script) { activity.runOnUiThread(() -> { if(!closed) web.evaluateJavascript(script,null); }); }
-    void close() { closed=true;pendingBackup79=null;pendingBackupRequest79=null;if(pendingLargeBackup90!=null)pendingLargeBackup90.delete();pendingLargeBackup90=null;worker.execute(()->{clearUpload90();clearDownload90();});worker.shutdown(); }
+    void close() { closed=true;vnPending102.set(null);pendingBackup79=null;pendingBackupRequest79=null;if(pendingLargeBackup90!=null)pendingLargeBackup90.delete();pendingLargeBackup90=null;worker.execute(()->{clearUpload90();clearDownload90();});worker.shutdown(); }
 }

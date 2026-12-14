@@ -1,10 +1,5 @@
 name: Preparar runtimes VN
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'runtime/vn/prepare-runtimes.py'
-      - '.github/workflows/vn-runtime-validation.yml'
   workflow_dispatch:
 permissions:
   contents: read

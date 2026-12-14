@@ -430,3 +430,16 @@ assert.equal(owned96.find(x=>!x.partial).owned,true);
 assert.equal(owned96.find(x=>x.partial).owned,false);
 assert.equal(copies95([{name:folder95,owned:'true'}])[0].owned,false);
 console.log('Cópias públicas: ações somente para registro de propriedade válido; parciais protegidas.');
+
+const vnStart102=source.indexOf('// BEGIN VN native launch request'),vnEnd102=source.indexOf('// END VN native launch request',vnStart102);
+assert.ok(vnStart102>=0&&vnEnd102>vnStart102);
+const vnPayload102=vm.runInNewContext(source.slice(vnStart102,vnEnd102)+';vnPayload102');
+const vnGame102={id:'saf53:vn:content://game',system:'vn',sourceUri53:'content://game'};
+assert.equal(vnPayload102(vnGame102,'Ren’Py 7').engine,'7');
+assert.equal(vnPayload102(vnGame102,'Ren’Py 8').engine,'8');
+assert.equal(vnPayload102(vnGame102,'Ren’Py (automático)').engine,'auto');
+assert.ok(vnPayload102({...vnGame102,id:'other'},'Ren’Py 7').error);
+assert.ok(vnPayload102({...vnGame102,demo:true},'Ren’Py 7').error);
+assert.ok(vnPayload102({...vnGame102,archiveMember60:'game/script.rpy'},'Ren’Py 7').error);
+assert.ok(vnPayload102({...vnGame102,extractedRoot61:'game-token'},'Ren’Py 7').error);
+console.log('VN launch request validated');

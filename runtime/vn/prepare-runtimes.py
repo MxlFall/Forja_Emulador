@@ -104,6 +104,46 @@ def patch_sdk(sdk, generation):
         replace(loader, "if renpy.android:\n    import android.apk", 'if renpy.android and not os.environ.get("FORJA_COMMON_DIR"):\n    import android.apk')
     prepend(sdk / "renpy/display/presplash.py", "sleep", 'if __import__("os").environ.get("FORJA_GAME_DIR"):\n    return')
 
+    # Reuse the tested legacy save routing, never mix game-local and external saves.
+    location = sdk / "renpy/savelocation.py"
+    replace(location, 'return os.path.join(self.directory, renpy.exports.fsencode(slotname + renpy.savegame_suffix))', '''directory = self.directory
+        slotdir = os.environ.get("FORJA_SLOT_DIR")
+        if slotdir and self.directory == os.environ.get("FORJA_SAVE_DIR") and slotname.startswith("forja-"):
+            directory = slotdir
+        return os.path.join(directory, renpy.exports.fsencode(slotname + renpy.savegame_suffix))''')
+    replace(location, 'for fn in os.listdir(self.directory):', '''filenames = os.listdir(self.directory)
+            slotdir = os.environ.get("FORJA_SLOT_DIR")
+            if slotdir and self.directory == os.environ.get("FORJA_SAVE_DIR"):
+                filenames = [fn for fn in filenames if not fn.startswith("forja-")]
+                filenames += [fn for fn in os.listdir(slotdir) if fn.startswith("forja-")]
+            for fn in filenames:''')
+    replace(location, 'os.path.getmtime(os.path.join(self.directory, fn))', 'os.path.getmtime(self.filename(slotname))')
+    if generation == "8":
+        old = "    # 1. User savedir.\n    location_add(renpy.config.savedir)\n\n    # 2. Game-local savedir.\n    if (not renpy.mobile) and (not renpy.macapp):\n        location_add(os.path.join(renpy.config.gamedir, \"saves\"))\n\n    # 3. Extra savedirs.\n    for i in renpy.config.extra_savedirs:\n        location_add(i)"
+        new = '''    selected = os.environ.get("FORJA_SAVE_DIR")
+    if selected:
+        renpy.config.savedir = selected
+        location_add(selected)
+    else:
+        location_add(renpy.config.savedir)
+        if (not renpy.mobile) and (not renpy.macapp):
+            location_add(os.path.join(renpy.config.gamedir, "saves"))
+        for i in renpy.config.extra_savedirs:
+            location_add(i)'''
+    else:
+        old = "    # 1. User savedir.\n    location.add(FileLocation(renpy.config.savedir))\n\n    # 2. Game-local savedir.\n    if (not renpy.mobile) and (not renpy.macapp):\n        path = os.path.join(renpy.config.gamedir, \"saves\")\n        location.add(FileLocation(path))\n\n    # 3. Extra savedirs.\n    for i in renpy.config.extra_savedirs:\n        location.add(FileLocation(i))"
+        new = '''    selected = os.environ.get("FORJA_SAVE_DIR")
+    if selected:
+        renpy.config.savedir = selected
+        location.add(FileLocation(selected))
+    else:
+        location.add(FileLocation(renpy.config.savedir))
+        if (not renpy.mobile) and (not renpy.macapp):
+            location.add(FileLocation(os.path.join(renpy.config.gamedir, "saves")))
+        for i in renpy.config.extra_savedirs:
+            location.add(FileLocation(i))'''
+    replace(location, old, new)
+
 def build(work, output, generation, report):
     version = VERSIONS[generation]
     work.mkdir()

@@ -30,13 +30,15 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.Locale;
 
-/** Hosts the original Hatchable interface from APK assets, without a server or native emulator. */
+/** Hosts the original Hatchable interface from APK assets and launches internal game activities. */
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/index.html";
     private static final int PICK_FILES = 40;
     private static final int STORAGE_PERMISSION = 43, ALL_FILES_SETTINGS = 44;
     private boolean storagePickerPending;
+    private static final int VN_REQUEST102=45;
+    private boolean vnRunning102;
     private boolean activityResumed;
     private boolean television;
     private volatile boolean multiWindow;
@@ -225,8 +227,31 @@ public final class MainActivity extends Activity {
         super.onRequestPermissionsResult(request,permissions,results);
         if(request==STORAGE_PERMISSION)finishStorageAuthorization();
     }
+    private android.content.ComponentName vnComponent102(String engine) {
+        if(!"7".equals(engine)&&!"8".equals(engine))throw new IllegalArgumentException("Motor VN inválido");
+        return new android.content.ComponentName(this,"7".equals(engine)?"org.renpy.android.ForjaLegacyActivity":"org.renpy.android.PythonSDLActivity");
+    }
+    private boolean hasVnActivity102(String engine){
+        try{
+            android.content.pm.ActivityInfo info=getPackageManager().getActivityInfo(vnComponent102(engine),0);
+            return info.enabled&&!info.exported&&(getPackageName()+":renpy"+engine).equals(info.processName);
+        }catch(android.content.pm.PackageManager.NameNotFoundException|RuntimeException ex){return false;}
+    }
+    boolean hasVnRuntime102(){return hasVnActivity102("7")&&hasVnActivity102("8");}
+    void openVn102(VnLaunchSource.Plan plan) throws IOException{
+        if(isFinishing()||isDestroyed()||!activityResumed||!hasWindowFocus()||vnRunning102||!hasVnActivity102(plan.engine))
+            throw new IOException("Motor VN indisponível");
+        Intent intent=new Intent().setComponent(vnComponent102(plan.engine));
+        intent.putExtra("forja_game_dir",plan.game.getPath());
+        intent.putExtra("forja_save_dir",plan.saves.getPath());
+        vnRunning102=true;
+        try{startActivityForResult(intent,VN_REQUEST102);}
+        catch(RuntimeException ex){vnRunning102=false;throw ex;}
+    }
+
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(request==VN_REQUEST102){vnRunning102=false;return;}
         if(request==ALL_FILES_SETTINGS){finishStorageAuthorization();return;}
         if (request == ForjaFolders.REQUEST && folders != null) { folders.selected(result, data); return; }
         if (request == ForjaFolders.BACKUP_EXPORT_REQUEST79 && folders != null) { folders.backupExportSelected79(result, data); return; }
