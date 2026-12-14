@@ -76,7 +76,7 @@ def build(output):
     if not manager.is_file():manager=sorted(sdk.glob("cmdline-tools/*/bin/sdkmanager"))[-1]
     env=dict(os.environ,ANDROID_NDK_HOME=str(ndk),ARCH="linux-x86_64")
     env["PATH"]=str(ndk/"toolchains/llvm/prebuilt/linux-x86_64/bin")+os.pathsep+env["PATH"]
-    run(manager,"--install","ndk;25.2.9519653","build-tools;36.0.0","platform-tools",env=env)
+    run(manager,"--install","ndk;25.2.9519653",env=env)
     # A disposable copy permits the old scripts to use their original relative paths.
     # Never modify the pinned legacy files or the original GitHub repository.
     with tempfile.TemporaryDirectory(prefix="forja-rgss-native-",dir=os.environ.get("RUNNER_TEMP")) as temp:
@@ -103,12 +103,9 @@ def build(output):
             key,sep,value=line.partition("=")
             if sep and re.fullmatch(r"[A-Z][A-Z0-9_]*",key):
                 env[key]=value
-        platform=env["ANDROID_PLATFORM"]
-        if not re.fullmatch(r"android-[0-9]+",platform):raise RuntimeError("Unexpected Android platform "+platform)
-        available=capture(manager,"--list",env=env)
-        matches=sorted(set(re.findall(r"platforms;"+re.escape(platform)+r"[^ |\r\n]*",available)))
-        if not matches:raise RuntimeError("Pinned upstream Android platform unavailable")
-        run(manager,"--install",matches[-1],env=env)
+        # The old probe APK is not needed: compile the exact same NDK
+        # Android.mk directly, independent of the upstream AGP/SDK versions.
+        # Final Android Java and resource checks remain in the new Forja build.
         fixtures=work/"fixtures";matrix.mkdir()
         run("ruby",shadow/"tests/rpgm_fixture.rb",fixtures,cwd=shadow,env=env)
         notices=work/"notices"
@@ -138,10 +135,30 @@ def build(output):
             run("sh","make_xxd.sh",cwd=up/"app/jni/mkxp-z",env=env)
             run("python3",shadow/"tools/rpgm_prepare.py",up,abi,cwd=shadow,env=env)
             run("python3",shadow/"tools/rpgm_smoke_prepare.py",up,fixtures,cwd=shadow,env=env)
-            run("bash","gradlew","assembleDebug","-PmkxpAbis="+abi,"--no-daemon","--stacktrace",cwd=up,env=env)
-            apks=list((up/"app/build/outputs/apk/debug").rglob("*"+abi+"*.apk"))
-            if len(apks)!=1:raise RuntimeError("Expected exactly one original probe APK for "+abi)
-            run("python3",shadow/"tools/rpgm_integrated_lab.py","stage",up,apks[0],matrix/("rgss-payload-"+abi),abi,cwd=shadow,env=env)
+            native_out=work/("ndk-libs-"+abi)
+            native_obj=work/("ndk-obj-"+abi)
+            # Use the original NDK files, including ABI-specific minimum API,
+            # release optimizations, static STL and 16 KiB page alignment.
+            run(ndk/"ndk-build","-j"+str(os.cpu_count() or 2),
+                "NDK_PROJECT_PATH="+str(up/"app"),
+                "APP_BUILD_SCRIPT="+str(jni/"Android.mk"),
+                "NDK_APPLICATION_MK="+str(jni/"Application.mk"),
+                "APP_ABI="+abi,"NDK_OUT="+str(native_obj),
+                "NDK_LIBS_OUT="+str(native_out),"NDK_DEBUG=0",
+                cwd=up/"app",env=env)
+            libs=sorted((native_out/abi).glob("*.so"))
+            if not set(LIBS).issubset({f.name for f in libs}):
+                raise RuntimeError("Incomplete original native payload for "+abi)
+            # The existing stage helper consumes ZIP lib/<ABI> entries only.
+            # Provide a native-only ZIP, not an APK or an old application.
+            archive=work/("native-"+abi+".zip")
+            with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_STORED) as z:
+                for lib in libs:
+                    z.write(lib,"lib/"+abi+"/"+lib.name)
+            run("python3",shadow/"tools/rpgm_integrated_lab.py","stage",up,archive,matrix/("rgss-payload-"+abi),abi,cwd=shadow,env=env)
+            archive.unlink()
+            shutil.rmtree(native_obj)
+            shutil.rmtree(native_out)
             print("::endgroup::",flush=True)
         merged=work/"merged"
         run("python3",shadow/"tools/rpgm_integrated_lab.py","merge",matrix,merged,cwd=shadow,env=env)
