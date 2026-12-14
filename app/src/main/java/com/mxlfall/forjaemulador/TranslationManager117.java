@@ -23,8 +23,10 @@ final class TranslationManager117 {
             int count=done,total=cat.size();
             host.runOnUiThread(()->{
                 if(host.isFinishing())return;
-                LinearLayout body=new LinearLayout(host);body.setOrientation(1);body.setPadding(16,12,16,12);
+                LinearLayout body=new LinearLayout(host);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(16,12,16,12);
                 TextView summary=new TextView(host);summary.setText(count+"/"+total+" traduzidos • "+(total-count)+" pendentes • "+(p+1)+"/"+pages);body.addView(summary);
+                android.widget.ProgressBar progress=new android.widget.ProgressBar(host,null,android.R.attr.progressBarStyleHorizontal);
+                progress.setMax(Math.max(1,total));progress.setProgress(count);body.addView(progress);
                 EditText search=new EditText(host);search.setSingleLine(true);search.setHint("Pesquisar original ou tradução");search.setText(q);body.addView(search);
                 Spinner f=new Spinner(host);f.setAdapter(new ArrayAdapter<String>(host,android.R.layout.simple_spinner_dropdown_item,new String[]{"Todos","Traduzidos","Pendentes"}));f.setSelection(filter);body.addView(f);
                 AlertDialog[] d=new AlertDialog[1];
@@ -35,13 +37,13 @@ final class TranslationManager117 {
                 list.setOnItemClickListener((parent,v,pos,id)->{d[0].dismiss();edit(visible.get(pos),patch.optString(visible.get(pos),""),q,filter,p);});
                 LinearLayout nav=new LinearLayout(host);Button prev=new Button(host),next=new Button(host);prev.setText("Anterior");next.setText("Próxima");prev.setEnabled(p>0);next.setEnabled(p+1<pages);
                 prev.setOnClickListener(v->{d[0].dismiss();open(q,filter,p-1);});next.setOnClickListener(v->{d[0].dismiss();open(q,filter,p+1);});nav.addView(prev,new LinearLayout.LayoutParams(0,-2,1));nav.addView(next,new LinearLayout.LayoutParams(0,-2,1));body.addView(nav);
-                d[0]=new AlertDialog.Builder(host).setTitle("Gerenciar tradução").setView(body).setNegativeButton("Fechar",null).setNeutralButton("Histórico",(x,w)->history()).create();d[0].show();
+                d[0]=new AlertDialog.Builder(host).setTitle("Gerenciar tradução").setView(body).setNegativeButton("Fechar",null).setNeutralButton("Histórico",(x,w)->history()).setPositiveButton("Substituir em lote",(x,w)->replaceDialog(q,filter,p)).create();d[0].show();
             });
         }catch(Exception e){msg("Prepare os textos do jogo primeiro.");}});
     }
     static String preview(String s){s=s.replace('\n',' ');return s.length()>160?s.substring(0,160)+"…":s;}
     void edit(String source,String previous,String q,int f,int p){
-        LinearLayout b=new LinearLayout(host);b.setOrientation(1);b.setPadding(16,12,16,12);
+        LinearLayout b=new LinearLayout(host);b.setOrientation(LinearLayout.VERTICAL);b.setPadding(16,12,16,12);
         TextView original=new TextView(host);original.setText(source);ScrollView scroll=new ScrollView(host);scroll.addView(original);b.addView(scroll,new LinearLayout.LayoutParams(-1,Math.min(250,host.getResources().getDisplayMetrics().heightPixels/4)));
         EditText text=new EditText(host);text.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);text.setText(previous);text.setMinLines(3);b.addView(text);
         AlertDialog d=new AlertDialog.Builder(host).setTitle("Editar tradução").setView(b).setNegativeButton("Cancelar",(x,w)->open(q,f,p)).setPositiveButton("Salvar",null).create();
@@ -52,6 +54,50 @@ final class TranslationManager117 {
                 if(!previous.equals(base.optString(source,"")))throw new IOException("Texto alterado");
                 next.put(source,target);ForjaTranslationStudio.commitPatch(dir,base,next,ForjaTranslations.enabled(dir),ForjaTranslations.enabled(dir));open(q,f,p);
             }catch(Exception e){msg("Não foi possível salvar.");}});
+        }));d.show();
+    }
+    void replaceDialog(String q,int filter,int page){
+        LinearLayout body=new LinearLayout(host);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(16,12,16,12);
+        TextView help=new TextView(host);help.setText("Apenas traduções já preenchidas, dentro da pesquisa atual. O original e os marcadores ficam intactos.");body.addView(help);
+        EditText find=new EditText(host),replacement=new EditText(host);
+        find.setHint("Localizar texto");replacement.setHint("Substituir por");body.addView(find);body.addView(replacement);
+        AlertDialog d=new AlertDialog.Builder(host).setTitle("Localizar e substituir").setView(body).setNegativeButton("Cancelar",(x,w)->open(q,filter,page)).setPositiveButton("Revisar",null).create();
+        d.setOnShowListener(x->d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String needle=find.getText().toString(),target=replacement.getText().toString();
+            if(needle.isEmpty()||needle.length()>65536||target.length()>65536){find.setError("Informe o texto a localizar.");return;}
+            d.dismiss();
+            worker.execute(()->{try{
+                LinkedHashMap<String,String> catalog=ForjaTranslations.catalog(dir);
+                JSONObject base=ForjaTranslations.patch(dir),next=new JSONObject(base.toString());
+                int changed=0,skipped=0;
+                String query=q.toLowerCase(Locale.ROOT);
+                if(filter!=2)for(String source:catalog.values()){
+                    String before=base.optString(source,"");
+                    if(before.isEmpty()||!before.contains(needle)||!(source+" "+before).toLowerCase(Locale.ROOT).contains(query))continue;
+                    if(needle.equals(target))continue;
+                    // Bound expansion before allocating a replacement string.
+                    long length=before.length();int offset=0,at;
+                    while((at=before.indexOf(needle,offset))>=0){length+=(long)target.length()-needle.length();offset=at+needle.length();if(length>65536)break;}
+                    if(length>65536){skipped++;continue;}
+                    String after=before.replace(needle,target);
+                    if(!ForjaTranslations.safeText(source,after,rpg)){skipped++;continue;}
+                    next.put(source,after);changed++;
+                }
+                int edits=changed,rejected=skipped;String revision=ForjaTranslationStudio.revision(base);
+                host.runOnUiThread(()->{if(host.isFinishing()||host.isDestroyed())return;
+                    AlertDialog.Builder confirm=new AlertDialog.Builder(host).setTitle("Revisar substituição")
+                        .setMessage(edits+" textos serão alterados; "+rejected+" ignorados por proteção de marcadores ou limite de tamanho.")
+                        .setNegativeButton("Cancelar",(dialog,w)->open(q,filter,page));
+                    if(edits>0)confirm.setPositiveButton("Aplicar",(dialog,w)->worker.execute(()->{try{
+                        JSONObject current=ForjaTranslations.patch(dir);
+                        if(!revision.equals(ForjaTranslationStudio.revision(current)))throw new IOException("A tradução mudou durante a revisão.");
+                        boolean enabled=ForjaTranslations.enabled(dir);
+                        ForjaTranslationStudio.commitPatch(dir,current,next,enabled,enabled);
+                        msg(edits+" textos atualizados. A versão anterior está no histórico.");open(q,filter,page);
+                    }catch(Exception e){msg("Substituição não aplicada. A tradução anterior foi mantida.");}}));
+                    confirm.show();
+                });
+            }catch(Exception e){msg("Não foi possível revisar a substituição.");}});
         }));d.show();
     }
     void history(){worker.execute(()->{try{

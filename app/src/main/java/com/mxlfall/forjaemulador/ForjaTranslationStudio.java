@@ -15,7 +15,7 @@ final class ForjaTranslationStudio {
     private static File history(File dir)throws IOException{return TranslationFiles.dir(dir,"Historico");}
     static boolean hasDraft(File dir)throws IOException{return draftFile(dir).isFile();}
     static void discard(File dir)throws IOException{File f=draftFile(dir);if(f.exists()&&!f.delete())throw new IOException("Não foi possível apagar o rascunho.");}
-    private static String revision(JSONObject patch)throws Exception{
+    static String revision(JSONObject patch)throws Exception{
         ArrayList<String> keys=new ArrayList<>();Iterator<String> it=patch.keys();while(it.hasNext())keys.add(it.next());Collections.sort(keys);
         StringBuilder b=new StringBuilder();for(String k:keys){b.append(ForjaTranslations.digest(k)).append(':').append(ForjaTranslations.digest(patch.getString(k))).append('\n');}
         return ForjaTranslations.digest(b.toString());

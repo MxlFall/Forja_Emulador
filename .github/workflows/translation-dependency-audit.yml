@@ -24,6 +24,22 @@ jobs:
           mkdir -p "$RUNNER_TEMP/translation-audit"
           cp runtime/translation/audit.gradle "$RUNNER_TEMP/translation-audit/build.gradle"
           gradle -p "$RUNNER_TEMP/translation-audit" --no-daemon inventory
+      - name: Check candidate dependency advisories
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'translation-audit/build/inventory'
+          items=json.loads((root/'inventory.json').read_text())
+          lock=json.loads(Path('docs/dependency-lock.json').read_text())
+          hashes={}
+          for item in items:
+              old=hashes.setdefault(item['module'],item['sha256'])
+              assert old==item['sha256'],item['module']
+          lock['maven']=hashes
+          (root/'candidate-lock.json').write_text(json.dumps(lock,indent=2))
+          PY
+          python3 scripts/audit-dependencies.py --candidate-lock "$RUNNER_TEMP/translation-audit/build/inventory/candidate-lock.json" --report "$RUNNER_TEMP/translation-audit/build/inventory/advisories.json"
       - uses: actions/upload-artifact@v4
         with:
           name: translation-dependency-inventory

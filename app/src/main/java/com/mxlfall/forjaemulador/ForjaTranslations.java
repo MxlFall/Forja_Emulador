@@ -202,7 +202,10 @@ public final class ForjaTranslations {
                     total+=n;if(total>MAX_TOTAL||data.size()+n>MAX_ENTRY)throw new IOException("ZIP excede limite técnico.");
                     data.write(buffer,0,n);
                 }
-                String text=new String(data.toByteArray(),StandardCharsets.UTF_8);
+                String text=StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .decode(java.nio.ByteBuffer.wrap(data.toByteArray())).toString();
                 if(name.equals("manifesto.json"))manifest=new JSONObject(text);
                 else if(name.startsWith("textos_")){
                     JSONArray rows=new JSONObject(text).getJSONArray("entries");

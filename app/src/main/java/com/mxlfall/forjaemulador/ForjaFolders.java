@@ -1828,10 +1828,11 @@ public final class ForjaFolders {
     static final int TRANSLATION_REQUEST117=117;
     private java.io.File translationPending117;
     private boolean translationImport117,translationRpg117;
+    private String translationExportMode117=ForjaTranslationStudio.REVIEW;
     private final java.util.concurrent.atomic.AtomicBoolean translationBusy117=new java.util.concurrent.atomic.AtomicBoolean();
     private void translationMessage117(String m){activity.runOnUiThread(()->{if(!closed&&!activity.isFinishing())new android.app.AlertDialog.Builder(activity).setTitle("Tradução").setMessage(m).setPositiveButton("Fechar",null).show();});}
     @JavascriptInterface public void translation117(String json,String action){
-        if(closed||json==null||json.length()>16000||!java.util.Arrays.asList("extract","export","prompt","import","manage","toggle","offline").contains(action))return;
+        if(closed||json==null||json.length()>16000||!java.util.Arrays.asList("extract","export","missing","prompt","import","manage","toggle","offline").contains(action))return;
         if(!translationBusy117.compareAndSet(false,true))return;
         worker.execute(()->{boolean pending=false;try{
             if(vnPending102.get()!=null||rpgPending113.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Feche o jogo antes de editar a tradução.");
@@ -1887,7 +1888,8 @@ public final class ForjaFolders {
             }else if("manage".equals(action)){new TranslationManager117(activity,worker,dir,rpg).open("",0,0);}
             else {
                 if(rpg)ForjaTranslations.prepareClassicCatalog(dir);
-                if("export".equals(action)){
+                if("export".equals(action)||"missing".equals(action)){
+                    String mode="missing".equals(action)?ForjaTranslationStudio.MISSING:ForjaTranslationStudio.REVIEW;
                     ForjaTranslations.catalog(dir);pending=true;
                     activity.runOnUiThread(()->{
                         if(closed||activity.isFinishing()){translationBusy117.set(false);return;}
@@ -1895,10 +1897,10 @@ public final class ForjaFolders {
                             if(n==0)worker.execute(()->{Uri dest=null;try{
                                 Uri tree=writableTree();String parent=ensureDirectory(tree,rootId(tree),"- Dados");parent=ensureDirectory(tree,parent,"Traduções");
                                 dest=createExportEntry84(tree,parent,"Forja-"+System.currentTimeMillis()+"-"+java.util.UUID.randomUUID().toString().substring(0,8)+".zip","application/zip");
-                                try(java.io.OutputStream out=activity.getContentResolver().openOutputStream(dest,"w")){if(out==null)throw new java.io.IOException("Destino inválido");ForjaTranslations.exportZip(dir,out);}
+                                try(java.io.OutputStream out=activity.getContentResolver().openOutputStream(dest,"w")){if(out==null)throw new java.io.IOException("Destino inválido");ForjaTranslations.exportZip(dir,out,mode);}
                                 translationMessage117("ZIP salvo em .Forja/- Dados/Traduções.");
                             }catch(Exception ex){if(dest!=null)try{DocumentsContract.deleteDocument(activity.getContentResolver(),dest);}catch(Exception ignored){}translationMessage117("Não foi possível salvar.");}finally{translationBusy117.set(false);}});
-                            else openTranslationPicker117(dir,false,rpg);
+                            else {translationExportMode117=mode;openTranslationPicker117(dir,false,rpg);}
                         }).setNegativeButton("Cancelar",(d,w)->translationBusy117.set(false)).setOnCancelListener(d->translationBusy117.set(false)).show();
                     });
                 }else{pending=true;activity.runOnUiThread(()->openTranslationPicker117(dir,true,rpg));}
@@ -1928,12 +1930,12 @@ public final class ForjaFolders {
         catch(RuntimeException e){translationPending117=null;translationBusy117.set(false);translationMessage117("Seletor indisponível.");}
     }
     void translationSelected117(int result,Intent data){
-        java.io.File dir=translationPending117;boolean importing=translationImport117,rpg=translationRpg117;translationPending117=null;
+        java.io.File dir=translationPending117;boolean importing=translationImport117,rpg=translationRpg117;String mode=translationExportMode117;translationPending117=null;translationExportMode117=ForjaTranslationStudio.REVIEW;
         if(dir==null||result!=Activity.RESULT_OK||data==null||data.getData()==null||!"content".equals(data.getData().getScheme())){translationBusy117.set(false);return;}
         Uri uri=data.getData();
         worker.execute(()->{try{
             if(importing)try(java.io.InputStream in=activity.getContentResolver().openInputStream(uri)){if(in==null)throw new java.io.IOException("ZIP indisponível");if(rpg)ForjaTranslations.prepareClassicCatalog(dir);translationMessage117(ForjaTranslations.importZip(dir,in,rpg).message());}
-            else try(java.io.OutputStream out=activity.getContentResolver().openOutputStream(uri,"w")){if(out==null)throw new java.io.IOException("Destino inválido");ForjaTranslations.exportZip(dir,out);translationMessage117("ZIP exportado.");}
+            else try(java.io.OutputStream out=activity.getContentResolver().openOutputStream(uri,"w")){if(out==null)throw new java.io.IOException("Destino inválido");ForjaTranslations.exportZip(dir,out,mode);translationMessage117("ZIP exportado.");}
         }catch(Exception e){translationMessage117("Não foi possível concluir a operação. Confira o catálogo e o ZIP.");}finally{translationBusy117.set(false);}});
     }
 

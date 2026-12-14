@@ -3121,7 +3121,7 @@ settings=function(){
 if(window.ForjaFolders&&typeof window.ForjaFolders.translation117==='function'){
   translationPage10=function(){
     const valid=selected&&['vn','rpgm'].includes(selected.system)&&!selected.demo;
-    return '<main class="prefs">'+group('Central de tradução',valid?item('Preparar textos do jogo','folder','Catálogo protegido por IDs','tr117:extract')+item('Exportar ZIP para IA','upload','Salvar no Forja ou escolher pasta','tr117:export')+item('Copiar comando para IA','key','','tr117:prompt')+item('Importar tradução','download','ZIP completo ou parcial','tr117:import')+item('Gerenciar tradução','settings','Progresso e edição manual','tr117:manage')+item('Ativar/desativar tradução','check','Preserva o original e a tradução','tr117:toggle')+item('Tradução offline','chip','Dependência em revisão','tr117:offline'):note10('Escolha um jogo VN ou RPG Maker da biblioteca.'))+'</main>';
+    return '<main class="prefs">'+group('Central de tradução',valid?item('Preparar textos do jogo','folder','Catálogo protegido por IDs','tr117:extract')+item('Exportar ZIP para IA','upload','Salvar no Forja ou escolher pasta','tr117:export')+item('Exportar textos pendentes','upload','Somente textos ainda sem tradução','tr117:missing')+item('Copiar comando para IA','key','','tr117:prompt')+item('Importar tradução','download','ZIP completo ou parcial','tr117:import')+item('Gerenciar tradução','settings','Progresso e edição manual','tr117:manage')+item('Ativar/desativar tradução','check','Preserva o original e a tradução','tr117:toggle')+item('Tradução offline','chip','Dependência em revisão','tr117:offline'):note10('Escolha um jogo VN ou RPG Maker da biblioteca.'))+'</main>';
   };
   const act117=act;
   act=function(a){
