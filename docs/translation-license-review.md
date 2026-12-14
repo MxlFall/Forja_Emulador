@@ -21,3 +21,9 @@ Estado: **pendente de aprovação de distribuição**.
 A compilação e a classificação de metadados foram realizadas. A leitura dos termos atuais do fornecedor e dos textos completos de licença não foi possível neste atendimento, pois a navegação web está indisponível. A declaração de licença no POM não equivale a revisão de todos os avisos. Não alterar o lock de produção, não desativar os controles de distribuição e não declarar o tradutor integrado. Revisar direito de redistribuição, tratamento de dados técnicos e avisos aplicáveis antes da inclusão no APK.
 
 A revisão documental não requer recompilar os motores. A validação Android 49418334212 é independente e continua válida para o código a que se refere.
+
+## Pesquisa aprofundada e integração interna — 14/12/2026
+
+O relatório "Revisão de Licenças do Tradutor Offline (Forja Emulador)" revisou termos ML Kit/Google APIs e Android SDK, Apache 2.0, ListenableFuture e privacidade. Não identificou impedimento geral ao uso integrado em APK Android independente, condicionado aos termos. Preservar avisos proprietários e textos Apache/NOTICE aplicáveis, não redistribuir modelos avulsos, informar métricas e atualizações. Fontes: https://developers.google.com/ml-kit/terms , https://developers.google.com/terms , https://developer.android.com/studio/terms.html , https://policies.google.com/privacy . O relatório não contém todos os textos versionados dos artefatos transitivos; aprovação de distribuição não concedida.
+
+Integração interna: 57 hashes Android observados combinados com oito módulos de arquivos; duplicatas idênticas consolidadas e divergentes rejeitadas. Fornecedor original adaptado incorporado, permissão de download, aviso de privacidade e atribuição, verificação no DEX. Coleta e revisão dos avisos exatos ainda obrigatórias na validação geral. Nenhum modelo avulso no APK. Testar em aparelho com modelos instalados e rede desligada antes de afirmar funcionamento offline.

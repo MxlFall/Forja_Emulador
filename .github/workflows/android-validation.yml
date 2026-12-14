@@ -12,6 +12,7 @@ on:
       - 'docs/dependency-notice-sources.json'
       - 'runtime/rar5/**'
       - 'runtime/rpgm/**'
+      - 'runtime/translation/**'
       - 'runtime/vn/prepare-runtimes.py'
       - 'runtime/vn/stage-integrated.py'
       - 'runtime/vn/port_controls.py'

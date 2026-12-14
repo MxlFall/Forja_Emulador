@@ -54,6 +54,8 @@ public final class ForjaTranslationCenter {
         body.addView(text("PT-BR • "+n+" de "+catalog.size()+" textos com tradução aplicada."));
         if(draft!=null)body.addView(text("Rascunho: "+draft.updates.length()+" textos prontos • "+draft.cursor()+"/"+draft.rows.size()+" processados • "+draft.failed()+" mantidos. Nada aplicado ainda."));
         if(!draftError.isEmpty())body.addView(text(draftError));
+        body.addView(text("Tradução fornecida por Google ML Kit. Os textos são processados no aparelho; o SDK pode enviar métricas técnicas de uso/desempenho e consultar atualizações. Modelos baixados sob demanda."));
+        action("Termos e privacidade",this::privacy);
         body.addView(text("Modelos e tradução local"));action("Mercado de modelos locais",this::market);
         action("Traduzir textos faltantes",()->selectLanguage(ForjaTranslationStudio.MISSING));
         action("Retraduzir do catálogo original",()->selectLanguage(ForjaTranslationStudio.ORIGINAL));
@@ -97,6 +99,11 @@ public final class ForjaTranslationCenter {
         new AlertDialog.Builder(host).setTitle("Idioma do texto de origem").setSingleChoiceItems(labels,initial,(d,w)->choice[0]=w)
             .setPositiveButton("Continuar",(d,w)->{language=codes[choice[0]];selected.done(language);}).setNegativeButton("Cancelar",null).show();
     }
+    private void privacy(){
+        new AlertDialog.Builder(host).setTitle("Tradutor offline — termos e privacidade")
+            .setMessage("Google ML Kit: tradução local, sem envio de textos ou resultados ao Google pela API de tradução. Conexão necessária para baixar modelos; o SDK pode enviar métricas técnicas e consultar atualizações. Textos exportados para IA externa seguem os termos do serviço escolhido.\n\nTermos do ML Kit: https://developers.google.com/ml-kit/terms\nTermos das APIs Google: https://developers.google.com/terms\nLicença do SDK Android: https://developer.android.com/studio/terms.html\nPrivacidade Google: https://policies.google.com/privacy")
+            .setPositiveButton("Fechar",null).show();
+    }
     private void market(){
         task("Consultando modelos instalados...",()->{
             Set<String> codes=ForjaOfflineModels.downloaded();return android.text.TextUtils.join(",",codes);
@@ -114,7 +121,7 @@ public final class ForjaTranslationCenter {
     private void download(String code){
         String[] choices={"Somente Wi-Fi","Wi-Fi ou dados móveis"};
         new AlertDialog.Builder(host).setTitle("Baixar "+ForjaOfflineModels.name(code)+" → português").setItems(choices,(d,w)->
-            task("Baixando modelos. A conexão é necessária somente para instalar os modelos.",()->{
+            task("Baixando modelos. A tradução funciona localmente após a instalação.",()->{
                 ForjaOfflineModels.download(code,w==0);
                 return ForjaOfflineModels.ready(code)?"Modelos prontos para tradução local.":"Download terminou, mas o modelo ainda não está disponível.";
             },this::message,false)).setNegativeButton("Cancelar",null).show();

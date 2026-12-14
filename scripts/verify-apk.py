@@ -70,6 +70,10 @@ def main():
             for activity in ("org.renpy.android.PythonSDLActivity","org.renpy.android.ForjaLegacyActivity"):
                 require(activity in manifest,"Activity VN ausente: "+activity)
         require(apk.getinfo("assets/licenses/libarchive-COPYING.txt").file_size > 0, "Licença nativa ausente")
+        require(apk.getinfo("assets/licenses/translation-provider.txt").file_size > 0, "Aviso ML Kit ausente")
+        dex_files=[n for n in apk.namelist() if re.fullmatch(r'classes(?:[0-9]+)?\.dex',n)]
+        require(any(b'Lcom/mxlfall/forjaemulador/ForjaTranslationCenter;' in apk.read(n) for n in dex_files),"Tradutor offline não empacotado")
+        require(any(b'Lcom/google/mlkit/nl/translate/Translation;' in apk.read(n) for n in dex_files),"SDK de tradução não empacotado")
         inventory = json.loads(apk.read("assets/licenses/dependencies/inventory.json"))
         require(isinstance(inventory,list) and len(inventory)==len(lock["maven"]), "Inventário de dependências ausente ou incompleto")
         require({item["module"]:item["sha256"] for item in inventory}==lock["maven"], "Inventário do APK diferente do lock")

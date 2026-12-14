@@ -46,7 +46,13 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    packaging {
+        resources {
+            merges += ['META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/COPYING*', 'META-INF/COPYRIGHT*', 'META-INF/DEPENDENCIES']
+        }
+    }
     sourceSets {
+        main.java.srcDir(rootProject.file('runtime/translation/candidate'))
         main.assets.srcDirs = [layout.buildDirectory.dir('generated/forjaAssets').get().asFile]
         main.jniLibs.srcDir(layout.buildDirectory.dir('generated/rar5Jni'))
         // Diagnostic helper is compiled into the integrated RAPT AAR, exactly once.
@@ -69,10 +75,23 @@ def originalReference = new groovy.json.JsonSlurper().parse(rootProject.file('sc
 def exactOriginal = { File f, String expected ->
     f.isFile() && java.security.MessageDigest.getInstance('SHA-256').digest(f.bytes).encodeHex().toString() == expected
 }
+// Deduplicate byte-identical records only, reject a different binary for the same coordinate.
+def moduleArtifacts = { config ->
+    def byModule = [:]
+    config.resolvedConfiguration.resolvedArtifacts.each { a ->
+        def id = a.moduleVersion.id.toString()
+        def hash = java.security.MessageDigest.getInstance('SHA-256').digest(a.file.bytes).encodeHex().toString()
+        if (byModule.containsKey(id) && byModule[id].sha256 != hash) throw new GradleException('Divergent duplicate artifact: ' + id)
+        byModule[id] = [artifact:a, sha256:hash]
+    }
+    byModule
+}
 // Preserve the actual notices shipped by each resolved dependency for distribution review.
 def noticesDir = layout.buildDirectory.dir('generated/dependencyNotices')
 def collectNotices = tasks.register('collectDependencyNotices') {
     inputs.files(configurations.debugRuntimeClasspath)
+    inputs.files(configurations.releaseRuntimeClasspath)
+    inputs.files(configurations.personalRuntimeClasspath)
     inputs.file(rootProject.file('docs/dependency-lock.json'))
     inputs.file(rootProject.file('docs/dependency-notice-sources.json'))
     inputs.file(rootProject.file('scripts/collect-versioned-notices.py'))
@@ -82,7 +101,8 @@ def collectNotices = tasks.register('collectDependencyNotices') {
         delete(out)
         out.mkdirs()
         def inventory = []
-        configurations.debugRuntimeClasspath.resolvedConfiguration.resolvedArtifacts.sort { it.moduleVersion.id.toString() }.each { artifact ->
+        moduleArtifacts(configurations.debugRuntimeClasspath).sort { a,b -> a.key <=> b.key }.each { key, entry ->
+            def artifact = entry.artifact
             def id = artifact.moduleVersion.id
             def folder = new File(out, "${id.group}/${id.name}/${id.version}")
             folder.mkdirs()
@@ -103,13 +123,14 @@ def collectNotices = tasks.register('collectDependencyNotices') {
         }
         def lock = new groovy.json.JsonSlurper().parse(rootProject.file('docs/dependency-lock.json'))
         def actual = inventory.collectEntries { [(it.module):it.sha256] }
-        if (actual != lock.maven) throw new GradleException('Dependências resolvidas diferentes do inventário revisado; verificar hashes e atualizar lock explicitamente.')
+        if (actual != lock.maven) {
+            println 'Unexpected modules/hashes: ' + actual.findAll { key,value -> lock.maven[key] != value }
+            println 'Missing modules: ' + lock.maven.findAll { key,value -> !actual.containsKey(key) }.keySet()
+            throw new GradleException('Dependências resolvidas diferentes do inventário revisado; verificar hashes e atualizar lock explicitamente.')
+        }
         // Check other installable variants against exactly the same observed runtime artifacts.
         ['releaseRuntimeClasspath','personalRuntimeClasspath'].each { variant ->
-            def resolved = configurations.getByName(variant).resolvedConfiguration.resolvedArtifacts
-            def hashes = resolved.collectEntries { artifact ->
-                [(artifact.moduleVersion.id.toString()):java.security.MessageDigest.getInstance('SHA-256').digest(artifact.file.bytes).encodeHex().toString()]
-            }
+            def hashes = moduleArtifacts(configurations.getByName(variant)).collectEntries { key, entry -> [(key):entry.sha256] }
             if (hashes != lock.maven) throw new GradleException('Dependências divergentes na variante ' + variant)
         }
         // Source artifacts can contain license files absent from compiled JARs. Do not assume
@@ -198,16 +219,24 @@ tasks.matching { it.name in ['preReleaseBuild','prePersonalBuild'] }.configureEa
     }
 }
 
-// Exact versions observed in CI 49181521139. No floating versions in the APK.
+// Separate pure JVM archive test dependencies from Android AARs.
+configurations {
+    archiveLibraries { canBeConsumed = false; canBeResolved = false }
+    archiveValidation { extendsFrom archiveLibraries; canBeConsumed = false }
+    implementation.extendsFrom archiveLibraries
+}
 dependencies {
     if (vnGenerated != null) debugImplementation files(new File(vnGenerated,'renpyandroid.aar'))
-    implementation 'org.apache.commons:commons-compress:1.27.1'
-    implementation 'org.tukaani:xz:1.10'
-    implementation 'com.github.junrar:junrar:8.1.2'
-    implementation 'org.apache.commons:commons-lang3:3.22.0'
-    implementation 'org.slf4j:slf4j-api:2.0.17'
+    archiveLibraries 'org.apache.commons:commons-compress:1.27.1'
+    archiveLibraries 'org.tukaani:xz:1.10'
+    archiveLibraries 'com.github.junrar:junrar:8.1.2'
+    archiveLibraries 'org.apache.commons:commons-lang3:3.22.0'
+    archiveLibraries 'org.slf4j:slf4j-api:2.0.17'
     // Candidate for encrypted ZIP (ZipCrypto/AES); release remains blocked pending review.
-    implementation 'net.lingala.zip4j:zip4j:2.11.5'
+    archiveLibraries 'net.lingala.zip4j:zip4j:2.11.5'
+    implementation 'com.google.mlkit:translate:17.0.3'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.squareup.okio:okio:3.6.0'
 }
 tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
     doFirst {
@@ -228,7 +257,6 @@ tasks.matching { it.name == 'prePersonalBuild' }.configureEach {
     }
 }
 
-configurations { archiveValidation { extendsFrom implementation } }
 tasks.register('compileArchiveValidation', JavaCompile) {
     source files('src/main/java/com/mxlfall/forjaemulador/AdditionalArchives86.java',
                  'src/main/java/com/mxlfall/forjaemulador/Rar4Headers98.java',
@@ -246,7 +274,7 @@ tasks.register('compileArchiveValidation', JavaCompile) {
         def observed = configurations.archiveValidation.resolvedConfiguration.resolvedArtifacts.collectEntries { artifact ->
             [(artifact.moduleVersion.id.toString()):java.security.MessageDigest.getInstance('SHA-256').digest(artifact.file.bytes).encodeHex().toString()]
         }
-        if (observed != lock.maven) throw new GradleException('Classificação de testes diverge do lock de produção')
+        if (observed != lock.archiveMaven || !observed.every { key, value -> lock.maven[key] == value }) throw new GradleException('Classificação de testes diverge do subconjunto JVM do lock de produção')
     }
     destinationDirectory.set(layout.buildDirectory.dir('archiveValidation/classes'))
     options.encoding = 'UTF-8'

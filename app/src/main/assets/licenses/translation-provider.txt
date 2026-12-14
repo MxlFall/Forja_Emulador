@@ -1,0 +1,10 @@
+Forja — Tradutor offline
+
+Tradução fornecida por Google ML Kit. Modelos instalados sob demanda pelo SDK, não redistribuídos pelo Forja como arquivos separados. Os textos e resultados da API de tradução são processados localmente; o SDK pode enviar métricas técnicas de uso/desempenho e consultar atualizações. Exportações voluntárias para IA externa seguem as regras do serviço escolhido.
+
+ML Kit Terms of Service: https://developers.google.com/ml-kit/terms
+Google APIs Terms of Service: https://developers.google.com/terms
+Android SDK License Agreement: https://developer.android.com/studio/terms.html
+Google Privacy Policy: https://policies.google.com/privacy
+
+Google ML Kit e demais marcas pertencem aos respectivos titulares. O Forja é independente e não implica endosso do Google. Os avisos extraídos de cada dependência ficam em licenses/dependencies. Este aviso não substitui textos LICENSE/NOTICE aplicáveis nem a aprovação de distribuição.
