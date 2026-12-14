@@ -1,4 +1,4 @@
-package com.mxlfall.forjaemulator;
+package com.mxlfall.forjaemulador;
 
 import java.io.*;
 import com.mxlfall.forja.PcGameValidator;
