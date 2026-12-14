@@ -52,6 +52,10 @@ def main():
                     require(hashlib.sha256(archive.read("zz_forja_controls.rpy")).hexdigest()==report["controls"][generation]["source_sha256"] and report["controls"][generation]["lint"],"Controles VN não validados")
             require(hashlib.sha256(apk.read("assets/forja-art/Forja_Botoes.zip")).hexdigest()==report["control_art_sha256"],"Arte VN alterada")
             manifest=subprocess.check_output([str(sdk/"aapt"),"dump","xmltree",str(args.apk),"AndroidManifest.xml"],text=True)
+            require("com.mxlfall.forja.RpgModernActivity" in manifest,"Activity RPG Maker MV/MZ ausente")
+            for asset in ("forja-modern-save.js","forja-modern-media.js","forja-modern-performance.js","forja-desktop.js"):
+                original=Path("runtime/rpgm/legacy-source/app/src/main/assets")/asset
+                require(apk.read("assets/"+asset)==original.read_bytes(),"Asset RPG Maker diferente: "+asset)
             for activity in ("org.renpy.android.PythonSDLActivity","org.renpy.android.ForjaLegacyActivity"):
                 require(activity in manifest,"Activity VN ausente: "+activity)
         require(apk.getinfo("assets/licenses/libarchive-COPYING.txt").file_size > 0, "Licença nativa ausente")

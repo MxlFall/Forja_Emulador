@@ -78,7 +78,7 @@ public final class ForjaFolders {
         for(java.io.File parent:mountedExtractionParents89())try{
             StorageMaintenance89.run(parent,false,System.currentTimeMillis(),true,()->closed);
             VnWorkspace103.cleanOrphans110(parent,new java.io.File(activity.getFilesDir(),"vn-leases"),
-                System.currentTimeMillis(),()->closed||((MainActivity)activity).vnSessionActive110()||vnPending102.get()!=null);
+                System.currentTimeMillis(),()->closed||((MainActivity)activity).vnSessionActive110()||vnPending102.get()!=null||rpgPending113.get()!=null);
         }catch(Exception ignored){}
     }
     @JavascriptInterface public void storageMaintenance89(String request,boolean remove){
@@ -671,16 +671,24 @@ public final class ForjaFolders {
             java.io.File writable=VnWorkspace103.prepare(root,game,hash,cancelled);
             return VnLaunchSource.working(original,writable);
         }else{
+            game=VnLaunchSource.gameDirectory(resolvePcFolder113(source,"Visual Novel"));
+
+        }
+        if(cancelled.getAsBoolean()||game==null)throw new java.io.IOException("Arquivos-base VN ausentes");
+        return VnLaunchSource.plan(game,new java.io.File(activity.getFilesDir(),"vn-data"),id,choice);
+    }
+
+    private java.io.File resolvePcFolder113(String source,String platform)throws Exception{
             String stored=activity.getPreferences(0).getString("forjaTree",null);
             if(stored==null)throw new SecurityException("Autorize a pasta .Forja");
             Uri tree=Uri.parse(stored),doc=Uri.parse(source);String root=rootId(tree);
-            if(!canRead(tree)||!"com.android.externalstorage.documents".equals(tree.getAuthority())||!tree.getAuthority().equals(doc.getAuthority())||!DocumentsContract.isTreeUri(doc)||!DocumentsContract.getTreeDocumentId(tree).equals(DocumentsContract.getTreeDocumentId(doc)))throw new SecurityException("Origem VN fora da autorização");
-            String console=findDirectory(tree,findDirectory(tree,root,"PC"),"Visual Novel");
+            if(!canRead(tree)||!"com.android.externalstorage.documents".equals(tree.getAuthority())||!tree.getAuthority().equals(doc.getAuthority())||!DocumentsContract.isTreeUri(doc)||!DocumentsContract.getTreeDocumentId(tree).equals(DocumentsContract.getTreeDocumentId(doc)))throw new SecurityException("Origem PC fora da autorização");
+            String console=findDirectory(tree,findDirectory(tree,root,"PC"),platform);
             ScanLimit limit=new ScanLimit();ScanEntry match=null;
             for(ScanEntry row:scanChildren(tree,console,limit))if(row.directory()&&DocumentsContract.buildDocumentUriUsingTree(tree,row.id).equals(doc)){match=row;break;}
-            if(match==null||limit.partial||!insideExternalRoot(tree,root,match.id))throw new SecurityException("Pasta VN não encontrada");
+            if(match==null||limit.partial||!insideExternalRoot(tree,root,match.id))throw new SecurityException("Pasta PC não encontrada");
             if(android.os.Build.VERSION.SDK_INT>=30?!android.os.Environment.isExternalStorageManager():activity.checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)!=android.content.pm.PackageManager.PERMISSION_GRANTED)throw new SecurityException("Autorize o acesso aos arquivos do aparelho");
-            int split=match.id.indexOf(':');if(split<=0)throw new java.io.IOException("Volume VN inválido");
+            int split=match.id.indexOf(':');if(split<=0)throw new java.io.IOException("Volume PC inválido");
             String volume=match.id.substring(0,split),relative=match.id.substring(split+1);
             java.io.File volumeRoot=null;
             if("primary".equalsIgnoreCase(volume))volumeRoot=android.os.Environment.getExternalStorageDirectory();
@@ -690,11 +698,62 @@ public final class ForjaFolders {
                     if(manager!=null)for(android.os.storage.StorageVolume v:manager.getStorageVolumes())if(volume.equalsIgnoreCase(v.getUuid())){volumeRoot=v.getDirectory();break;}
                 }else volumeRoot=new java.io.File("/storage",volume);
             }
-            if(volumeRoot==null||!volumeRoot.isDirectory())throw new java.io.IOException("Volume VN indisponível");
-            game=VnLaunchSource.gameDirectory(VnLaunchSource.within(volumeRoot,relative));
-        }
-        if(cancelled.getAsBoolean()||game==null)throw new java.io.IOException("Arquivos-base VN ausentes");
-        return VnLaunchSource.plan(game,new java.io.File(activity.getFilesDir(),"vn-data"),id,choice);
+            if(volumeRoot==null||!volumeRoot.isDirectory())throw new java.io.IOException("Volume PC indisponível");
+            return VnLaunchSource.within(volumeRoot,relative);
+    }
+    private final java.util.concurrent.atomic.AtomicReference<String> rpgPending113=new java.util.concurrent.atomic.AtomicReference<>();
+    @JavascriptInterface public boolean rpgRuntimeAvailable113(){return !closed&&((MainActivity)activity).hasRpgActivity113("modern");}
+    @JavascriptInterface public void cancelRpg113(String request){if(request!=null)rpgPending113.compareAndSet(request,null);}
+    @JavascriptInterface public void launchRpg113(String json,String request){
+        if(closed||json==null||json.length()>16000||request==null||!request.matches("[0-9]{1,40}"))return;
+        if(!rpgPending113.compareAndSet(null,request)){rpgResult113(request,false,"Já existe uma preparação RPG Maker em andamento.");return;}
+        worker.execute(()->{
+            java.io.File workspace=null;
+            try{
+                if(activeExtraction.get()!=null||publicExport84.get()!=null||vnPending102.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Outra operação em andamento");
+                JSONObject data=new JSONObject(json);
+                String id=data.getString("gameId"),source=data.getString("uri"),name=data.getString("name");
+                if(!"rpgm".equals(data.getString("system"))||!id.equals("saf53:rpgm:"+source)||id.length()>4096||name.trim().isEmpty()||name.length()>256)throw new SecurityException("Identidade RPG Maker inválida");
+                java.util.function.BooleanSupplier cancelled=()->closed||!request.equals(rpgPending113.get());
+                java.io.File game;String token=data.optString("root","");
+                if(!token.isEmpty()){
+                    java.io.File manifests=internalExtraction82();ZipExtraction.copyRoot(manifests,token);
+                    JSONObject owner=readCopyManifest(new java.io.File(manifests,token+".json"));
+                    String member=data.getString("member");
+                    if(!id.equals(owner.getString("gameId"))||!"rpgm".equals(owner.getString("system"))||!source.equals(owner.getString("uri"))||!member.equals(owner.getString("member")))throw new SecurityException("Cópia RPG Maker incompatível");
+                    if(data.optLong("archiveSize",-1)!=owner.optLong("archiveSize",-2)||data.optLong("archiveModified",-1)!=owner.optLong("archiveModified",-2))throw new java.io.IOException("Versão da cópia divergente");
+                    java.io.File root=ZipExtraction.copyRoot(manifestRoot82(owner),token);
+                    String hash=owner.optString("treeHash83","");
+                    if(cancelled.getAsBoolean()||!hash.matches("[0-9a-f]{64}"))throw new java.io.IOException("Cópia inválida");
+                    game=RpgLaunchSource113.archive(root,member);
+                    String kind=RpgLaunchSource113.kind(game);
+                    if(!((MainActivity)activity).hasRpgActivity113(kind))throw new java.io.IOException("Motor RPG Maker indisponível nesta compilação.");
+                    game=VnWorkspace103.prepare(root,game,hash,cancelled);workspace=game.getParentFile();
+                }else game=resolvePcFolder113(source,"RPG Maker");
+                String kind=RpgLaunchSource113.kind(game);
+                if(cancelled.getAsBoolean())throw new java.io.IOException("Preparação cancelada");
+                if(!((MainActivity)activity).hasRpgActivity113(kind))throw new java.io.IOException("Motor RPG Maker indisponível nesta compilação.");
+                final java.io.File selected=game,cleanup=workspace;
+                final String capture=vnCaptureDir104();
+                final String controls=vnControlDefaults104(data.optJSONObject("controlDefaults")).toString();
+                final boolean show=data.optBoolean("showControls",false),universal=data.optBoolean("universal112",false);
+                activity.runOnUiThread(()->{
+                    if(!rpgPending113.compareAndSet(request,null)||closed){releaseVnWorkspace103(cleanup);return;}
+                    try{
+                        ((MainActivity)activity).openRpg113(selected,cleanup,kind,source,name,capture,controls,show,universal);
+                        rpgResult113(request,true,"");
+                    }catch(Exception ex){releaseVnWorkspace103(cleanup);rpgResult113(request,false,"Não foi possível abrir o RPG Maker.");}
+                });
+            }catch(Exception ex){
+                releaseVnWorkspace103(workspace);
+                if(rpgPending113.compareAndSet(request,null)&&!closed)rpgResult113(request,false,ex instanceof VnWorkspace103.InsufficientSpace?"Espaço insuficiente para preparar a cópia RPG Maker.":ex.getMessage()==null?"Não foi possível preparar RPG Maker.":ex.getMessage());
+            }
+        });
+    }
+    private void rpgResult113(String request,boolean launched,String message){
+        try{JSONObject result=new JSONObject().put("launched",launched).put("message",message);
+            evaluate("window.ForjaRpgResult113 && window.ForjaRpgResult113("+JSONObject.quote(request)+","+result.toString()+")");
+        }catch(org.json.JSONException ignored){}
     }
 
     /** Read the most recent explicit export, without creating or modifying files. */

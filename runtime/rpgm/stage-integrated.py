@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Stage original RPG Maker Java/JS with narrow launcher and storage adapters."""
+import argparse
+import importlib.util
+from pathlib import Path
+import shutil
+import zipfile
+import xml.etree.ElementTree as ET
+
+HERE=Path(__file__).resolve().parent
+LEGACY=HERE/"legacy-source"
+JAVA=LEGACY/"app/src/main/java/com/mxlfall/forja"
+NS="{http://schemas.android.com/apk/res/android}"
+def replace(source,old,new):
+    if source.count(old)!=1:raise RuntimeError("RPGM port anchor missing: "+old[:120])
+    return source.replace(old,new,1)
+def cut(source,start,end):
+    i=source.index(start);j=source.index(end,i)
+    return source[:i]+source[j:]
+def stage(out,rgss):
+    java=out/"rpgm-java/com/mxlfall/forja"
+    java.mkdir(parents=True,exist_ok=False)
+    classes=("Game","ForjaCompactKeyboard","RpgModernConfig","RpgModernPerformance","RpgWebFiles","RpgWebSaves",
+             "RpgDesktopFiles","RpgPluginData","RpgCoreOverrides","RpgMvCompat")
+    for name in classes:shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
+    shutil.copy2(HERE/"RpgRuntimePaths113.java",java/"RpgRuntimePaths113.java")
+    src=(JAVA/"RpgModernActivity.java").read_text(encoding="utf-8")
+    src=cut(src,'            try{\n                File translationDir=','            try(InputStream in=getAssets().open("forja-modern-save.js"))')
+    src=cut(src,'            if(translationPatch!=null&&RpgModernTranslations.isData(files,f)){','            long size=f.length()')
+    src=replace(src,'                if(translationPatch!=null&&RpgModernTranslations.isData(files,f))\n                    data=RpgModernTranslations.translated(files,f,translationPatch);\n','')
+    src=replace(src,'    private org.json.JSONObject translationPatch;\n','')
+    src=replace(src,'ForjaFolders.captureRoot(ForjaFolders.root())','ForjaFolders.capture(this)')
+    src=replace(src,'        setGameControls(false);\n','        setGameControls(getIntent().getBooleanExtra("forja_show_controls",false));\n') if src.count('        setGameControls(false);\n')==1 else replace(src,'        setGameControls(false);','        setGameControls(getIntent().getBooleanExtra("forja_show_controls",false));')
+    src=replace(src,'()->{closeDrawer();showKeyboard();},null,this::quit','()->{closeDrawer();showKeyboard();},this::quit')
+    src=replace(src,'        super.onDestroy();','        RenPyGames.closeLease();\n        super.onDestroy();')
+    (java/"RpgModernActivity.java").write_text(src,encoding="utf-8")
+    assets=out/"assets"
+    for name in ("forja-modern-save.js","forja-modern-media.js","forja-modern-performance.js","forja-desktop.js"):
+        shutil.copy2(LEGACY/"app/src/main/assets"/name,assets/name)
+    with zipfile.ZipFile(assets/"forja-art/Forja_Botoes.zip") as art:
+        (assets/"forja-oval.png").write_bytes(art.read("14_forja/forja.png"))
+    manifest=ET.parse(out/"AndroidManifest.xml");app=manifest.getroot().find("application")
+    ET.SubElement(app,"activity",{NS+"name":"com.mxlfall.forja.RpgModernActivity",NS+"exported":"false",NS+"process":":modern",
+        NS+"excludeFromRecents":"true",NS+"configChanges":"orientation|screenSize|keyboardHidden|keyboard|uiMode|screenLayout|smallestScreenSize",
+        NS+"theme":"@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"})
+    if rgss:
+        for name in ("RpgClassicPerformance","RpgClassicSlots","RpgClassicSlotsPanel","RpgSaveCopies","RpgControlSettings","RpgControlSettingsStore","RpgLaunchPlan"):
+            shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
+        src=(JAVA/"RpgLabLaunch.java").read_text(encoding="utf-8")
+        src=cut(src,'            // The translation implementation','        }\n        JSONObject config=')
+        src=replace(src,'File captures=fixture?ForjaFolders.dir(c.getFilesDir(),"forja-smoke-captures"):ForjaFolders.captureRoot(ForjaFolders.root());',
+            'File captures=null;try{captures=ForjaFolders.capture((android.app.Activity)c);}catch(IOException ignored){}')
+        src=replace(src,'.put("captures",captures.getAbsolutePath())','.put("captures",captures==null?"":captures.getAbsolutePath())')
+        src=replace(src,'.put("controlVisible",controls.visibleInitially)','.put("controlVisible",i.getBooleanExtra("forja_show_controls",false))')
+        (java/"RpgLabLaunch.java").write_text(src,encoding="utf-8")
+        sdl=out/"rpgm-java/com/forja/rgss/sdl"
+        shutil.copytree(rgss/"java/com/forja/rgss/sdl",sdl)
+        spec=importlib.util.spec_from_file_location("original_rgss",LEGACY/"tools/rpgm_integrated_lab.py")
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        activity=sdl/"SDLActivity.java";activity.write_text(module.patch_rgss_keyboard(activity.read_text()),encoding="utf-8")
+        native=out/"rpgm-java/com/hatkid/mkxpz";native.mkdir(parents=True)
+        src=(LEGACY/"runtime/rpgm/ForjaPrivateActivity.java").read_text(encoding="utf-8")
+        src=replace(src,'captureFolder=new File(prepared.getString("captures"));','String capturePath=prepared.getString("captures");captureFolder=capturePath.isEmpty()?null:new File(capturePath);')
+        (native/"MainActivity.java").write_text(src,encoding="utf-8")
+        src=(LEGACY/"runtime/rpgm/ForjaRpgSharedControls.java").read_text(encoding="utf-8")
+        src=replace(src,'()->{closeDrawer();showKeyboard(false);},null,this::confirmQuit','()->{closeDrawer();showKeyboard(false);},this::confirmQuit')
+        src=replace(src,'if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Capture directory");','if(dir==null||!dir.isDirectory()||!dir.canWrite())throw new IOException("Capture directory");')
+        (native/"ForjaRpgSharedControls.java").write_text(src,encoding="utf-8")
+        with zipfile.ZipFile(out/"renpyandroid.aar") as aar:
+            occupied=set(aar.namelist())
+        for abi in ("arm64-v8a","armeabi-v7a","x86_64"):
+            for name in ("libmkxp-z.so","libSDL2.so","libruby.so","libSDL2_image.so","libSDL2_ttf.so","libSDL2_sound.so","libopenal.so"):
+                if not (rgss/"lib"/abi/name).is_file():raise RuntimeError("Missing RGSS "+abi+"/"+name)
+        for item in (rgss/"lib").glob("*/*.so"):
+            rel=item.relative_to(rgss/"lib")
+            target=out/"jni"/rel
+            if target.exists() or "jni/"+rel.as_posix() in occupied:raise RuntimeError("Engine collision: "+str(rel))
+            target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(item,target)
+        shutil.copytree(rgss/"assets/forja-rpg-buttons",assets/"forja-rpg-buttons")
+        (assets/"forja-rpg-save-router.rb").write_bytes((LEGACY/"runtime/forja_rpg_saves.rb").read_bytes()+b"\n"+(LEGACY/"runtime/rpgm/forja_dialogue_mask_experiment.rb").read_bytes())
+        license_dir=assets/"licenses/rgss";license_dir.mkdir(parents=True)
+        shutil.copy2(rgss/"LICENSE.mkxp-z",license_dir/"LICENSE.mkxp-z")
+        shutil.copy2(LEGACY/"tools/rpgm-source-lock.json",license_dir/"source-lock.json")
+        ET.SubElement(app,"activity",{NS+"name":"com.hatkid.mkxpz.MainActivity",NS+"exported":"false",NS+"process":":rgss",
+            NS+"excludeFromRecents":"true",NS+"configChanges":"orientation|screenSize|keyboardHidden|keyboard|uiMode|screenLayout|smallestScreenSize",
+            NS+"theme":"@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"})
+    manifest.write(out/"AndroidManifest.xml",encoding="utf-8",xml_declaration=True)
+    print("Staged original MV/MZ and "+("RGSS1/2/3" if rgss else "no native RGSS payload"),flush=True)
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("output",type=Path);p.add_argument("--rgss",type=Path);a=p.parse_args()
+    stage(a.output,a.rgss)

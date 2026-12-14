@@ -56,6 +56,8 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
           javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
+          javac -encoding UTF-8 -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forja/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/RpgLaunchSource113.java scripts/RpgLaunchSource113Test.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.RpgLaunchSource113Test
       - name: Validar fontes e testes originais RPG Maker
         run: python3 runtime/rpgm/validate-port.py
       - name: SDK Android 35
@@ -140,6 +142,7 @@ jobs:
           python3 runtime/vn/prepare-runtimes.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json"
           python3 -c 'from PIL import Image' || python3 -m pip install --user Pillow
           python3 runtime/vn/stage-integrated.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json" --output "$RUNNER_TEMP/forja-vn-integrated"
+          python3 runtime/rpgm/stage-integrated.py "$RUNNER_TEMP/forja-vn-integrated"
           echo "FORJA_VN_GENERATED=$RUNNER_TEMP/forja-vn-integrated" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:

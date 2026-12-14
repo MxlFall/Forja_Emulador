@@ -2809,6 +2809,16 @@ function vnPayload102(g,engine){
   return data;
 }
 // END VN native launch request
+// BEGIN RPG Maker native launch request
+function rpgPayload113(g){
+  if(!g||g.demo||g.system!=='rpgm'||typeof g.sourceUri53!=='string'||!g.sourceUri53||g.id!=='saf53:rpgm:'+g.sourceUri53)return {error:'Localize o jogo RPG Maker na pasta .Forja.'};
+  // Apply the same verified extraction contract as VN, retaining RPG identity.
+  const source={...g,system:'vn',id:'saf53:vn:'+g.sourceUri53};
+  const payload=vnPayload102(source,'');
+  if(payload.error)return payload;
+  return {...payload,system:'rpgm',gameId:g.id,name:String(g.name||'RPG Maker').slice(0,256)};
+}
+// END RPG Maker native launch request
 // BEGIN VN launcher control defaults
 function vnControlDefaults104(g,prefs,configs,styles,layouts){
   const chain=['game:'+g.id,'console:vn','global'],get=(page,name,fallback)=>{
@@ -3033,3 +3043,42 @@ initCovers38();
 render();
 }catch(e){console.error('Forja initialization:',e);const n=document.querySelector('#startup-status');if(n)n.textContent='Falha ao iniciar: '+e.message;else{const x=document.createElement('div');x.style.padding='16px';x.textContent='Falha ao iniciar: '+e.message;document.body.appendChild(x)}}
 })();
+if(window.ForjaFolders){
+  let rpgPending113=null,rpgSeq113=0;
+  const oldStart113=startGame,oldAct113=act;
+  window.ForjaRpgResult113=function(request,result){
+    if(!rpgPending113||rpgPending113.request!==request)return;
+    const pending=rpgPending113;rpgPending113=null;
+    if(modal?.type==='v4html'&&modal.title==='Preparar RPG Maker')modal=null;
+    if(result?.launched===true){
+      const g=games.find(x=>x.id===pending.id&&x.sourceUri53===pending.uri);
+      if(g){g.last=Date.now();g.playCount=(Number(g.playCount)||0)+1;save()}
+      render();
+    }else{render();toast(result?.message||'Não foi possível abrir o motor RPG Maker.')}
+  };
+  startGame=function(){
+    const g=selected;
+    if(!g||g.system!=='rpgm'||g.demo)return oldStart113();
+    if(rpgPending113)return;
+    const data=rpgPayload113(g);
+    if(data.error){dlg10('RPG Maker',note10(data.error),data.extract?'<button data-act="dismiss">Cancelar</button><button data-act="nativeExtract61">Extrair compactado</button>':undefined);return}
+    let available=false;try{available=window.ForjaFolders.rpgRuntimeAvailable113()}catch(e){}
+    if(!available){dlg10('RPG Maker',note10('Os motores RPG Maker não estão disponíveis nesta compilação.'));return}
+    const pref=(name,fallback)=>prefs['game:'+g.id+'|Controles de PC|'+name]??prefs['console:rpgm|Controles de PC|'+name]??prefs['global|Controles de PC|'+name]??fallback;
+    data.showControls=!pref('Sem controles ativos por padrão',true);
+    data.controlDefaults={};
+    data.universal112=false;
+    const request=String(Date.now())+String(++rpgSeq113);
+    rpgPending113={request,id:g.id,uri:g.sourceUri53};
+    dlg10('Preparar RPG Maker',note10(data.root?'Validando a extração e preparando uma cópia de execução. Execute somente jogos confiáveis.':'Validando os arquivos do jogo. Execute somente jogos confiáveis.'),'<button data-act="dismiss">Cancelar</button>');
+    try{window.ForjaFolders.launchRpg113(JSON.stringify(data),request)}
+    catch(e){window.ForjaRpgResult113(request,{launched:false,message:'Falha ao solicitar RPG Maker.'})}
+  };
+  act=function(a){
+    if(rpgPending113&&a==='dismiss'){
+      const pending=rpgPending113;rpgPending113=null;
+      try{window.ForjaFolders.cancelRpg113(pending.request)}catch(e){}
+    }
+    return oldAct113.apply(this,arguments);
+  };
+}

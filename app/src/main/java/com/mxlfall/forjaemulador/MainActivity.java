@@ -39,7 +39,10 @@ public final class MainActivity extends Activity {
     private boolean storagePickerPending;
     private static final int VN_REQUEST102=45;
     private volatile boolean vnRunning102;
-    boolean vnSessionActive110(){return vnRunning102;}
+    private static final int RPG_REQUEST113=46;
+    private volatile boolean rpgRunning113;
+    private java.io.File rpgWorkspace113;
+    boolean vnSessionActive110(){return vnRunning102||rpgRunning113;}
     private java.io.File vnWorkspace103;
     private String vnGameId107;
     private boolean activityResumed;
@@ -56,6 +59,9 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if(state!=null&&state.getBoolean("rpg.running113",false)){
+            rpgRunning113=true;String path=state.getString("rpg.workspace113");if(path!=null)rpgWorkspace113=new java.io.File(path);
+        }
         if(state!=null&&state.getBoolean("vn.running109",false)){
             String id=state.getString("vn.game109"),path=state.getString("vn.workspace109");
             if(id!=null&&id.startsWith("saf53:vn:")&&id.length()<=4096){
@@ -249,7 +255,7 @@ public final class MainActivity extends Activity {
     }
     boolean hasVnRuntime102(){return hasVnActivity102("7")&&hasVnActivity102("8");}
     void openVn102(VnLaunchSource.Plan plan,boolean showControls,String keyboardMode,String controlDefaults,String captureDir,String gameId,String performance,String generalPerformance,boolean universal) throws IOException{
-        if(isFinishing()||isDestroyed()||!activityResumed||!hasWindowFocus()||vnRunning102||!hasVnActivity102(plan.engine))
+        if(isFinishing()||isDestroyed()||!activityResumed||!hasWindowFocus()||vnSessionActive110()||!hasVnActivity102(plan.engine))
             throw new IOException("Motor VN indisponível");
         Intent intent=new Intent().setComponent(vnComponent102(plan.engine));
         intent.putExtra("forja_game_dir",plan.game.getPath());
@@ -269,8 +275,31 @@ public final class MainActivity extends Activity {
         catch(RuntimeException ex){vnRunning102=false;vnWorkspace103=null;vnGameId107=null;throw ex;}
     }
 
+    private android.content.ComponentName rpgComponent113(String kind){
+        if("modern".equals(kind))return new android.content.ComponentName(this,"com.mxlfall.forja.RpgModernActivity");
+        if("classic".equals(kind))return new android.content.ComponentName(this,"com.hatkid.mkxpz.MainActivity");
+        throw new IllegalArgumentException("Motor RPG Maker inválido");
+    }
+    boolean hasRpgActivity113(String kind){
+        try{
+            android.content.pm.ActivityInfo info=getPackageManager().getActivityInfo(rpgComponent113(kind),0);
+            return info.enabled&&!info.exported&&(getPackageName()+("modern".equals(kind)?":modern":":rgss")).equals(info.processName);
+        }catch(Exception ex){return false;}
+    }
+    void openRpg113(java.io.File game,java.io.File workspace,String kind,String uri,String name,String capture,String controls,boolean show,boolean universal)throws IOException{
+        if(isFinishing()||isDestroyed()||!activityResumed||!hasWindowFocus()||vnSessionActive110()||!hasRpgActivity113(kind))throw new IOException("Motor RPG Maker indisponível");
+        Intent intent=new Intent().setComponent(rpgComponent113(kind));
+        intent.putExtra("forja_uri",uri).putExtra("forja_name",name).putExtra("forja_rgss_uri",uri).putExtra("forja_rgss_title",name);
+        intent.putExtra("forja_game_dir",game.getCanonicalPath()).putExtra("forja_capture_dir",capture);
+        if(workspace!=null)intent.putExtra("forja_workspace_id109",workspace.getName());
+        intent.putExtra("forja_control_defaults",controls).putExtra("forja_show_controls",show).putExtra("forja_universal112",universal);
+        rpgRunning113=true;rpgWorkspace113=workspace;
+        try{startActivityForResult(intent,RPG_REQUEST113);}
+        catch(RuntimeException ex){rpgRunning113=false;rpgWorkspace113=null;throw ex;}
+    }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(request==RPG_REQUEST113){rpgRunning113=false;java.io.File workspace=rpgWorkspace113;rpgWorkspace113=null;if(folders!=null)folders.releaseVnWorkspace103(workspace);return;}
         if(request==VN_REQUEST102){
             vnRunning102=false;java.io.File workspace=vnWorkspace103;vnWorkspace103=null;
             String gameId=vnGameId107;vnGameId107=null;
@@ -314,6 +343,8 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         if(web!=null)web.saveState(state);
         state.putBoolean("vn.running109",vnRunning102);
+        state.putBoolean("rpg.running113",rpgRunning113);
+        if(rpgRunning113&&rpgWorkspace113!=null)state.putString("rpg.workspace113",rpgWorkspace113.getPath());
         if(vnRunning102&&vnGameId107!=null){
             state.putString("vn.game109",vnGameId107);
             if(vnWorkspace103!=null)state.putString("vn.workspace109",vnWorkspace103.getPath());

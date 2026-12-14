@@ -51,6 +51,7 @@ android {
         main.jniLibs.srcDir(layout.buildDirectory.dir('generated/rar5Jni'))
         if (vnGenerated != null) {
             debug.manifest.srcFile(new File(vnGenerated,'AndroidManifest.xml'))
+            debug.java.srcDir(new File(vnGenerated,'rpgm-java'))
             debug.assets.srcDir(new File(vnGenerated,'assets'))
             debug.jniLibs.srcDir(new File(vnGenerated,'jni'))
         }
