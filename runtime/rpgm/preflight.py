@@ -22,6 +22,13 @@ rpg=load("rpg_port",HERE/"stage-integrated.py")
 ns="{http://schemas.android.com/apk/res/android}"
 with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     out=Path(tmp)
+    # Exercise the actual RAPT Java staging before costly SDK preparation.
+    rapt=out/"rapt/src/main/java/org/renpy/android/PythonSDLActivity.java"
+    rapt.parent.mkdir(parents=True)
+    vn.stage_java(rapt)
+    helper=out/"rapt/src/main/java/com/mxlfall/forjaemulador/ForjaDiagnostics116.java"
+    assert helper.read_bytes()==(ROOT/"runtime/vn/shared-java/com/mxlfall/forjaemulador/ForjaDiagnostics116.java").read_bytes()
+    assert "ForjaDiagnostics116.show" in rapt.with_name("ForjaEdgeControls.java").read_text(encoding="utf-8")
     art_hash=vn.stage_art(out)
     assert len(art_hash)==64
     (out/"AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application><activity android:name="org.renpy.android.PythonSDLActivity" android:exported="false"/></application></manifest>',encoding="utf-8")
@@ -43,6 +50,22 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     java=out/"rpgm-java/com/mxlfall/forja"
     modern=(java/"RpgModernActivity.java").read_text(encoding="utf-8")
     assert "RpgSettings116.controls" in modern and "RpgSettings116.modern" in modern and "ForjaDiagnostics116.show" in modern
+    # Freeze original playback code, not just the original asset blobs.
+    # Each bounded section includes native/WebView handoff, watchdog and user decision.
+    original=(HERE/"legacy-source/app/src/main/java/com/mxlfall/forja/RpgModernActivity.java").read_text(encoding="utf-8")
+    def section(src,start,end):
+        begin=src.index(start)
+        return src[begin:src.index(end,begin)]
+    for start,end in (
+        ("    private void showGameVideo(", "    private void recordDiagnostic("),
+        ("    private void nativeVideoResult(", "    public final class DesktopBridge"),
+        ('        @JavascriptInterface public boolean nativePlay(', '        @JavascriptInterface public void nativeStop('),
+    ):
+        assert section(modern,start,end)==section(original,start,end), "Original video implementation changed: "+start
+    assert "settings.setMediaPlaybackRequiresUserGesture(false);" in modern
+    assert 'new ByteArrayInputStream(mediaPatch)' in modern
+    for name in ("RpgMvCompat","RpgWebFiles","RpgDesktopFiles","RpgModernConfig"):
+        assert (java/(name+".java")).read_bytes()==(HERE/"legacy-source/app/src/main/java/com/mxlfall/forja"/(name+".java")).read_bytes()
     for forbidden in ("VirtualButtons.","ForjaTranslations.","RpgModernTranslations.","translationPatch","ForjaFolders.root()"):
         assert forbidden not in modern, "Unadapted legacy reference: "+forbidden
     for required in ("buttonArt.load(entry)","ForjaFolders.capture(this)","RenPyGames.closeLease()","setBlockNetworkLoads(true)","new RpgWebFiles(","new RpgWebSaves(","RpgMvCompat.adapt(","forja-modern-media.js"):

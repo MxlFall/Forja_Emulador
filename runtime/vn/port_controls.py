@@ -44,6 +44,12 @@ def stage_java(java):
     target=java.parent.parent.parent.parent/"com/mxlfall/forja"
     # java = .../src/main/java/org/renpy/android/PythonSDLActivity.java
     target.mkdir(parents=True,exist_ok=True)
+    # RAPT compiles before the launcher, so common helpers must live inside
+    # the AAR, not depend on the consuming application's Java sources.
+    diagnostics=target.parent/"forjaemulador/ForjaDiagnostics116.java"
+    diagnostics.parent.mkdir(parents=True,exist_ok=True)
+    if diagnostics.exists(): raise RuntimeError("Duplicate shared diagnostics")
+    shutil.copy2(HERE/"shared-java/com/mxlfall/forjaemulador/ForjaDiagnostics116.java",diagnostics)
     for name in SHARED:
         dest=target/(name+".java")
         if dest.exists(): raise RuntimeError("Duplicate control class "+name)

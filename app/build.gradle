@@ -49,6 +49,12 @@ android {
     sourceSets {
         main.assets.srcDirs = [layout.buildDirectory.dir('generated/forjaAssets').get().asFile]
         main.jniLibs.srcDir(layout.buildDirectory.dir('generated/rar5Jni'))
+        // Diagnostic helper is compiled into the integrated RAPT AAR, exactly once.
+        // Non-integrated variants compile the identical shared source locally.
+        def sharedDiagnostics = rootProject.file('runtime/vn/shared-java')
+        release.java.srcDir(sharedDiagnostics)
+        personal.java.srcDir(sharedDiagnostics)
+        if (vnGenerated == null) debug.java.srcDir(sharedDiagnostics)
         if (vnGenerated != null) {
             debug.manifest.srcFile(new File(vnGenerated,'AndroidManifest.xml'))
             debug.java.srcDir(new File(vnGenerated,'rpgm-java'))
