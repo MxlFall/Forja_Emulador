@@ -43,7 +43,15 @@ def stage_java(java):
         src=(legacy/(name+".java")).read_text(encoding="utf-8")
         if name=="ForjaEngineOverlay":
             src=replace(src,'return ForjaProfileRules.keyboardMode(setting);','return ForjaProfileRules.keyboardMode(setting==null?activity.getIntent().getStringExtra("forja_keyboard_mode"):setting);')
-            # Keep native profile choices authoritative; the launcher supplies defaults.
+            # Native per-game edits and explicit native profiles override launcher defaults.
+            src=replace(src,'inherited=state.inherited(system,id);','''java.util.Map<String,String> merged=new java.util.LinkedHashMap<>();
+                if(!state.universalActive)try{
+                    org.json.JSONObject defaults=new org.json.JSONObject(activity.getIntent().getStringExtra("forja_control_defaults"));
+                    java.util.Iterator<String> keys=defaults.keys();
+                    while(keys.hasNext()){String key=keys.next();merged.put(key,defaults.getString(key));}
+                }catch(Exception ignored){}
+                merged.putAll(state.inherited(system,id));
+                inherited=merged;''')
         if name=="ForjaVisual":
             src=replace(src,'"Teclado","Tradução","Sair"','"Teclado","Sair"')
             src=replace(src,'"key","globe","close"','"key","close"')
@@ -130,6 +138,8 @@ ENV=r'''
             nativeSetEnv("FORJA_CONFIG","{}");
             nativeSetEnv("FORJA_GENERAL_CONFIG","{}");
             nativeSetEnv("FORJA_TRANSLATION_DIR","");
+            String capture=getIntent().getStringExtra("forja_capture_dir");
+            nativeSetEnv("FORJA_CAPTURE_DIR",capture==null?"":capture);
 '''
 
 def patch_activity(source):

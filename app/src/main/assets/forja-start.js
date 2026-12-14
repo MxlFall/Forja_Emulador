@@ -2809,6 +2809,37 @@ function vnPayload102(g,engine){
   return data;
 }
 // END VN native launch request
+// BEGIN VN launcher control defaults
+function vnControlDefaults104(g,prefs,configs,styles,layouts){
+  const chain=['game:'+g.id,'console:vn','global'],get=(page,name,fallback)=>{
+    for(const scope of chain){const v=prefs[scope+'|'+page+'|'+name];if(v!==undefined)return v}return fallback;
+  };
+  const out={'controls.color':get('Aparência dos controles','Estilo de botões','Branco')==='Dourado'?'gold':'white',
+    'keyboard.mode':!get('Controles de PC','Usar teclado Forja sempre',true)?'android':get('Controles de PC','Abrir teclado automaticamente',false)?'auto':'manual',
+    'keyboard.size':get('Controles de PC','Tamanho do teclado','Pequeno')==='Médio'?'medium':'small'};
+  const aliases={'Forja':'forja','Menu':'forja','Captura':'capture','Captura de tela':'capture','↑':'up','↓':'down','←':'left','→':'right','OK':'ok','Enter':'ok','Escape':'back','Voltar':'back','Avançar':'advance','Ocultar':'hide','Teclado':'keyboard','Configurações':'settings','Salvar estado':'slots','Salvar rápido':'quick_save','Carregar rápido':'quick_load','Sair':'quit','Mostrar':'controls_show','Ocultar controles':'controls_hide'};
+  let layout=null,appearance={};
+  for(const scope of chain){
+    if(prefs['layout.factory41.'+scope+'|vn']==='factory')break;
+    const k=scope+'|vn',saved=configs['layout:'+k];
+    if(Array.isArray(saved)){layout=saved;appearance=styles[k]||{};break}
+  }
+  if(!layout&&!chain.some(k=>prefs['layout.factory41.'+k+'|vn']==='factory')&&Array.isArray(layouts.vn))layout=layouts.vn;
+  if(layout){
+    const assigned=new Set();
+    for(let i=0;i<Math.min(layout.length,128);i++){
+      const e=layout[i],id=Array.isArray(e)?aliases[e[0]]:null;
+      if(!id||assigned.has(id)||!Number.isFinite(Number(e[1]))||!Number.isFinite(Number(e[2])))continue;
+      assigned.add(id);
+      const base='layout.v1.'+id+'.',st=appearance[i]||{};
+      out[base+'x']=String(Math.max(0,Math.min(100,Number(e[1])))/100);
+      out[base+'y']=String(Math.max(0,Math.min(100,Number(e[2])))/100);
+      for(const [key,min,max] of [['size',40,200],['opacity',10,100]])if(st[key]!=null&&Number.isFinite(Number(st[key])))out[base+key]=String(Math.round(Math.max(min,Math.min(max,Number(st[key])))));
+    }
+  }
+  return out;
+}
+// END VN launcher control defaults
 if(window.ForjaFolders){
   let vnPending102=null,vnSequence102=0;
   const beforeVnStart102=startGame,beforeVnAct102=act;
@@ -2839,6 +2870,7 @@ if(window.ForjaFolders){
     const controlPref=(name,fallback)=>prefs['game:'+g.id+'|Controles de PC|'+name]??prefs['console:vn|Controles de PC|'+name]??prefs['global|Controles de PC|'+name]??fallback;
     data.showControls=!controlPref('Sem controles ativos por padrão',true);
     data.keyboardMode=!controlPref('Usar teclado Forja sempre',true)?'android':controlPref('Abrir teclado automaticamente',false)?'auto':'manual';
+    data.controlDefaults=vnControlDefaults104(g,prefs,V4.configs,V4.controlStyles,layouts);
     const request=String(Date.now())+String(++vnSequence102);
     vnPending102={request,id:g.id,uri:g.sourceUri53};
     dlg10('Preparar Visual Novel',note10(data.root?'Verificando a extração e preparando uma área temporária no mesmo armazenamento. A cópia original permanece intacta. Execute apenas jogos confiáveis.':'Verificando os arquivos e o motor do jogo. Execute somente jogos de origem confiável.'),'<button data-act="dismiss">Cancelar</button>');

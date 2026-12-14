@@ -524,11 +524,13 @@ public final class ForjaFolders {
                 boolean showControls=data.optBoolean("showControls",false);
                 String requestedKeyboard=data.optString("keyboardMode","manual");
                 final String keyboardMode=java.util.Arrays.asList("android","auto","manual").contains(requestedKeyboard)?requestedKeyboard:"manual";
+                final String controlDefaults=vnControlDefaults104(data.optJSONObject("controlDefaults")).toString();
+                final String captureDir=vnCaptureDir104();
                 VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||!request.equals(vnPending102.get()));
                 activity.runOnUiThread(()->{
                     if(!vnPending102.compareAndSet(request,null)||closed){releaseVnWorkspace103(plan.workspace);return;}
                     try{
-                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode);
+                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir);
                         vnResult102(request,true,"",plan.engine);
                     }catch(Exception ex){releaseVnWorkspace103(plan.workspace);vnResult102(request,false,"Não foi possível abrir o motor VN. Confira se o Forja está ativo.","");}
                 });
@@ -538,6 +540,50 @@ public final class ForjaFolders {
             }
         });
     }
+    private static JSONObject vnControlDefaults104(JSONObject input)throws org.json.JSONException{
+        JSONObject clean=new JSONObject();
+        if(input==null||input.length()>100)return clean;
+        java.util.Iterator<String> keys=input.keys();
+        while(keys.hasNext()){
+            String key=keys.next(),value=input.optString(key,"");
+            if(key.equals("controls.color")&&java.util.Arrays.asList("white","gold").contains(value)||
+               key.equals("keyboard.mode")&&java.util.Arrays.asList("android","auto","manual").contains(value)||
+               key.equals("keyboard.size")&&java.util.Arrays.asList("small","medium").contains(value)){clean.put(key,value);continue;}
+            if(!key.matches("layout\\.v1\\.(forja|capture|up|down|left|right|ok|back|advance|hide|keyboard|settings|slots|quick_save|quick_load|quit|controls_show|controls_hide)\\.(x|y|size|opacity)"))continue;
+            try{
+                double n=Double.parseDouble(value);
+                if(Double.isNaN(n)||Double.isInfinite(n))continue;
+                boolean position=key.endsWith(".x")||key.endsWith(".y");
+                int min=position?0:key.endsWith(".size")?40:10,max=position?1:key.endsWith(".size")?200:100;
+                if(n>=min&&n<=max)clean.put(key,value);
+            }catch(NumberFormatException ignored){}
+        }
+        return clean;
+    }
+    private String vnCaptureDir104(){
+        // Only a real, authorized external-storage tree is mapped to a writable path.
+        // Do not invent a public path for cloud providers or an inaccessible SD card.
+        try{
+            Uri tree=writableTree();
+            if(!canRead(tree)||!"com.android.externalstorage.documents".equals(tree.getAuthority()))return "";
+            String root=rootId(tree),id=ensureDirectory(tree,root,"- Capturas de Tela");
+            if(!insideExternalRoot(tree,root,id))return "";
+            int split=id.indexOf(':');if(split<=0)return "";
+            String volume=id.substring(0,split),relative=id.substring(split+1);
+            java.io.File volumeRoot=null;
+            if("primary".equalsIgnoreCase(volume))volumeRoot=android.os.Environment.getExternalStorageDirectory();
+            else if(volume.matches("[A-Za-z0-9-]+")){
+                if(android.os.Build.VERSION.SDK_INT>=30){
+                    android.os.storage.StorageManager manager=activity.getSystemService(android.os.storage.StorageManager.class);
+                    if(manager!=null)for(android.os.storage.StorageVolume v:manager.getStorageVolumes())if(volume.equalsIgnoreCase(v.getUuid())){volumeRoot=v.getDirectory();break;}
+                }else volumeRoot=new java.io.File("/storage",volume);
+            }
+            if(volumeRoot==null||!volumeRoot.isDirectory())return "";
+            java.io.File target=VnLaunchSource.within(volumeRoot,relative);
+            return target.isDirectory()&&target.canWrite()&&"- Capturas de Tela".equalsIgnoreCase(target.getName())?target.getPath():"";
+        }catch(Exception ignored){return "";}
+    }
+
     private void vnResult102(String request,boolean launched,String message,String engine){
         try{
             JSONObject result=new JSONObject().put("launched",launched).put("message",message).put("engine",engine);

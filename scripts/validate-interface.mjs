@@ -448,3 +448,12 @@ assert.equal(vnPayload102({...vnArchive103,originalRemoved83:true},'Ren’Py 8')
 assert.ok(vnPayload102({...vnArchive103,size:11},'Ren’Py 7').error);
 assert.ok(vnPayload102({...vnArchive103,extractedUri64:'wrong'},'Ren’Py 7').error);
 console.log('VN launch request validated');
+
+const vnDefaultsStart104=source.indexOf('// BEGIN VN launcher control defaults'),vnDefaultsEnd104=source.indexOf('// END VN launcher control defaults',vnDefaultsStart104);
+assert.ok(vnDefaultsStart104>=0&&vnDefaultsEnd104>vnDefaultsStart104);
+const vnDefaults104=vm.runInNewContext(source.slice(vnDefaultsStart104,vnDefaultsEnd104)+';vnControlDefaults104');
+const vnPrefs104={'global|Aparência dos controles|Estilo de botões':'Dourado','console:vn|Controles de PC|Tamanho do teclado':'Médio','game:g|Controles de PC|Abrir teclado automaticamente':true};
+const vnSettings104=vnDefaults104({id:'g'},vnPrefs104,{'layout:game:g|vn':[['Forja',50,10],['Enter',91,88],['inexistente',20,20]]},{'game:g|vn':{1:{size:150,opacity:50}}},{});
+assert.equal(vnSettings104['controls.color'],'gold');assert.equal(vnSettings104['keyboard.mode'],'auto');assert.equal(vnSettings104['keyboard.size'],'medium');assert.equal(vnSettings104['layout.v1.ok.x'],'0.91');assert.equal(vnSettings104['layout.v1.ok.size'],'150');assert.equal(vnSettings104['layout.v1.ok.opacity'],'50');assert.equal(vnSettings104['layout.v1.inexistente.x'],undefined);
+assert.equal(vnDefaults104({id:'g'},{...vnPrefs104,'layout.factory41.game:g|vn':'factory'},{'layout:game:g|vn':[['Forja',50,10]]},{},{} )['layout.v1.forja.x'],undefined);
+console.log('VN launcher control defaults validated');

@@ -239,7 +239,7 @@ public final class MainActivity extends Activity {
         }catch(android.content.pm.PackageManager.NameNotFoundException|RuntimeException ex){return false;}
     }
     boolean hasVnRuntime102(){return hasVnActivity102("7")&&hasVnActivity102("8");}
-    void openVn102(VnLaunchSource.Plan plan,boolean showControls,String keyboardMode) throws IOException{
+    void openVn102(VnLaunchSource.Plan plan,boolean showControls,String keyboardMode,String controlDefaults,String captureDir) throws IOException{
         if(isFinishing()||isDestroyed()||!activityResumed||!hasWindowFocus()||vnRunning102||!hasVnActivity102(plan.engine))
             throw new IOException("Motor VN indisponível");
         Intent intent=new Intent().setComponent(vnComponent102(plan.engine));
@@ -247,6 +247,8 @@ public final class MainActivity extends Activity {
         intent.putExtra("forja_save_dir",plan.saves.getPath());
         intent.putExtra("forja_show_controls",showControls);
         intent.putExtra("forja_keyboard_mode",keyboardMode);
+        intent.putExtra("forja_control_defaults",controlDefaults);
+        intent.putExtra("forja_capture_dir",captureDir);
         vnRunning102=true;vnWorkspace103=plan.workspace;
         try{startActivityForResult(intent,VN_REQUEST102);}
         catch(RuntimeException ex){vnRunning102=false;vnWorkspace103=null;throw ex;}
