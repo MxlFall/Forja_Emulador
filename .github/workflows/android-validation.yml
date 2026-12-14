@@ -14,6 +14,7 @@ on:
       - 'runtime/rpgm/**'
       - 'runtime/vn/prepare-runtimes.py'
       - 'runtime/vn/stage-integrated.py'
+      - 'runtime/vn/port_controls.py'
       - 'runtime/vn/licenses/**'
       - '.github/workflows/android-validation.yml'
   workflow_dispatch:
@@ -28,7 +29,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -131,6 +132,32 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Reutilizar payload RGSS fixado
+        id: rgss-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/forja-rgss-native
+          key: forja-rgss-ndk25-${{ runner.os }}-${{ hashFiles('runtime/rpgm/legacy-source/**', 'runtime/rpgm/build-native.py', 'runtime/vn/legacy-source/tools/forja_runtime_art.py', 'runtime/vn/port_controls.py', 'app/src/main/assets/assets/forja-buttons.json') }}
+      - uses: ruby/setup-ruby@v1
+        if: steps.rgss-cache.outputs.cache-hit != 'true'
+        with:
+          ruby-version: '3.1'
+      - name: Compilar os três RGSS pela receita original
+        if: steps.rgss-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -y
+          sudo apt-get install -y build-essential cmake autoconf automake libtool pkg-config bison xxd wget git unzip python3
+          "$RUNNER_TEMP/forja-brand-venv/bin/python" runtime/rpgm/build-native.py build "$RUNNER_TEMP/forja-rgss-native"
+      - name: Conferir payload RGSS em cada compilação
+        run: python3 runtime/rpgm/build-native.py verify "$RUNNER_TEMP/forja-rgss-native"
+      - name: Guardar apenas payload RGSS validado
+        if: steps.rgss-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/forja-rgss-native
+          key: ${{ steps.rgss-cache.outputs.cache-primary-key }}
       - name: Gerar biblioteca RenPy compartilhada sem publicar APK
         shell: bash
         run: |
@@ -144,7 +171,7 @@ jobs:
           python3 runtime/vn/prepare-runtimes.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json"
           python3 -c 'from PIL import Image' || python3 -m pip install --user Pillow
           python3 runtime/vn/stage-integrated.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json" --output "$RUNNER_TEMP/forja-vn-integrated"
-          python3 runtime/rpgm/stage-integrated.py "$RUNNER_TEMP/forja-vn-integrated"
+          python3 runtime/rpgm/stage-integrated.py "$RUNNER_TEMP/forja-vn-integrated" --rgss "$RUNNER_TEMP/forja-rgss-native"
           echo "FORJA_VN_GENERATED=$RUNNER_TEMP/forja-vn-integrated" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:

@@ -17,6 +17,32 @@ def replace(source,old,new):
 def cut(source,start,end):
     i=source.index(start);j=source.index(end,i)
     return source[:i]+source[j:]
+def stage_classic_java(out):
+    java=out/"rpgm-java/com/mxlfall/forja"
+    java.mkdir(parents=True,exist_ok=True)
+    for name in ("RpgClassicPerformance","RpgClassicSlots","RpgClassicSlotsPanel","RpgSaveCopies","RpgControlSettings","RpgControlSettingsStore","RpgLaunchPlan"):
+        shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
+    src=(JAVA/"RpgLabLaunch.java").read_text(encoding="utf-8")
+    src=cut(src,'            // The translation implementation','        }\n        JSONObject config=')
+    src=replace(src,'File captures=fixture?ForjaFolders.dir(c.getFilesDir(),"forja-smoke-captures"):ForjaFolders.captureRoot(ForjaFolders.root());',
+        'File captures=null;try{captures=ForjaFolders.capture((android.app.Activity)c);}catch(IOException ignored){}')
+    src=replace(src,'.put("captures",captures.getAbsolutePath())','.put("captures",captures==null?"":captures.getAbsolutePath())')
+    src=replace(src,'.put("controlVisible",controls.visibleInitially)','.put("controlVisible",i.getBooleanExtra("forja_show_controls",false))')
+    if "ForjaTranslations." in src or "ForjaRpgTranslations.install" in src:raise RuntimeError("Translation must remain deferred")
+    (java/"RpgLabLaunch.java").write_text(src,encoding="utf-8")
+    native=out/"rpgm-java/com/hatkid/mkxpz";native.mkdir(parents=True)
+    src=(LEGACY/"runtime/rpgm/ForjaPrivateActivity.java").read_text(encoding="utf-8")
+    src=replace(src,'captureFolder=new File(prepared.getString("captures"));','String capturePath=prepared.getString("captures");captureFolder=capturePath.isEmpty()?null:new File(capturePath);')
+    # Android may load uncompressed libraries directly from the APK, rather
+    # than extracting a file to nativeLibraryDir. SDL's existing loader and the
+    # package verifier check the actual library, not its extraction policy.
+    src=replace(src,'            if(!new File(getApplicationInfo().nativeLibraryDir,"libmkxp-z.so").isFile())\n                throw new IllegalStateException("Motor RGSS indisponível nesta arquitetura.");\n','')
+    (native/"MainActivity.java").write_text(src,encoding="utf-8")
+    src=(LEGACY/"runtime/rpgm/ForjaRpgSharedControls.java").read_text(encoding="utf-8")
+    src=replace(src,'()->{closeDrawer();showKeyboard(false);},null,this::confirmQuit','()->{closeDrawer();showKeyboard(false);},this::confirmQuit')
+    src=replace(src,'if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Capture directory");','if(dir==null||!dir.isDirectory()||!dir.canWrite())throw new IOException("Capture directory");')
+    (native/"ForjaRpgSharedControls.java").write_text(src,encoding="utf-8")
+
 def stage(out,rgss):
     java=out/"rpgm-java/com/mxlfall/forja"
     java.mkdir(parents=True,exist_ok=False)
@@ -48,28 +74,12 @@ def stage(out,rgss):
         NS+"excludeFromRecents":"true",NS+"configChanges":"orientation|screenSize|keyboardHidden|keyboard|uiMode|screenLayout|smallestScreenSize",
         NS+"theme":"@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"})
     if rgss:
-        for name in ("RpgClassicPerformance","RpgClassicSlots","RpgClassicSlotsPanel","RpgSaveCopies","RpgControlSettings","RpgControlSettingsStore","RpgLaunchPlan"):
-            shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
-        src=(JAVA/"RpgLabLaunch.java").read_text(encoding="utf-8")
-        src=cut(src,'            // The translation implementation','        }\n        JSONObject config=')
-        src=replace(src,'File captures=fixture?ForjaFolders.dir(c.getFilesDir(),"forja-smoke-captures"):ForjaFolders.captureRoot(ForjaFolders.root());',
-            'File captures=null;try{captures=ForjaFolders.capture((android.app.Activity)c);}catch(IOException ignored){}')
-        src=replace(src,'.put("captures",captures.getAbsolutePath())','.put("captures",captures==null?"":captures.getAbsolutePath())')
-        src=replace(src,'.put("controlVisible",controls.visibleInitially)','.put("controlVisible",i.getBooleanExtra("forja_show_controls",false))')
-        (java/"RpgLabLaunch.java").write_text(src,encoding="utf-8")
+        stage_classic_java(out)
         sdl=out/"rpgm-java/com/forja/rgss/sdl"
         shutil.copytree(rgss/"java/com/forja/rgss/sdl",sdl)
         spec=importlib.util.spec_from_file_location("original_rgss",LEGACY/"tools/rpgm_integrated_lab.py")
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
         activity=sdl/"SDLActivity.java";activity.write_text(module.patch_rgss_keyboard(activity.read_text()),encoding="utf-8")
-        native=out/"rpgm-java/com/hatkid/mkxpz";native.mkdir(parents=True)
-        src=(LEGACY/"runtime/rpgm/ForjaPrivateActivity.java").read_text(encoding="utf-8")
-        src=replace(src,'captureFolder=new File(prepared.getString("captures"));','String capturePath=prepared.getString("captures");captureFolder=capturePath.isEmpty()?null:new File(capturePath);')
-        (native/"MainActivity.java").write_text(src,encoding="utf-8")
-        src=(LEGACY/"runtime/rpgm/ForjaRpgSharedControls.java").read_text(encoding="utf-8")
-        src=replace(src,'()->{closeDrawer();showKeyboard(false);},null,this::confirmQuit','()->{closeDrawer();showKeyboard(false);},this::confirmQuit')
-        src=replace(src,'if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Capture directory");','if(dir==null||!dir.isDirectory()||!dir.canWrite())throw new IOException("Capture directory");')
-        (native/"ForjaRpgSharedControls.java").write_text(src,encoding="utf-8")
         with zipfile.ZipFile(out/"renpyandroid.aar") as aar:
             occupied=set(aar.namelist())
         for abi in ("arm64-v8a","armeabi-v7a","x86_64"):
@@ -85,6 +95,10 @@ def stage(out,rgss):
         license_dir=assets/"licenses/rgss";license_dir.mkdir(parents=True)
         shutil.copy2(rgss/"LICENSE.mkxp-z",license_dir/"LICENSE.mkxp-z")
         shutil.copy2(LEGACY/"tools/rpgm-source-lock.json",license_dir/"source-lock.json")
+        shutil.copytree(rgss/"notices",license_dir/"notices")
+        shutil.copy2(rgss/"payload-manifest.json",license_dir/"payload-manifest.json")
+        shutil.copytree(rgss/"metadata",license_dir/"metadata")
+        if (assets/"forja-rpg-buttons/forja-oval.png").read_bytes()!=(assets/"forja-oval.png").read_bytes():raise RuntimeError("RGSS approved button differs")
         ET.SubElement(app,"activity",{NS+"name":"com.hatkid.mkxpz.MainActivity",NS+"exported":"false",NS+"process":":rgss",
             NS+"excludeFromRecents":"true",NS+"configChanges":"orientation|screenSize|keyboardHidden|keyboard|uiMode|screenLayout|smallestScreenSize",
             NS+"theme":"@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"})

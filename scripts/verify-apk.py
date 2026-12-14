@@ -53,6 +53,17 @@ def main():
             require(hashlib.sha256(apk.read("assets/forja-art/Forja_Botoes.zip")).hexdigest()==report["control_art_sha256"],"Arte VN alterada")
             manifest=subprocess.check_output([str(sdk/"aapt"),"dump","xmltree",str(args.apk),"AndroidManifest.xml"],text=True)
             require("com.mxlfall.forja.RpgModernActivity" in manifest,"Activity RPG Maker MV/MZ ausente")
+            require("com.hatkid.mkxpz.MainActivity" in manifest,"Activity RGSS ausente")
+            require("ForjaSmokeActivity" not in manifest and "ForjaDirectSmokeActivity" not in manifest,"Activity de teste RGSS não permitida")
+            require(not any(n.startswith("assets/forja-smoke/") for n in apk.namelist()),"Fixture RGSS não permitida")
+            rgss=json.loads(apk.read("assets/licenses/rgss/payload-manifest.json"))
+            require(rgss["abis"]==["arm64-v8a","armeabi-v7a","x86_64"],"ABIs RGSS não verificadas")
+            for abi in rgss["abis"]:
+                for name in ("libmkxp-z.so","libSDL2.so","libruby.so","libSDL2_image.so","libSDL2_ttf.so","libSDL2_sound.so","libopenal.so"):
+                    with apk.open("lib/"+abi+"/"+name) as f:require(f.read(4)==b"\x7fELF","RGSS não ELF: "+abi+"/"+name)
+            require(apk.read("assets/forja-rpg-buttons/forja-oval.png")==apk.read("assets/forja-oval.png"),"Arte RGSS divergente")
+            require(any(n.startswith("assets/licenses/rgss/notices/") for n in apk.namelist()),"Avisos RGSS ausentes")
+            require(apk.read("assets/licenses/rgss/source-lock.json")== (ROOT/"runtime/rpgm/legacy-source/tools/rpgm-source-lock.json").read_bytes(),"Lock RGSS divergente")
             for asset in ("forja-modern-save.js","forja-modern-media.js","forja-modern-performance.js","forja-desktop.js"):
                 original=Path("runtime/rpgm/legacy-source/app/src/main/assets")/asset
                 require(apk.read("assets/"+asset)==original.read_bytes(),"Asset RPG Maker diferente: "+asset)

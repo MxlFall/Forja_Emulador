@@ -26,6 +26,17 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     assert len(art_hash)==64
     (out/"AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application><activity android:name="org.renpy.android.PythonSDLActivity" android:exported="false"/></application></manifest>',encoding="utf-8")
     rpg.stage(out,None)
+    rpg.stage_classic_java(out)
+    classic=(out/"rpgm-java/com/hatkid/mkxpz/MainActivity.java").read_text(encoding="utf-8")
+    router=(out/"rpgm-java/com/mxlfall/forja/RpgLabLaunch.java").read_text(encoding="utf-8")
+    classic_controls=(out/"rpgm-java/com/hatkid/mkxpz/ForjaRpgSharedControls.java").read_text(encoding="utf-8")
+    assert "RpgLabLaunch.prepare(this,i)" in classic and "resumeNativeThread()" in classic
+    assert "com.forja.rgss.sdl.SDLActivity" in classic
+    assert "ForjaRpgSharedControls" in classic and "RpgClassicSlotsPanel.open" in classic
+    assert "ForjaRpgSaves.install(" in router and "RpgClassicPerformance.apply(" in router
+    assert "ForjaTranslations." not in router and "ForjaRpgTranslations.install" not in router
+    assert "dir==null||!dir.isDirectory()" in classic_controls
+    assert "ForjaFolders.capture((android.app.Activity)c)" in router
     assets=out/"assets"
     java=out/"rpgm-java/com/mxlfall/forja"
     modern=(java/"RpgModernActivity.java").read_text(encoding="utf-8")
