@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "reference_run": 47489622730,
+  "upstream": "88d16d3fbce67e74a0d219e2ab9e81588184b1a2",
+  "git_dependencies": {
+    "SDL2": "5d249570393f7a37e037abf22cd6012a4cc56a71",
+    "SDL2_image": "12cb2e40330d256d9b1329647be8f366546d715c",
+    "SDL2_sound": "b975a2b906288d85ee83993d5389f215deec9a76",
+    "SDL2_ttf": "2a891473eaf05ba1707a4b7913e6c4db7de7458a",
+    "libogg": "be05b13e98b048f0b5a0f5fa8ce514d56db5f822",
+    "libtheora": "7ffd8b2ecfc2d93ae5e16028e7528e609266bfbf",
+    "libvorbis": "0657aee69dec8508a0011f47f3b69d7538e9d262",
+    "openal": "dc7d7054a5b4f3bec1dc23a42fd616a0847af948",
+    "openssl": "45e844fa2a14ec92d146bd8f5778ac130b6625fb",
+    "physfs": "eb3383b532c5f74bfeb42ec306ba2cf80eed988c",
+    "pixman": "37216a32839f59e8dcaa4c3951b3fcfc3f07852c",
+    "ruby": "5c1364a2f9a1ae601a8c5a62095290a1796d2e27",
+    "uchardet": "ae6302a016088ad07177f86d417b20010053632b"
+  },
+  "status": "source revisions and archive digest locked; license review and corresponding source pending",
+  "optional_uninitialized_submodules": {
+    "SDL2_image": {
+      "external/dav1d": "527d4cb4442b6fafdbd92b60b0dc09647c4f4dfe",
+      "external/jpeg": "9db4612eee1913e689f58ce62cd3b8708b290fd3",
+      "external/libavif": "5bcd7d031e058b171364916a4dbef5fc5d6a28e2",
+      "external/libjxl": "2dac6356c045c0773b109b3f9ef67df208fca05b",
+      "external/libpng": "4b9e071b2fc4216369372a3ed260d335dd036f15",
+      "external/libtiff": "17461f1659d6b7cf38318aca30b607f5a6948759",
+      "external/libwebp": "3bd82ea4782080c6500b786cf557f2debfe0ca1d",
+      "external/zlib": "0e68590d11e618d60866aa86629fbda128bc068a"
+    },
+    "openssl": {
+      "cloudflare-quiche": "7ab6a55cfe471267d61e4d28ba43d41defcd87e0",
+      "fuzz/corpora": "ce771805c094d098c25a218bc8e9f7344eccbc5a",
+      "gost-engine": "74b1f4fddbc2d6de969815b1992ddc1ae7c643fe",
+      "krb5": "784c38f50e70a739400cdd3f2620bac2e2788e6c",
+      "oqs-provider": "7bc597c04b534ddea9b6654481deb31ded8e1bbc",
+      "pkcs11-provider": "64fc325ac0f91d03d76b3546df2998d3a38c525b",
+      "pyca-cryptography": "7e33b0e7739d633c77b8c478620167f693ed13f4",
+      "python-ecdsa": "4096fa01715929e08b97e73f3173aee9d57f2a3f",
+      "tlsfuzzer": "61f45d9701294fd87ef92d2a7e3dfb076653a562",
+      "tlslite-ng": "77ef321dde1a9e6bcf94d73c80f8789a770d8031",
+      "wycheproof": "2196000605e45d91097147c9c71f26b72af58003"
+    }
+  },
+  "required_submodules": {
+    "SDL2_ttf": {
+      "external/freetype": "12c5e620858bd503731091e9371d06c0a3e7c967",
+      "external/harfbuzz": "e18e66409d0136cc8f8b05aac791f84314520676",
+      "external/freetype/subprojects/dlg": "72dfcc858c040c54a6a0b88fcb7e70ee186d3167"
+    }
+  },
+  "archives": {
+    "libiconv": {
+      "version": "1.18",
+      "file": "libiconv-1.18.tar.gz",
+      "sha256": "3b08f5f4f9b4eb82f151a7040bfd6fe6c6fb922efe4b1659c66ea933276965e8",
+      "bytes": 5822590,
+      "urls": [
+        "https://ftp.gnu.org/gnu/libiconv/libiconv-1.18.tar.gz",
+        "https://ftpmirror.gnu.org/libiconv/libiconv-1.18.tar.gz"
+      ],
+      "references": [
+        "https://github.com/macports/macports-ports/blob/a393aeeb96eec86beba798192d9058a55a135111/textproc/libiconv/Portfile",
+        "https://github.com/Homebrew/homebrew-core/blob/8b1b4c8e42bb52e1de38acd9f3194a7a21175d1e/Formula/lib/libiconv.rb"
+      ]
+    }
+  }
+}

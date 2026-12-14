@@ -1,0 +1,173 @@
+name: Forja v0.3.0 - candidato assinado para teste privado
+on:
+  push:
+    branches: [rpgm-beta1-lab]
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  FORJA_RGSS_LAB_ABIS: arm64-v8a,armeabi-v7a,x86_64
+  FORJA_RGSS_PRIVATE_CANDIDATE: '1'
+jobs:
+  universal:
+    if: ${{ github.event.repository.private == true && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message || '', '[private-candidate]')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: BookerRues9/mkxp-z-android-reworked
+          ref: 88d16d3fbce67e74a0d219e2ab9e81588184b1a2
+          path: upstream-mkxp
+          persist-credentials: false
+      - name: Testar isolamento e manifesto antes da compilação nativa
+        run: |
+          python3 -m py_compile tools/rpgm_integrated_lab.py tools/rpgm_private_manifest.py tools/renpy_build.py
+          python3 tests/rpgm_private_install_test.py
+      - name: Versões do candidato
+        working-directory: upstream-mkxp
+        run: python3 tools/deps.py ci-env >> "$GITHUB_ENV"
+      - name: Dependências do compilador
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y build-essential cmake autoconf automake libtool pkg-config bison xxd wget git unzip python3
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.1'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools ndk;25.2.9519653 build-tools;36.0.0"
+          log-accepted-android-sdk-licenses: false
+      - name: Configurar NDK e SDK
+        run: |
+          NDK="$ANDROID_HOME/ndk/25.2.9519653"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "ARCH=linux-x86_64" >> "$GITHUB_ENV"
+          echo "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
+          PLATFORM=$(sdkmanager --list 2>/dev/null | grep -o "platforms;${ANDROID_PLATFORM}[^ |]*" | sort -uV | tail -1)
+          test -n "$PLATFORM"
+          sdkmanager --install "$PLATFORM"
+      - name: Testar roteamento de saves no Ruby
+        run: ruby tests/rpgm_saves_test.rb
+      - name: Conferir repositório privado e modo candidato
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REPOSITORY" = MxlFall/Forja
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.private')" = true
+      - name: Compilar e reunir as três arquiteturas no mesmo runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          UP="$GITHUB_WORKSPACE/upstream-mkxp"
+          test "$GITHUB_WORKSPACE" != /
+          test "$(git -C "$UP" rev-parse HEAD)" = 88d16d3fbce67e74a0d219e2ab9e81588184b1a2
+          ruby tests/rpgm_fixture.rb "$RUNNER_TEMP/forja-rgss-fixtures"
+          mkdir -p "$RUNNER_TEMP/rgss-matrix"
+          for ABI in arm64-v8a armeabi-v7a x86_64; do
+            echo "::group::Compilar RGSS $ABI"
+            # Clean the isolated vendor checkout, never the Forja checkout.
+            git -C "$UP" reset --hard 88d16d3fbce67e74a0d219e2ab9e81588184b1a2
+            git -C "$UP" clean -ffdx
+            bash tools/rpgm_fetch_iconv.sh "$UP"
+            bash "$UP/app/jni/get_deps.sh"
+            python3 tools/rpgm_source_audit.py verify "$UP"
+            if test "$ABI" = arm64-v8a; then
+              python3 tools/rpgm_private_sources.py "$UP" "$RUNNER_TEMP/forja-rgss-sources"
+              echo "FORJA_RGSS_SOURCE_DIR=$RUNNER_TEMP/forja-rgss-sources" >> "$GITHUB_ENV"
+            fi
+            (cd "$UP/app/jni" && make ABI="$ABI" && cd mkxp-z && sh make_xxd.sh)
+            python3 tools/rpgm_prepare.py "$UP" "$ABI"
+            python3 tools/rpgm_smoke_prepare.py "$UP" "$RUNNER_TEMP/forja-rgss-fixtures"
+            (cd "$UP" && chmod +x gradlew && ./gradlew assembleDebug -PmkxpAbis="$ABI" --no-daemon --stacktrace)
+            APK=$(find "$UP/app/build/outputs/apk/debug" -name "*$ABI*.apk" -print -quit)
+            test -n "$APK"
+            unzip -p "$APK" "lib/$ABI/libSDL2.so" > "$RUNNER_TEMP/rgss-sdl.so"
+            llvm-readelf -Ws "$RUNNER_TEMP/rgss-sdl.so" > "$RUNNER_TEMP/rgss-sdl-symbols.txt"
+            grep -q Java_com_forja_rgss_sdl_SDLActivity "$RUNNER_TEMP/rgss-sdl-symbols.txt"
+            ! grep -q Java_org_libsdl_app_ "$RUNNER_TEMP/rgss-sdl-symbols.txt"
+            python3 tools/rpgm_integrated_lab.py stage "$UP" "$APK" "$RUNNER_TEMP/rgss-matrix/rgss-payload-$ABI" "$ABI"
+            echo "RGSS $ABI: payload aprovado." | tee -a "$GITHUB_STEP_SUMMARY"
+            rm -f "$RUNNER_TEMP/rgss-sdl.so" "$RUNNER_TEMP/rgss-sdl-symbols.txt"
+            echo "::endgroup::"
+          done
+          # Preserve only staged payloads, discard the complete vendor worktree.
+          test -f "$UP/app/jni/get_deps.sh"
+          rm -rf -- "$UP"
+          df -h "$HOME"
+      - name: Testar controles, cópias de saves e fontes
+        run: |
+          mkdir -p "$RUNNER_TEMP/forja-java-tests"
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/forja-java-tests" app/src/main/java/com/mxlfall/forja/RpgSaveCopies.java tests/RpgSaveCopiesTest.java app/src/main/java/com/mxlfall/forja/RpgControlSettings.java tests/RpgControlSettingsTest.java
+          java -cp "$RUNNER_TEMP/forja-java-tests" com.mxlfall.forja.RpgSaveCopiesTest
+          java -cp "$RUNNER_TEMP/forja-java-tests" com.mxlfall.forja.RpgControlSettingsTest
+          python3 tests/rpgm_source_audit_test.py
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-34 platforms;android-35 platforms;android-36 build-tools;34.0.0 build-tools;35.0.0 build-tools;36.0.0"
+          log-accepted-android-sdk-licenses: false
+      - name: Combinar ABIs selecionadas e preparar RenPy
+        run: |
+          python3 tools/rpgm_integrated_lab.py merge "$RUNNER_TEMP/rgss-matrix" "$RUNNER_TEMP/forja-rgss-lab"
+          echo "FORJA_RGSS_LAB_DIR=$RUNNER_TEMP/forja-rgss-lab" >> "$GITHUB_ENV"
+          echo "FORJA_LEGACY_DIR=$RUNNER_TEMP/forja-legacy-payload" >> "$GITHUB_ENV"
+          python3 -m pip install --user Pillow
+      - name: Preparar RenPy 7
+        run: python3 tools/renpy7_candidate.py
+      - name: Compilar APK combinado descartável
+        run: python3 tools/renpy_build.py
+      - name: Verificar todos os motores, recursos e manifesto do candidato
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release-unsigned.apk
+          python3 tools/rpgm_integrated_lab.py verify "$APK" "$FORJA_RGSS_LAB_DIR"
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          "$TOOLS/aapt" dump badging "$APK" > rpgm-combined-badging.txt
+          grep -F "package: name='com.mxlfall.forja' versionCode='27' versionName='0.3.0'" rpgm-combined-badging.txt
+          ! grep -q application-debuggable rpgm-combined-badging.txt
+          "$TOOLS/aapt" dump xmltree "$APK" AndroidManifest.xml > "$RUNNER_TEMP/candidate-manifest.txt"
+          ! grep -E 'Forja(Smoke|DirectSmoke)Activity' "$RUNNER_TEMP/candidate-manifest.txt"
+          python3 tools/rpgm_private_manifest.py "$RUNNER_TEMP/candidate-manifest.txt"
+      - name: Assinar com a chave permanente e conferir certificado
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.FORJA_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.FORJA_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASSWORD"
+          umask 077
+          KEY="$RUNNER_TEMP/forja.p12"
+          trap 'rm -f "$KEY"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEY"
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p dist
+          "$TOOLS/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$TOOLS/apksigner" sign --ks "$KEY" --ks-key-alias forja --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out dist/Forja-v0.3.0-assinado.apk "$RUNNER_TEMP/aligned.apk"
+          "$TOOLS/apksigner" verify --verbose --print-certs dist/Forja-v0.3.0-assinado.apk | tee "$RUNNER_TEMP/forja-signature.txt"
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/forja-signature.txt")
+          test "$actual" = "30e4c5cc13875f9ab1decf7a8adc7016be1ad3d7e61b8635cd6b4625b94d57dd"
+          tar -czf dist/Forja-v0.3.0-fontes-RGSS-privado.tar.gz -C "$FORJA_RGSS_SOURCE_DIR" .
+          cp rpgm-combined-report.json dist/Forja-v0.3.0-relatorio.json
+          (cd dist && sha256sum *.apk *.tar.gz *.json > SHA256SUMS.txt)
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+      - name: Disponibilizar somente no rascunho privado do titular
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = MxlFall/Forja
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.private')" = true
+          TAG="v0.3.0-teste-privado-${GITHUB_SHA:0:8}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Rascunho já existe. Não sobrescrever."
+            exit 1
+          fi
+          gh release create "$TAG" dist/Forja-v0.3.0-assinado.apk dist/Forja-v0.3.0-fontes-RGSS-privado.tar.gz dist/Forja-v0.3.0-relatorio.json dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "Forja v0.3.0 — teste privado do titular" --notes "Candidato exclusivamente para teste pessoal do titular, não distribuição pública ou a terceiros. Certificado original verificado. Laboratório universal 47599927732 aprovou RGSS XP/VX/VX Ace sintéticos no x86; este binário sem fixtures ainda precisa de teste físico ARM e regressão VN. Snapshot de fontes RGSS e scripts do projeto anexado; revisão de licenças e fonte correspondente completa permanece pendente. Nenhuma licença do Forja foi alterada. Faça backup dos jogos e saves antes de testar."
+          echo "Rascunho privado com APK e fontes RGSS criado." >> "$GITHUB_STEP_SUMMARY"

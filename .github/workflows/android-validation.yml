@@ -11,6 +11,7 @@ on:
       - 'docs/dependency-lock.json'
       - 'docs/dependency-notice-sources.json'
       - 'runtime/rar5/**'
+      - 'runtime/rpgm/**'
       - 'runtime/vn/prepare-runtimes.py'
       - 'runtime/vn/stage-integrated.py'
       - 'runtime/vn/licenses/**'
@@ -55,6 +56,8 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
           javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
+      - name: Validar fontes e testes originais RPG Maker
+        run: python3 runtime/rpgm/validate-port.py
       - name: SDK Android 35
         shell: bash
         run: |

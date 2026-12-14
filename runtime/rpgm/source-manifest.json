@@ -1,0 +1,428 @@
+{
+  "schema": 1,
+  "repository": "MxlFall/Forja",
+  "branch": "forja-rebuild",
+  "commit": "4611f30fb3eddaa545845ca2437b37ed546be71e",
+  "files": [
+    {
+      "path": ".github/workflows/rpgm-modern-ci.yml",
+      "git_blob": "ca64abf277c385ed6a2abd303e0cd6fb172bd34b",
+      "bytes": 6982,
+      "mode": "100644"
+    },
+    {
+      "path": ".github/workflows/rpgm-private-candidate.yml",
+      "git_blob": "714fdff98cd8e573951fa3a49424bed653fcbcbd",
+      "bytes": 10277,
+      "mode": "100644"
+    },
+    {
+      "path": ".github/workflows/rpgm-universal-ci.yml",
+      "git_blob": "493380cd8c94b6ffb7738e2bd35ad44f3e17a90c",
+      "bytes": 10944,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/debug/java/com/mxlfall/forja/RpgModernSmokeActivity.java",
+      "git_blob": "22d8132fdc01333b5a501402a4f75a8b09f34ea4",
+      "bytes": 13142,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/assets/forja-desktop.js",
+      "git_blob": "55b2e7f4912195bc779bc6162ce341e00806af6e",
+      "bytes": 14220,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/assets/forja-modern-media.js",
+      "git_blob": "460f8e3dd7dbf70caf0cb9c35d66302937dcea17",
+      "bytes": 8814,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/assets/forja-modern-performance.js",
+      "git_blob": "76511abb5aef6fb0703c23b129ec4102d72efc4b",
+      "bytes": 1865,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/assets/forja-modern-save.js",
+      "git_blob": "bee79be4901a97a3bf934e29b0143e0397b40993",
+      "bytes": 16922,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaCompactKeyboard.java",
+      "git_blob": "ea734fa0e9adf1e9c644545fba4745999cab1552",
+      "bytes": 7919,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaFolders.java",
+      "git_blob": "2890f48f83a565405bbde604df7b6dedf00d655b",
+      "bytes": 9654,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaTranslations.java",
+      "git_blob": "dc4a306e2be4c6bfadcea965c3e90d1ee4e0cb63",
+      "bytes": 16559,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/Game.java",
+      "git_blob": "51c230fdebc53464fc4cef7875de9014602cb22e",
+      "bytes": 1013,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/GameData.java",
+      "git_blob": "4519fd8f3616d50bda43d4d9728dca67691f6f08",
+      "bytes": 9341,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/PcGameValidator.java",
+      "git_blob": "dbbce5904c41567acc39d052dfee3f08851fd66c",
+      "bytes": 7626,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RenPyGames.java",
+      "git_blob": "963d2d3f912f5c67a3ed8fdb960ce948ff54b8d5",
+      "bytes": 7968,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgClassicPerformance.java",
+      "git_blob": "ab88bbbb6734116731b612b918ea92faf337a4fb",
+      "bytes": 5786,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgClassicSlots.java",
+      "git_blob": "d9d02c979e28f82acf361762bf42ca9b446d5c9b",
+      "bytes": 8373,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgClassicSlotsPanel.java",
+      "git_blob": "395b85704e455a301b2811a8075b20685e52b475",
+      "bytes": 10275,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgControlSettings.java",
+      "git_blob": "1806303a0ace7907d7437a3cc1145de5b8a236b3",
+      "bytes": 1845,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgControlSettingsStore.java",
+      "git_blob": "b721388524ab0571f3cd25f47939fd254c20a201",
+      "bytes": 674,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgCoreOverrides.java",
+      "git_blob": "20255146f25396e72f6c78843d7207ea74b7c20d",
+      "bytes": 1342,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgDesktopFiles.java",
+      "git_blob": "8f797ddba761cfe954b61474c5e7aec6b8e816dd",
+      "bytes": 3831,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgLabLaunch.java",
+      "git_blob": "628fd3de0d8b35609336ea30533b65db1a2cf02e",
+      "bytes": 7164,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgLaunchPlan.java",
+      "git_blob": "3ac08b6465ca02895deed0e1ef8bdc5771a01235",
+      "bytes": 2194,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgModernActivity.java",
+      "git_blob": "b6fdb3a1f90631fcd101fbafb83b4b6a6f357850",
+      "bytes": 101042,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgModernConfig.java",
+      "git_blob": "1d32fc81d85b8dd775a81453afab851d7527b74f",
+      "bytes": 4983,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgModernPerformance.java",
+      "git_blob": "94f6e4bc616c9b034606cd2198e43237aff7909f",
+      "bytes": 4578,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgModernTranslations.java",
+      "git_blob": "5763dc169b856b9ffa5e9ca66bc302f9e56178c0",
+      "bytes": 6863,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgMvCompat.java",
+      "git_blob": "91f599aad253bbad6af731b6dbd4c7b9d6082aff",
+      "bytes": 5060,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgPluginData.java",
+      "git_blob": "3106fce75aed8ca6938fdcb1956404b9ad689a4d",
+      "bytes": 4658,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgSaveCopies.java",
+      "git_blob": "585732e86423316117d786dcd4b8c02973e192b1",
+      "bytes": 9850,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgWebFiles.java",
+      "git_blob": "8c46d40fd6d9ac4ac17c16f629ba461ef4f02578",
+      "bytes": 6380,
+      "mode": "100644"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RpgWebSaves.java",
+      "git_blob": "6c6c147b0e3b2f18a8c450dd5929fc4ed5357e07",
+      "bytes": 5558,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/rgss-release-checklist.md",
+      "git_blob": "63e2569db4d1f9997f2517719b7ffeacb4cb7c4f",
+      "bytes": 3595,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/rpgmaker-modern.md",
+      "git_blob": "a085d16460b2187991f7413cd5ab0ce5e0b41046",
+      "bytes": 21437,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/rpgmaker.md",
+      "git_blob": "16d2bc19fee764331fc45caedce2bb694919de26",
+      "bytes": 21277,
+      "mode": "100644"
+    },
+    {
+      "path": "runtime/forja_rpg_saves.rb",
+      "git_blob": "eccf90582d514fb8ffe0f83db6c1cf8901f70d14",
+      "bytes": 4485,
+      "mode": "100644"
+    },
+    {
+      "path": "runtime/forja_rpg_translations.rb",
+      "git_blob": "e6e1ac2bf4849cf7211168b96c83483a21139986",
+      "bytes": 7858,
+      "mode": "100644"
+    },
+    {
+      "path": "runtime/rpgm/ForjaDirectSmokeActivity.java",
+      "git_blob": "7c4ad03d4985647e356d95162a39dc0151f88d5e",
+      "bytes": 2823,
+      "mode": "100644"
+    },
+    {
+      "path": "runtime/rpgm/ForjaIntegratedLabActivity.java",
+      "git_blob": "b355145439a8e8279b428d671de321e6a266cf53",
+      "bytes": 9114,
+      "mode": "100644"
+    },
+    {
+      "path": "runtime/rpgm/ForjaPrivateActivity.java",
+      "git_blob": "a1f27c2f59d0cffb86b07e8ed611e9070d061972",
+      "bytes": 7215,
+      "mode": "100644"
+    },
+    {
+      "path": "runtime/rpgm/ForjaRpgControls.java",
+      "git_blob": "6a88f79a8fae06895a1f1671820d7f51eff2e558",
+      "bytes": 12430,
+      "mode": "100644"
+    },
+    {
+      "path": "runtime/rpgm/ForjaRpgSharedControls.java",
+      "git_blob": "7b5ba1fa0e810de567a64c32dee7bd1c95d9e473",
+      "bytes": 25106,
+      "mode": "100644"
+    },
+    {
+      "path": "runtime/rpgm/forja_dialogue_mask_experiment.rb",
+      "git_blob": "ed503c08c0fc8f7174b906db3aed6cf8e8674831",
+      "bytes": 3849,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/PcGameValidatorTest.java",
+      "git_blob": "9aed06d361c9d675b2cd07c037b68e2652be03e5",
+      "bytes": 3334,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/RpgClassicSlotsTest.java",
+      "git_blob": "92219d29d1a9d36ce90be91a6022717fbb2b6475",
+      "bytes": 4858,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/RpgControlSettingsTest.java",
+      "git_blob": "3d11a171b21357d2ea546e15fe3c0713b63925f9",
+      "bytes": 1539,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/RpgSaveCopiesTest.java",
+      "git_blob": "3f7248f4672af72a875ce57467ba4b400706b35a",
+      "bytes": 2998,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/RpgWebRuntimeTest.java",
+      "git_blob": "34729c99b666737a617c8f7bc68be08958695812",
+      "bytes": 10323,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/rgss_dialogue_mask_test.rb",
+      "git_blob": "2317df735c4d18a32680ca3e3fc2065496320749",
+      "bytes": 4115,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/rpgm_desktop_test.js",
+      "git_blob": "3a0ed0e919e9863e51bd182ed74aaa60a94e873e",
+      "bytes": 3559,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/rpgm_fixture.rb",
+      "git_blob": "7838d238a122c104bd6dbd5f3e82e63ba1bf0447",
+      "bytes": 3978,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/rpgm_modern_media_test.js",
+      "git_blob": "cb63c05693166945081d9ffe61212588ec922cad",
+      "bytes": 3278,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/rpgm_modern_performance_test.js",
+      "git_blob": "b0a5ce14e5fb322308e7ffccc901af0b9d7a38ff",
+      "bytes": 1273,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/rpgm_modern_save_test.js",
+      "git_blob": "1a774d6b100af91dc7e6937ff50143c50855b7eb",
+      "bytes": 2436,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/rpgm_modern_slots_test.js",
+      "git_blob": "795689d37f893016000a626078ccb2b7525b370a",
+      "bytes": 5821,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/rpgm_saves_test.rb",
+      "git_blob": "ad4ace1d4c442e9ea5e624749f1d67d2ccace4bf",
+      "bytes": 2699,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/rpgm_source_audit_test.py",
+      "git_blob": "a8d27788d340994d597b9120fbf04a01ae6525cf",
+      "bytes": 4291,
+      "mode": "100644"
+    },
+    {
+      "path": "third-party-notices/README.md",
+      "git_blob": "1de32db07a9d6d3dc53d8ac61f5861220bced804",
+      "bytes": 2159,
+      "mode": "100644"
+    },
+    {
+      "path": "third-party-notices/TheoraPlay-LICENSE.txt",
+      "git_blob": "615232264f2d87f8600a195d5185094103071061",
+      "bytes": 887,
+      "mode": "100644"
+    },
+    {
+      "path": "third-party-notices/mkxp-z-android-GPL-3.0.txt",
+      "git_blob": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+      "bytes": 35149,
+      "mode": "100644"
+    },
+    {
+      "path": "third-party-notices/mkxp-z-core-COPYING.txt",
+      "git_blob": "d159169d1050894d3ea3b98e1c965c4058208fe1",
+      "bytes": 18092,
+      "mode": "100644"
+    },
+    {
+      "path": "tools/rpgm-source-lock.json",
+      "git_blob": "404504a14f5bd7080b928f9f0d10463d34b19fd7",
+      "bytes": 3314,
+      "mode": "100644"
+    },
+    {
+      "path": "tools/rpgm_fetch_iconv.sh",
+      "git_blob": "c745810106d7fb64c0f90f38ae9acd18df142b22",
+      "bytes": 1429,
+      "mode": "100644"
+    },
+    {
+      "path": "tools/rpgm_integrated_lab.py",
+      "git_blob": "30f25bf9f8140def2f00f7162609505b4237c4e3",
+      "bytes": 13488,
+      "mode": "100644"
+    },
+    {
+      "path": "tools/rpgm_prepare.py",
+      "git_blob": "f72343b5bfb040e5e85cee4991a2d2e7a361b0a3",
+      "bytes": 1945,
+      "mode": "100644"
+    },
+    {
+      "path": "tools/rpgm_private_manifest.py",
+      "git_blob": "094944101c310c4d921efe40ce0a595fd4113e0e",
+      "bytes": 1520,
+      "mode": "100644"
+    },
+    {
+      "path": "tools/rpgm_private_sources.py",
+      "git_blob": "719df76267226c9b34d27bb411654980dfe92aa9",
+      "bytes": 3279,
+      "mode": "100644"
+    },
+    {
+      "path": "tools/rpgm_smoke_prepare.py",
+      "git_blob": "3457715dbe0b303ffe96885857dd7c48f6e32981",
+      "bytes": 6564,
+      "mode": "100644"
+    },
+    {
+      "path": "tools/rpgm_source_audit.py",
+      "git_blob": "ad96901ecdafaa485398b1dc7191a9cd97333249",
+      "bytes": 6832,
+      "mode": "100644"
+    }
+  ]
+}

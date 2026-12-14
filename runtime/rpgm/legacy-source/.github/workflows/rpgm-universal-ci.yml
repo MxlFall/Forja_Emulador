@@ -1,0 +1,199 @@
+name: Forja v0.3.0 - APK universal de laboratório
+on:
+  push:
+    branches: [rpgm-beta1-lab]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  FORJA_RGSS_LAB_ABIS: arm64-v8a,armeabi-v7a,x86_64
+jobs:
+  universal:
+    if: ${{ github.event.repository.private == true && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message || '', '[universal-ci]')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: BookerRues9/mkxp-z-android-reworked
+          ref: 88d16d3fbce67e74a0d219e2ab9e81588184b1a2
+          path: upstream-mkxp
+          persist-credentials: false
+      - name: Versões do candidato
+        working-directory: upstream-mkxp
+        run: python3 tools/deps.py ci-env >> "$GITHUB_ENV"
+      - name: Dependências do compilador
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y build-essential cmake autoconf automake libtool pkg-config bison xxd wget git unzip python3
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.1'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools ndk;25.2.9519653 build-tools;36.0.0"
+          log-accepted-android-sdk-licenses: false
+      - name: Configurar NDK e SDK
+        run: |
+          NDK="$ANDROID_HOME/ndk/25.2.9519653"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "ARCH=linux-x86_64" >> "$GITHUB_ENV"
+          echo "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
+          PLATFORM=$(sdkmanager --list 2>/dev/null | grep -o "platforms;${ANDROID_PLATFORM}[^ |]*" | sort -uV | tail -1)
+          test -n "$PLATFORM"
+          sdkmanager --install "$PLATFORM"
+      - name: Testar roteamento de saves no Ruby
+        run: ruby tests/rpgm_saves_test.rb
+      - name: Compilar e reunir as três arquiteturas no mesmo runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          UP="$GITHUB_WORKSPACE/upstream-mkxp"
+          test "$GITHUB_WORKSPACE" != /
+          test "$(git -C "$UP" rev-parse HEAD)" = 88d16d3fbce67e74a0d219e2ab9e81588184b1a2
+          ruby tests/rpgm_fixture.rb "$RUNNER_TEMP/forja-rgss-fixtures"
+          mkdir -p "$RUNNER_TEMP/rgss-matrix"
+          for ABI in arm64-v8a armeabi-v7a x86_64; do
+            echo "::group::Compilar RGSS $ABI"
+            # Clean the isolated vendor checkout, never the Forja checkout.
+            git -C "$UP" reset --hard 88d16d3fbce67e74a0d219e2ab9e81588184b1a2
+            git -C "$UP" clean -ffdx
+            bash tools/rpgm_fetch_iconv.sh "$UP"
+            bash "$UP/app/jni/get_deps.sh"
+            python3 tools/rpgm_source_audit.py verify "$UP"
+            (cd "$UP/app/jni" && make ABI="$ABI" && cd mkxp-z && sh make_xxd.sh)
+            python3 tools/rpgm_prepare.py "$UP" "$ABI"
+            python3 tools/rpgm_smoke_prepare.py "$UP" "$RUNNER_TEMP/forja-rgss-fixtures"
+            (cd "$UP" && chmod +x gradlew && ./gradlew assembleDebug -PmkxpAbis="$ABI" --no-daemon --stacktrace)
+            APK=$(find "$UP/app/build/outputs/apk/debug" -name "*$ABI*.apk" -print -quit)
+            test -n "$APK"
+            unzip -p "$APK" "lib/$ABI/libSDL2.so" > "$RUNNER_TEMP/rgss-sdl.so"
+            llvm-readelf -Ws "$RUNNER_TEMP/rgss-sdl.so" > "$RUNNER_TEMP/rgss-sdl-symbols.txt"
+            grep -q Java_com_forja_rgss_sdl_SDLActivity "$RUNNER_TEMP/rgss-sdl-symbols.txt"
+            ! grep -q Java_org_libsdl_app_ "$RUNNER_TEMP/rgss-sdl-symbols.txt"
+            python3 tools/rpgm_integrated_lab.py stage "$UP" "$APK" "$RUNNER_TEMP/rgss-matrix/rgss-payload-$ABI" "$ABI"
+            echo "RGSS $ABI: payload aprovado." | tee -a "$GITHUB_STEP_SUMMARY"
+            rm -f "$RUNNER_TEMP/rgss-sdl.so" "$RUNNER_TEMP/rgss-sdl-symbols.txt"
+            echo "::endgroup::"
+          done
+          # Preserve only staged payloads, discard the complete vendor worktree.
+          test -f "$UP/app/jni/get_deps.sh"
+          rm -rf -- "$UP"
+          df -h "$HOME"
+      - name: Testar controles, cópias de saves e fontes
+        run: |
+          mkdir -p "$RUNNER_TEMP/forja-java-tests"
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/forja-java-tests" app/src/main/java/com/mxlfall/forja/RpgSaveCopies.java tests/RpgSaveCopiesTest.java app/src/main/java/com/mxlfall/forja/RpgControlSettings.java tests/RpgControlSettingsTest.java
+          java -cp "$RUNNER_TEMP/forja-java-tests" com.mxlfall.forja.RpgSaveCopiesTest
+          java -cp "$RUNNER_TEMP/forja-java-tests" com.mxlfall.forja.RpgControlSettingsTest
+          python3 tests/rpgm_source_audit_test.py
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-34 platforms;android-35 platforms;android-36 build-tools;34.0.0 build-tools;35.0.0 build-tools;36.0.0"
+          log-accepted-android-sdk-licenses: false
+      - name: Combinar ABIs selecionadas e preparar RenPy
+        run: |
+          python3 tools/rpgm_integrated_lab.py merge "$RUNNER_TEMP/rgss-matrix" "$RUNNER_TEMP/forja-rgss-lab"
+          echo "FORJA_RGSS_LAB_DIR=$RUNNER_TEMP/forja-rgss-lab" >> "$GITHUB_ENV"
+          echo "FORJA_LEGACY_DIR=$RUNNER_TEMP/forja-legacy-payload" >> "$GITHUB_ENV"
+          python3 -m pip install --user Pillow
+      - name: Preparar RenPy 7
+        run: python3 tools/renpy7_candidate.py
+      - name: Compilar APK combinado descartável
+        run: python3 tools/renpy_build.py
+      - name: Verificar motores e ícones originais
+        run: |
+          APK=app/build/outputs/apk/release/app-release-unsigned.apk
+          python3 tools/rpgm_integrated_lab.py verify "$APK" "$FORJA_RGSS_LAB_DIR"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > rpgm-combined-badging.txt
+          grep -q "package: name='com.mxlfall.forja.lab'" rpgm-combined-badging.txt
+      - name: Assinatura descartável exclusiva do laboratório
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/lab.jks" -storepass android -keypass android -alias lab -keyalg RSA -keysize 2048 -validity 7 -dname "CN=Forja Lab"
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          "$TOOLS/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/lab-aligned.apk"
+          "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/lab.jks" --ks-pass pass:android --key-pass pass:android --out "$RUNNER_TEMP/forja-combined-test.apk" "$RUNNER_TEMP/lab-aligned.apk"
+          "$TOOLS/apksigner" verify "$RUNNER_TEMP/forja-combined-test.apk"
+          rm -f "$RUNNER_TEMP/lab.jks"
+      - name: Liberar espaço de compilação antes de iniciar Android virtual
+        run: |
+          test -s "$RUNNER_TEMP/forja-combined-test.apk"
+          rm -rf -- "$RUNNER_TEMP/forja-renpy-850" "$RUNNER_TEMP/forja-renpy7-build" "$RUNNER_TEMP/forja-legacy-payload" "$RUNNER_TEMP/forja-rgss-lab" "$RUNNER_TEMP/rgss-matrix"
+          rm -f -- "$RUNNER_TEMP/lab-aligned.apk" app/build/outputs/apk/release/app-release-unsigned.apk
+          # Only on a disposable GitHub-hosted runner, after the verified APK
+          # has been produced: the native compiler is no longer needed.
+          test "$RUNNER_OS" = Linux
+          test -n "$GITHUB_ACTIONS"
+          test -n "$ANDROID_HOME"
+          test "$(realpath "$ANDROID_HOME")" = /usr/local/lib/android/sdk
+          if test -d "$ANDROID_HOME/ndk/25.2.9519653"; then
+            du -sh "$ANDROID_HOME/ndk/25.2.9519653"
+            rm -rf -- "$ANDROID_HOME/ndk/25.2.9519653"
+          fi
+          test -s "$RUNNER_TEMP/forja-combined-test.apk"
+          df -h "$HOME"
+          echo "APK de laboratório preservado, sem upload."
+      - name: Preparar imagem Android e conferir espaço real
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'build-tools;37.0.0' platform-tools 'platforms;android-30' emulator 'system-images;android-30;default;x86_64'
+          mkdir -p "$HOME/.android/avd"
+          # The image is already installed. Require 9 GiB free, above the
+          # 7372.80 MB userdata requirement seen in the failed run.
+          available=$(df -Pk "$HOME/.android/avd" | awk 'NR==2 {print $4}')
+          if (( available < 9*1024*1024 )); then
+            # These are rebuildable compiler caches on this runner only;
+            # there are no more Gradle steps after signing.
+            test "$HOME" = /home/runner
+            rm -rf -- "$HOME/.gradle/caches" "$HOME/.gradle/wrapper/dists"
+            available=$(df -Pk "$HOME/.android/avd" | awk 'NR==2 {print $4}')
+          fi
+          if (( available < 9*1024*1024 )); then
+            # All compilation/signing steps have finished. On the disposable
+            # hosted runner, remove other preinstalled NDKs and CMake versions.
+            test "$(realpath "$ANDROID_HOME")" = /usr/local/lib/android/sdk
+            for folder in "$ANDROID_HOME"/ndk/* "$ANDROID_HOME"/cmake/*; do
+              test -d "$folder" || continue
+              test ! -L "$folder" || continue
+              du -sh "$folder"
+              rm -rf -- "$folder"
+              available=$(df -Pk "$HOME/.android/avd" | awk 'NR==2 {print $4}')
+              if (( available >= 9*1024*1024 )); then break; fi
+            done
+          fi
+          df -h "$HOME/.android/avd"
+          echo "Espaço após instalar imagem: ${available} KiB"
+          if (( available < 9*1024*1024 )); then
+            echo "::error::Espaço insuficiente para AVD antes da inicialização: ${available} KiB; mínimo de segurança 9437184 KiB."
+            exit 1
+          fi
+      - name: Permitir KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          df -h "$HOME"
+      - name: Testar RGSS no mesmo APK que RenPy
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save -partition-size 2048 -no-metrics
+          emulator-boot-timeout: 600
+          disable-animations: true
+          script: bash tools/rpgm_smoke_run.sh "$RUNNER_TEMP/forja-combined-test.apk" com.mxlfall.forja.lab 1
+      - name: Resumo da execução local
+        if: always()
+        run: |
+          if test -f rpgm-smoke-report/results.txt; then
+            cat rpgm-smoke-report/results.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          if test -f rpgm-combined-report.json; then
+            echo "APK universal combinado verificado; execução ARM física não testada." >> "$GITHUB_STEP_SUMMARY"
+          fi

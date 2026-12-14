@@ -1,0 +1,122 @@
+name: Forja v0.4.0 - integração MV e MZ
+on:
+  push:
+    branches: [modern-v040]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      run_for_candidate:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  modern:
+    if: ${{ github.event.repository.private == true && (inputs.run_for_candidate == true || github.event_name == 'workflow_dispatch' || (!contains(github.event.head_commit.message || '', '[integration-ci]') && !contains(github.event.head_commit.message || '', '[candidate-prep]') && !contains(github.event.head_commit.message || '', '[modern-candidate]'))) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Testar reconhecimento, caminhos e saves
+        run: |
+          mkdir -p "$RUNNER_TEMP/forja-modern-tests"
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/forja-modern-tests" app/src/main/java/com/mxlfall/forja/{PcGameValidator,RpgWebFiles,RpgWebSaves,RpgMvCompat,RpgDesktopFiles,RpgPluginData,RpgCoreOverrides}.java tests/{PcGameValidatorTest,RpgWebRuntimeTest}.java
+          java -cp "$RUNNER_TEMP/forja-modern-tests" com.mxlfall.forja.PcGameValidatorTest
+          java -cp "$RUNNER_TEMP/forja-modern-tests" com.mxlfall.forja.RpgWebRuntimeTest
+          node tests/rpgm_modern_save_test.js
+          node tests/rpgm_modern_slots_test.js
+          node tests/rpgm_modern_media_test.js
+          node tests/rpgm_desktop_test.js
+          ruby tests/rpgm_translations_test.rb
+          ruby tests/rpgm_saves_test.rb
+          python3 -m py_compile tools/rpgm_integrated_lab.py
+          python3 -m py_compile tools/renpy_build.py
+          python3 tests/forja_vn_runtime_syntax.py
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+          log-accepted-android-sdk-licenses: false
+      - name: Compilar classes do painel e teclado RenPy contra Android SDK
+        run: |
+          mkdir -p "$RUNNER_TEMP/forja-edge-test"
+          sed 's/^package com.mxlfall.forja;/package org.renpy.android;/' app/src/main/java/com/mxlfall/forja/ForjaCompactKeyboard.java > "$RUNNER_TEMP/forja-edge-test/ForjaCompactKeyboard.java"
+          javac -encoding UTF-8 -cp "$ANDROID_HOME/platforms/android-35/android.jar" -d "$RUNNER_TEMP/forja-edge-test" runtime/android/ForjaEdgeControls.java "$RUNNER_TEMP/forja-edge-test/ForjaCompactKeyboard.java"
+      - name: Preparar os mesmos recursos originais do APK
+        run: |
+          mkdir -p app/src/main/assets/forja-art
+          if [ -f app/src/main/assets/forja-art/Forja_Botoes.zip ]; then
+            rm -f app/src/main/assets/forja-art/virtual-buttons.zip
+          else
+            unzip -p Forja-recursos.zip virtual-buttons.zip > app/src/main/assets/forja-art/virtual-buttons.zip
+          fi
+          cp forja-oval.png app/src/main/assets/forja-oval.png
+      - name: Gerar três vídeos sintéticos para teste de sequência
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update -y && sudo apt-get install -y ffmpeg)
+          mkdir -p app/src/debug/assets/forja-media-test
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:sample_rate=44100:duration=0.5" -c:a libvorbis -y app/src/debug/assets/forja-media-test/only.ogg
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "sine=frequency=550:sample_rate=44100:duration=0.5" -c:a aac -y app/src/debug/assets/forja-media-test/only.m4a
+          for color in red green blue; do
+            ffmpeg -hide_banner -loglevel error -f lavfi -i "color=c=$color:s=64x64:r=10:d=0.5" -c:v libvpx -b:v 30k -an -y "app/src/debug/assets/forja-media-test/$color.webm"
+          done
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "testsrc2=s=854x480:r=30:d=46" -f lavfi -i "sine=frequency=440:sample_rate=44100:duration=46" -c:v libx264 -threads 2 -profile:v baseline -level 3.1 -pix_fmt yuv420p -movflags +faststart -c:a aac -ac 2 -shortest -y app/src/debug/assets/forja-media-test/long.mp4
+      - name: Compilar biblioteca Android de teste
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Preparar Android virtual e garantir espaço após instalação
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = Linux
+          test "$GITHUB_ACTIONS" = true
+          test "$HOME" = /home/runner
+          test "$(realpath "$ANDROID_HOME")" = /usr/local/lib/android/sdk
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          # Install the exact image before measuring space. No further Gradle
+          # or NDK compilation runs in this disposable hosted job.
+          sdkmanager --install 'build-tools;37.0.0' platform-tools 'platforms;android-30' emulator 'system-images;android-30;google_apis;x86_64'
+          mkdir -p "$HOME/.android/avd"
+          available=$(df -Pk "$HOME/.android/avd" | awk 'NR==2 {print $4}')
+          if (( available < 9*1024*1024 )); then
+            rm -rf -- "$HOME/.gradle/caches" "$HOME/.gradle/wrapper/dists"
+            available=$(df -Pk "$HOME/.android/avd" | awk 'NR==2 {print $4}')
+          fi
+          if (( available < 9*1024*1024 )); then
+            for folder in "$ANDROID_HOME"/ndk/* "$ANDROID_HOME"/cmake/*; do
+              test -d "$folder" || continue
+              test ! -L "$folder" || continue
+              du -sh "$folder"
+              rm -rf -- "$folder"
+              available=$(df -Pk "$HOME/.android/avd" | awk 'NR==2 {print $4}')
+              if (( available >= 9*1024*1024 )); then break; fi
+            done
+          fi
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          df -h "$HOME/.android/avd"
+          echo "Espaço disponível após instalar imagem: ${available} KiB"
+          if (( available < 9*1024*1024 )); then
+            echo "::error::Espaço insuficiente para AVD: ${available} KiB; mínimo 9437184 KiB."
+            exit 1
+          fi
+      - name: Permitir KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          df -h "$HOME"
+      - name: Executar fixtures MV e MZ no WebView Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-save -partition-size 2048 -no-metrics
+          emulator-boot-timeout: 600
+          disable-animations: true
+          script: bash tools/rpgm_modern_smoke.sh app/build/outputs/apk/debug/app-debug.apk
