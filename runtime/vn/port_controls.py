@@ -30,6 +30,11 @@ def controls(generation):
         src=replace(src,"_forja_os.replace(temp, path)","_forja_os.rename(temp, path)")
     src=replace(src,'        def _forja_poll_bridge(_initialized=[False]):',(HERE/"held-input.rpy.inc").read_text(encoding="utf-8")+'        def _forja_poll_bridge(_initialized=[False]):')
     src=replace(src,'    timer 0.20 repeat True action Function(_forja_poll_bridge, _update_screens=False)','    timer 0.20 repeat True action Function(_forja_poll_bridge, _update_screens=False)\n    timer 0.05 repeat True action Function(_forja_poll_held, _update_screens=False)')
+    # Use the existing runtime settings screen and its atomic JSON writer.
+    src=replace(src,'fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG", "{}"))','fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG" if scope == "general" else "FORJA_CONFIG", "{}"))')
+    src=replace(src,'                if command == "advance":','                if command == "restart_game":\n                    return Confirm("Reiniciar o jogo? O progresso não salvo será perdido.", yes=Function(renpy.full_restart))()\n                if command == "advance":')
+    # Only expose settings actually applied by this integrated runtime.
+    src=replace(src,'                    for title, key in [("Economizar memória", "lowMemory"), ("Reduzir transições", "reduceTransitions"), ("Mostrar controles ao iniciar", "gamepad")]:\n                        textbutton (title + (": Sim" if draft.get(key, False) else ": Não")):\n                            text_size unit\n                            action ToggleDict(draft, key, true_value=True, false_value=False)\n','')
     # Translation is intentionally deferred; no translation path or extraction command.
     src=replace(src,'return _forja_extract_texts()','return renpy.notify("Tradução será integrada com RPG Maker.")')
     return src
@@ -47,19 +52,21 @@ def stage_java(java):
             src=replace(src,'return ForjaProfileRules.keyboardMode(setting);','return ForjaProfileRules.keyboardMode(setting==null?activity.getIntent().getStringExtra("forja_keyboard_mode"):setting);')
             # Native per-game edits and explicit native profiles override launcher defaults.
             src=replace(src,'inherited=state.inherited(system,id);','''java.util.Map<String,String> merged=new java.util.LinkedHashMap<>();
-                if(!state.universalActive)try{
+                boolean launcherUniversal=activity.getIntent().getBooleanExtra("forja_universal112",false);
+                universal=state.universalActive||launcherUniversal;
+                if(!state.universalActive||launcherUniversal)try{
                     org.json.JSONObject defaults=new org.json.JSONObject(activity.getIntent().getStringExtra("forja_control_defaults"));
                     java.util.Iterator<String> keys=defaults.keys();
                     while(keys.hasNext()){String key=keys.next();merged.put(key,defaults.getString(key));}
                 }catch(Exception ignored){}
-                merged.putAll(state.inherited(system,id));
+                if(!launcherUniversal)merged.putAll(state.inherited(system,id));
                 inherited=merged;''')
             src=replace(src,'if(commandEngine!=ForjaProfileRules.CommandEngine.RGSS||input==null||codes.length!=ForjaProfileRules.commandIds(commandEngine).length)return;','if(input==null||codes.length!=ForjaProfileRules.commandIds(commandEngine).length)return;')
             # Return only deliberately edited controls, not inherited defaults or transient previews.
             src=replace(src,'    public void finish(boolean save){','''    private final org.json.JSONObject launcherEdits107=new org.json.JSONObject();
     private java.util.Map<String,String> launcherBefore107;
-    private void returnLauncherEdit107(String key,String value){
-        if(universal)return;
+    public void returnLauncherEdit107(String key,String value){
+        if(universal&&!key.startsWith("performance."))return;
         try{
             launcherEdits107.put(key,value);
             android.content.Intent result=new android.content.Intent();
@@ -99,6 +106,7 @@ def stage_java(java):
             src=replace(src,'        if(engine==ForjaProfileRules.CommandEngine.RENPY&&result.length>1)result=new int[0];','')
             src=replace(src,'        if(engine==ForjaProfileRules.CommandEngine.RENPY){chooseDiscrete(activity,id);return;}','')
             src=replace(src,'        if(engine==ForjaProfileRules.CommandEngine.RENPY){chooseDiscrete(activity,null);return;}','')
+            src=replace(src,'if(engine!=ForjaProfileRules.CommandEngine.RENPY){labels.add("Editar sequência / combo misto");','{labels.add("Editar sequência / combo misto");')
             src=replace(src,'engine==ForjaProfileRules.CommandEngine.RENPY?"Editar comando individual":"Editar comandos simultâneos"','"Editar comandos simultâneos"')
         if name=="ForjaVisual":
             src=replace(src,'"Teclado","Tradução","Sair"','"Teclado","Sair"')
@@ -125,6 +133,7 @@ def stage_java(java):
             }
         });''','''        ForjaInputState navigation=new ForjaInputState(heldInput::key);''')
     edge=replace(edge,'public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}}','public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}heldInput.releaseAll();}')
+    edge=replace(edge,'super.onWindowFocusChanged(focused);if(!focused)releaseInput();','super.onWindowFocusChanged(focused);if(!focused){collectPerformance112();releaseInput();}')
     shutil.copy2(HERE/"ForjaHeldInput106.java",java.with_name("ForjaHeldInput106.java"))
     edge=replace(edge,'''        controlEditor.enableDiscreteBindings(command->{
             if(!quickAvailable()||!visible)return;
@@ -133,6 +142,35 @@ def stage_java(java):
             else send(command);
         });''','''        controlEditor.enableHeldCombos(navigation,new int[]{KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_ESCAPE,KeyEvent.KEYCODE_Z,KeyEvent.KEYCODE_X,
             KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_RIGHT,KeyEvent.KEYCODE_DPAD_DOWN});''')
+    # Recover edits from the old settings tool in the same Activity result as
+    # control edits. Only session-private bounded files are accepted.
+    edge=replace(edge,'            pollAutomaticKeyboard();','            pollAutomaticKeyboard();\n            collectPerformance112();')
+    edge=replace(edge,'    private void send(String command){','''    public void collectPerformance112(){
+        for(String scope:new String[]{"game","general"}){
+            File file=new File(bridge,"performance-"+scope+".json");
+            if(!file.isFile()||file.length()<2||file.length()>512)continue;
+            try(java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.FileReader(file))){
+                String raw=reader.readLine();
+                if(raw==null||raw.length()>512)continue;
+                JSONObject value=new JSONObject(raw);
+                JSONObject clean=new JSONObject();
+                int fps=value.getInt("fps"),cache=value.getInt("cache"),predict=value.getInt("predict");
+                if(!java.util.Arrays.asList(0,15,20,30,60).contains(fps)||
+                   !java.util.Arrays.asList(0,64,128,160,256).contains(cache)||
+                   !java.util.Arrays.asList(-1,0,2,8,16,32).contains(predict))continue;
+                clean.put("fps",fps);clean.put("cache",cache);clean.put("predict",predict);
+                String serialized=clean.toString();
+                if(!serialized.equals(performanceSent112.get(scope))){
+                    controlEditor.returnLauncherEdit107("performance."+scope,serialized);
+                    performanceSent112.put(scope,serialized);
+                }
+            }catch(Exception ignored){}
+        }
+    }
+    private final java.util.Map<String,String> performanceSent112=new java.util.HashMap<>();
+    private void send(String command){''')
+    edge=replace(edge,'null,()->closeAndSend("hide_interface"),()->closeAndSend("capture"),null,','()->closeAndSend("restart_game"),()->closeAndSend("hide_interface"),()->closeAndSend("capture"),null,')
+    edge=replace(edge,'@Override protected void onDetachedFromWindow(){removeCallbacks(tick);releaseInput();super.onDetachedFromWindow();}','@Override protected void onDetachedFromWindow(){collectPerformance112();removeCallbacks(tick);releaseInput();super.onDetachedFromWindow();}')
     # Keep the capture control connected to the authorized destination.
     edge=replace(edge,'camera=new IconButton("Captura de tela","02_funcoes/captura_de_tela.png",true,"capture");','camera=new IconButton("Captura de tela","02_funcoes/captura_de_tela.png",true,"capture");')
     java.with_name("ForjaEdgeControls.java").write_text(edge,encoding="utf-8")
@@ -210,7 +248,11 @@ ENV=r'''
             String performance=getIntent().getStringExtra("forja_performance108");
             if(performance==null||performance.length()>256)performance="{}";
             nativeSetEnv("FORJA_CONFIG",performance);
-            nativeSetEnv("FORJA_GENERAL_CONFIG",performance);
+            String general=getIntent().getStringExtra("forja_performance_general112");
+            if(general==null||general.length()>256)general="{}";
+            nativeSetEnv("FORJA_GENERAL_CONFIG",general);
+            nativeSetEnv("FORJA_GAME_CONFIG_PATH",new File(session,"performance-game.json").getPath());
+            nativeSetEnv("FORJA_GENERAL_PATH",new File(session,"performance-general.json").getPath());
             nativeSetEnv("FORJA_TRANSLATION_DIR","");
             String capture=getIntent().getStringExtra("forja_capture_dir");
             nativeSetEnv("FORJA_CAPTURE_DIR",capture==null?"":capture);

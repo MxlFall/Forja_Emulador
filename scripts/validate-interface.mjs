@@ -504,3 +504,18 @@ assert.equal(vnEdits107('g',{'joystick.model':'5','layout.v1.stick.x':'0.35'},p1
 assert.equal(p111['game:g|Aparência dos controles|Modelo de joystick'],'5');
 assert.equal(c111['layout:game:g|vn'][0][1],35);
 console.log('VN legacy joystick and current layout aliases validated');
+
+const perfStart112=source.indexOf('// BEGIN VN persisted runtime performance'),perfEnd112=source.indexOf('// END VN persisted runtime performance',perfStart112);
+assert.ok(perfStart112>=0&&perfEnd112>perfStart112);
+const perf112=vm.runInNewContext(source.slice(vnPerfStart108,vnPerfEnd108)+'\n'+source.slice(perfStart112,perfEnd112)+';({resolve:vnRuntimePerformance112,save:vnSaveRuntimePerformance112})');
+const perfPrefs112={},perfGame112={id:'g'};
+assert.equal(perf112.save(perfGame112,{'performance.game':{fps:15,cache:64,predict:0}},perfPrefs112),true);
+assert.equal(perf112.resolve(perfGame112,perfPrefs112).fps,15);
+assert.equal(perf112.resolve({id:'other'},perfPrefs112).fps,0);
+assert.equal(perf112.save(perfGame112,{'performance.general':{fps:20,cache:64,predict:2}},perfPrefs112),true);
+assert.equal(perf112.resolve({id:'other'},perfPrefs112).fps,20);
+assert.equal(perf112.resolve(perfGame112,perfPrefs112).fps,15);
+perfPrefs112['game:g|Desempenho|Predefinição']='Alta';
+assert.equal(perf112.resolve(perfGame112,perfPrefs112).fps,60);
+assert.equal(perf112.save(perfGame112,{'performance.game':{fps:999,cache:64,predict:0}},perfPrefs112),false);
+console.log('VN legacy runtime performance settings persistence validated');

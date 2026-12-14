@@ -88,7 +88,7 @@ COMMON = r'''
     private File installForjaCommon() throws java.io.IOException {
         boolean legacy = this instanceof ForjaLegacyActivity;
         File root = new File(getFilesDir(), legacy ? "vn-runtime/7.8.7/common" : "vn-runtime/8.5.0/common").getCanonicalFile();
-        File ready = new File(root,".forja-controls-106");
+        File ready = new File(root,".forja-controls-112");
         if (ready.isFile() && (new File(root,"_errorhandling.rpym").isFile() || new File(root,"_errorhandling.rpymc").isFile())) return root;
         if (!root.isDirectory() && !root.mkdirs()) throw new java.io.IOException("VN common unavailable");
         byte[] buffer = new byte[65536]; int count=0; long total=0;

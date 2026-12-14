@@ -530,12 +530,14 @@ public final class ForjaFolders {
                 final String keyboardMode=java.util.Arrays.asList("android","auto","manual").contains(requestedKeyboard)?requestedKeyboard:"manual";
                 final String controlDefaults=vnControlDefaults104(data.optJSONObject("controlDefaults")).toString();
                 final String performance=vnPerformance108(data.optJSONObject("performance")).toString();
+                final String generalPerformance=vnPerformance108(data.optJSONObject("performanceGeneral")).toString();
+                final boolean universal=data.optBoolean("universal112",false);
                 final String captureDir=vnCaptureDir104();
                 VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||!request.equals(vnPending102.get()));
                 activity.runOnUiThread(()->{
                     if(!vnPending102.compareAndSet(request,null)||closed){releaseVnWorkspace103(plan.workspace);return;}
                     try{
-                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir,data.optString("gameId"),performance);
+                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir,data.optString("gameId"),performance,generalPerformance,universal);
                         vnResult102(request,true,"",plan.engine);
                     }catch(Exception ex){releaseVnWorkspace103(plan.workspace);vnResult102(request,false,"Não foi possível abrir o motor VN. Confira se o Forja está ativo.","");}
                 });
@@ -548,11 +550,16 @@ public final class ForjaFolders {
     void returnVnControlEdits107(String gameId,String raw){
         if(closed||gameId==null||!gameId.startsWith("saf53:vn:")||gameId.length()>4096||raw==null||raw.length()>12000)return;
         try{
-            JSONObject clean=vnControlDefaults104(new JSONObject(raw));
+            JSONObject received=new JSONObject(raw);
+            JSONObject clean=vnControlDefaults104(received);
             java.util.Iterator<String> keys=clean.keys();
             while(keys.hasNext()){
                 String key=keys.next();
                 if(!key.startsWith("layout.v1.")&&!key.equals("controls.color")&&!key.startsWith("keyboard.")&&!key.equals("joystick.model"))keys.remove();
+            }
+            for(String scope:new String[]{"game","general"}){
+                String value=received.optString("performance."+scope,"");
+                if(!value.isEmpty()&&value.length()<=256)try{clean.put("performance."+scope,vnPerformance108(new JSONObject(value)));}catch(Exception ignored){}
             }
             if(clean.length()>0)evaluate("window.ForjaVnControlEdits107 && window.ForjaVnControlEdits107("+JSONObject.quote(gameId)+","+clean.toString()+")");
         }catch(Exception ignored){}
