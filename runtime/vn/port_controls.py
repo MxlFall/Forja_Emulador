@@ -52,6 +52,24 @@ def stage_java(java):
                 }catch(Exception ignored){}
                 merged.putAll(state.inherited(system,id));
                 inherited=merged;''')
+            src=replace(src,'if(commandEngine!=ForjaProfileRules.CommandEngine.RGSS||input==null||codes.length!=ForjaProfileRules.commandIds(commandEngine).length)return;','if(input==null||codes.length!=ForjaProfileRules.commandIds(commandEngine).length)return;')
+        if name=="ForjaProfileRules":
+            # Ren'Py's bridge consumes discrete actions; permit only separated single-action steps.
+            src=replace(src,'if(engine==CommandEngine.RENPY||codes==null||codes.length!=commandIds(engine).length)return null;','if(codes==null||codes.length!=commandIds(engine).length)return null;')
+            src=replace(src,'ComboStep step=steps.get(i);','ComboStep step=steps.get(i);\n            if(engine==CommandEngine.RENPY&&(step.commands.contains(",")||step.holdMs+step.gapMs<250))return null;')
+            src=replace(src,'if(timedComboValue(value))return engine!=CommandEngine.RENPY&&parseTimedCombo(engine,value)!=null?value:null;','''if(timedComboValue(value)){
+            java.util.List<ComboStep> steps=parseTimedCombo(engine,value);
+            if(steps==null)return null;
+            if(engine==CommandEngine.RENPY)for(ComboStep step:steps)if(step.commands.contains(",")||step.holdMs+step.gapMs<250)return null;
+            return value;
+        }''')
+        if name=="ForjaGamepad":
+            src=replace(src,'String value=digital(inherited.get(PAD_PREFIX+id));','''String semantic=inherited.get(PAD_PREFIX+id);
+        if(semantic==null&&engine==ForjaProfileRules.CommandEngine.RENPY){
+            int split=id.lastIndexOf(":key:");
+            if(split>=0)semantic=inherited.get(PAD_PREFIX+"standard"+id.substring(split));
+        }
+        String value=digital(semantic);''')
         if name=="ForjaVisual":
             src=replace(src,'"Teclado","Tradução","Sair"','"Teclado","Sair"')
             src=replace(src,'"key","globe","close"','"key","close"')
@@ -61,7 +79,14 @@ def stage_java(java):
     edge=(LEGACY/"runtime/android/ForjaEdgeControls.java").read_text(encoding="utf-8")
     edge=replace(edge,'()->gameKeyboard(),()->closeAndSend("extract_texts"),()->closeAndSend("quit")','()->gameKeyboard(),()->closeAndSend("quit")')
     edge=replace(edge,'            boolean exact=false;','            if(bitmap==null)bitmap=controlEditor.buttonImage(path);\n            boolean exact=isForge&&bitmap!=null;')
-    # Keep optional capture disabled until a verified destination is connected.
+    edge=replace(edge,'''        controlEditor.enableDiscreteBindings(command->{
+            if(!quickAvailable()||!visible)return;
+            if("confirm".equals(command))send("ok");
+            else if("cancel".equals(command))send("back");
+            else send(command);
+        });''','''        controlEditor.enableHeldCombos(navigation,new int[]{KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_ESCAPE,KeyEvent.KEYCODE_Z,KeyEvent.KEYCODE_X,
+            KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_RIGHT,KeyEvent.KEYCODE_DPAD_DOWN});''')
+    # Keep the capture control connected to the authorized destination.
     edge=replace(edge,'camera=new IconButton("Captura de tela","02_funcoes/captura_de_tela.png",true,"capture");','camera=new IconButton("Captura de tela","02_funcoes/captura_de_tela.png",true,"capture");')
     java.with_name("ForjaEdgeControls.java").write_text(edge,encoding="utf-8")
 

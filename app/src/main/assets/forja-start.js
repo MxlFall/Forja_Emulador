@@ -2840,6 +2840,57 @@ function vnControlDefaults104(g,prefs,configs,styles,layouts){
   return out;
 }
 // END VN launcher control defaults
+// BEGIN VN launcher mapping projection
+function vnMappings105(g,mappings,combos,universal){
+  const chain=['game:'+g.id,'console:vn','global'];
+  const keys=[96,97,99,100,102,103,104,105,109,108,106,107,19,20,21,22,110];
+  const actions={'Enter':'confirm','OK':'confirm','Escape':'cancel','Voltar':'cancel','Space':'advance','Avançar':'advance','↑':'up','↓':'down','←':'left','→':'right'};
+  const tools={'Menu do jogo':'forja.menu','Captura de tela':'forja.capture','Salvar rápido':'forja.quick_save','Carregar rápido':'forja.quick_load','Ocultar controles':'forja.controls_hide'};
+  const out={},selected=new Map();
+  function binding(name,player){
+    if(player==='Jogador 1'&&universal?.active){
+      const group=universal.byPlayer?.[player]||universal.values||{};
+      if(Object.prototype.hasOwnProperty.call(group,name))return group[name];
+    }
+    for(const k of chain){const value=mappings[k+'|'+player+'|'+name];if(value!==undefined)return value}
+    return undefined;
+  }
+  function command(name){
+    for(const k of chain){
+      const c=(Array.isArray(combos[k])?combos[k]:[]).find(x=>x?.target===name);
+      if(!c)continue;
+      if(c.mode!=='Sequencial (ordem estrita)'||!Array.isArray(c.inputs)||c.inputs.length<2||c.inputs.length>6||c.inputs.some(x=>!actions[x]))return '';
+      const gap=Math.max(200,Math.min(1000,Math.round(Number(c.delay)||80)));
+      return 'seq.v1:'+c.inputs.map(x=>'50/'+gap+'/'+actions[x]).join(';');
+    }
+    return actions[name];
+  }
+  for(const [name,action] of [...Object.entries(actions),...Object.entries(tools)]){
+    const v=binding(name,tools[name]?'Funções do emulador':'Jogador 1');
+    if(v===undefined)continue;
+    for(const raw of Array.isArray(v)?v:[v]){
+      const match=/^button (\d{1,2})$/i.exec(String(raw));
+      if(!match||Number(match[1])>=keys.length)continue;
+      const index=Number(match[1]),val=tools[name]||command(name);
+      // Conflicts and unsupported groups are explicit unbindings, never partial combos.
+      if(selected.has(index)&&selected.get(index)!==val)selected.set(index,'');
+      else selected.set(index,val);
+    }
+  }
+  const defaults={0:'Enter',1:'Escape',12:'↑',13:'↓',14:'←',15:'→'};
+  for(const [index,name] of Object.entries(defaults)){
+    if(selected.has(Number(index)))continue;
+    if(binding(name,'Jogador 1')!==undefined)selected.set(Number(index),'');
+  }
+  for(const [index,value] of selected)out['pad.v1.standard:key:'+keys[index]]=value;
+  const touch={'Enter':'ok','OK':'ok','Escape':'back','Voltar':'back','Space':'advance','Avançar':'advance','↑':'up','↓':'down','←':'left','→':'right'};
+  for(const [name,id] of Object.entries(touch)){
+    const value=command(name);
+    if(value!==actions[name])out['button.v1.'+id]=value||'off';
+  }
+  return out;
+}
+// END VN launcher mapping projection
 if(window.ForjaFolders){
   let vnPending102=null,vnSequence102=0;
   const beforeVnStart102=startGame,beforeVnAct102=act;
@@ -2870,7 +2921,7 @@ if(window.ForjaFolders){
     const controlPref=(name,fallback)=>prefs['game:'+g.id+'|Controles de PC|'+name]??prefs['console:vn|Controles de PC|'+name]??prefs['global|Controles de PC|'+name]??fallback;
     data.showControls=!controlPref('Sem controles ativos por padrão',true);
     data.keyboardMode=!controlPref('Usar teclado Forja sempre',true)?'android':controlPref('Abrir teclado automaticamente',false)?'auto':'manual';
-    data.controlDefaults=vnControlDefaults104(g,prefs,V4.configs,V4.controlStyles,layouts);
+    data.controlDefaults={...vnControlDefaults104(g,prefs,V4.configs,V4.controlStyles,layouts),...vnMappings105(g,mappings,V4.combos,F11.universal)};
     const request=String(Date.now())+String(++vnSequence102);
     vnPending102={request,id:g.id,uri:g.sourceUri53};
     dlg10('Preparar Visual Novel',note10(data.root?'Verificando a extração e preparando uma área temporária no mesmo armazenamento. A cópia original permanece intacta. Execute apenas jogos confiáveis.':'Verificando os arquivos e o motor do jogo. Execute somente jogos de origem confiável.'),'<button data-act="dismiss">Cancelar</button>');

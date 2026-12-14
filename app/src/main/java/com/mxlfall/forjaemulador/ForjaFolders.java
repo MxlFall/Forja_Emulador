@@ -542,13 +542,20 @@ public final class ForjaFolders {
     }
     private static JSONObject vnControlDefaults104(JSONObject input)throws org.json.JSONException{
         JSONObject clean=new JSONObject();
-        if(input==null||input.length()>100)return clean;
+        if(input==null||input.length()>140)return clean;
         java.util.Iterator<String> keys=input.keys();
         while(keys.hasNext()){
             String key=keys.next(),value=input.optString(key,"");
             if(key.equals("controls.color")&&java.util.Arrays.asList("white","gold").contains(value)||
                key.equals("keyboard.mode")&&java.util.Arrays.asList("android","auto","manual").contains(value)||
                key.equals("keyboard.size")&&java.util.Arrays.asList("small","medium").contains(value)){clean.put(key,value);continue;}
+            if(key.matches("pad\\.v1\\.standard:key:(19|20|21|22|96|97|99|100|102|103|104|105|106|107|108|109|110)")||
+               key.matches("button\\.v1\\.(up|down|left|right|ok|back|advance|menu)")){
+                if(value.matches("(|off|confirm|cancel|advance|menu|left|up|right|down|forja\\.(menu|capture|quick_save|quick_load|controls_hide))")||
+                   value.matches("seq\\.v1:50/(20[0-9]|2[1-9][0-9]|[3-9][0-9]{2}|1000)/(confirm|cancel|advance|menu|left|up|right|down)(;50/(20[0-9]|2[1-9][0-9]|[3-9][0-9]{2}|1000)/(confirm|cancel|advance|menu|left|up|right|down)){1,5}"))
+                    clean.put(key,value);
+                continue;
+            }
             if(!key.matches("layout\\.v1\\.(forja|capture|up|down|left|right|ok|back|advance|hide|keyboard|settings|slots|quick_save|quick_load|quit|controls_show|controls_hide)\\.(x|y|size|opacity)"))continue;
             try{
                 double n=Double.parseDouble(value);

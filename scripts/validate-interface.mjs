@@ -457,3 +457,18 @@ const vnSettings104=vnDefaults104({id:'g'},vnPrefs104,{'layout:game:g|vn':[['For
 assert.equal(vnSettings104['controls.color'],'gold');assert.equal(vnSettings104['keyboard.mode'],'auto');assert.equal(vnSettings104['keyboard.size'],'medium');assert.equal(vnSettings104['layout.v1.ok.x'],'0.91');assert.equal(vnSettings104['layout.v1.ok.size'],'150');assert.equal(vnSettings104['layout.v1.ok.opacity'],'50');assert.equal(vnSettings104['layout.v1.inexistente.x'],undefined);
 assert.equal(vnDefaults104({id:'g'},{...vnPrefs104,'layout.factory41.game:g|vn':'factory'},{'layout:game:g|vn':[['Forja',50,10]]},{},{} )['layout.v1.forja.x'],undefined);
 console.log('VN launcher control defaults validated');
+
+const vnMapsStart105=source.indexOf('// BEGIN VN launcher mapping projection'),vnMapsEnd105=source.indexOf('// END VN launcher mapping projection',vnMapsStart105);
+assert.ok(vnMapsStart105>=0&&vnMapsEnd105>vnMapsStart105);
+const vnMaps105=vm.runInNewContext(source.slice(vnMapsStart105,vnMapsEnd105)+';vnMappings105');
+const m105={'game:g|Jogador 1|Enter':['Button 2'],'global|Jogador 1|Escape':['Button 1'],'game:g|Funções do emulador|Menu do jogo':['Button 9']};
+const c105={'game:g':[{target:'Enter',mode:'Sequencial (ordem estrita)',inputs:['↑','Space'],delay:80}]};
+const projection105=vnMaps105({id:'g'},m105,c105,{});
+assert.equal(projection105['pad.v1.standard:key:99'],'seq.v1:50/200/up;50/200/advance');
+assert.equal(projection105['pad.v1.standard:key:96'],'');
+assert.equal(projection105['pad.v1.standard:key:97'],'cancel');
+assert.equal(projection105['pad.v1.standard:key:108'],'forja.menu');
+assert.equal(projection105['button.v1.ok'],'seq.v1:50/200/up;50/200/advance');
+assert.equal(vnMaps105({id:'g'},m105,{'game:g':[{target:'Enter',mode:'Simultâneo',inputs:['↑','Space']}]}, {})['button.v1.ok'],'off');
+assert.equal(vnMaps105({id:'g'},m105,{}, {active:true,values:{Enter:['Button 3']}})['pad.v1.standard:key:100'],'confirm');
+console.log('VN launcher mapping projection validated');
