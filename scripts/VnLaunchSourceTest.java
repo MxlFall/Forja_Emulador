@@ -41,7 +41,20 @@ public final class VnLaunchSourceTest {
             check(VnLaunchSource.gameDirectory(packed)==null,"archive alone");
             put(packed,"renpy/__init__.py","version = '8.5.0'");put(packed,"game.sh","launcher");
             check(VnLaunchSource.gameDirectory(packed)!=null,"RPA plus engine evidence");
-            System.out.println("VN source preparation tests passed");
+            String expected=ZipExtraction.treeDigest83(wrapper,()->false);
+            File working=VnWorkspace103.prepare(wrapper,game,expected,()->false);
+            check(working.isDirectory()&&working.getParentFile().getParentFile().getName().equals("vn-work"),"workspace sibling");
+            check(new File(working,"script.rpy").isFile()&&!new File(working,"renpy").exists(),"only game content");
+            VnLaunchSource.Plan runtime=VnLaunchSource.working(a,working);
+            check(runtime.engine.equals(a.engine)&&runtime.saves.equals(a.saves)&&runtime.slots.equals(a.slots),"workspace keeps engine and data");
+            put(working,"script.rpyc","runtime-generated");
+            check(expected.equals(ZipExtraction.treeDigest83(wrapper,()->false)),"original unchanged");
+            VnWorkspace103.discard(runtime.workspace);
+            check(!working.exists()&&game.exists(),"cleanup only workspace");
+            try{VnWorkspace103.prepare(wrapper,game,"0".repeat(64),()->false);throw new AssertionError("bad digest");}catch(IOException expectedFailure){}
+            try{VnWorkspace103.prepare(wrapper,game,expected,()->true);throw new AssertionError("cancelled");}catch(IOException expectedFailure){}
+            check(new File(root,"vn-work").list().length==0,"no failed stages");
+            System.out.println("VN source and workspace preparation tests passed");
         }finally{try(java.util.stream.Stream<Path> paths=Files.walk(root.toPath())){for(Path p:paths.sorted(Comparator.reverseOrder()).toArray(Path[]::new))Files.deleteIfExists(p);}}
     }
 }

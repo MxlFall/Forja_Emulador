@@ -521,21 +521,17 @@ public final class ForjaFolders {
             try{
                 if(!vnRuntimeAvailable102())throw new java.io.IOException("Motor VN indisponível neste APK");
                 JSONObject data=new JSONObject(json);
-                // The source is revalidated on every launch. Do not run against a verified
-                // archive snapshot: Ren'Py may compile scripts in place and change its digest.
-                if(!data.optString("root","").isEmpty()||!data.optString("member","").isEmpty())
-                    throw new java.io.IOException("Jogo compactado: abra uma pasta descompactada na biblioteca");
-                VnLaunchSource.Plan plan=prepareVnLaunch(data);
+                VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||!request.equals(vnPending102.get()));
                 activity.runOnUiThread(()->{
-                    if(!vnPending102.compareAndSet(request,null)||closed)return;
+                    if(!vnPending102.compareAndSet(request,null)||closed){releaseVnWorkspace103(plan.workspace);return;}
                     try{
                         ((MainActivity)activity).openVn102(plan);
                         vnResult102(request,true,"",plan.engine);
-                    }catch(Exception ex){vnResult102(request,false,"Não foi possível abrir o motor VN. Confira se o Forja está ativo.","");}
+                    }catch(Exception ex){releaseVnWorkspace103(plan.workspace);vnResult102(request,false,"Não foi possível abrir o motor VN. Confira se o Forja está ativo.","");}
                 });
             }catch(Exception ex){
                 if(vnPending102.compareAndSet(request,null)&&!closed)
-                    vnResult102(request,false,"Não foi possível preparar o jogo VN. Confira a pasta, a autorização de armazenamento e os arquivos-base.","");
+                    vnResult102(request,false,ex instanceof VnWorkspace103.InsufficientSpace?"Espaço insuficiente para preparar o jogo VN no mesmo armazenamento.":"Não foi possível preparar o jogo VN. Confira a cópia, a autorização e os arquivos-base.","");
             }
         });
     }
@@ -547,7 +543,15 @@ public final class ForjaFolders {
     }
 
     /** Worker-only preparation for the non-exported VN runtime; never returns filesystem paths to JS. */
-    VnLaunchSource.Plan prepareVnLaunch(JSONObject data) throws Exception {
+    void releaseVnWorkspace103(java.io.File workspace){
+        if(workspace==null)return;
+        try{worker.execute(()->VnWorkspace103.discard(workspace));}
+        catch(java.util.concurrent.RejectedExecutionException ex){
+            // Activity already destroyed: do not risk deleting a live runtime.
+            android.util.Log.w("Forja","VN workspace retained after launcher shutdown");
+        }
+    }
+    VnLaunchSource.Plan prepareVnLaunch(JSONObject data,java.util.function.BooleanSupplier cancelled) throws Exception {
         if(closed||activeExtraction.get()!=null||publicExport84.get()!=null)throw new java.io.IOException("Operação de arquivos em andamento");
         String id=data.getString("gameId"),source=data.getString("uri"),choice=data.optString("engine","auto");
         if(!"vn".equals(data.getString("system"))||!id.equals("saf53:vn:"+source)||id.length()>4096)throw new SecurityException("Identidade VN inválida");
@@ -561,8 +565,11 @@ public final class ForjaFolders {
             if(data.optLong("archiveSize",-1)!=owner.optLong("archiveSize",-2)||data.optLong("archiveModified",-1)!=owner.optLong("archiveModified",-2))throw new java.io.IOException("Versão da cópia VN divergente");
             java.io.File root=ZipExtraction.copyRoot(manifestRoot82(owner),token);
             String hash=owner.optString("treeHash83","");
-            if(!hash.matches("[0-9a-f]{64}")||!hash.equals(ZipExtraction.treeDigest83(root,()->closed)))throw new java.io.IOException("Cópia VN alterada");
+            if(cancelled.getAsBoolean()||!hash.matches("[0-9a-f]{64}"))throw new java.io.IOException("Cópia VN inválida");
             game=VnLaunchSource.archiveDirectory(root,member);
+            VnLaunchSource.Plan original=VnLaunchSource.plan(game,new java.io.File(activity.getFilesDir(),"vn-data"),id,choice);
+            java.io.File writable=VnWorkspace103.prepare(root,game,hash,cancelled);
+            return VnLaunchSource.working(original,writable);
         }else{
             String stored=activity.getPreferences(0).getString("forjaTree",null);
             if(stored==null)throw new SecurityException("Autorize a pasta .Forja");
@@ -586,7 +593,7 @@ public final class ForjaFolders {
             if(volumeRoot==null||!volumeRoot.isDirectory())throw new java.io.IOException("Volume VN indisponível");
             game=VnLaunchSource.gameDirectory(VnLaunchSource.within(volumeRoot,relative));
         }
-        if(closed||game==null)throw new java.io.IOException("Arquivos-base VN ausentes");
+        if(cancelled.getAsBoolean()||game==null)throw new java.io.IOException("Arquivos-base VN ausentes");
         return VnLaunchSource.plan(game,new java.io.File(activity.getFilesDir(),"vn-data"),id,choice);
     }
 

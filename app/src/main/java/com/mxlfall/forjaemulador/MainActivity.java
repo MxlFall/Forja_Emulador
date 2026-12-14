@@ -39,6 +39,7 @@ public final class MainActivity extends Activity {
     private boolean storagePickerPending;
     private static final int VN_REQUEST102=45;
     private boolean vnRunning102;
+    private java.io.File vnWorkspace103;
     private boolean activityResumed;
     private boolean television;
     private volatile boolean multiWindow;
@@ -244,14 +245,14 @@ public final class MainActivity extends Activity {
         Intent intent=new Intent().setComponent(vnComponent102(plan.engine));
         intent.putExtra("forja_game_dir",plan.game.getPath());
         intent.putExtra("forja_save_dir",plan.saves.getPath());
-        vnRunning102=true;
+        vnRunning102=true;vnWorkspace103=plan.workspace;
         try{startActivityForResult(intent,VN_REQUEST102);}
-        catch(RuntimeException ex){vnRunning102=false;throw ex;}
+        catch(RuntimeException ex){vnRunning102=false;vnWorkspace103=null;throw ex;}
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if(request==VN_REQUEST102){vnRunning102=false;return;}
+        if(request==VN_REQUEST102){vnRunning102=false;java.io.File workspace=vnWorkspace103;vnWorkspace103=null;if(folders!=null)folders.releaseVnWorkspace103(workspace);return;}
         if(request==ALL_FILES_SETTINGS){finishStorageAuthorization();return;}
         if (request == ForjaFolders.REQUEST && folders != null) { folders.selected(result, data); return; }
         if (request == ForjaFolders.BACKUP_EXPORT_REQUEST79 && folders != null) { folders.backupExportSelected79(result, data); return; }

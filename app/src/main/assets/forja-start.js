@@ -2794,9 +2794,19 @@ if(typeof window.ForjaFolders!=='undefined'){
 // BEGIN VN native launch request
 function vnPayload102(g,engine){
   if(!g||g.demo||g.system!=='vn'||typeof g.sourceUri53!=='string'||!g.sourceUri53||g.id!=='saf53:vn:'+g.sourceUri53)return {error:'Localize o jogo VN na pasta .Forja e atualize a biblioteca.'};
-  if(g.archiveMember60||g.extractedRoot61)return {error:'Para executar este VN, use uma pasta descompactada na biblioteca. A cópia verificada do compactado é preservada.'};
   const choice=engine==='Ren’Py 7'?'7':engine==='Ren’Py 8'?'8':'auto';
-  return {gameId:g.id,system:'vn',uri:g.sourceUri53,engine:choice};
+  const data={gameId:g.id,system:'vn',uri:g.sourceUri53,engine:choice};
+  if(g.archiveMember60||g.extractedRoot61){
+    if(!g.extractedRoot61)return {extract:true,error:'Extraia o compactado na memória interna ou no cartão SD antes de jogar.'};
+    if(!g.archiveMember60||g.extractedEntry61!==g.archiveMember60||g.extractedUri64!==g.sourceUri53||
+       !Number.isSafeInteger(g.extractedSourceSize64)||g.extractedSourceSize64<0||
+       !Number.isSafeInteger(g.extractedSourceModified64)||g.extractedSourceModified64<0||
+       (g.size>0&&g.extractedSourceSize64>0&&g.size!==g.extractedSourceSize64)||
+       (g.archiveModified64>0&&g.extractedSourceModified64>0&&g.archiveModified64!==g.extractedSourceModified64))
+       return {error:'A cópia registrada não corresponde ao jogo. Verifique a extração.'};
+    return {...data,root:g.extractedRoot61,member:g.extractedEntry61,archiveSize:g.extractedSourceSize64,archiveModified:g.extractedSourceModified64};
+  }
+  return data;
 }
 // END VN native launch request
 if(window.ForjaFolders){
@@ -2822,13 +2832,13 @@ if(window.ForjaFolders){
     if(!g||g.system!=='vn'||g.demo)return beforeVnStart102();
     if(vnPending102)return;
     const data=vnPayload102(g,g.engine||prefs['engine.default.vn']||'Ren’Py (automático)');
-    if(data.error){dlg10('Visual Novel',note10(data.error));return}
+    if(data.error){dlg10('Visual Novel',note10(data.error),data.extract?'<button data-act="dismiss">Cancelar</button><button data-act="nativeExtract61">Extrair compactado</button>':undefined);return}
     let available=false;
     try{available=window.ForjaFolders.vnRuntimeAvailable102()}catch(e){}
     if(!available){dlg10('Visual Novel',note10('O motor Ren’Py não está disponível nesta compilação.'));return}
     const request=String(Date.now())+String(++vnSequence102);
     vnPending102={request,id:g.id,uri:g.sourceUri53};
-    dlg10('Preparar Visual Novel',note10('Verificando os arquivos e o motor do jogo. Execute somente jogos de origem confiável.'),'<button data-act="dismiss">Cancelar</button>');
+    dlg10('Preparar Visual Novel',note10(data.root?'Verificando a extração e preparando uma área temporária no mesmo armazenamento. A cópia original permanece intacta. Execute apenas jogos confiáveis.':'Verificando os arquivos e o motor do jogo. Execute somente jogos de origem confiável.'),'<button data-act="dismiss">Cancelar</button>');
     try{window.ForjaFolders.launchVn102(JSON.stringify(data),request)}
     catch(e){window.ForjaVnResult102(request,{launched:false,message:'Falha ao solicitar o motor VN.'})}
   };

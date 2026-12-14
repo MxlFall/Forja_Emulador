@@ -12,12 +12,16 @@ final class VnLaunchSource {
     private static final Pattern VERSION=Pattern.compile("[678]\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?");
     private static final Pattern ASSIGN=Pattern.compile("(?m)^\\s*(?:version|version_only|renpy_version)\\s*(?::\\s*str\\s*)?=\\s*[uU]?[\\\"'](?:Ren['’]Py\\s+)?([678]\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?)(?:\\+(?:unofficial|nightly))?[\\\"']\\s*(?:#.*)?$");
     static final class Plan {
-        final File game, saves, slots;
+        final File game, saves, slots, workspace;
         final String version, engine;
         Plan(File game,File saves,File slots,String version,String engine){
-            this.game=game;this.saves=saves;this.slots=slots;this.version=version;this.engine=engine;
+            this(game,saves,slots,version,engine,null);
+        }
+        private Plan(File game,File saves,File slots,String version,String engine,File workspace){
+            this.game=game;this.saves=saves;this.slots=slots;this.version=version;this.engine=engine;this.workspace=workspace;
         }
     }
+    static Plan working(Plan original,File game){return new Plan(game,original.saves,original.slots,original.version,original.engine,game.getParentFile());}
     static File within(File base,String relative)throws IOException{
         if(relative==null||relative.isEmpty()||relative.length()>4096||relative.indexOf('\\')>=0||relative.indexOf(0)>=0)throw new IOException("Caminho inválido");
         File root=base.getCanonicalFile(), current=root;
