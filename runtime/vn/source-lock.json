@@ -1,0 +1,120 @@
+{
+  "repository": "MxlFall/Forja",
+  "commit": "4611f30fb3eddaa545845ca2437b37ed546be71e",
+  "sourceBranch": "forja-rebuild",
+  "purpose": "Source migration only; not packaged or executed by Android builds until adapted and validated. Do not run old launcher/signing pipeline.",
+  "files": [
+    {
+      "path": "tools/renpy_build.py",
+      "gitBlobSha": "39bb2c8ec248c12b0ce99ee2531b7ec1d045e8a6"
+    },
+    {
+      "path": "tools/renpy7_candidate.py",
+      "gitBlobSha": "8459696161366c33d3f1a56d038d98309b4bccea"
+    },
+    {
+      "path": "tools/forja_control_module.py",
+      "gitBlobSha": "8db560d94b5b3d488a91626289899a9b685ead5f"
+    },
+    {
+      "path": "tools/forja_progress.py",
+      "gitBlobSha": "ddafe6366142f71907425a9e07c057b4da8b9736"
+    },
+    {
+      "path": "tools/forja_splash.py",
+      "gitBlobSha": "d7dc89a9bccf7718a6f4af778439cf9de8ca4b4e"
+    },
+    {
+      "path": "tools/forja_runtime_art.py",
+      "gitBlobSha": "7cc1a1dce8820a2003cc828944dc2837eacca1ee"
+    },
+    {
+      "path": "runtime/forja_controls.rpy",
+      "gitBlobSha": "2d85de9e0a11b777633bc4518daa083d3282f763"
+    },
+    {
+      "path": "runtime/android/ForjaEdgeControls.java",
+      "gitBlobSha": "38aea9aec2d387cdd4456dfcd1fbc43d9cdc3822"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RenPyGames.java",
+      "gitBlobSha": "963d2d3f912f5c67a3ed8fdb960ce948ff54b8d5"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RenPyEngineChoice.java",
+      "gitBlobSha": "29b9939cedfb780d3c50358d6a83b9c4bec32b0b"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/RenPyConfig.java",
+      "gitBlobSha": "14de592a04d302dffb1e30d0bd0abada859af134"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/PcGameValidator.java",
+      "gitBlobSha": "dbbce5904c41567acc39d052dfee3f08851fd66c"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaCompactKeyboard.java",
+      "gitBlobSha": "ea734fa0e9adf1e9c644545fba4745999cab1552"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaEngineOverlay.java",
+      "gitBlobSha": "b8a95dc18e97a621422cb68f0c7af7eee8ecf501"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaInputState.java",
+      "gitBlobSha": "540e3f7b22c482b06774191640bacbf6e0872b21"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaControlLayout.java",
+      "gitBlobSha": "f5e219fd309eb0c3b4a168e86323c9f2802f5611"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaVisual.java",
+      "gitBlobSha": "c8bbff7c5d19edb8ea89112d11809e83d382a737"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaProfileMenu.java",
+      "gitBlobSha": "79e362cb53d0528909ad8b77bda5ca98d11c2bc0"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaProfileStore.java",
+      "gitBlobSha": "61700b1c4d43cfcbeb7e2adfb2421e93e7c3ce60"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java",
+      "gitBlobSha": "ed324bb34cf24b5e241e160e8020a82f91260045"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaButtonArt.java",
+      "gitBlobSha": "a6e636f76b40b3ace351ca946afa64d30e2c8582"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaVirtualStick.java",
+      "gitBlobSha": "306fcd5016b8d131f5e58b1f9a6f23bf2e0e5a48"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaGamepad.java",
+      "gitBlobSha": "4b5a8fbc69908130b31a7c3d32e14eb9141eee41"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaButtonFiles.java",
+      "gitBlobSha": "7a4ed40a6b97e5f193594e6093870bb9cf17e655"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaEditorDrag.java",
+      "gitBlobSha": "e24f3dc5952e2da0d6ab698a07eb34c023ae7d5a"
+    },
+    {
+      "path": "app/src/main/java/com/mxlfall/forja/ForjaControlPreviews.java",
+      "gitBlobSha": "2e54be2d5500439be20e6883e481b159387962c5"
+    },
+    {
+      "path": "tests/RenPyEngineChoiceTest.java",
+      "gitBlobSha": "9f70969e0a5e20d2b11c3fcd66eccca7c932dd6d"
+    },
+    {
+      "path": "tests/PcGameValidatorTest.java",
+      "gitBlobSha": "9aed06d361c9d675b2cd07c037b68e2652be03e5"
+    }
+  ]
+}
