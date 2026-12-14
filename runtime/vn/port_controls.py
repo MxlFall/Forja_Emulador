@@ -55,6 +55,31 @@ def stage_java(java):
                 merged.putAll(state.inherited(system,id));
                 inherited=merged;''')
             src=replace(src,'if(commandEngine!=ForjaProfileRules.CommandEngine.RGSS||input==null||codes.length!=ForjaProfileRules.commandIds(commandEngine).length)return;','if(input==null||codes.length!=ForjaProfileRules.commandIds(commandEngine).length)return;')
+            # Return only deliberately edited controls, not inherited defaults or transient previews.
+            src=replace(src,'    public void finish(boolean save){','''    private final org.json.JSONObject launcherEdits107=new org.json.JSONObject();
+    private java.util.Map<String,String> launcherBefore107;
+    private void returnLauncherEdit107(String key,String value){
+        if(universal)return;
+        try{
+            launcherEdits107.put(key,value);
+            android.content.Intent result=new android.content.Intent();
+            result.putExtra("forja_control_edits107",launcherEdits107.toString());
+            activity.setResult(Activity.RESULT_OK,result);
+        }catch(org.json.JSONException ignored){}
+    }
+    private void returnLayoutEdits107(java.util.Map<String,String> before){
+        if(before==null||universal)return;
+        for(java.util.Map.Entry<String,String> entry:layout.snapshot().entrySet()){
+            if(!java.util.Objects.equals(before.get(entry.getKey()),entry.getValue()))
+                returnLauncherEdit107(entry.getKey(),entry.getValue());
+        }
+    }
+    public void finish(boolean save){''')
+            src=replace(src,'        layout.begin((label,scale,opacity)->','        launcherBefore107=layout.snapshot();\n        layout.begin((label,scale,opacity)->')
+            src=replace(src,'        layout.finish(save);','        layout.finish(save);\n        if(save)returnLayoutEdits107(launcherBefore107);\n        launcherBefore107=null;')
+            src=replace(src,'prefs.edit().putString("keyboard.size",n==1?"medium":"small").apply();notifyChanged();','prefs.edit().putString("keyboard.size",n==1?"medium":"small").apply();returnLauncherEdit107("keyboard.size",n==1?"medium":"small");notifyChanged();')
+            src=replace(src,'prefs.edit().putString(ForjaProfileRules.KEYBOARD_MODE,ForjaProfileRules.keyboardModes()[i]).apply();','prefs.edit().putString(ForjaProfileRules.KEYBOARD_MODE,ForjaProfileRules.keyboardModes()[i]).apply();\n                returnLauncherEdit107("keyboard.mode",ForjaProfileRules.keyboardModes()[i]);')
+            src=replace(src,'prefs.edit().putString(ForjaControlPreviews.COLOR_KEY,i==1?"gold":"white").apply();','prefs.edit().putString(ForjaControlPreviews.COLOR_KEY,i==1?"gold":"white").apply();\n            returnLauncherEdit107("controls.color",i==1?"gold":"white");')
         if name=="ForjaProfileRules":
             # The new held-event bridge supports real groups, using the shared timed executor.
             src=replace(src,'if(engine==CommandEngine.RENPY||codes==null||codes.length!=commandIds(engine).length)return null;','if(codes==null||codes.length!=commandIds(engine).length)return null;')

@@ -530,7 +530,7 @@ public final class ForjaFolders {
                 activity.runOnUiThread(()->{
                     if(!vnPending102.compareAndSet(request,null)||closed){releaseVnWorkspace103(plan.workspace);return;}
                     try{
-                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir);
+                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir,data.optString("gameId"));
                         vnResult102(request,true,"",plan.engine);
                     }catch(Exception ex){releaseVnWorkspace103(plan.workspace);vnResult102(request,false,"Não foi possível abrir o motor VN. Confira se o Forja está ativo.","");}
                 });
@@ -539,6 +539,18 @@ public final class ForjaFolders {
                     vnResult102(request,false,ex instanceof VnWorkspace103.InsufficientSpace?"Espaço insuficiente para preparar o jogo VN no mesmo armazenamento.":"Não foi possível preparar o jogo VN. Confira a cópia, a autorização e os arquivos-base.","");
             }
         });
+    }
+    void returnVnControlEdits107(String gameId,String raw){
+        if(closed||gameId==null||!gameId.startsWith("saf53:vn:")||gameId.length()>4096||raw==null||raw.length()>12000)return;
+        try{
+            JSONObject clean=vnControlDefaults104(new JSONObject(raw));
+            java.util.Iterator<String> keys=clean.keys();
+            while(keys.hasNext()){
+                String key=keys.next();
+                if(!key.startsWith("layout.v1.")&&!key.equals("controls.color")&&!key.startsWith("keyboard."))keys.remove();
+            }
+            if(clean.length()>0)evaluate("window.ForjaVnControlEdits107 && window.ForjaVnControlEdits107("+JSONObject.quote(gameId)+","+clean.toString()+")");
+        }catch(Exception ignored){}
     }
     private static JSONObject vnControlDefaults104(JSONObject input)throws org.json.JSONException{
         JSONObject clean=new JSONObject();

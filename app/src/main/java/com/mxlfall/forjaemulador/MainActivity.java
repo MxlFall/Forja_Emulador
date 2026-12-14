@@ -40,6 +40,7 @@ public final class MainActivity extends Activity {
     private static final int VN_REQUEST102=45;
     private boolean vnRunning102;
     private java.io.File vnWorkspace103;
+    private String vnGameId107;
     private boolean activityResumed;
     private boolean television;
     private volatile boolean multiWindow;
@@ -239,7 +240,7 @@ public final class MainActivity extends Activity {
         }catch(android.content.pm.PackageManager.NameNotFoundException|RuntimeException ex){return false;}
     }
     boolean hasVnRuntime102(){return hasVnActivity102("7")&&hasVnActivity102("8");}
-    void openVn102(VnLaunchSource.Plan plan,boolean showControls,String keyboardMode,String controlDefaults,String captureDir) throws IOException{
+    void openVn102(VnLaunchSource.Plan plan,boolean showControls,String keyboardMode,String controlDefaults,String captureDir,String gameId) throws IOException{
         if(isFinishing()||isDestroyed()||!activityResumed||!hasWindowFocus()||vnRunning102||!hasVnActivity102(plan.engine))
             throw new IOException("Motor VN indisponível");
         Intent intent=new Intent().setComponent(vnComponent102(plan.engine));
@@ -249,14 +250,22 @@ public final class MainActivity extends Activity {
         intent.putExtra("forja_keyboard_mode",keyboardMode);
         intent.putExtra("forja_control_defaults",controlDefaults);
         intent.putExtra("forja_capture_dir",captureDir);
-        vnRunning102=true;vnWorkspace103=plan.workspace;
+        vnRunning102=true;vnWorkspace103=plan.workspace;vnGameId107=gameId;
         try{startActivityForResult(intent,VN_REQUEST102);}
-        catch(RuntimeException ex){vnRunning102=false;vnWorkspace103=null;throw ex;}
+        catch(RuntimeException ex){vnRunning102=false;vnWorkspace103=null;vnGameId107=null;throw ex;}
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if(request==VN_REQUEST102){vnRunning102=false;java.io.File workspace=vnWorkspace103;vnWorkspace103=null;if(folders!=null)folders.releaseVnWorkspace103(workspace);return;}
+        if(request==VN_REQUEST102){
+            vnRunning102=false;java.io.File workspace=vnWorkspace103;vnWorkspace103=null;
+            String gameId=vnGameId107;vnGameId107=null;
+            if(folders!=null){
+                folders.releaseVnWorkspace103(workspace);
+                if(result==RESULT_OK&&data!=null&&gameId!=null)folders.returnVnControlEdits107(gameId,data.getStringExtra("forja_control_edits107"));
+            }
+            return;
+        }
         if(request==ALL_FILES_SETTINGS){finishStorageAuthorization();return;}
         if (request == ForjaFolders.REQUEST && folders != null) { folders.selected(result, data); return; }
         if (request == ForjaFolders.BACKUP_EXPORT_REQUEST79 && folders != null) { folders.backupExportSelected79(result, data); return; }
