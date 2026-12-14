@@ -50,6 +50,8 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.ZipExtractionTest
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/GamepadMotion.java scripts/GamepadMotionTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
+          javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java scripts/VnLaunchSourceTest.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
       - name: SDK Android 35
         shell: bash
         run: |

@@ -505,6 +505,50 @@ public final class ForjaFolders {
         }
         throw new IllegalStateException("Pasta não encontrada");
     }
+    /** Worker-only preparation for the future non-exported VN runtime; never returns filesystem paths to JS. */
+    VnLaunchSource.Plan prepareVnLaunch(JSONObject data) throws Exception {
+        if(closed||activeExtraction.get()!=null||publicExport84.get()!=null)throw new java.io.IOException("Operação de arquivos em andamento");
+        String id=data.getString("gameId"),source=data.getString("uri"),choice=data.optString("engine","auto");
+        if(!"vn".equals(data.getString("system"))||!id.equals("saf53:vn:"+source)||id.length()>4096)throw new SecurityException("Identidade VN inválida");
+        java.io.File game;
+        String token=data.optString("root","");
+        if(!token.isEmpty()){
+            java.io.File manifests=internalExtraction82();ZipExtraction.copyRoot(manifests,token);
+            JSONObject owner=readCopyManifest(new java.io.File(manifests,token+".json"));
+            String member=data.getString("member");
+            if(!id.equals(owner.getString("gameId"))||!"vn".equals(owner.getString("system"))||!source.equals(owner.getString("uri"))||!member.equals(owner.getString("member")))throw new SecurityException("Cópia VN incompatível");
+            if(data.optLong("archiveSize",-1)!=owner.optLong("archiveSize",-2)||data.optLong("archiveModified",-1)!=owner.optLong("archiveModified",-2))throw new java.io.IOException("Versão da cópia VN divergente");
+            java.io.File root=ZipExtraction.copyRoot(manifestRoot82(owner),token);
+            String hash=owner.optString("treeHash83","");
+            if(!hash.matches("[0-9a-f]{64}")||!hash.equals(ZipExtraction.treeDigest83(root,()->closed)))throw new java.io.IOException("Cópia VN alterada");
+            game=VnLaunchSource.archiveDirectory(root,member);
+        }else{
+            String stored=activity.getPreferences(0).getString("forjaTree",null);
+            if(stored==null)throw new SecurityException("Autorize a pasta .Forja");
+            Uri tree=Uri.parse(stored),doc=Uri.parse(source);String root=rootId(tree);
+            if(!canRead(tree)||!"com.android.externalstorage.documents".equals(tree.getAuthority())||!tree.getAuthority().equals(doc.getAuthority())||!DocumentsContract.isTreeUri(doc)||!DocumentsContract.getTreeDocumentId(tree).equals(DocumentsContract.getTreeDocumentId(doc)))throw new SecurityException("Origem VN fora da autorização");
+            String console=findDirectory(tree,findDirectory(tree,root,"PC"),"Visual Novel");
+            ScanLimit limit=new ScanLimit();ScanEntry match=null;
+            for(ScanEntry row:scanChildren(tree,console,limit))if(row.directory()&&DocumentsContract.buildDocumentUriUsingTree(tree,row.id).equals(doc)){match=row;break;}
+            if(match==null||limit.partial||!insideExternalRoot(tree,root,match.id))throw new SecurityException("Pasta VN não encontrada");
+            if(android.os.Build.VERSION.SDK_INT>=30?!android.os.Environment.isExternalStorageManager():activity.checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)!=android.content.pm.PackageManager.PERMISSION_GRANTED)throw new SecurityException("Autorize o acesso aos arquivos do aparelho");
+            int split=match.id.indexOf(':');if(split<=0)throw new java.io.IOException("Volume VN inválido");
+            String volume=match.id.substring(0,split),relative=match.id.substring(split+1);
+            java.io.File volumeRoot=null;
+            if("primary".equalsIgnoreCase(volume))volumeRoot=android.os.Environment.getExternalStorageDirectory();
+            else if(volume.matches("[A-Za-z0-9-]+")){
+                if(android.os.Build.VERSION.SDK_INT>=30){
+                    android.os.storage.StorageManager manager=activity.getSystemService(android.os.storage.StorageManager.class);
+                    if(manager!=null)for(android.os.storage.StorageVolume v:manager.getStorageVolumes())if(volume.equalsIgnoreCase(v.getUuid())){volumeRoot=v.getDirectory();break;}
+                }else volumeRoot=new java.io.File("/storage",volume);
+            }
+            if(volumeRoot==null||!volumeRoot.isDirectory())throw new java.io.IOException("Volume VN indisponível");
+            game=VnLaunchSource.gameDirectory(VnLaunchSource.within(volumeRoot,relative));
+        }
+        if(closed||game==null)throw new java.io.IOException("Arquivos-base VN ausentes");
+        return VnLaunchSource.plan(game,new java.io.File(activity.getFilesDir(),"vn-data"),id,choice);
+    }
+
     /** Read the most recent explicit export, without creating or modifying files. */
     @JavascriptInterface public void readGameData(String json,String request) { readGameVersion77(json,"",request,false); }
     @JavascriptInterface public void listGameVersions77(String json,String request) { readGameVersion77(json,"",request,true); }
