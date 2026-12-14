@@ -1843,14 +1843,44 @@ public final class ForjaFolders {
                 activity.runOnUiThread(()->{android.content.ClipboardManager c=(android.content.ClipboardManager)activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);if(c!=null)c.setPrimaryClip(android.content.ClipData.newPlainText("Forja",prompt));android.widget.Toast.makeText(activity,"Comando copiado",android.widget.Toast.LENGTH_SHORT).show();});
             }else if("offline".equals(action)){translationMessage117("O tradutor offline está em revisão de dependências.");}
             else if("extract".equals(action)){
-                if(rpg&&data.optString("root","").isEmpty()){
-                    java.io.File game=resolvePcFolder113(uri,"RPG Maker");
-                    if("modern".equals(RpgLaunchSource113.kind(game))){
-                        Object count=Class.forName("com.mxlfall.forja.RpgModernTranslations").getMethod("extractGame",java.io.File.class,java.io.File.class).invoke(null,game,dir);
-                        translationMessage117(count+" textos preparados, sem abrir o jogo.");return;
-                    }
+                if(!rpg){
+                    VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed);
+                    pending=true;
+                    activity.runOnUiThread(()->{try{
+                        ((MainActivity)activity).openVn117(plan,false,"android","{}",null,id,"{}","{}",false,true);
+                    }catch(Exception e){releaseVnWorkspace103(plan.workspace);translationBusy117.set(false);translationMessage117("Não foi possível iniciar a extração VN.");}});
+                    return;
                 }
-                TranslationFiles.write(ForjaTranslations.file(dir,"extract-request"),"1");translationMessage117("Abra o jogo uma vez para preparar os textos pelo motor original; depois volte à tradução.");
+                java.io.File game,workspace=null;
+                String token=data.optString("root","");
+                if(token.isEmpty())game=resolvePcFolder113(uri,"RPG Maker");
+                else{
+                    java.io.File manifests=internalExtraction82();ZipExtraction.copyRoot(manifests,token);
+                    JSONObject owner=readCopyManifest(new java.io.File(manifests,token+".json"));
+                    String member=data.getString("member");
+                    if(!id.equals(owner.getString("gameId"))||!"rpgm".equals(owner.getString("system"))||!uri.equals(owner.getString("uri"))||!member.equals(owner.getString("member")))throw new SecurityException("Cópia incompatível.");
+                    if(data.optLong("archiveSize",-1)!=owner.optLong("archiveSize",-2)||data.optLong("archiveModified",-1)!=owner.optLong("archiveModified",-2))throw new java.io.IOException("Versão da cópia divergente.");
+                    java.io.File root=ZipExtraction.copyRoot(manifestRoot82(owner),token);
+                    String hash=owner.optString("treeHash83","");
+                    if(!hash.matches("[0-9a-f]{64}")||closed)throw new java.io.IOException("Cópia inválida.");
+                    game=RpgLaunchSource113.archive(root,member);
+                    game=VnWorkspace103.prepare(root,game,hash,()->closed);
+                    workspace=game.getParentFile();
+                }
+                String kind;
+                try{
+                    kind=RpgLaunchSource113.kind(game);
+                    if("modern".equals(kind)){
+                        Object count=Class.forName("com.mxlfall.forja.RpgModernTranslations").getMethod("extractGame",java.io.File.class,java.io.File.class).invoke(null,game,dir);
+                        releaseVnWorkspace103(workspace);translationMessage117(count+" textos preparados, sem abrir o jogo.");return;
+                    }
+                    if(!"classic".equals(kind))throw new java.io.IOException("Motor não disponível.");
+                }catch(Exception e){releaseVnWorkspace103(workspace);throw e;}
+                final java.io.File chosen=game,cleanup=workspace;final String title=data.getString("name");
+                pending=true;
+                activity.runOnUiThread(()->{try{
+                    ((MainActivity)activity).openRpg117(chosen,cleanup,"classic",uri,title,null,"{}",false,false,"{}",true);
+                }catch(Exception e){releaseVnWorkspace103(cleanup);translationBusy117.set(false);translationMessage117("Não foi possível iniciar a extração RPG Maker.");}});
             }else if("toggle".equals(action)){
                 boolean enabled=ForjaTranslations.enabled(dir);if(!enabled&&ForjaTranslations.patch(dir).length()==0)throw new java.io.IOException("Importe ou edite uma tradução primeiro.");
                 ForjaTranslations.enable(dir,!enabled);translationMessage117(enabled?"Tradução desativada; textos mantidos.":"Tradução ativada na próxima abertura.");
@@ -1875,6 +1905,21 @@ public final class ForjaFolders {
             }
         }catch(Exception ex){translationMessage117(ex instanceof java.io.IOException&&ex.getMessage()!=null?ex.getMessage():"Não foi possível preparar a tradução.");}
         finally{if(!pending)translationBusy117.set(false);}});
+    }
+    void translationExtractionReturned117(java.io.File dir,boolean classic,long started){
+        worker.execute(()->{try{
+            if(classic){
+                java.io.File raw=ForjaTranslations.file(dir,"rgss-catalog.hex");
+                if(!raw.isFile()||raw.lastModified()<started)throw new java.io.IOException("Extração incompleta");
+                ForjaTranslations.prepareClassicCatalog(dir);
+            }else{
+                JSONObject report=new JSONObject(TranslationFiles.read(ForjaTranslations.file(dir,"extract-result.json"),4096));
+                if(!report.optBoolean("ok"))throw new java.io.IOException("Extração incompleta");
+            }
+            int total=ForjaTranslations.catalog(dir).size();
+            translationMessage117(total+" textos preparados. Exporte o ZIP ou edite a tradução.");
+        }catch(Exception e){translationMessage117("Não foi possível confirmar a extração. A tradução anterior foi preservada. Consulte o diagnóstico.");}
+        finally{translationBusy117.set(false);}});
     }
     private void openTranslationPicker117(java.io.File dir,boolean importing,boolean rpg){
         if(closed||activity.isFinishing()){translationBusy117.set(false);return;}

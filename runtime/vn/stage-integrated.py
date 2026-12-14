@@ -54,6 +54,13 @@ ENV = r'''
             nativeSetEnv("FORJA_LAUNCH_EPOCH",Double.toString(System.currentTimeMillis()/1000.0));
             com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"vn");
             com.mxlfall.forjaemulador.ForjaDiagnostics116.record(this,"vn","Diretórios e sessão Ren’Py preparados");
+            boolean extractOnly=getIntent().getBooleanExtra("forja_extract_only",false);
+            if(extractOnly){
+                File temporary=new File(getCacheDir(),"vn-extract-"+java.util.UUID.randomUUID());
+                save=new File(temporary,"Saves");slots=new File(temporary,"Slots");
+                if(!save.mkdirs()||!slots.mkdirs())throw new java.io.IOException("VN extraction data unavailable");
+            }
+            nativeSetEnv("FORJA_EXTRACT_ONLY",extractOnly?"1":"");
             nativeSetEnv("FORJA_GAME_DIR",game.getPath());
             nativeSetEnv("FORJA_SAVE_DIR",save.getPath());
             nativeSetEnv("FORJA_SLOT_DIR",slots.getPath());

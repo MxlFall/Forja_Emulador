@@ -35,13 +35,7 @@ def controls(generation):
     src=replace(src,'                if command == "advance":','                if command == "restart_game":\n                    return Confirm("Reiniciar o jogo? O progresso não salvo será perdido.", yes=Function(renpy.full_restart))()\n                if command == "advance":')
     # Only expose settings actually applied by this integrated runtime.
     src=replace(src,'                    for title, key in [("Economizar memória", "lowMemory"), ("Reduzir transições", "reduceTransitions"), ("Mostrar controles ao iniciar", "gamepad")]:\n                        textbutton (title + (": Sim" if draft.get(key, False) else ": Não")):\n                            text_size unit\n                            action ToggleDict(draft, key, true_value=True, false_value=False)\n','')
-    # Retain original script extraction and request it only on explicit user action.
-    src=replace(src,'                renpy.display.presplash.forja_progress("First interaction")','''                renpy.display.presplash.forja_progress("First interaction")
-                directory = _forja_os.environ.get("FORJA_TRANSLATION_DIR", "")
-                request = _forja_os.path.join(directory, "extract-request")
-                if directory and _forja_os.path.isfile(request):
-                    _forja_build_catalog()
-                    _forja_os.remove(request)''')
+    # Preserve original explicit extract-only hook before gameplay.
     return src
 
 def stage_java(java):

@@ -3126,7 +3126,7 @@ if(window.ForjaFolders&&typeof window.ForjaFolders.translation117==='function'){
   const act117=act;
   act=function(a){
     if(typeof a==='string'&&a.startsWith('tr117:')){
-      const g=selected,payload=g?.system==='vn'?vnPayload102(g,''):rpgPayload113(g);
+      const g=selected,payload=g?.system==='vn'?vnPayload102(g,g.engine||prefs['engine.default.vn']||'Ren’Py (automático)'):rpgPayload113(g);
       if(!payload||payload.error){toast(payload?.error||'Escolha um jogo da biblioteca');return}
       try{window.ForjaFolders.translation117(JSON.stringify(payload),a.slice(6))}catch(e){toast('Ferramenta indisponível')}
       return;

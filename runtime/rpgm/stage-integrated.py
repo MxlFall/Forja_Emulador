@@ -28,16 +28,16 @@ def stage_classic_java(out):
     path.write_text(src,encoding="utf-8")
     src=(JAVA/"RpgLabLaunch.java").read_text(encoding="utf-8")
     src=cut(src,'            // The translation implementation','        }\n        JSONObject config=')
-    src=replace(src,'        }\n        JSONObject config=', '''            if(!fixture&&!extractOnly){
+    src=replace(src,'        }\n        JSONObject config=', '''            if(!fixture){
                 File dir=com.mxlfall.forjaemulador.ForjaTranslations.directory(c,"rpgm",g.uri);
                 File raw=com.mxlfall.forjaemulador.ForjaTranslations.file(dir,"rgss-catalog.hex");
                 File patch=new File(session,"translation.hex");
                 File request=com.mxlfall.forjaemulador.ForjaTranslations.file(dir,"extract-request");
-                boolean extracting=request.isFile();
-                if(com.mxlfall.forjaemulador.ForjaTranslations.enabled(dir))com.mxlfall.forjaemulador.ForjaTranslations.writeClassicPatch(dir,patch);
-                String installTranslation="\\nForjaRpgTranslations.install("+rgss+", "+rubyPath(patch)+", "+rubyPath(raw)+", "+extracting+", false)\\n";
+                boolean extracting=extractOnly||request.isFile();
+                if(!extractOnly&&com.mxlfall.forjaemulador.ForjaTranslations.enabled(dir))com.mxlfall.forjaemulador.ForjaTranslations.writeClassicPatch(dir,patch);
+                String installTranslation="\\nForjaRpgTranslations.install("+rgss+", "+rubyPath(patch)+", "+rubyPath(raw)+", "+extracting+", "+extractOnly+")\\n";
                 out.write(installTranslation.getBytes(StandardCharsets.UTF_8));
-                if(extracting&&!request.delete())throw new IOException("Não foi possível consumir o pedido de extração.");
+                if(!extractOnly&&extracting&&!request.delete())throw new IOException("Não foi possível consumir o pedido de extração.");
             }
         }
         JSONObject config=''')

@@ -456,7 +456,12 @@ const vnPrefs104={'global|Aparência dos controles|Estilo de botões':'Dourado',
 const vnSettings104=vnDefaults104({id:'g'},vnPrefs104,{'layout:game:g|vn':[['Forja',50,10],['Enter',91,88],['inexistente',20,20]]},{'game:g|vn':{1:{size:150,opacity:50}}},{});
 assert.equal(vnSettings104['controls.color'],'gold');assert.equal(vnSettings104['keyboard.mode'],'auto');assert.equal(vnSettings104['keyboard.size'],'medium');assert.equal(vnSettings104['layout.v1.ok.x'],'0.91');assert.equal(vnSettings104['layout.v1.ok.size'],'150');assert.equal(vnSettings104['layout.v1.ok.opacity'],'50');assert.equal(vnSettings104['layout.v1.inexistente.x'],undefined);
 assert.equal(vnDefaults104({id:'g'},{...vnPrefs104,'layout.factory41.game:g|vn':'factory'},{'layout:game:g|vn':[['Forja',50,10]]},{},{} )['layout.v1.forja.x'],undefined);
-console.log('VN launcher control defaults validated');
+for(const [label,mode] of [['Teclado do aparelho','android'],['Teclado Forja automático','auto'],['Teclado Forja manual','manual']]){
+  const prefs={'global|Controles de PC|Modo do teclado':'Teclado do aparelho','console:vn|Controles de PC|Modo do teclado':'Teclado Forja manual','game:g|Controles de PC|Modo do teclado':label};
+  assert.equal(vnDefaults104({id:'g'},prefs,{},{},{})['keyboard.mode'],mode);
+  assert.equal(vnDefaults104({id:'g'}, {...prefs,'game:g|Controles de PC|Usar teclado Forja sempre':false},{},{},{})['keyboard.mode'],mode);
+}
+console.log('VN launcher control defaults and three keyboard modes validated');
 
 const vnMapsStart105=source.indexOf('// BEGIN VN launcher mapping projection'),vnMapsEnd105=source.indexOf('// END VN launcher mapping projection',vnMapsStart105);
 assert.ok(vnMapsStart105>=0&&vnMapsEnd105>vnMapsStart105);
@@ -479,7 +484,7 @@ assert.ok(vnEditStart107>=0&&vnEditEnd107>vnEditStart107);
 const vnEdits107=vm.runInNewContext(source.slice(vnEditStart107,vnEditEnd107)+';vnReturnEdits107');
 const p107={},c107={'layout:console:vn|vn':[['Menu',60,7,'menub'],['Enter',88,74,'']]},s107={'console:vn|vn':{1:{size:100}}};
 assert.equal(vnEdits107('g',{'controls.color':'gold','keyboard.mode':'auto','layout.v1.ok.x':'0.5','layout.v1.ok.opacity':'60'},p107,c107,s107,{},[]),true);
-assert.equal(p107['game:g|Aparência dos controles|Estilo de botões'],'Dourado');assert.equal(p107['game:g|Controles de PC|Abrir teclado automaticamente'],true);
+assert.equal(p107['game:g|Aparência dos controles|Estilo de botões'],'Dourado');assert.equal(p107['game:g|Controles de PC|Modo do teclado'],'Teclado Forja automático');
 assert.equal(c107['layout:game:g|vn'][1][1],50);assert.equal(c107['layout:console:vn|vn'][1][1],88);assert.equal(s107['game:g|vn'][1].opacity,60);
 assert.equal(vnEdits107('other',{'layout.v1.ok.x':'-1','controls.color':'invalid'},{},{},{},{},[]),false);
 console.log('VN return control edits validated');

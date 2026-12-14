@@ -255,6 +255,12 @@ public final class MainActivity extends Activity {
     }
     boolean hasVnRuntime102(){return hasVnActivity102("7")&&hasVnActivity102("8");}
     void openVn102(VnLaunchSource.Plan plan,boolean showControls,String keyboardMode,String controlDefaults,String captureDir,String gameId,String performance,String generalPerformance,boolean universal) throws IOException{
+        openVn117(plan,showControls,keyboardMode,controlDefaults,captureDir,gameId,performance,generalPerformance,universal,false);
+    }
+    private java.io.File translationExtraction117;
+    private boolean translationClassic117;
+    private long translationStarted117;
+    void openVn117(VnLaunchSource.Plan plan,boolean showControls,String keyboardMode,String controlDefaults,String captureDir,String gameId,String performance,String generalPerformance,boolean universal,boolean extractOnly) throws IOException{
         if(isFinishing()||isDestroyed()||!activityResumed||!hasWindowFocus()||vnSessionActive110()||!hasVnActivity102(plan.engine))
             throw new IOException("Motor VN indisponível");
         Intent intent=new Intent().setComponent(vnComponent102(plan.engine));
@@ -265,7 +271,14 @@ public final class MainActivity extends Activity {
         if(gameId!=null&&gameId.startsWith("saf53:vn:")){
             String uri=gameId.substring("saf53:vn:".length());
             intent.putExtra("forja_source_uri",uri);
-            intent.putExtra("forja_translation_dir",ForjaTranslations.directory(this,"vn",uri).getPath());
+            java.io.File translation=ForjaTranslations.directory(this,"vn",uri);
+            intent.putExtra("forja_translation_dir",translation.getPath());
+            if(extractOnly){
+                java.io.File old=ForjaTranslations.file(translation,"extract-result.json");
+                if(old.exists()&&!old.delete())throw new IOException("Não foi possível preparar o relatório de extração.");
+                translationExtraction117=translation;translationClassic117=false;translationStarted117=System.currentTimeMillis();
+                intent.putExtra("forja_extract_only",true);
+            }
         }
         intent.putExtra("forja_show_controls",showControls);
         intent.putExtra("forja_keyboard_mode",keyboardMode);
@@ -277,7 +290,7 @@ public final class MainActivity extends Activity {
         ForjaDiagnostics116.begin(this,"vn","Ren’Py "+plan.engine);
         vnRunning102=true;vnWorkspace103=plan.workspace;vnGameId107=gameId;
         try{startActivityForResult(intent,VN_REQUEST102);}
-        catch(RuntimeException ex){ForjaDiagnostics116.failure(this,"vn",ex);vnRunning102=false;vnWorkspace103=null;vnGameId107=null;throw ex;}
+        catch(RuntimeException ex){translationExtraction117=null;ForjaDiagnostics116.failure(this,"vn",ex);vnRunning102=false;vnWorkspace103=null;vnGameId107=null;throw ex;}
     }
 
     private android.content.ComponentName rpgComponent113(String kind){
@@ -292,6 +305,9 @@ public final class MainActivity extends Activity {
         }catch(Exception ex){return false;}
     }
     void openRpg113(java.io.File game,java.io.File workspace,String kind,String uri,String name,String capture,String controls,boolean show,boolean universal,String performance)throws IOException{
+        openRpg117(game,workspace,kind,uri,name,capture,controls,show,universal,performance,false);
+    }
+    void openRpg117(java.io.File game,java.io.File workspace,String kind,String uri,String name,String capture,String controls,boolean show,boolean universal,String performance,boolean extractOnly)throws IOException{
         if(isFinishing()||isDestroyed()||!activityResumed||!hasWindowFocus()||vnSessionActive110()||!hasRpgActivity113(kind))throw new IOException("Motor RPG Maker indisponível");
         Intent intent=new Intent().setComponent(rpgComponent113(kind));
         intent.putExtra("forja_uri",uri).putExtra("forja_name",name).putExtra("forja_rgss_uri",uri).putExtra("forja_rgss_title",name);
@@ -299,14 +315,24 @@ public final class MainActivity extends Activity {
         if(workspace!=null)intent.putExtra("forja_workspace_id109",workspace.getName());
         intent.putExtra("forja_control_defaults",controls).putExtra("forja_show_controls",show).putExtra("forja_universal112",universal);
         intent.putExtra("forja_rpg_performance116",performance);
+        if(extractOnly){
+            if(!"classic".equals(kind))throw new IOException("Extração inválida");
+            translationExtraction117=ForjaTranslations.directory(this,"rpgm",uri);translationClassic117=true;
+            translationStarted117=System.currentTimeMillis();intent.putExtra("forja_extract_only",true);
+        }
         ForjaDiagnostics116.begin(this,"rpgm",kind);
         rpgRunning113=true;rpgWorkspace113=workspace;
         try{startActivityForResult(intent,RPG_REQUEST113);}
-        catch(RuntimeException ex){ForjaDiagnostics116.failure(this,"rpgm",ex);rpgRunning113=false;rpgWorkspace113=null;throw ex;}
+        catch(RuntimeException ex){translationExtraction117=null;ForjaDiagnostics116.failure(this,"rpgm",ex);rpgRunning113=false;rpgWorkspace113=null;throw ex;}
+    }
+    private void finishTranslationExtraction117(){
+        java.io.File dir=translationExtraction117;boolean classic=translationClassic117;long started=translationStarted117;
+        translationExtraction117=null;
+        if(dir!=null&&folders!=null)folders.translationExtractionReturned117(dir,classic,started);
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if(request==RPG_REQUEST113){ForjaDiagnostics116.record(this,"rpgm","Retorno do motor: "+result);rpgRunning113=false;java.io.File workspace=rpgWorkspace113;rpgWorkspace113=null;if(folders!=null)folders.releaseVnWorkspace103(workspace);return;}
+        if(request==RPG_REQUEST113){ForjaDiagnostics116.record(this,"rpgm","Retorno do motor: "+result);rpgRunning113=false;java.io.File workspace=rpgWorkspace113;rpgWorkspace113=null;if(folders!=null)folders.releaseVnWorkspace103(workspace);finishTranslationExtraction117();return;}
         if(request==VN_REQUEST102){
             ForjaDiagnostics116.record(this,"vn","Retorno do motor: "+result);
             vnRunning102=false;java.io.File workspace=vnWorkspace103;vnWorkspace103=null;
@@ -315,6 +341,7 @@ public final class MainActivity extends Activity {
                 folders.releaseVnWorkspace103(workspace);
                 if(result==RESULT_OK&&data!=null&&gameId!=null)folders.returnVnControlEdits107(gameId,data.getStringExtra("forja_control_edits107"));
             }
+            finishTranslationExtraction117();
             return;
         }
         if(request==ALL_FILES_SETTINGS){finishStorageAuthorization();return;}
