@@ -216,19 +216,35 @@ jobs:
           "$manager" --sdk_root="$sdk" "platform-tools" "emulator" "system-images;android-29;google_apis;x86_64"
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
-          echo no | "$avdmanager" create avd --force --name forja29 --package "system-images;android-29;google_apis;x86_64"
+          # Both Java avdmanager and emulator must use the same explicit location.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/forja-android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$avdmanager" create avd --force --name forja29 --package "system-images;android-29;google_apis;x86_64" --path "$ANDROID_AVD_HOME/forja29.avd"
+          test -s "$ANDROID_AVD_HOME/forja29.ini"
+          test -s "$ANDROID_AVD_HOME/forja29.avd/config.ini"
+          "$sdk/emulator/emulator" -list-avds | grep -Fx forja29
           adb="$sdk/platform-tools/adb"
-          "$sdk/emulator/emulator" -avd forja29 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics -memory 2048 >"$RUNNER_TEMP/forja-emulator.log" 2>&1 &
+          "$adb" start-server
+          "$sdk/emulator/emulator" -avd forja29 -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics -memory 2048 >"$RUNNER_TEMP/forja-emulator.log" 2>&1 &
           emulator_pid=$!
-          trap 'kill "$emulator_pid" 2>/dev/null || true; tail -n 40 "$RUNNER_TEMP/forja-emulator.log"' EXIT
-          timeout 300 "$adb" wait-for-device
-          timeout 300 bash -c 'until [[ "$("$1" shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 3; done' _ "$adb"
+          trap 'kill "$emulator_pid" 2>/dev/null || true; tail -n 80 "$RUNNER_TEMP/forja-emulator.log"' EXIT
+          export ANDROID_SERIAL=emulator-5554
+          deadline=$((SECONDS+360))
+          while true; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then echo "::error::Android virtual encerrou antes do boot; verificar log."; exit 1; fi
+            if (( SECONDS >= deadline )); then echo "::error::Android virtual não terminou o boot."; exit 1; fi
+            if [[ "$(timeout 8 "$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then break; fi
+            sleep 3
+          done
           "$adb" shell input keyevent 82
           "$adb" install -t app/build/outputs/apk/debug/app-debug.apk
           "$adb" install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           timeout 240 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
-          grep -q '^INSTRUMENTATION_RESULT: forja_block7=PASS' "$RUNNER_TEMP/forja-block7.txt"
-          grep -q '^INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/forja-block7.txt"
+          tr -d '\r' < "$RUNNER_TEMP/forja-block7.txt" > "$RUNNER_TEMP/forja-block7-normalized.txt"
+          grep -Fxq 'INSTRUMENTATION_RESULT: forja_block7=PASS' "$RUNNER_TEMP/forja-block7-normalized.txt"
+          grep -Fxq 'INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/forja-block7-normalized.txt"
       - name: Mostrar inventário de dependências para revisão
         run: cat app/build/generated/dependencyNotices/inventory.json
       - uses: actions/upload-artifact@v4
