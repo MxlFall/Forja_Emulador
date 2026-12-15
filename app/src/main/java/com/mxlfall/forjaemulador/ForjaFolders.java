@@ -550,13 +550,28 @@ public final class ForjaFolders {
                         ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir,data.optString("gameId"),performance,generalPerformance,universal);
                         if(!importMessage.isEmpty())ForjaDiagnostics116.record(activity,"vn",importMessage);
                         vnResult102(request,true,"",plan.engine);
-                    }catch(Exception ex){releaseVnWorkspace103(plan.workspace);vnResult102(request,false,"Não foi possível abrir o motor VN. Confira se o Forja está ativo.","");}
+                    }catch(Exception ex){releaseVnWorkspace103(plan.workspace);ForjaDiagnostics116.record(activity,"vn","Falha ao abrir o motor: "+ex.getClass().getSimpleName());vnResult102(request,false,"Não foi possível abrir o motor VN. Consulte o diagnóstico.","");}
                 });
             }catch(Exception ex){
-                if(vnPending102.compareAndSet(request,null)&&!closed)
-                    vnResult102(request,false,ex instanceof VnWorkspace103.InsufficientSpace?"Espaço insuficiente para preparar o jogo VN no mesmo armazenamento.":"Não foi possível preparar o jogo VN. Confira a cópia, a autorização e os arquivos-base.","");
+                if(vnPending102.compareAndSet(request,null)&&!closed){
+                    String reason=vnPreparationReason120(ex);
+                    // Do not put arbitrary provider paths, names or secrets in the report.
+                    ForjaDiagnostics116.begin(activity,"vn","Preparação VN");
+                    ForjaDiagnostics116.record(activity,"vn",reason+" ("+ex.getClass().getSimpleName()+")");
+                    for(StackTraceElement frame:ex.getStackTrace())if(frame.getClassName().startsWith("com.mxlfall.")){
+                        ForjaDiagnostics116.record(activity,"vn",frame.getClassName()+"."+frame.getMethodName()+":"+frame.getLineNumber());break;
+                    }
+                    vnResult102(request,false,reason+" Consulte o diagnóstico.","");
+                }
             }
         });
+    }
+    private static String vnPreparationReason120(Exception ex){
+        if(ex instanceof VnWorkspace103.InsufficientSpace)return "Espaço insuficiente para preparar o jogo VN.";
+        String message=ex.getMessage();
+        if(message!=null&&java.util.Arrays.asList("Arquivos-base VN ausentes","Entrada VN ausente","Origem PC fora da autorização","Pasta PC não encontrada","Autorize o acesso aos arquivos do aparelho","Autorize a pasta .Forja","Volume PC inválido","Volume PC indisponível","Cópia VN incompatível","Versão da cópia VN divergente","Cópia VN inválida","Extração VN alterada","Outra operação em andamento","Operação de arquivos em andamento","Motor VN indisponível neste APK","Mais de um jogo VN no caminho","Área VN indisponível","Link simbólico não permitido","Muitos arquivos na pasta VN","Nomes ambíguos na pasta VN","Pasta VN inacessível","Jogo VN inválido","Identidade VN inválida","Motor VN inválido").contains(message))return message+".";
+        if(ex instanceof SecurityException)return "Não foi possível acessar a pasta do jogo. Confira a autorização de armazenamento.";
+        return "Não foi possível preparar os arquivos da VN.";
     }
     void returnVnControlEdits107(String gameId,String raw){
         if(closed||gameId==null||!gameId.startsWith("saf53:vn:")||gameId.length()>4096||raw==null||raw.length()>12000)return;

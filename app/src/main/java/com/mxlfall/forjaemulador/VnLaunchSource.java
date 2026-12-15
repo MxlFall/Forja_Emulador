@@ -88,18 +88,23 @@ final class VnLaunchSource {
         }
         return false;
     }
+    private static final Pattern START_LABEL=Pattern.compile("(?m)^[ \\t]*label[ \\t]+start[ \\t]*(?:\\([^\\r\\n)]*\\))?[ \\t]*:[ \\t]*(?:#[^\\r\\n]*)?\\r?$");
+    private static boolean startsGame(File f)throws IOException{
+        return f.getName().toLowerCase(Locale.ROOT).endsWith(".rpy")&&START_LABEL.matcher(new String(prefix(f,262144),StandardCharsets.UTF_8)).find();
+    }
     private static boolean content(File dir,boolean engine)throws IOException{
-        boolean options=false,screen=false,entry=false,archive=false;int scripts=0;
+        boolean options=false,screen=false,entry=false,other=false,archive=false;
+        Set<String> scripts=new HashSet<>();
         for(File f:children(dir)){
             String n=f.getName().toLowerCase(Locale.ROOT);
             if(n.endsWith(".rpa")&&rpa(f))archive=true;
             if(!script(f))continue;
-            scripts++;
+            scripts.add(n.replaceFirst("\\.rpyc?$",""));
             if(n.matches("options\\.rpyc?"))options=true;
             else if(n.matches("(screens|gui)\\.rpyc?"))screen=true;
-            else entry=true;
+            else {other=true;if(n.matches("script\\.rpyc?")||startsGame(f))entry=true;}
         }
-        return options&&screen&&(entry||archive)||engine&&(archive||entry&&scripts>=2);
+        return options&&screen&&(other||archive)||entry&&scripts.size()>=3&&(options||screen)||engine&&(archive||other&&scripts.size()>=2);
     }
     static File gameDirectory(File root)throws IOException{
         if(root==null||!root.isDirectory()||Files.isSymbolicLink(root.toPath()))return null;

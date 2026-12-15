@@ -1604,10 +1604,28 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   // END native library reconciliation
 
+  // Metadata-only preview. Actual RPYC/RPA signatures and script contents are
+  // validated natively before launching; never select scripts from renpy/common.
+  function vnIndex53(files){
+    const rows=files.map(f=>({f,p:String(f.path).toLowerCase()}));
+    const has=re=>rows.some(x=>re.test(x.p));
+    const engine=has(/^renpy\/(?:__init__\.pyc?|bootstrap\.py)$/)&&has(/^[^/]+\.(?:exe|sh|py)$/);
+    for(const prefix of ['game/','']){
+      const content=rows.filter(x=>x.p.startsWith(prefix)&&!x.p.slice(prefix.length).includes('/')).map(x=>({...x,n:x.p.slice(prefix.length)}));
+      const scripts=content.filter(x=>/\.rpyc?$/.test(x.n)),archive=content.find(x=>/\.rpa$/.test(x.n));
+      const options=scripts.some(x=>/^options\.rpyc?$/.test(x.n)),screen=scripts.some(x=>/^(screens|gui)\.rpyc?$/.test(x.n));
+      const entry=scripts.find(x=>/^script\.rpyc?$/.test(x.n));
+      const other=scripts.find(x=>! /^(options|screens|gui)\.rpyc?$/.test(x.n));
+      const distinct=new Set(scripts.map(x=>x.n.replace(/\.rpyc?$/,''))).size;
+      if(options&&screen&&(other||archive)||entry&&distinct>=3&&(options||screen)||engine&&(archive||other&&distinct>=2))
+        return (entry||other||archive).f;
+    }
+    return null;
+  }
   function pcEvidence53(files,system){
     const paths=files.map(f=>String(f.path).toLowerCase());
     const has=re=>paths.some(p=>re.test(p));
-    if(system==='vn')return has(/^game\/.*\.(rpyc?|rpa)$/)&&has(/^renpy\//)&&has(/^game\/.*(?:options|script|screens|gui)\.rpyc?$|^game\/.*\.rpa$/)&&new Set(paths).size>=3;
+    if(system==='vn')return !!vnIndex53(files);
     if(system==='rpgm'){
       const modern=has(/^(www\/)?index\.html$/)&&has(/^(www\/)?js\/r(?:pg|mmz)_core\.js$/)&&has(/^(www\/)?data\/system\.json$/);
       const legacy=has(/^game\.ini$/)&&has(/^game\.exe$/)&&has(/^data\/.*\.(rxdata|rvdata2?|ldb)$|^game\.(rgssad|rgss2a|rgss3a)$/);
@@ -1631,11 +1649,16 @@ if(typeof window.ForjaFolders!=='undefined'){
         normalized=files.map(f=>({...f,path:f.path.slice(first.length+1),originalPath:f.path}));
       }
       if(!pcEvidence53(normalized,sys.id))return [];
-      const info=identify10(normalized.map(f=>({name:f.name,webkitRelativePath:f.path,size:Number(f.size)||0})),false);
-      if(info.system!==sys.id)return [];
-      const found=normalized.find(f=>f.path===info.entry);
-      if(!found)return [];
-      entry={...found,path:found.originalPath||found.path};engine=info.engine;evidence=info.evidence;
+      if(sys.id==='vn'){
+        const found=vnIndex53(normalized);if(!found)return [];
+        entry={...found,path:found.originalPath||found.path};engine='Ren’Py (automático)';evidence=['Arquivos-base Ren’Py; validação do conteúdo ao abrir'];
+      }else{
+        const info=identify10(normalized.map(f=>({name:f.name,webkitRelativePath:f.path,size:Number(f.size)||0})),false);
+        if(info.system!==sys.id)return [];
+        const found=normalized.find(f=>f.path===info.entry);
+        if(!found)return [];
+        entry={...found,path:found.originalPath||found.path};engine=info.engine;evidence=info.evidence;
+      }
     }else{
       let matches=files.filter(f=>sys.ext.includes(ext(f))&&!['zip','rar','7z','tar','gz','xapk','apks'].includes(ext(f)));
       if(matches.some(f=>['cue','gdi'].includes(ext(f))))matches=matches.filter(f=>['cue','gdi'].includes(ext(f)));
@@ -1656,6 +1679,10 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(pc.includes(sys.id)){
       if(!group.dir && ['vn','rpgm'].includes(sys.id))return [];
       if(!pcEvidence53(files,sys.id))return [];
+      if(sys.id==='vn'){
+        const entry=vnIndex53(files);if(!entry)return [];
+        return [build(entry,group.name,group.uri,'Ren’Py (automático)',['Arquivos-base Ren’Py; validação do conteúdo ao abrir'])];
+      }
       const info=identify10(files.map(f=>({name:f.name,webkitRelativePath:f.path,size:Number(f.size)||0})),false);
       if(info.system!==sys.id)return [];
       const entry=files.find(f=>f.path===info.entry)||files.find(f=>/index\.html$|game\.exe$|rpg_rt\.exe$/i.test(f.path))||files[0];

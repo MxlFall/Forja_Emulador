@@ -41,6 +41,12 @@ public final class VnLaunchSourceTest {
             check(VnLaunchSource.gameDirectory(packed)==null,"archive alone");
             put(packed,"renpy/__init__.py","version = '8.5.0'");put(packed,"game.sh","launcher");
             check(VnLaunchSource.gameDirectory(packed)!=null,"RPA plus engine evidence");
+            File direct=new File(root,"direct");put(direct,"script.rpy","label start:\n    return\n");put(direct,"options.rpy","define config.name = 'Direct'");put(direct,"story.rpy","label other:\n    return\n");
+            check(direct.equals(VnLaunchSource.gameDirectory(direct)),"old Forja three scripts with one core role");
+            File custom=new File(root,"custom");put(custom,"story.rpy","label start:\n    return\n");put(custom,"options.rpy","define config.name = 'Custom'");put(custom,"chapter.rpy","label other:\n    return\n");
+            check(custom.equals(VnLaunchSource.gameDirectory(custom)),"custom start label with core role");
+            File incomplete=new File(root,"incomplete");put(incomplete,"story.rpy","label other:\n    return\n");put(incomplete,"options.rpy","define config.name = 'Incomplete'");put(incomplete,"chapter.rpy","label chapter:\n    return\n");
+            check(VnLaunchSource.gameDirectory(incomplete)==null,"no start label or additional core role");
             String expected=ZipExtraction.treeDigest83(wrapper,()->false);
             File working=VnWorkspace103.prepare(wrapper,game,expected,()->false);
             check(working.isDirectory()&&working.getParentFile().getParentFile().getName().equals("vn-work"),"workspace sibling");
