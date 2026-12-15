@@ -256,3 +256,5 @@ Revisar primeiro as funções existentes na branch forja-rebuild do Forja antigo
 - Bloco 6.5: integração offline, 57 hashes adicionais, testes JVM separados, avisos de privacidade/atribuição e verificação DEX reunidos. CI 49418660667 e 49418334212 verdes antes da integração. Validação integrada pendente, distribuição bloqueada até revisão de avisos e validação geral. Sem APK público ou teste físico neste envio.
 
 - CI integrada 49424214973: falha no parser Groovy (app/build.gradle linha 112, parâmetro entry duplicado em closures aninhadas); compileSdk reportado como efeito da falha de configuração. Renomeado parâmetro externo, sem mudança de motores, dependências ou exigências de licença. Nova validação pendente.
+
+- Bloco 6.5: CI 49426057443 rejeitou hash de DrawerLayout 1.0.0 por erro de transcrição no lock. Valor corrigido a partir do artefato original 16821573004 (SHA-256 do ZIP 52ade288f3c54f7e95798240f95aa96c24e2b3a98c46f27a6508446a94f84aef), coincidente com o hash observado no CI integrado. Nenhum módulo ausente; demais hashes coincidentes. Verificações continuam obrigatórias; validação pendente.
