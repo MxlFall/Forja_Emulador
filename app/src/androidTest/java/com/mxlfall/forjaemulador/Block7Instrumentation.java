@@ -31,6 +31,7 @@ public final class Block7Instrumentation extends Instrumentation {
         try{
             Context context=getTargetContext();
             runtimes(context);
+            buttonArt(context);
             File root=Files.createTempDirectory(context.getCacheDir().toPath(),"block7-").toFile();
             try{
                 translation(new File(root,"vn"),false);
@@ -38,13 +39,38 @@ public final class Block7Instrumentation extends Instrumentation {
             }finally{remove(root);}
             diagnostics(context);
             result.putString("forja_block7","PASS");
-            result.putString("coverage","Manifest/runtime isolation; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
+            result.putString("coverage","Manifest/runtime isolation, runtime button bitmaps; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
             finish(Activity.RESULT_OK,result);
         }catch(Throwable error){
             result.putString("forja_block7","FAIL");
             result.putString("stack",android.util.Log.getStackTraceString(error));
             finish(Activity.RESULT_CANCELED,result);
         }
+    }
+    static void buttonArt(Context context)throws Exception{
+        // This package-private class only exists in the integrated RAPT library.
+        Class<?> type=Class.forName("com.mxlfall.forja.ForjaButtonArt",true,context.getClassLoader());
+        java.lang.reflect.Constructor<?> constructor=type.getDeclaredConstructor(Context.class);
+        constructor.setAccessible(true);
+        Object art=constructor.newInstance(context);
+        java.lang.reflect.Method load=type.getDeclaredMethod("load",String.class);
+        load.setAccessible(true);
+        JSONObject aliases;
+        try(ZipInputStream zip=new ZipInputStream(context.getAssets().open("forja-art/Forja_Botoes.zip"))){
+            ZipEntry index=zip.getNextEntry();
+            check(index!=null&&"migracao_v4.json".equals(index.getName()),"Missing button index");
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+            byte[] buffer=new byte[4096];int n;
+            while((n=zip.read(buffer))!=-1)bytes.write(buffer,0,n);
+            aliases=new JSONObject(bytes.toString("UTF-8"));
+        }
+        check(aliases.length()>=12,"Incomplete runtime button index");
+        for(Iterator<String> keys=aliases.keys();keys.hasNext();){
+            String old=keys.next(),path=aliases.getString(old);
+            android.graphics.Bitmap image=(android.graphics.Bitmap)load.invoke(art,old);
+            check(image!=null&&image.sameAs((android.graphics.Bitmap)load.invoke(art,path)),"Button mismatch: "+old);
+        }
+        check(load.invoke(art,"../03_comandos/ok.png")==null,"Unsafe icon path");
     }
     static void runtimes(Context c)throws Exception{
         String[][] engines={

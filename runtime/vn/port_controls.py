@@ -86,6 +86,16 @@ def stage_java(java):
         dest=target/(name+".java")
         if dest.exists(): raise RuntimeError("Duplicate control class "+name)
         src=(legacy/(name+".java")).read_text(encoding="utf-8")
+        if name=="ForjaButtonArt":
+            # Old paths such as 02_funcoes/menu.png already match selectable().
+            # Resolve the packaged aliases before validating and caching the real path.
+            src=replace(src,'''        if(!selectable(path)){
+            if(!path.matches("[a-z0-9_]+(/[a-z0-9_]+)*[.]png"))return null;
+            String next=aliases(context).get(path);if(next!=null)return load(next);
+            return null;
+        }''','''        String mapped=aliases(context).get(path);
+        if(mapped!=null)path=mapped;
+        if(!selectable(path))return null;''')
         if name=="ForjaEngineOverlay":
             src=replace(src,'return ForjaProfileRules.keyboardMode(setting);','return ForjaProfileRules.keyboardMode(setting==null?activity.getIntent().getStringExtra("forja_keyboard_mode"):setting);')
             # Native per-game edits and explicit native profiles override launcher defaults.
@@ -228,6 +238,8 @@ def stage_art(output):
     dest=output/"assets/forja-art/Forja_Botoes.zip"
     dest.parent.mkdir(parents=True,exist_ok=True)
     with zipfile.ZipFile(dest,"w",compression=zipfile.ZIP_DEFLATED) as z:
+        # The Android loader streams this ZIP. Read the index before any image.
+        z.writestr("migracao_v4.json",json.dumps(aliases,sort_keys=True))
         for name,key in sorted(pack["paths"].items()):
             data=base64.b64decode(pack["assets"][key].split(",",1)[1],validate=True)
             if data[:4]!=b"RIFF" or data[8:12]!=b"WEBP": raise RuntimeError("Unexpected button encoding")
@@ -237,7 +249,6 @@ def stage_art(output):
             image=Image.open(BytesIO(data)).convert("RGBA")
             png=BytesIO();image.save(png,format="PNG")
             z.writestr(name,png.getvalue())
-        z.writestr("migracao_v4.json",json.dumps(aliases,sort_keys=True))
     return hashlib.sha256(dest.read_bytes()).hexdigest()
 
 def add_common(work,output):
