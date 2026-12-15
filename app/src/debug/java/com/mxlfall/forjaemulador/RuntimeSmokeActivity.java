@@ -12,7 +12,7 @@ import java.nio.file.Files;
 public final class RuntimeSmokeActivity extends MainActivity {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private File root,report,marker,logs,privateSave,originalSave;
-    private int phase=0;
+    private int phase=0,initialOrientation;
     private long deadline;
     private boolean done;
     private final Runnable tick=this::poll;
@@ -21,6 +21,8 @@ public final class RuntimeSmokeActivity extends MainActivity {
         try{
             report=new File(getFilesDir(),"runtime-smoke-result.txt");
             if(report.exists()&&!report.delete())throw new java.io.IOException("Old smoke result");
+            if(state!=null)throw new AssertionError("Launcher recreated during the engine sequence");
+            initialOrientation=getResources().getConfiguration().orientation;
             root=Files.createTempDirectory(getCacheDir().toPath(),"runtime-smoke-").toFile().getCanonicalFile();
             deadline=SystemClock.elapsedRealtime()+30000;
             handler.postDelayed(tick,500);
@@ -32,7 +34,11 @@ public final class RuntimeSmokeActivity extends MainActivity {
             long now=SystemClock.elapsedRealtime();
             if(phase%2==0){
                 if(hasWindowFocus()&&!vnSessionActive110()){
-                    if(phase>=8){startClassic(phase/2-3);phase++;deadline=now+45000;}
+                    if(phase==14){
+                        if(getResources().getConfiguration().orientation==initialOrientation){
+                            complete("PASS RenPy 7 and 8 script execution; RPG Maker MV and MZ WebView JavaScript in landscape; RGSS 1, 2 and 3 graphics and isolated save/load; launcher restored");return;
+                        }
+                    }else if(phase>=8){startClassic(phase/2-3);phase++;deadline=now+45000;}
                     else if(phase>=4){startModern(phase==4?"MV":"MZ");phase++;deadline=now+65000;}
                     else{startVn(phase==0?"7":"8");phase++;deadline=now+90000;}
                 }
@@ -50,9 +56,6 @@ public final class RuntimeSmokeActivity extends MainActivity {
             }else if(phase>=9&&read(marker).equals("PASS RGSS "+(phase/2-3))){
                 if(!privateSave.isFile()||privateSave.length()==0||originalSave.exists())
                     throw new AssertionError("RGSS save outside the private game folder");
-                if(phase==13){
-                    complete("PASS RenPy 7 and 8 script execution; RPG Maker MV and MZ WebView JavaScript in landscape; RGSS 1, 2 and 3 graphics and isolated save/load");return;
-                }
                 finishActivity(RPG_REQUEST113);
                 phase++;deadline=now+30000;
                 // The previous isolated Ruby process terminates after onDestroy.

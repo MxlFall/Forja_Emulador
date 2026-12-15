@@ -227,7 +227,11 @@ def stage(out,rgss):
     manifest.write(out/"AndroidManifest.xml",encoding="utf-8",xml_declaration=True)
     # Generate the debug manifest only after all VN/RPG activities and permissions
     # have been merged. The personal manifest above stays unchanged.
-    ET.SubElement(app,"activity",{NS+"name":"com.mxlfall.forjaemulador.RuntimeSmokeActivity",NS+"exported":"true",NS+"excludeFromRecents":"true"})
+    # The debug subclass must handle rotations just like the real launcher.
+    launcher=ET.parse(HERE.parents[1]/"app/src/main/AndroidManifest.xml").find("application")
+    config=next(a.attrib[NS+"configChanges"] for a in launcher.findall("activity") if a.get(NS+"name")==".MainActivity")
+    ET.SubElement(app,"activity",{NS+"name":"com.mxlfall.forjaemulador.RuntimeSmokeActivity",NS+"exported":"true",
+                                 NS+"excludeFromRecents":"true",NS+"configChanges":config})
     manifest.write(out/"AndroidManifest-debug.xml",encoding="utf-8",xml_declaration=True)
     debug=ET.parse(out/"AndroidManifest-debug.xml").getroot()
     personal=ET.parse(out/"AndroidManifest.xml").getroot()

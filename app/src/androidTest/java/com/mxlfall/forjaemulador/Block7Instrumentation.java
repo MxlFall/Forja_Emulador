@@ -66,7 +66,7 @@ public final class Block7Instrumentation extends Instrumentation {
             }finally{remove(root);}
             diagnostics(context);
             result.putString("forja_block7","PASS");
-            result.putString("coverage","Manifest/runtime isolation, runtime button bitmaps; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
+            result.putString("coverage","Launch cancellation, orientation, presplash, runtime isolation, button bitmaps, RPG metadata, local cover preview; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
             finish(Activity.RESULT_OK,result);
         }catch(Throwable error){
             result.putString("forja_block7","FAIL");
