@@ -933,7 +933,7 @@ public final class ForjaFolders {
         return folder;
     }
     private final java.util.concurrent.atomic.AtomicReference<String> rpgPending113=new java.util.concurrent.atomic.AtomicReference<>();
-    @JavascriptInterface public boolean rpgRuntimeAvailable113(){return !closed&&((MainActivity)activity).hasRpgActivity113("modern");}
+    @JavascriptInterface public boolean rpgRuntimeAvailable113(){return !closed&&(((MainActivity)activity).hasRpgActivity113("modern")||((MainActivity)activity).hasRpgActivity113("classic"));}
     @JavascriptInterface public void cancelRpg113(String request){if(request!=null)rpgPending113.compareAndSet(request,null);}
     @JavascriptInterface public void launchRpg113(String json,String request){
         if(closed||json==null||json.length()>16000||request==null||!request.matches("[0-9]{1,40}"))return;
@@ -974,11 +974,15 @@ public final class ForjaFolders {
                     try{
                         ((MainActivity)activity).openRpg113(selected,cleanup,kind,source,name,capture,controls,show,universal,performance);
                         rpgResult113(request,true,"");
-                    }catch(Exception ex){releaseVnWorkspace103(cleanup);rpgResult113(request,false,"Não foi possível abrir o RPG Maker.");}
+                    }catch(Exception ex){releaseVnWorkspace103(cleanup);ForjaDiagnostics116.failure(activity,"rpgm",ex);rpgResult113(request,false,"Não foi possível abrir o RPG Maker. Consulte o diagnóstico.");}
                 });
             }catch(Exception ex){
                 releaseVnWorkspace103(workspace);
-                if(rpgPending113.compareAndSet(request,null)&&!closed)rpgResult113(request,false,ex instanceof VnWorkspace103.InsufficientSpace?"Espaço insuficiente para preparar a cópia RPG Maker.":ex.getMessage()==null?"Não foi possível preparar RPG Maker.":ex.getMessage());
+                if(rpgPending113.compareAndSet(request,null)&&!closed){
+                    ForjaDiagnostics116.begin(activity,"rpgm","Preparação RPG Maker");
+                    ForjaDiagnostics116.failure(activity,"rpgm",ex);
+                    rpgResult113(request,false,ex instanceof VnWorkspace103.InsufficientSpace?"Espaço insuficiente para preparar a cópia RPG Maker.":"Não foi possível preparar RPG Maker. Consulte o diagnóstico.");
+                }
             }
         });
     }
@@ -1261,6 +1265,15 @@ public final class ForjaFolders {
                     if(done==0||done==total||now-lastUpdate[0]>=250){lastUpdate[0]=now;extractProgress(request,"extract",done,total);}
                 };
                 ZipExtraction.Result extracted=AdditionalArchives86.extractPrivate(tmp,format,stage,data.getString("member"),password,()->extractionCancelled(request),progress86);
+                // Validate the actual PC content, not only names in the archive index.
+                if("vn".equals(data.getString("system"))){
+                    java.io.File gameDir=VnLaunchSource.archiveDirectory(stage,data.getString("member"));
+                    String[] metadata=VnLaunchSource.metadata(gameDir);
+                    result.put("nativeTitle122",metadata[0]).put("nativeVersion122",metadata[1]);
+                    result.put("nativeRenpy123",VnLaunchSource.detect(gameDir));
+                }else if("rpgm".equals(data.getString("system"))){
+                    RpgLaunchSource113.archive(stage,data.getString("member"));
+                }
                 String treeHash83=ZipExtraction.treeDigest83(stage,()->extractionCancelled(request));
                 if(extractionCancelled(request))throw new java.io.IOException();
                 JSONObject owner=new JSONObject();

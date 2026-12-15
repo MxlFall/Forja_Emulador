@@ -1930,6 +1930,13 @@ if(typeof window.ForjaFolders!=='undefined'){
   // BEGIN extract result binding
   function bindExtract61(g,expected,result){
     if(!g||g.id!==expected.id||g.sourceUri53!==expected.uri||g.archiveMember60!==expected.member||result.member!==expected.member||typeof result.root!=='string'||!/^game-[0-9a-f-]{36}$/.test(result.root)||!Number.isSafeInteger(result.bytes)||result.bytes<0||!Number.isSafeInteger(result.files)||result.files<1||result.files>12000)return false;
+    if(g.system==='vn'){
+      if(typeof result.nativeTitle122==='string'&&result.nativeTitle122.trim()&&result.nativeTitle122.length<=256&&(g.name===g.folder||g.name===String(g.filename||'').replace(/\.(zip|rar|7z)$/i,'')||g.metadataOrigin==='Metadados internos')){
+        g.name=result.nativeTitle122;g.metadataOrigin='Metadados internos';
+      }
+      if(typeof result.nativeVersion122==='string'&&result.nativeVersion122.length<=256&&result.nativeVersion122.trim()&&(!g.version||g.metadataOrigin==='Metadados internos'))g.version=result.nativeVersion122;
+      if(typeof result.nativeRenpy123==='string'&&/^[678]\.\d+\.\d+(?:\.\d+)?$/.test(result.nativeRenpy123))g.detectedRenpy123=result.nativeRenpy123;
+    }
     g.extractedRoot61=result.root;g.extractedStorage82=result.storage82==='sd'?'sd':'internal';g.extractedEntry61=result.member;g.extractedBytes61=result.bytes;g.extractedUri64=expected.uri;g.extractedSourceSize64=Number(result.archiveSize)||0;g.extractedSourceModified64=Number(result.archiveModified)||0;return true;
   }
   // END extract result binding

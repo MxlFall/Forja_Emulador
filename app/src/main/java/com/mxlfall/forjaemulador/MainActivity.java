@@ -253,7 +253,7 @@ public final class MainActivity extends Activity {
             return info.enabled&&!info.exported&&(getPackageName()+":renpy"+engine).equals(info.processName);
         }catch(android.content.pm.PackageManager.NameNotFoundException|RuntimeException ex){return false;}
     }
-    boolean hasVnRuntime102(){return hasVnActivity102("7")&&hasVnActivity102("8");}
+    boolean hasVnRuntime102(){return hasVnActivity102("7")||hasVnActivity102("8");}
     void openVn102(VnLaunchSource.Plan plan,boolean showControls,String keyboardMode,String controlDefaults,String captureDir,String gameId,String performance,String generalPerformance,boolean universal) throws IOException{
         openVn117(plan,showControls,keyboardMode,controlDefaults,captureDir,gameId,performance,generalPerformance,universal,false);
     }
@@ -261,7 +261,7 @@ public final class MainActivity extends Activity {
     private boolean translationClassic117;
     private long translationStarted117;
     void openVn117(VnLaunchSource.Plan plan,boolean showControls,String keyboardMode,String controlDefaults,String captureDir,String gameId,String performance,String generalPerformance,boolean universal,boolean extractOnly) throws IOException{
-        if(isFinishing()||isDestroyed()||!activityResumed||!hasWindowFocus()||vnSessionActive110()||!hasVnActivity102(plan.engine))
+        if(isFinishing()||isDestroyed()||!activityResumed||vnSessionActive110()||!hasVnActivity102(plan.engine))
             throw new IOException("Motor VN indisponível");
         Intent intent=new Intent().setComponent(vnComponent102(plan.engine));
         intent.putExtra("forja_game_dir",plan.game.getPath());
@@ -308,7 +308,7 @@ public final class MainActivity extends Activity {
         openRpg117(game,workspace,kind,uri,name,capture,controls,show,universal,performance,false);
     }
     void openRpg117(java.io.File game,java.io.File workspace,String kind,String uri,String name,String capture,String controls,boolean show,boolean universal,String performance,boolean extractOnly)throws IOException{
-        if(isFinishing()||isDestroyed()||!activityResumed||!hasWindowFocus()||vnSessionActive110()||!hasRpgActivity113(kind))throw new IOException("Motor RPG Maker indisponível");
+        if(isFinishing()||isDestroyed()||!activityResumed||vnSessionActive110()||!hasRpgActivity113(kind))throw new IOException("Motor RPG Maker indisponível");
         Intent intent=new Intent().setComponent(rpgComponent113(kind));
         intent.putExtra("forja_uri",uri).putExtra("forja_name",name).putExtra("forja_rgss_uri",uri).putExtra("forja_rgss_title",name);
         intent.putExtra("forja_game_dir",game.getCanonicalPath()).putExtra("forja_capture_dir",capture);

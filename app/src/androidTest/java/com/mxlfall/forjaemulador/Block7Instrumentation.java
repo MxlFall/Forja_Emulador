@@ -37,8 +37,9 @@ public final class Block7Instrumentation extends Instrumentation {
                 translation(new File(root,"rpgm"),true);
             }finally{remove(root);}
             diagnostics(context);
+            launchFixtures123(context);
             result.putString("forja_block7","PASS");
-            result.putString("coverage","Manifest/runtime isolation; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
+            result.putString("coverage","Manifest/runtime isolation; RenPy 7/8 script execution and MV WebView JS; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
             finish(Activity.RESULT_OK,result);
         }catch(Throwable error){
             result.putString("forja_block7","FAIL");
@@ -59,6 +60,54 @@ public final class Block7Instrumentation extends Instrumentation {
         }
         Class.forName("com.mxlfall.forjaemulador.ForjaTranslationCenter",false,c.getClassLoader());
         Class.forName("com.google.mlkit.nl.translate.Translation",false,c.getClassLoader());
+    }
+    // Exercise actual separate runtime processes; package declarations alone are not evidence.
+    void launchFixtures123(Context c)throws Exception{
+        File fixture=Files.createTempDirectory(c.getCacheDir().toPath(),"forja-launch-").toFile().getCanonicalFile();
+        for(String version:new String[]{"7","8"}){
+            File game=new File(fixture,"vn"+version+"/game");
+            check(game.mkdirs(),"VN fixture");
+            File marker=new File(fixture,"vn"+version+".started");
+            String path=marker.getPath().replace("\\","\\\\").replace("'","\\'");
+            String script="define config.name = \"Forja runtime test\"\n"
+                +"define config.version = \"1\"\n"
+                +"label splashscreen:\n"
+                +"    python:\n"
+                +"        with open('"+path+"', 'w') as out:\n"
+                +"            out.write(renpy.version_only)\n"
+                +"    $ renpy.quit()\n"
+                +"    return\n"
+                +"label start:\n"
+                +"    \"Forja test.\"\n"
+                +"    return\n";
+            Files.write(new File(game,"script.rpy").toPath(),script.getBytes(StandardCharsets.UTF_8));
+            String id=ForjaTranslations.digest(fixture.getName()+version);
+            File save=new File(c.getFilesDir(),"vn-data/"+id+"/RenPy"+version+"/Saves");
+            android.content.Intent intent=new android.content.Intent().setComponent(new ComponentName(c.getPackageName(),"7".equals(version)?"org.renpy.android.ForjaLegacyActivity":"org.renpy.android.PythonSDLActivity"))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("forja_game_dir",game.getPath()).putExtra("forja_save_dir",save.getPath());
+            ForjaDiagnostics116.begin(c,"vn","Runtime smoke "+version);
+            c.startActivity(intent);
+            awaitMarker123(marker,version+".",70000);
+        }
+        File mv=new File(fixture,"mv"),js=new File(mv,"js"),data=new File(mv,"data");
+        check(js.mkdirs()&&data.mkdirs(),"MV fixture");
+        Files.write(new File(mv,"index.html").toPath(),("<html><body><script src=\"js/rpg_core.js\"></script></body></html>").getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(js,"rpg_core.js").toPath(),"console.log('FORJA_DIAG runtime-fixture-js-executed');".getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(data,"System.json").toPath(),"{}".getBytes(StandardCharsets.UTF_8));
+        ForjaDiagnostics116.begin(c,"rpgm","Runtime smoke MV");
+        c.startActivity(new android.content.Intent().setComponent(new ComponentName(c.getPackageName(),"com.mxlfall.forja.RpgModernActivity"))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra("forja_uri","fixture:"+fixture.getName()).putExtra("forja_name","Forja MV fixture").putExtra("forja_game_dir",mv.getPath()));
+        awaitMarker123(new File(c.getFilesDir(),"diagnostic-rpgm.txt"),"runtime-fixture-js-executed",50000);
+    }
+    static void awaitMarker123(File file,String expected,long timeout)throws Exception{
+        long until=android.os.SystemClock.elapsedRealtime()+timeout;
+        while(android.os.SystemClock.elapsedRealtime()<until){
+            if(file.isFile()&&new String(Files.readAllBytes(file.toPath()),StandardCharsets.UTF_8).contains(expected))return;
+            Thread.sleep(250);
+        }
+        throw new AssertionError("Runtime did not execute fixture: "+expected);
     }
     static JSONObject row(String source,String target)throws Exception{
         return new JSONObject().put("id",ForjaTranslations.digest(source)).put("source",source).put("translation",target);
