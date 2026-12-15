@@ -77,6 +77,19 @@ def controls(generation):
     cat=replace(cat,"add(text)","add(text, filename)")
     cat=replace(cat,'"source":entries[k]', '"source":entries[k],"files":sorted(origins[k])')
     src=src[:begin]+cat+src[end:]
+    # FileLoad resumes the saved scene by raising RestartContext. Forward
+    # engine control flow while still reporting ordinary bridge errors.
+    error='            except Exception:\n                try:\n                    renpy.notify("Comando Forja indisponível.")'
+    src=replace(src,error,'            except renpy.game.CONTROL_EXCEPTIONS:\n                raise\n'+error)
+    # A Ren'Py settings screen lives under the Android overlay. Suspend the
+    # launchers until the screen is dismissed by either Save or Cancel.
+    src=replace(src,'        _forja_interface_hidden = [False]', '''        _forja_interface_hidden = [False]
+        def _forja_settings_visible(visible):
+            _forja_interface_hidden[0] = visible
+            _forja_write_state()''')
+    src=replace(src,'screen forja_runtime_settings(scope):', '''screen forja_runtime_settings(scope):
+    on "show" action Function(_forja_settings_visible, True, _update_screens=False)
+    on "hide" action Function(_forja_settings_visible, False, _update_screens=False)''')
     # Android UI lives outside Ren'Py. Refresh the game-only screenshot before
     # FileSave, just as the engine's own save menu does when it opens.
     for indent in (20,24):

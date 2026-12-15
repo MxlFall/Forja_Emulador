@@ -84,6 +84,10 @@ def classic_menu(src):
     return src
 
 def modern_menu(src):
+    src=replace(src,'        drawerContainer.setVisibility(View.VISIBLE);refreshControlVisibility();renderHomeMenu();',
+                '''        if(keyboard!=null)keyboard.dismiss();
+        hideAndroidKeyboard();
+        drawerContainer.setVisibility(View.VISIBLE);refreshControlVisibility();renderHomeMenu();''')
     src=replace(src,'ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);',
                 'ScrollView scroll=ForjaPanels.scroll(this);scroll.setFillViewport(false);')
     src=replace(src,'        drawerItem("Controles  ›",','''        drawerItem("Ativar teclado",android.R.drawable.ic_menu_edit,()->{closeDrawer();showKeyboardSettings();});

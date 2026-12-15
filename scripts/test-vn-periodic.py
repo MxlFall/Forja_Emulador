@@ -47,6 +47,40 @@ for engine in ("7", "8"):
         send(301, [], [[301, 19, False]])
         assert events == [(1, 19, 0), (0, 19, 0)]
 
+        # Both pinned engines transfer control instead of returning from FileLoad.
+        class RestartContext(Exception):
+            pass
+
+        class Load:
+            def __init__(self, name, slot, confirm):
+                assert name == "forja-1" and slot and not confirm
+
+            def get_sensitive(self):
+                return True
+
+            def __call__(self):
+                raise RestartContext()
+
+        notifications = []
+        ns.update(FileLoad=Load, _forja_slot_name=lambda n: "forja-"+n,
+                  _forja_poll_input=lambda: None, _forja_write_state=lambda *args: None,
+                  _forja_slot_revision=lambda name: "current", _forja_slot_occupied=lambda name: True,
+                  renpy=SimpleNamespace(game=SimpleNamespace(CONTROL_EXCEPTIONS=(RestartContext,)),
+                                        notify=notifications.append))
+        exec(textwrap.dedent(src[end:src.index("screen forja_edge_bridge():", end)]), ns)
+        command = Path(folder, "slot.cmd")
+        command.write_text("load:1:stale")
+        ns["_forja_poll_bridge"]()
+        assert len(notifications) == 1 and "slot mudou" in notifications[0]
+        command.write_text("load:1:current")
+        try:
+            ns["_forja_poll_bridge"]()
+        except RestartContext:
+            assert not command.exists() and len(notifications) == 1
+        else:
+            raise AssertionError("Forja swallowed the Ren'Py load transition")
+        print("PASS RenPy", engine, "slot revision and load transition")
+
     start = src.index('        if _forja_cfg.get("limitedRam"')
     end = src.index('        if _forja_fps in', start)
     for auto, cache, predict, screens, expected in [
