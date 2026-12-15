@@ -40,13 +40,16 @@ public final class ForjaPanels {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(c,h),1);
         int gap=dp(c,2);p.setMargins(gap,gap,gap,gap);return p;
     }
+    private static String[] menuIcons(boolean muted){
+        return new String[]{"play","save","folderopen","eye","screen","flash","download","grid",
+            "settings","chip","settings",muted?"sound":"mute","globe","key","restart","close"};
+    }
     public static void menu(LinearLayout parent,boolean controlsVisible,boolean muted,Runnable close,
             Runnable quick,Runnable slots,Runnable toggle,Runnable capture,Runnable speed,
             Runnable quickLoad,Runnable edit,Runnable game,Runnable console,Runnable general,Runnable sound,Runnable translation,
             Runnable keyboard,Runnable restart,Runnable exit){
         Context c=parent.getContext();
-        String[] icons={"play","save","folderopen","eye","screen","flash","download","grid",
-            "settings","chip","settings",muted?"sound":"mute","globe","key","restart","close"};
+        String[] icons=menuIcons(muted);
         String[] labels={"Continuar","Salvar slot rápido","Salvar/Carregar Slot",
             controlsVisible?"Ocultar controle":"Mostrar controle","Captura de tela","Velocidade","Carregar rápido","Editar layout",
             "Configurações do jogo","Configurações do console","Configurações gerais",muted?"Ativar som":"Silenciar",

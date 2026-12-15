@@ -96,13 +96,16 @@ public final class Block7Instrumentation extends Instrumentation {
     }
     static void buttonArt(Context context)throws Exception{
         Class<?> visual=Class.forName("com.mxlfall.forja.ForjaPanels",true,context.getClassLoader());
-        java.lang.reflect.Field icons=visual.getDeclaredField("ICONS");
+        java.lang.reflect.Method icons=visual.getDeclaredMethod("menuIcons",boolean.class);
         icons.setAccessible(true);
-        String[] menu=(String[])icons.get(null);
-        check(menu.length==15,"Incomplete game menu");
-        for(String key:menu){
-            int resource=context.getResources().getIdentifier("forja_ui_"+key,"drawable",context.getPackageName());
-            check(resource!=0&&context.getDrawable(resource)!=null,"Missing game menu icon: "+key);
+        for(boolean muted:new boolean[]{false,true}){
+            String[] menu=(String[])icons.invoke(null,muted);
+            check(menu.length==16,"Incomplete game menu");
+            check(menu[11].equals(muted?"sound":"mute"),"Wrong audio icon next to settings");
+            for(String key:menu){
+                int resource=context.getResources().getIdentifier("forja_ui_"+key,"drawable",context.getPackageName());
+                check(resource!=0&&context.getDrawable(resource)!=null,"Missing game menu icon: "+key);
+            }
         }
         // This package-private class only exists in the integrated RAPT library.
         Class<?> type=Class.forName("com.mxlfall.forja.ForjaButtonArt",true,context.getClassLoader());
