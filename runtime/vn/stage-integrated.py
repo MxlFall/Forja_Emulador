@@ -233,9 +233,6 @@ def main():
       <activity android:name="org.renpy.android.ForjaLegacyActivity" android:exported="false" android:process=":renpy7" android:excludeFromRecents="true" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"/>
     </application>
 </manifest>''',encoding="utf-8")
-    debug_manifest=ET.parse(args.output/"AndroidManifest.xml")
-    ET.SubElement(debug_manifest.getroot().find("application"),"activity",{NS+"name":"com.mxlfall.forjaemulador.RuntimeSmokeActivity",NS+"exported":"true",NS+"excludeFromRecents":"true"})
-    debug_manifest.write(args.output/"AndroidManifest-debug.xml",encoding="utf-8",xml_declaration=True)
     print("Generated debug-only dual runtime library and assets")
 
 if __name__=="__main__": main()

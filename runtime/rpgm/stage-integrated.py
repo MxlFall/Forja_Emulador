@@ -225,6 +225,17 @@ def stage(out,rgss):
             NS+"excludeFromRecents":"true",NS+"configChanges":"orientation|screenSize|keyboardHidden|keyboard|uiMode|screenLayout|smallestScreenSize",
             NS+"theme":"@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"})
     manifest.write(out/"AndroidManifest.xml",encoding="utf-8",xml_declaration=True)
+    # Generate the debug manifest only after all VN/RPG activities and permissions
+    # have been merged. The personal manifest above stays unchanged.
+    ET.SubElement(app,"activity",{NS+"name":"com.mxlfall.forjaemulador.RuntimeSmokeActivity",NS+"exported":"true",NS+"excludeFromRecents":"true"})
+    manifest.write(out/"AndroidManifest-debug.xml",encoding="utf-8",xml_declaration=True)
+    debug=ET.parse(out/"AndroidManifest-debug.xml").getroot()
+    personal=ET.parse(out/"AndroidManifest.xml").getroot()
+    debug_app=debug.find("application")
+    smoke=[a for a in debug_app.findall("activity") if a.get(NS+"name")=="com.mxlfall.forjaemulador.RuntimeSmokeActivity"]
+    if len(smoke)!=1:raise RuntimeError("Missing or duplicate debug smoke activity")
+    debug_app.remove(smoke[0])
+    if ET.tostring(debug)!=ET.tostring(personal):raise RuntimeError("Debug and personal manifests differ beyond smoke activity")
     print("Staged original MV/MZ and "+("RGSS1/2/3" if rgss else "no native RGSS payload"),flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("output",type=Path,nargs="?");p.add_argument("--rgss",type=Path);p.add_argument("--check-sdl",type=Path);a=p.parse_args()
