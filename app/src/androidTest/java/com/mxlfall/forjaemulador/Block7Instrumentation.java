@@ -79,6 +79,11 @@ public final class Block7Instrumentation extends Instrumentation {
         check(load.invoke(art,"../03_comandos/ok.png")==null,"Unsafe icon path");
     }
     static void runtimes(Context c)throws Exception{
+        try(java.io.InputStream input=c.getAssets().open("android-presplash.png")){
+            android.graphics.Bitmap splash=android.graphics.BitmapFactory.decodeStream(input);
+            check(splash!=null&&splash.getWidth()==960&&splash.getHeight()==540,"VN presplash");
+            splash.recycle();
+        }
         String[][] engines={
             {"org.renpy.android.PythonSDLActivity",":renpy8"},
             {"org.renpy.android.ForjaLegacyActivity",":renpy7"},
