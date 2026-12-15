@@ -859,6 +859,7 @@ public final class ForjaFolders {
         clean.put("fps",java.util.Arrays.asList(0,15,20,30,60).contains(fps)?fps:0);
         clean.put("cache",java.util.Arrays.asList(0,64,128,160,256).contains(cache)?cache:0);
         clean.put("predict",java.util.Arrays.asList(-1,0,2,8,16,32).contains(predict)?predict:-1);
+        clean.put("reduceTransitions",input!=null&&Boolean.TRUE.equals(input.opt("reduceTransitions")));
         return clean;
     }
     private static JSONObject vnControlDefaults104(JSONObject input)throws org.json.JSONException{return controlDefaults116(input,false);}

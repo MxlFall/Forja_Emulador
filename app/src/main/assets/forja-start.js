@@ -3172,7 +3172,7 @@ function vnSaveRuntimePerformance112(g,edits,prefs){
     const value=edits['performance.'+scope];
     if(!value||![0,15,20,30,60].includes(value.fps)||![0,64,128,160,256].includes(value.cache)||![-1,0,2,8,16,32].includes(value.predict))continue;
     const key='vn.performance112.'+(scope==='general'?'general':g.id);
-    prefs[key]={base:vnPerformance108(scope==='general'?{id:''}:g,prefs),value:{fps:value.fps,cache:value.cache,predict:value.predict}};
+    prefs[key]={base:vnPerformance108(scope==='general'?{id:''}:g,prefs),value:{fps:value.fps,cache:value.cache,predict:value.predict,reduceTransitions:value.reduceTransitions===true}};
     changed=true;
   }
   return changed;

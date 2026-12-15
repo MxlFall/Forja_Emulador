@@ -41,7 +41,8 @@ def controls(generation):
     src=replace(src,'fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG", "{}"))','fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG" if scope == "general" else "FORJA_CONFIG", "{}"))')
     src=replace(src,'                if command == "advance":','                if command == "restart_game":\n                    return Confirm("Reiniciar o jogo? O progresso não salvo será perdido.", yes=Function(renpy.full_restart))()\n                if command == "advance":')
     # Only expose settings actually applied by this integrated runtime.
-    src=replace(src,'                    for title, key in [("Economizar memória", "lowMemory"), ("Reduzir transições", "reduceTransitions"), ("Mostrar controles ao iniciar", "gamepad")]:\n                        textbutton (title + (": Sim" if draft.get(key, False) else ": Não")):\n                            text_size unit\n                            action ToggleDict(draft, key, true_value=True, false_value=False)\n','')
+    src=replace(src,'for title, key in [("Economizar memória", "lowMemory"), ("Reduzir transições", "reduceTransitions"), ("Mostrar controles ao iniciar", "gamepad")]:',
+                'for title, key in [("Reduzir transições e mostrar texto imediato", "reduceTransitions")]:')
     # Preserve digest identity and record bounded game-relative origin labels.
     begin=src.index("        def _forja_build_catalog():")
     end=src.index("        def _forja_extract_texts():",begin)
@@ -221,6 +222,7 @@ def stage_java(java):
                    !java.util.Arrays.asList(0,64,128,160,256).contains(cache)||
                    !java.util.Arrays.asList(-1,0,2,8,16,32).contains(predict))continue;
                 clean.put("fps",fps);clean.put("cache",cache);clean.put("predict",predict);
+                clean.put("reduceTransitions",Boolean.TRUE.equals(value.opt("reduceTransitions")));
                 String serialized=clean.toString();
                 if(!serialized.equals(performanceSent112.get(scope))){
                     controlEditor.returnLauncherEdit107("performance."+scope,serialized);
@@ -369,6 +371,12 @@ ENV=r'''
             String performance=getIntent().getStringExtra("forja_performance108");
             if(performance==null||performance.length()>256)performance="{}";
             nativeSetEnv("FORJA_CONFIG",performance);
+            // Ren'Py checks the presence of this variable, even for "0".
+            // Each VN starts in a fresh process. Never set it when disabled.
+            try {
+                if (Boolean.TRUE.equals(new org.json.JSONObject(performance).opt("reduceTransitions")))
+                    nativeSetEnv("RENPY_LESS_UPDATES","1");
+            } catch (org.json.JSONException invalid) { throw new java.io.IOException("Invalid VN settings",invalid); }
             String general=getIntent().getStringExtra("forja_performance_general112");
             if(general==null||general.length()>256)general="{}";
             nativeSetEnv("FORJA_GENERAL_CONFIG",general);

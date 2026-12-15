@@ -625,8 +625,12 @@ for(const scope of ['global','console:vn','game:g']){
     assert.equal(perf112.resolve(perfGame112,{[scope+'|Desempenho|Predefinição']:preset}).automatic,undefined);
 }
 const explicitDefault={};
-perf112.save(perfGame112,{'performance.game':{fps:0,cache:0,predict:-1}},explicitDefault);
+perf112.save(perfGame112,{'performance.game':{fps:0,cache:0,predict:-1,reduceTransitions:true}},explicitDefault);
 assert.equal(perf112.resolve(perfGame112,explicitDefault).automatic,undefined);
+assert.equal(perf112.resolve(perfGame112,explicitDefault).reduceTransitions,true);
+assert.equal(perf112.resolve({id:'other'},explicitDefault).reduceTransitions,undefined);
+perf112.save(perfGame112,{'performance.game':{fps:0,cache:0,predict:-1,reduceTransitions:'true'}},explicitDefault);
+assert.equal(perf112.resolve(perfGame112,explicitDefault).reduceTransitions,false);
 assert.equal(perf112.save(perfGame112,{'performance.game':{fps:15,cache:64,predict:0}},perfPrefs112),true);
 assert.equal(perf112.resolve(perfGame112,perfPrefs112).fps,15);
 assert.equal(perf112.resolve({id:'other'},perfPrefs112).fps,0);

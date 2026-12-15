@@ -79,11 +79,13 @@ public final class RuntimeSmokeActivity extends MainActivity {
             +"label splashscreen:\n"
             +"    scene expression Solid('#304050')\n"
             +"    call screen forja_test_choice\n"
-            +"    $ assert _return == 'B'\n"
+            +"    $ first_choice = _return\n"
             +"    scene expression Solid('#806040')\n"
+            +"    with Dissolve(0.15)\n"
             +"    call screen forja_test_choice\n"
-            +"    $ assert _return == 'B'\n"
             +"    python:\n"
+            +"        assert first_choice == 'B' and _return == 'B'\n"
+            +"        assert renpy.game.less_updates == "+("7".equals(version)?"True":"False")+"\n"
             +"        assert config.predict_statements == "+("7".equals(version)?"8":"16")+"\n"
             +"        assert config.image_cache_size_mb == "+("7".equals(version)?"160":"128")+"\n"
             +"        assert _forja_poll_held in config.periodic_callbacks\n"
@@ -98,7 +100,7 @@ public final class RuntimeSmokeActivity extends MainActivity {
         String uri="content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+version;
         VnLaunchSource.Plan plan=VnLaunchSource.plan(game,new File(getFilesDir(),"vn-data"),"saf53:vn:"+uri,version);
         logs=new File(plan.saves.getParentFile(),"logs");
-        String performance="7".equals(version)?"{\"limitedRam\":true}":"{\"cache\":128,\"predict\":16}";
+        String performance="7".equals(version)?"{\"limitedRam\":true,\"reduceTransitions\":true}":"{\"cache\":128,\"predict\":16}";
         openVn102(plan,false,"manual","{}","","saf53:vn:"+uri,performance,"{}",false,false);
     }
     private void startModern(String engine)throws Exception{
