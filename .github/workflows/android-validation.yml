@@ -56,7 +56,7 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.ZipExtractionTest
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/GamepadMotion.java scripts/GamepadMotionTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
-          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
+          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/LocalGameDiscovery121.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/RenPyOriginalSaves.java scripts/RenPyOriginalSavesTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.RenPyOriginalSavesTest

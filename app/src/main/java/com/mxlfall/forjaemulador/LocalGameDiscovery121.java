@@ -1,0 +1,125 @@
+package com.mxlfall.forjaemulador;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.regex.*;
+
+/** Local discovery: no execution, copying, deletion or archive extraction. */
+final class LocalGameDiscovery121 {
+    static final class Game {
+        final String system,engine;
+        final File root,entry;
+        Game(String system,String engine,File root,File entry){this.system=system;this.engine=engine;this.root=root;this.entry=entry;}
+    }
+    static String extension(File f){String n=f.getName();int i=n.lastIndexOf('.');return i<0?"":n.substring(i+1).toLowerCase(Locale.ROOT);}
+    static boolean safe(File f){return f!=null&&PcGameValidator.safe(f);}
+    static File[] children(File dir){
+        if(!safe(dir)||!dir.isDirectory())return new File[0];
+        File[] list=dir.listFiles();if(list==null)return new File[0];
+        Arrays.sort(list,Comparator.comparing(File::getName,String.CASE_INSENSITIVE_ORDER));return list;
+    }
+    static boolean ignored(File f){
+        String n=f.getName().toLowerCase(Locale.ROOT);
+        return n.startsWith(".")&&!n.equals(".forja")||n.equals("- dados")||n.equals("- dados dos jogos")||n.equals("- capturas de tela")||n.equals("capturas de tela")||n.equals("covers")||n.equals("capas");
+    }
+    static Game pc(File root)throws IOException{
+        if(!safe(root)||!root.isDirectory())return null;
+        File content=VnLaunchSource.gameDirectory(root);
+        String rpg=PcGameValidator.rpg(root);
+        if(content!=null&&!rpg.isEmpty())return null;
+        if(content!=null){
+            File entry=null;
+            for(File f:children(content)){
+                if(PcGameValidator.script(f)||"rpa".equals(extension(f))&&PcGameValidator.rpa(f)){
+                    if(entry==null)entry=f;
+                    if(f.getName().matches("(?i)script\\.rpyc?")){entry=f;break;}
+                }
+            }
+            if(entry!=null)return new Game("vn","Ren’Py (automático)",root,entry);
+        }
+        if(!rpg.isEmpty()){
+            File entry=PcGameValidator.child(root,"Game.exe");
+            if(entry==null||!entry.isFile())entry=PcGameValidator.child(root,"Game.ini");
+            if(entry==null||!entry.isFile())entry=PcGameValidator.child(root,"RPG_RT.exe");
+            if(entry==null||!entry.isFile())entry=PcGameValidator.child(root,"index.html");
+            if(entry==null||!entry.isFile()){
+                File www=PcGameValidator.directory(root,"www");if(www!=null)entry=PcGameValidator.child(www,"index.html");
+            }
+            if(entry==null||!entry.isFile())entry=PcGameValidator.child(root,"RPG_RT.ldb");
+            if(entry!=null&&entry.isFile())return new Game("rpgm",rpg,root,entry);
+        }
+        return null;
+    }
+    static boolean within(File root,File f){
+        return f.equals(root)||f.getPath().startsWith(root.getPath()+File.separator);
+    }
+    static Game pcForSelection(File chosen,File boundary)throws IOException{
+        if(!safe(chosen)||!within(boundary,chosen))return null;
+        for(File p=chosen.isDirectory()?chosen:chosen.getParentFile();p!=null&&within(boundary,p);p=p.getParentFile()){
+            Game game=pc(p);
+            if(game!=null){
+                // A selection in a wrapper's game/ directory must retain the
+                // wrapper (engine files and identity), not just the scripts.
+                File parent=p.getParentFile();
+                if(parent!=null&&within(boundary,parent)){
+                    Game outer=pc(parent);
+                    if(outer!=null&&outer.system.equals(game.system)&&outer.entry.equals(game.entry))return outer;
+                }
+                return game;
+            }
+            if(p.equals(boundary))break;
+        }
+        return null;
+    }
+    private static final Pattern CUE=Pattern.compile("(?im)^\\s*FILE\\s+(?:\"([^\"]+)\"|([^\\s]+))\\s+");
+    static boolean references(File cue,File track){
+        if(!safe(cue)||!safe(track)||!cue.isFile()||cue.length()>262144||!cue.getParentFile().equals(track.getParentFile()))return false;
+        try{
+            String text=new String(java.nio.file.Files.readAllBytes(cue.toPath()),StandardCharsets.UTF_8);
+            Matcher m=CUE.matcher(text);
+            while(m.find()){
+                String path=m.group(1)!=null?m.group(1):m.group(2);
+                if(path.equalsIgnoreCase(track.getName()))return true;
+            }
+        }catch(IOException ignored){}
+        return false;
+    }
+    static File cueFor(File track){
+        for(File f:children(track.getParentFile()))if(extension(f).equals("cue")&&references(f,track))return f;
+        return null;
+    }
+    static String classify(File file,Map<String,Set<String>> extensions,Map<String,String> folders,String preferred){
+        String ext=extension(file);
+        if(ext.equals("cue")&&preferred.isEmpty()){
+            for(File p=file.getParentFile();p!=null;p=p.getParentFile()){
+                String hint=folders.get(p.getName().toLowerCase(Locale.ROOT));
+                if(hint!=null&&extensions.getOrDefault(hint,Collections.emptySet()).contains(ext))return hint;
+            }
+            return extensions.containsKey("ps1")?"ps1":"";
+        }
+        if(extensions.getOrDefault(preferred,Collections.emptySet()).contains(ext))return preferred;
+        ArrayList<String> candidates=new ArrayList<>();
+        for(Map.Entry<String,Set<String>> row:extensions.entrySet())
+            if(!Arrays.asList("vn","rpgm","construct","tyrano","twine","html5","electron").contains(row.getKey())&&row.getValue().contains(ext))candidates.add(row.getKey());
+        if(ext.equals("bin")&&preferred.isEmpty())return "";
+        if(candidates.size()==1)return candidates.get(0);
+        for(File p=file.getParentFile();p!=null;p=p.getParentFile()){
+            String hint=folders.get(p.getName().toLowerCase(Locale.ROOT));
+            if(candidates.contains(hint))return hint;
+        }
+        return "";
+    }
+    static Game rom(File chosen,Map<String,Set<String>> extensions,Map<String,String> folders,String preferred,boolean manual){
+        if(!safe(chosen)||!chosen.isFile()||chosen.length()==0)return null;
+        String ext=extension(chosen);
+        if(Arrays.asList("zip","rar","7z","tar","gz").contains(ext))return null;
+        if(ext.equals("bin")){
+            File cue=cueFor(chosen);
+            if(cue!=null){if(!manual)return null;chosen=cue;}
+        }
+        String system=classify(chosen,extensions,folders,preferred);
+        if(system.isEmpty())return null;
+        return new Game(system,"",chosen,chosen);
+    }
+}

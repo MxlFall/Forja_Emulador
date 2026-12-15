@@ -151,6 +151,7 @@ public final class ForjaFolders {
         }}catch(RuntimeException ignored){}
     }
     void selected(int result, Intent data) {
+        String setup=setupFolders121;setupFolders121=null;
         if(closed || result!=Activity.RESULT_OK || data==null || data.getData()==null)return;
         Uri uri=data.getData();
         int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
@@ -185,6 +186,7 @@ public final class ForjaFolders {
                 if(!activity.getPreferences(0).edit().putString("forjaTree",uri.toString()).putString("forjaRootId",root).commit())throw new IllegalStateException();
                 if(old!=null&&!old.equals(uri.toString()))releaseTree(Uri.parse(old));
                 ids.clear();tokens.clear();notifyChange("");
+                if(setup!=null)initialize(setup);
             }catch(Exception ex){
                 if(!wasGranted&&!uri.toString().equals(old))releaseTree(uri);
                 notifyChange("Não foi possível autorizar .Forja. Escolha a pasta .Forja ou Documents no armazenamento interno ou cartão SD, com leitura e escrita.");
@@ -318,6 +320,200 @@ public final class ForjaFolders {
             } catch(Exception ex) { notifyWrite("","","Não foi possível concluir a estrutura. Autorize a pasta .Forja com escrita e confira conflitos de nomes. As pastas já criadas são mantidas."); }
         });
     }
+
+    // Read-only direct storage discovery uses the same Android storage grant
+    // already required to run unpacked PC games. SAF still owns write/delete.
+    private boolean storageRead121(){
+        return android.os.Build.VERSION.SDK_INT>=30?android.os.Environment.isExternalStorageManager():
+            activity.checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+    private java.util.Map<String,java.io.File> roots121()throws java.io.IOException{
+        if(!storageRead121())throw new SecurityException("Autorize arquivos, mídia e cartão SD.");
+        java.util.Map<String,java.io.File> roots=new java.util.LinkedHashMap<>();
+        java.io.File primary=android.os.Environment.getExternalStorageDirectory().getCanonicalFile();
+        if(primary.isDirectory()&&primary.canRead())roots.put("primary",primary);
+        android.os.storage.StorageManager manager=activity.getSystemService(android.os.storage.StorageManager.class);
+        if(manager!=null)for(android.os.storage.StorageVolume volume:manager.getStorageVolumes()){
+            String uuid=volume.getUuid();
+            if(uuid==null||!uuid.matches("[A-Za-z0-9-]+"))continue;
+            java.io.File path=android.os.Build.VERSION.SDK_INT>=30?volume.getDirectory():new java.io.File("/storage",uuid);
+            if(path!=null){path=path.getCanonicalFile();if(path.isDirectory()&&path.canRead())roots.put(uuid,path);}
+        }
+        return roots;
+    }
+    private static boolean privateStorage121(String relative){
+        String n=relative.toLowerCase(java.util.Locale.ROOT);
+        return n.equals("android/data")||n.startsWith("android/data/")||n.equals("android/obb")||n.startsWith("android/obb/");
+    }
+    private java.io.File resolveLocal121(Uri uri,java.util.Map<String,java.io.File> roots)throws java.io.IOException{
+        if(!"content".equals(uri.getScheme())||!"com.android.externalstorage.documents".equals(uri.getAuthority()))throw new SecurityException("Origem PC fora da autorização");
+        String id=DocumentsContract.getDocumentId(uri);
+        if(DocumentsContract.isTreeUri(uri)){
+            String stored=activity.getPreferences(0).getString("forjaTree",null);
+            if(stored==null)throw new SecurityException("Autorize a pasta .Forja");
+            Uri tree=Uri.parse(stored);
+            if(!canRead(tree)||!tree.getAuthority().equals(uri.getAuthority())||!DocumentsContract.getTreeDocumentId(tree).equals(DocumentsContract.getTreeDocumentId(uri))||!insideExternalRoot(tree,rootId(tree),id))throw new SecurityException("Origem PC fora da autorização");
+        }
+        int split=id.indexOf(':');if(split<=0)throw new java.io.IOException("Volume PC inválido");
+        String volume=id.substring(0,split),relative=id.substring(split+1);
+        if(privateStorage121(relative))throw new SecurityException("Origem PC fora da autorização");
+        java.io.File root=null;
+        for(java.util.Map.Entry<String,java.io.File> e:roots.entrySet())if(volume.equalsIgnoreCase(e.getKey())){root=e.getValue();break;}
+        if(root==null)throw new java.io.IOException("Volume PC indisponível");
+        return relative.isEmpty()?root:VnLaunchSource.within(root,relative);
+    }
+    private Uri localUri121(java.io.File file,java.util.Map<String,java.io.File> roots)throws java.io.IOException{
+        if(!LocalGameDiscovery121.safe(file))throw new java.io.IOException("Link simbólico não permitido");
+        for(java.util.Map.Entry<String,java.io.File> row:roots.entrySet()){
+            java.io.File root=row.getValue();if(!LocalGameDiscovery121.within(root,file))continue;
+            String relative=file.equals(root)?"":file.getPath().substring(root.getPath().length()+1);
+            if(privateStorage121(relative))throw new SecurityException("Origem PC fora da autorização");
+            String id=row.getKey()+":"+relative;
+            String stored=activity.getPreferences(0).getString("forjaTree",null);
+            if(stored!=null){
+                Uri tree=Uri.parse(stored);
+                if(canRead(tree)&&insideExternalRoot(tree,rootId(tree),id))return DocumentsContract.buildDocumentUriUsingTree(tree,id);
+            }
+            return DocumentsContract.buildDocumentUri("com.android.externalstorage.documents",id);
+        }
+        throw new SecurityException("Origem PC fora da autorização");
+    }
+    private JSONObject localGroup121(LocalGameDiscovery121.Game game,java.util.Map<String,java.io.File> roots)throws Exception{
+        String uri=localUri121(game.root,roots).toString();
+        String entry=localUri121(game.entry,roots).toString();
+        String name=game.root.getName(),path=game.root.equals(game.entry)?name:game.entry.getPath().substring(game.root.getPath().length()+1);
+        return new JSONObject().put("system",game.system).put("name",name).put("uri",uri)
+            .put("dir",game.root.isDirectory()).put("nativeValidated121",true).put("nativeEngine121",game.engine)
+            .put("files",new JSONArray().put(new JSONObject().put("name",game.entry.getName()).put("path",path).put("uri",entry).put("size",game.entry.length())));
+    }
+    private final class LocalScan121 {
+        final java.util.Map<String,java.io.File> roots;
+        final java.util.Map<String,java.util.Set<String>> ext=new java.util.LinkedHashMap<>();
+        final java.util.Map<String,String> folders=new java.util.HashMap<>();
+        final JSONArray groups;
+        final java.util.Set<String> seen=new java.util.HashSet<>();
+        int budget=30000;boolean partial;
+        LocalScan121(JSONArray config,JSONArray groups,java.util.Map<String,java.io.File> roots)throws Exception{
+            this.groups=groups;this.roots=roots;
+            if(config.length()>43)throw new IllegalArgumentException();
+            for(int i=0;i<config.length();i++){
+                JSONObject row=config.getJSONObject(i);String id=row.getString("id");
+                if(!id.matches("[a-z0-9]{1,16}"))throw new IllegalArgumentException();
+                java.util.Set<String> suffixes=new java.util.HashSet<>();
+                JSONArray list=row.optJSONArray("ext");if(list!=null)for(int j=0;j<list.length();j++){
+                    String e=list.getString(j);if(e.matches("[a-z0-9]{1,12}"))suffixes.add(e);
+                }
+                ext.put(id,suffixes);folders.put(row.getString("folder").toLowerCase(java.util.Locale.ROOT),id);
+            }
+            folders.put("ps1","ps1");folders.put("psx","ps1");folders.put("n64","n64");
+        }
+        void add(LocalGameDiscovery121.Game game)throws Exception{
+            if(game==null||!ext.containsKey(game.system))return;
+            if(groups.length()>=1000){partial=true;return;}
+            String key=game.system+":"+game.root.getPath();
+            if(seen.add(key))groups.put(localGroup121(game,roots));
+        }
+        void walk(java.io.File folder,int depth,boolean storageRoot)throws Exception{
+            if(closed||depth>60||budget<=0||groups.length()>=1000){partial=true;return;}
+            if(!LocalGameDiscovery121.safe(folder)||!folder.isDirectory())return;
+            java.io.File[] entries=folder.listFiles();
+            if(entries==null){partial=true;return;}
+            if(entries.length>budget){partial=true;return;}
+            budget-=entries.length;
+            LocalGameDiscovery121.Game pc=LocalGameDiscovery121.pc(folder);
+            if(pc!=null){add(pc);return;}
+            java.util.Arrays.sort(entries,java.util.Comparator.comparing(java.io.File::getName,String.CASE_INSENSITIVE_ORDER));
+            for(java.io.File entry:entries){
+                if(closed||budget<=0||groups.length()>=1000){partial=true;return;}
+                if(!LocalGameDiscovery121.safe(entry)||LocalGameDiscovery121.ignored(entry))continue;
+                if(entry.isDirectory()){
+                    if(storageRoot&&entry.getName().equalsIgnoreCase("Android"))continue;
+                    walk(entry,depth+1,false);
+                }else add(LocalGameDiscovery121.rom(entry,ext,folders,"",false));
+            }
+        }
+    }
+    private void scanCallback121(String request,JSONObject result){
+        evaluate("window.ForjaNativeScanResult && window.ForjaNativeScanResult("+JSONObject.quote(request)+","+result.toString()+")");
+    }
+    @JavascriptInterface public void scanGeneral121(String json,String request){
+        if(closed||json==null||json.length()>16000||request==null||!request.matches("[0-9]{1,40}"))return;
+        worker.execute(()->{
+            JSONObject result=new JSONObject();try{
+                java.util.Map<String,java.io.File> roots=roots121();
+                JSONArray groups=new JSONArray();LocalScan121 scan=new LocalScan121(new JSONArray(json),groups,roots);
+                if(roots.isEmpty())throw new java.io.IOException("Armazenamento indisponível");
+                for(java.io.File root:roots.values())scan.walk(root,0,true);
+                result.put("groups",groups).put("partial",scan.partial);
+            }catch(Exception e){try{result.put("error","Não foi possível escanear. Autorize arquivos, mídia e cartão SD.");}catch(Exception ignored){}}
+            scanCallback121(request,result);
+        });
+    }
+    @JavascriptInterface public void chooseGame121(String json,String request,String preferred){
+        if(closed||json==null||json.length()>16000||request==null||!request.matches("[0-9]{1,40}")||preferred==null||preferred.length()>16)return;
+        worker.execute(()->{
+            try{
+                java.util.Map<String,java.io.File> roots=roots121();
+                LocalScan121 scan=new LocalScan121(new JSONArray(json),new JSONArray(),roots);
+                if(roots.isEmpty())throw new java.io.IOException();
+                java.util.List<java.io.File> paths=new java.util.ArrayList<>(roots.values());
+                String[] labels=new String[paths.size()];int i=0;
+                for(String id:roots.keySet())labels[i++]=id.equals("primary")?"Memória interna":"Cartão SD ("+id+")";
+                activity.runOnUiThread(()->{
+                    if(closed||activity.isFinishing()){cancelPicker121(request);return;}
+                    new android.app.AlertDialog.Builder(activity).setTitle("Escolher arquivo")
+                        .setItems(labels,(d,n)->browseGame121(scan,paths.get(n),paths.get(n),request,preferred))
+                        .setNegativeButton("Cancelar",(d,n)->cancelPicker121(request)).setOnCancelListener(d->cancelPicker121(request)).show();
+                });
+            }catch(Exception e){pickerError121(request,"Autorize arquivos, mídia e cartão SD.");}
+        });
+    }
+    private void cancelPicker121(String request){
+        try{scanCallback121(request,new JSONObject().put("cancelled",true));}catch(Exception ignored){}
+    }
+    private void pickerError121(String request,String message){
+        try{scanCallback121(request,new JSONObject().put("error",message));}catch(Exception ignored){}
+    }
+    private void browseGame121(LocalScan121 scan,java.io.File boundary,java.io.File folder,String request,String preferred){
+        worker.execute(()->{
+            try{
+                if(!LocalGameDiscovery121.within(boundary,folder)||!LocalGameDiscovery121.safe(folder)||!folder.isDirectory())throw new java.io.IOException();
+                java.io.File[] listed=folder.listFiles();if(listed==null||listed.length>12000)throw new java.io.IOException();
+                java.util.Arrays.sort(listed,java.util.Comparator.comparing((java.io.File x)->!x.isDirectory()).thenComparing(java.io.File::getName,String.CASE_INSENSITIVE_ORDER));
+                java.util.List<java.io.File> entries=new java.util.ArrayList<>();
+                java.util.List<String> labels=new java.util.ArrayList<>();
+                if(!folder.equals(boundary)){entries.add(folder.getParentFile());labels.add("↰ Pasta anterior");}
+                for(java.io.File entry:listed){
+                    if(!LocalGameDiscovery121.safe(entry)||LocalGameDiscovery121.ignored(entry))continue;
+                    if(entry.isDirectory()&&folder.equals(boundary)&&entry.getName().equalsIgnoreCase("Android"))continue;
+                    entries.add(entry);labels.add((entry.isDirectory()?"📁 ":"")+entry.getName());
+                }
+                activity.runOnUiThread(()->{
+                    if(closed||activity.isFinishing()){cancelPicker121(request);return;}
+                    new android.app.AlertDialog.Builder(activity).setTitle(folder.getName())
+                        .setItems(labels.toArray(new String[0]),(d,n)->{
+                            java.io.File chosen=entries.get(n);
+                            if(chosen.isDirectory()){browseGame121(scan,boundary,chosen,request,preferred);return;}
+                            worker.execute(()->{
+                                try{
+                                    LocalGameDiscovery121.Game game=LocalGameDiscovery121.pcForSelection(chosen,boundary);
+                                    if(game==null)game=LocalGameDiscovery121.rom(chosen,scan.ext,scan.folders,preferred,true);
+                                    if(game==null)throw new java.io.IOException();
+                                    scan.add(game);if(scan.groups.length()!=1)throw new java.io.IOException();
+                                    scanCallback121(request,new JSONObject().put("groups",scan.groups));
+                                }catch(Exception e){pickerError121(request,"Jogo não reconhecido. Escolha o executável, arquivo inicial ou ROM. Compactados: use Escanear pasta Forja.");}
+                            });
+                        }).setNegativeButton("Cancelar",(d,n)->cancelPicker121(request)).setOnCancelListener(d->cancelPicker121(request)).show();
+                });
+            }catch(Exception e){pickerError121(request,"Não foi possível abrir esta pasta.");}
+        });
+    }
+    private volatile String setupFolders121;
+    @JavascriptInterface public void authorize121(String groups){
+        if(closed||groups==null||groups.length()>16000)return;
+        setupFolders121=groups;choose();
+    }
+
     private static final class ScanEntry {
         String id,name,mime; long size,modified;
         boolean directory() { return DocumentsContract.Document.MIME_TYPE_DIR.equals(mime); }
@@ -441,6 +637,17 @@ public final class ForjaFolders {
                         }else if(!entry.directory()&&(lower.endsWith(".tar")||lower.endsWith(".gz"))){
                             if(!p.optBoolean("automatic",false))limit.otherArchives++;
                             continue;
+                        }else if(entry.directory()&&java.util.Arrays.asList("vn","rpgm").contains(p.getString("id"))){
+                            try{
+                                java.util.Map<String,java.io.File> roots=roots121();
+                                java.io.File local=resolveLocal121(Uri.parse(uri),roots);
+                                JSONArray onlyPc=new JSONArray().put(new JSONObject().put("id",p.getString("id")).put("folder",p.getString("folder")));
+                                LocalScan121 scanner=new LocalScan121(onlyPc,groups,roots);
+                                scanner.budget=Math.max(0,limit.remaining);
+                                scanner.walk(local,0,false);
+                                limit.remaining=Math.min(limit.remaining,scanner.budget);limit.partial|=scanner.partial;
+                            }catch(Exception ex){limit.partial=true;}
+                            continue;
                         }else if(entry.directory()) scanNested(tree,entry.id,"",0,files,limit,new java.util.HashSet<>());
                         else files.put(scanFile(tree,entry,entry.name));
                         if(files.length()==0)continue;
@@ -467,8 +674,7 @@ public final class ForjaFolders {
             JSONArray rows=new JSONArray();
             try {
                 String stored=activity.getPreferences(0).getString("forjaTree",null);
-                if(stored==null) throw new SecurityException();
-                Uri tree=Uri.parse(stored);
+                Uri tree=stored==null?null:Uri.parse(stored);
                 JSONArray items=new JSONArray(json);
                 if(items.length()>64) throw new IllegalArgumentException();
                 for(int i=0;i<items.length()&&!closed;i++) {
@@ -477,7 +683,13 @@ public final class ForjaFolders {
                     String status="unknown";
                     try {
                         Uri doc=Uri.parse(item.getString("uri"));
-                        if(!"content".equals(doc.getScheme()) || !java.util.Objects.equals(tree.getAuthority(),doc.getAuthority()) || !DocumentsContract.isTreeUri(doc) || !DocumentsContract.getTreeDocumentId(tree).equals(DocumentsContract.getTreeDocumentId(doc))) throw new SecurityException();
+                        if(!DocumentsContract.isTreeUri(doc)){
+                            java.io.File local=resolveLocal121(doc,roots121());
+                            if(local.exists()&&local.canRead()){status="available";row.put("size",local.length());row.put("modified",local.lastModified());}
+                            else if(local.getParentFile()!=null&&local.getParentFile().canRead())status="unavailable";
+                            row.put("status",status);rows.put(row);continue;
+                        }
+                        if(tree==null||!"content".equals(doc.getScheme()) || !java.util.Objects.equals(tree.getAuthority(),doc.getAuthority()) || !DocumentsContract.getTreeDocumentId(tree).equals(DocumentsContract.getTreeDocumentId(doc))) throw new SecurityException();
                         String grant=DocumentsContract.getTreeDocumentId(tree),root=rootId(tree),document=DocumentsContract.getDocumentId(doc);
                         if(!root.equals(grant)&&!insideExternalRoot(tree,root,document))throw new SecurityException();
                         Uri safe=DocumentsContract.buildDocumentUriUsingTree(tree,document);
@@ -488,7 +700,7 @@ public final class ForjaFolders {
                                 if(!c.isNull(2))row.put("modified",c.getLong(2));
                             }else if(c!=null) status="unavailable";
                         }
-                    } catch(RuntimeException ignored) {}
+                    } catch(Exception ignored) {}
                     row.put("status",status);rows.put(row);
                 }
                 result.put("rows",rows);
@@ -708,27 +920,9 @@ public final class ForjaFolders {
     }
 
     private java.io.File resolvePcFolder113(String source,String platform)throws Exception{
-            String stored=activity.getPreferences(0).getString("forjaTree",null);
-            if(stored==null)throw new SecurityException("Autorize a pasta .Forja");
-            Uri tree=Uri.parse(stored),doc=Uri.parse(source);String root=rootId(tree);
-            if(!canRead(tree)||!"com.android.externalstorage.documents".equals(tree.getAuthority())||!tree.getAuthority().equals(doc.getAuthority())||!DocumentsContract.isTreeUri(doc)||!DocumentsContract.getTreeDocumentId(tree).equals(DocumentsContract.getTreeDocumentId(doc)))throw new SecurityException("Origem PC fora da autorização");
-            String console=findDirectory(tree,findDirectory(tree,root,"PC"),platform);
-            ScanLimit limit=new ScanLimit();ScanEntry match=null;
-            for(ScanEntry row:scanChildren(tree,console,limit))if(row.directory()&&DocumentsContract.buildDocumentUriUsingTree(tree,row.id).equals(doc)){match=row;break;}
-            if(match==null||limit.partial||!insideExternalRoot(tree,root,match.id))throw new SecurityException("Pasta PC não encontrada");
-            if(android.os.Build.VERSION.SDK_INT>=30?!android.os.Environment.isExternalStorageManager():activity.checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)!=android.content.pm.PackageManager.PERMISSION_GRANTED)throw new SecurityException("Autorize o acesso aos arquivos do aparelho");
-            int split=match.id.indexOf(':');if(split<=0)throw new java.io.IOException("Volume PC inválido");
-            String volume=match.id.substring(0,split),relative=match.id.substring(split+1);
-            java.io.File volumeRoot=null;
-            if("primary".equalsIgnoreCase(volume))volumeRoot=android.os.Environment.getExternalStorageDirectory();
-            else if(volume.matches("[A-Za-z0-9-]+")){
-                if(android.os.Build.VERSION.SDK_INT>=30){
-                    android.os.storage.StorageManager manager=activity.getSystemService(android.os.storage.StorageManager.class);
-                    if(manager!=null)for(android.os.storage.StorageVolume v:manager.getStorageVolumes())if(volume.equalsIgnoreCase(v.getUuid())){volumeRoot=v.getDirectory();break;}
-                }else volumeRoot=new java.io.File("/storage",volume);
-            }
-            if(volumeRoot==null||!volumeRoot.isDirectory())throw new java.io.IOException("Volume PC indisponível");
-            return VnLaunchSource.within(volumeRoot,relative);
+        java.io.File folder=resolveLocal121(Uri.parse(source),roots121());
+        if(!folder.isDirectory()||!folder.canRead())throw new java.io.IOException("Pasta PC não encontrada");
+        return folder;
     }
     private final java.util.concurrent.atomic.AtomicReference<String> rpgPending113=new java.util.concurrent.atomic.AtomicReference<>();
     @JavascriptInterface public boolean rpgRuntimeAvailable113(){return !closed&&((MainActivity)activity).hasRpgActivity113("modern");}
