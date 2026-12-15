@@ -869,7 +869,7 @@ function normalizePads69(rows){
 }
 // END native gamepad snapshot
 let nativePads69=null;
-window.ForjaNativePads69=function(rows){nativePads69=normalizePads69(rows);readPad15()};
+window.ForjaNativePads69=function(rows){nativePads69=normalizePads69(rows);syncPadTimer15();readPad15()};
 function connectedPads50(){if(nativePads69!==null)return nativePads69;try{return Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&p.connected!==false).sort((a,b)=>a.index-b.index)}catch{return []}}
 // BEGIN multiplayer stable assignment
 function padId50(p){return p.descriptor?'android|'+p.descriptor+'|'+p.index:String(p.index)+'|'+String(p.id||'')}
@@ -904,7 +904,14 @@ if(n===1&&page==='game'&&!editMode&&down.some((v,i)=>edge(i)&&menuButton50(i))){
 if(activeGame34()&&n){clearCursor34();let held=new Set();for(let i=0;i<down.length;i++)if(down[i]&&!(n===1&&menuButton50(i)))for(let b of padCommands34(i,n))held.add(b);for(let b of held)if(!old.held.includes(b))emitPad50(p.index,n,b,true);for(let b of old.held)if(!held.has(b))emitPad50(p.index,n,b,false);next.held=[...held];next.axesCount=p.axes.length;sendInput34({source:'gamepad',type:'axes',id:p.index,player:n,axes:Array.from(p.axes)})}
 else{if(old.held.length||old.axesCount)releasePad75(p.index,old);if(n===1){if(edge(8))toggleCursor34();if(cursorMode34){let x=p.axes[0]||0,y=p.axes[1]||0;if(Math.abs(x)<.18)x=0;if(Math.abs(y)<.18)y=0;if(d&&!x&&!y){x=d==='right'?1:d==='left'?-1:0;y=d==='down'?1:d==='up'?-1:0}moveCursor34(x*17,y*17);if(edge(0))clickCursor34();if(edge(1))backNav15()}else{if(d&&(d!==old.d||now-old.at>210)){moveFocus15(d);next.at=now}if(edge(0))confirm15();if(edge(1))backNav15()}if(edge(4))scrollNav34(-1);if(edge(5))scrollNav34(1)}}padLast15[p.index]=next}
 for(let i of Object.keys(padLast15))if(!present.has(Number(i))){releasePad75(Number(i),padLast15[i]);delete padLast15[i]}if(!pads.length&&cursorMode34){cursorMode34=false;clearCursor34()}}
-setInterval(readPad15,65);
+let padTimer15=null;
+function syncPadTimer15(){
+  const active=!document.hidden&&(nativePads69===null||nativePads69.length>0);
+  if(!active&&padTimer15!==null){clearInterval(padTimer15);padTimer15=null}
+  if(active&&padTimer15===null)padTimer15=setInterval(readPad15,65);
+}
+document.addEventListener('visibilitychange',syncPadTimer15);
+syncPadTimer15();
 const oldRender15=render;render=function(){oldRender15();let game=gameSession24();if(game&&!gameView15)orientationPromptDismiss15=false;if(window.ForjaDisplay92&&inGame15())syncNativeDisplay93(orientation15());if(!game&&gameView15)releaseOrientation15();gameView15=game;adapt15();ensureFocus15()};
 const oldModal15=renderModal;renderModal=function(){oldModal15();ensureFocus15()};
 const oldAct15=act;act=function(a){let cmd=a.split(':')[0],wasGame=inGame15();if(cmd==='rotate15'){lockOrientation15();return}if(cmd==='hideRotate15'){orientationPromptDismiss15=true;adapt15();return}oldAct15(a);if(inGame15()&&(!wasGame||['play','editor','profileLayout14'].includes(cmd))&&isTouch15()){lockOrientation15()}};
@@ -3134,6 +3141,7 @@ function vnRuntimePerformance112(g,prefs){
   let resolved=base;
   if(global&&equal(global.base,general)&&equal(base,general)&&valid(global.value))resolved=global.value;
   if(g.id&&own&&equal(own.base,base)&&valid(own.value))resolved=own.value;
+  if(resolved===base&&!['game:'+g.id,'console:vn','global'].some(scope=>prefs[scope+'|Desempenho|Predefinição']!==undefined))return {...base,automatic:true};
   return resolved;
 }
 function vnSaveRuntimePerformance112(g,edits,prefs){

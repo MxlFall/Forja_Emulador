@@ -782,7 +782,18 @@ public final class ForjaFolders {
                 String requestedKeyboard=data.optString("keyboardMode","manual");
                 final String keyboardMode=java.util.Arrays.asList("android","auto","manual").contains(requestedKeyboard)?requestedKeyboard:"manual";
                 final String controlDefaults=vnControlDefaults104(data.optJSONObject("controlDefaults")).toString();
-                final String performance=vnPerformance108(data.optJSONObject("performance")).toString();
+                JSONObject requestedPerformance=data.optJSONObject("performance");
+                JSONObject effectivePerformance=vnPerformance108(requestedPerformance);
+                if(requestedPerformance!=null&&requestedPerformance.optBoolean("automatic",false)){
+                    android.app.ActivityManager manager=activity.getSystemService(android.app.ActivityManager.class);
+                    if(manager!=null){
+                        android.app.ActivityManager.MemoryInfo ram=new android.app.ActivityManager.MemoryInfo();
+                        manager.getMemoryInfo(ram);
+                        if(manager.isLowRamDevice()||ram.lowMemory||(ram.totalMem>0&&ram.totalMem<=3072L*1024*1024))
+                            effectivePerformance.put("limitedRam",true);
+                    }
+                }
+                final String performance=effectivePerformance.toString();
                 final String generalPerformance=vnPerformance108(data.optJSONObject("performanceGeneral")).toString();
                 final boolean universal=data.optBoolean("universal112",false);
                 final String captureDir=vnCaptureDir104();

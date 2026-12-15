@@ -593,6 +593,14 @@ const perfStart112=source.indexOf('// BEGIN VN persisted runtime performance'),p
 assert.ok(perfStart112>=0&&perfEnd112>perfStart112);
 const perf112=vm.runInNewContext(source.slice(vnPerfStart108,vnPerfEnd108)+'\n'+source.slice(perfStart112,perfEnd112)+';({resolve:vnRuntimePerformance112,save:vnSaveRuntimePerformance112})');
 const perfPrefs112={},perfGame112={id:'g'};
+assert.equal(perf112.resolve(perfGame112,{}).automatic,true);
+for(const scope of ['global','console:vn','game:g']){
+  for(const preset of ['Padrão','Alta','Leve','Personalizado'])
+    assert.equal(perf112.resolve(perfGame112,{[scope+'|Desempenho|Predefinição']:preset}).automatic,undefined);
+}
+const explicitDefault={};
+perf112.save(perfGame112,{'performance.game':{fps:0,cache:0,predict:-1}},explicitDefault);
+assert.equal(perf112.resolve(perfGame112,explicitDefault).automatic,undefined);
 assert.equal(perf112.save(perfGame112,{'performance.game':{fps:15,cache:64,predict:0}},perfPrefs112),true);
 assert.equal(perf112.resolve(perfGame112,perfPrefs112).fps,15);
 assert.equal(perf112.resolve({id:'other'},perfPrefs112).fps,0);

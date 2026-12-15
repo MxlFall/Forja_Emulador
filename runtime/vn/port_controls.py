@@ -29,7 +29,14 @@ def controls(generation):
         src=replace(src,'_forja_json.dump(dict(draft), stream, ensure_ascii=False)','stream.write(_forja_json.dumps(dict(draft), ensure_ascii=False).decode("utf-8") if isinstance(_forja_json.dumps(dict(draft), ensure_ascii=False), bytes) else _forja_json.dumps(dict(draft), ensure_ascii=False))')
         src=replace(src,"_forja_os.replace(temp, path)","_forja_os.rename(temp, path)")
     src=replace(src,'        def _forja_poll_bridge(_initialized=[False]):',(HERE/"held-input.rpy.inc").read_text(encoding="utf-8")+'        def _forja_poll_bridge(_initialized=[False]):')
-    src=replace(src,'    timer 0.20 repeat True action Function(_forja_poll_bridge, _update_screens=False)','    timer 0.20 repeat True action Function(_forja_poll_bridge, _update_screens=False)\n    timer 0.05 repeat True action Function(_forja_poll_held, _update_screens=False)')
+    # Cap only the automatic profile. Keep lower game-defined budgets and
+    # custom cache policies (image_cache_size counts screens, not MiB).
+    src=replace(src,'        if _forja_fps in (15, 20, 30, 60):','''        if _forja_cfg.get("limitedRam", False):
+            if config.image_cache_size is None and config.image_cache_size_mb is not None:
+                config.image_cache_size_mb = min(config.image_cache_size_mb, 160)
+            if isinstance(config.predict_statements, int):
+                config.predict_statements = min(config.predict_statements, 8)
+        if _forja_fps in (15, 20, 30, 60):''')
     # Use the existing runtime settings screen and its atomic JSON writer.
     src=replace(src,'fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG", "{}"))','fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG" if scope == "general" else "FORJA_CONFIG", "{}"))')
     src=replace(src,'                if command == "advance":','                if command == "restart_game":\n                    return Confirm("Reiniciar o jogo? O progresso não salvo será perdido.", yes=Function(renpy.full_restart))()\n                if command == "advance":')
@@ -193,11 +200,17 @@ def stage_java(java):
     # Recover edits from the old settings tool in the same Activity result as
     # control edits. Only session-private bounded files are accepted.
     edge=replace(edge,'        if("game_settings".equals(menuPage)){','        if("game_settings".equals(menuPage)){\n            item("Copiar diagnóstico",android.R.drawable.ic_menu_info_details,true,()->{opened=false;updateVisibility();com.mxlfall.forjaemulador.ForjaDiagnostics116.show(host,"vn");});')
-    edge=replace(edge,'            pollAutomaticKeyboard();','            pollAutomaticKeyboard();\n            collectPerformance112();')
+    edge=replace(edge,'            pollAutomaticKeyboard();','            pollAutomaticKeyboard();\n            collectPerformance112(false);')
     edge=replace(edge,'    private void send(String command){','''    public void collectPerformance112(){
+        collectPerformance112(true);
+    }
+    private void collectPerformance112(boolean force){
         for(String scope:new String[]{"game","general"}){
             File file=new File(bridge,"performance-"+scope+".json");
-            if(!file.isFile()||file.length()<2||file.length()>512)continue;
+            long stamp=file.lastModified();
+            if(stamp==0||(!force&&stamp==performanceStamp112.getOrDefault(scope,0L)))continue;
+            long size=file.length();
+            if(size<2||size>512)continue;
             try(java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.FileReader(file))){
                 String raw=reader.readLine();
                 if(raw==null||raw.length()>512)continue;
@@ -213,10 +226,12 @@ def stage_java(java):
                     controlEditor.returnLauncherEdit107("performance."+scope,serialized);
                     performanceSent112.put(scope,serialized);
                 }
+                performanceStamp112.put(scope,stamp);
             }catch(Exception ignored){}
         }
     }
     private final java.util.Map<String,String> performanceSent112=new java.util.HashMap<>();
+    private final java.util.Map<String,Long> performanceStamp112=new java.util.HashMap<>();
     private void send(String command){''')
     edge=replace(edge,'null,()->closeAndSend("hide_interface"),()->closeAndSend("capture"),null,','()->closeAndSend("restart_game"),()->closeAndSend("hide_interface"),()->closeAndSend("capture"),null,')
     edge=replace(edge,'@Override protected void onDetachedFromWindow(){removeCallbacks(tick);releaseInput();super.onDetachedFromWindow();}','@Override protected void onDetachedFromWindow(){collectPerformance112();removeCallbacks(tick);releaseInput();super.onDetachedFromWindow();}')

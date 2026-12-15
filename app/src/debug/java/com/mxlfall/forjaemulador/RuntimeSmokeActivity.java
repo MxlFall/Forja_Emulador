@@ -36,7 +36,7 @@ public final class RuntimeSmokeActivity extends MainActivity {
                 if(hasWindowFocus()&&!vnSessionActive110()){
                     if(phase==14){
                         if(getResources().getConfiguration().orientation==initialOrientation){
-                            complete("PASS RenPy 7 and 8 script execution; RPG Maker MV and MZ WebView JavaScript in landscape; RGSS 1, 2 and 3 graphics and isolated save/load; launcher restored");return;
+                            complete("PASS RenPy 7 and 8 scenes, choices and cache limits; RPG Maker MV and MZ WebView JavaScript in landscape; RGSS 1, 2 and 3 graphics and isolated save/load; launcher restored");return;
                         }
                     }else if(phase>=8){startClassic(phase/2-3);phase++;deadline=now+45000;}
                     else if(phase>=4){startModern(phase==4?"MV":"MZ");phase++;deadline=now+65000;}
@@ -72,8 +72,21 @@ public final class RuntimeSmokeActivity extends MainActivity {
         String path=marker.getPath().replace("\\","\\\\").replace("'","\\'");
         String script="define config.name = \"Forja runtime test\"\n"
             +"define config.version = \"1\"\n"
+            +"screen forja_test_choice():\n"
+            +"    textbutton 'A' action Return('A')\n"
+            +"    textbutton 'B' action Return('B') yalign 0.8\n"
+            +"    timer 0.2 action Return('B')\n"
             +"label splashscreen:\n"
+            +"    scene expression Solid('#304050')\n"
+            +"    call screen forja_test_choice\n"
+            +"    $ assert _return == 'B'\n"
+            +"    scene expression Solid('#806040')\n"
+            +"    call screen forja_test_choice\n"
+            +"    $ assert _return == 'B'\n"
             +"    python:\n"
+            +"        assert config.predict_statements == "+("7".equals(version)?"8":"16")+"\n"
+            +"        assert config.image_cache_size_mb == "+("7".equals(version)?"160":"128")+"\n"
+            +"        assert _forja_poll_held in config.periodic_callbacks\n"
             +"        with open('"+path+"', 'w') as out:\n"
             +"            out.write(str(renpy.version_only))\n"
             +"    $ renpy.quit()\n"
@@ -85,7 +98,8 @@ public final class RuntimeSmokeActivity extends MainActivity {
         String uri="content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+version;
         VnLaunchSource.Plan plan=VnLaunchSource.plan(game,new File(getFilesDir(),"vn-data"),"saf53:vn:"+uri,version);
         logs=new File(plan.saves.getParentFile(),"logs");
-        openVn102(plan,false,"manual","{}","","saf53:vn:"+uri,"{}","{}",false,false);
+        String performance="7".equals(version)?"{\"limitedRam\":true}":"{\"cache\":128,\"predict\":16}";
+        openVn102(plan,false,"manual","{}","","saf53:vn:"+uri,performance,"{}",false,false);
     }
     private void startModern(String engine)throws Exception{
         File game=new File(root,engine),base=engine.equals("MV")?new File(game,"www"):game;

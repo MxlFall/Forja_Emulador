@@ -48,6 +48,7 @@ jobs:
       - name: Validar interface e recursos
         run: |
           node scripts/validate-interface.mjs
+          python3 scripts/test-vn-periodic.py
           python3 scripts/validate-android-launchers.py
           python3 scripts/recover-original-assets.py --check
           python3 scripts/recover-original-assets.py --self-test
