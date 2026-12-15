@@ -36,7 +36,7 @@ public final class RuntimeSmokeActivity extends MainActivity {
                 if(hasWindowFocus()&&!vnSessionActive110()){
                     if(phase==14){
                         if(getResources().getConfiguration().orientation==initialOrientation){
-                            complete("PASS RenPy 7 and 8 script execution; RPG Maker MV and MZ WebView JavaScript in landscape; RGSS 1, 2 and 3 graphics and isolated save/load; launcher restored");return;
+                            complete("PASS RenPy 7 and 8 scenes, choices and cache limits; RPG Maker MV and MZ WebView JavaScript in landscape; RGSS 1, 2 and 3 graphics and isolated save/load; launcher restored");return;
                         }
                     }else if(phase>=8){startClassic(phase/2-3);phase++;deadline=now+45000;}
                     else if(phase>=4){startModern(phase==4?"MV":"MZ");phase++;deadline=now+65000;}
@@ -45,6 +45,11 @@ public final class RuntimeSmokeActivity extends MainActivity {
             }else if(phase==1||phase==3){
                 String expected=phase==1?"7.":"8.";
                 if(read(marker).contains(expected)){
+                    if(phase==1){
+                        int version=getResources().getIdentifier("forja7_private_version","string",getPackageName());
+                        if(version==0||!getString(version).equals(read(new File(getFilesDir(),"vn-runtime/7.8.7/private/forja7_private.version"))))
+                            throw new AssertionError("RenPy 7 private runtime was not upgraded");
+                    }
                     phase++;deadline=now+30000;
                 }
             }else if(phase==5&&read(marker).contains("runtime-fixture-js-executed-MV-landscape")){
@@ -66,14 +71,34 @@ public final class RuntimeSmokeActivity extends MainActivity {
         }catch(Throwable e){fail(e);}
     }
     private void startVn(String version)throws Exception{
+        if("7".equals(version)){
+            // Exercise the 1.0.3 marker on a clean, disposable debug installation.
+            File legacy=new File(getFilesDir(),"vn-runtime/7.8.7/private");
+            if(legacy.mkdirs()&&!new File(legacy,".forja-ready").createNewFile())throw new java.io.IOException("Legacy runtime fixture");
+        }
         File game=new File(root,"vn"+version+"/game");
         if(!game.mkdirs())throw new java.io.IOException("Fixture directory");
         marker=new File(root,"vn"+version+".started");
         String path=marker.getPath().replace("\\","\\\\").replace("'","\\'");
         String script="define config.name = \"Forja runtime test\"\n"
             +"define config.version = \"1\"\n"
+            +"screen forja_test_choice():\n"
+            +"    textbutton 'A' action Return('A')\n"
+            +"    textbutton 'B' action Return('B') yalign 0.8\n"
+            +"    timer 0.2 action Return('B')\n"
             +"label splashscreen:\n"
+            +"    scene expression Solid('#304050')\n"
+            +"    call screen forja_test_choice\n"
+            +"    $ first_choice = _return\n"
+            +"    scene expression Solid('#806040')\n"
+            +"    with Dissolve(0.15)\n"
+            +"    call screen forja_test_choice\n"
             +"    python:\n"
+            +"        assert first_choice == 'B' and _return == 'B'\n"
+            +"        assert renpy.game.less_updates == "+("7".equals(version)?"True":"False")+"\n"
+            +"        assert config.predict_statements == "+("7".equals(version)?"8":"16")+"\n"
+            +"        assert config.image_cache_size_mb == "+("7".equals(version)?"160":"128")+"\n"
+            +"        assert _forja_poll_held in config.periodic_callbacks\n"
             +"        with open('"+path+"', 'w') as out:\n"
             +"            out.write(str(renpy.version_only))\n"
             +"    $ renpy.quit()\n"
@@ -85,7 +110,8 @@ public final class RuntimeSmokeActivity extends MainActivity {
         String uri="content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+version;
         VnLaunchSource.Plan plan=VnLaunchSource.plan(game,new File(getFilesDir(),"vn-data"),"saf53:vn:"+uri,version);
         logs=new File(plan.saves.getParentFile(),"logs");
-        openVn102(plan,false,"manual","{}","","saf53:vn:"+uri,"{}","{}",false,false);
+        String performance="7".equals(version)?"{\"limitedRam\":true,\"reduceTransitions\":true}":"{\"cache\":128,\"predict\":16}";
+        openVn102(plan,false,"manual","{}","","saf53:vn:"+uri,performance,"{}",false,false);
     }
     private void startModern(String engine)throws Exception{
         File game=new File(root,engine),base=engine.equals("MV")?new File(game,"www"):game;

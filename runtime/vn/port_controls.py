@@ -29,12 +29,20 @@ def controls(generation):
         src=replace(src,'_forja_json.dump(dict(draft), stream, ensure_ascii=False)','stream.write(_forja_json.dumps(dict(draft), ensure_ascii=False).decode("utf-8") if isinstance(_forja_json.dumps(dict(draft), ensure_ascii=False), bytes) else _forja_json.dumps(dict(draft), ensure_ascii=False))')
         src=replace(src,"_forja_os.replace(temp, path)","_forja_os.rename(temp, path)")
     src=replace(src,'        def _forja_poll_bridge(_initialized=[False]):',(HERE/"held-input.rpy.inc").read_text(encoding="utf-8")+'        def _forja_poll_bridge(_initialized=[False]):')
-    src=replace(src,'    timer 0.20 repeat True action Function(_forja_poll_bridge, _update_screens=False)','    timer 0.20 repeat True action Function(_forja_poll_bridge, _update_screens=False)\n    timer 0.05 repeat True action Function(_forja_poll_held, _update_screens=False)')
+    # Cap only the automatic profile. Keep lower game-defined budgets and
+    # custom cache policies (image_cache_size counts screens, not MiB).
+    src=replace(src,'        if _forja_fps in (15, 20, 30, 60):','''        if _forja_cfg.get("limitedRam", False):
+            if config.image_cache_size is None and config.image_cache_size_mb is not None:
+                config.image_cache_size_mb = min(config.image_cache_size_mb, 160)
+            if isinstance(config.predict_statements, int):
+                config.predict_statements = min(config.predict_statements, 8)
+        if _forja_fps in (15, 20, 30, 60):''')
     # Use the existing runtime settings screen and its atomic JSON writer.
     src=replace(src,'fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG", "{}"))','fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG" if scope == "general" else "FORJA_CONFIG", "{}"))')
     src=replace(src,'                if command == "advance":','                if command == "restart_game":\n                    return Confirm("Reiniciar o jogo? O progresso não salvo será perdido.", yes=Function(renpy.full_restart))()\n                if command == "advance":')
     # Only expose settings actually applied by this integrated runtime.
-    src=replace(src,'                    for title, key in [("Economizar memória", "lowMemory"), ("Reduzir transições", "reduceTransitions"), ("Mostrar controles ao iniciar", "gamepad")]:\n                        textbutton (title + (": Sim" if draft.get(key, False) else ": Não")):\n                            text_size unit\n                            action ToggleDict(draft, key, true_value=True, false_value=False)\n','')
+    src=replace(src,'for title, key in [("Economizar memória", "lowMemory"), ("Reduzir transições", "reduceTransitions"), ("Mostrar controles ao iniciar", "gamepad")]:',
+                'for title, key in [("Reduzir transições e mostrar texto imediato", "reduceTransitions")]:')
     # Preserve digest identity and record bounded game-relative origin labels.
     begin=src.index("        def _forja_build_catalog():")
     end=src.index("        def _forja_extract_texts():",begin)
@@ -69,7 +77,65 @@ def controls(generation):
     cat=replace(cat,"add(text)","add(text, filename)")
     cat=replace(cat,'"source":entries[k]', '"source":entries[k],"files":sorted(origins[k])')
     src=src[:begin]+cat+src[end:]
+    # FileLoad resumes the saved scene by raising RestartContext. Forward
+    # engine control flow while still reporting ordinary bridge errors.
+    error='            except Exception:\n                try:\n                    renpy.notify("Comando Forja indisponível.")'
+    src=replace(src,error,'            except renpy.game.CONTROL_EXCEPTIONS:\n                raise\n'+error)
+    # A Ren'Py settings screen lives under the Android overlay. Suspend the
+    # launchers until the screen is dismissed by either Save or Cancel.
+    src=replace(src,'        _forja_interface_hidden = [False]', '''        _forja_interface_hidden = [False]
+        _forja_quick_receipt = [0]
+        def _forja_settings_visible(visible):
+            _forja_interface_hidden[0] = visible
+            _forja_write_state()''')
+    src=replace(src,'screen forja_runtime_settings(scope):', '''screen forja_runtime_settings(scope):
+    on "show" action Function(_forja_settings_visible, True, _update_screens=False)
+    on "hide" action Function(_forja_settings_visible, False, _update_screens=False)''')
+    src=replace(src,'"slots":slots, "interfaceHidden"', '"slots":slots, "muted":getattr(renpy.game.interface, "forja_muted", False), "quickReceipt":_forja_quick_receipt[0], "interfaceHidden"')
+    src=replace(src,'                    save_action()\n                    _forja_write_state(True)', '''                    save_action()
+                    if _forja_os.path.isfile(_forja_slot_path(_forja_slot_name(7))):
+                        _forja_quick_receipt[0] += 1
+                    _forja_write_state(True)''')
+    # FileSave completes synchronously. Avoid inflating all seven screenshots
+    # four more times after every save on the game's thread.
+    src=src.replace('_forja_refresh_slots[0] = 4','_forja_refresh_slots[0] = 0')
+    src=replace(src,'                if command == "capture":','''                if command in ("mute", "unmute"):
+                    renpy.game.interface.forja_muted = command == "mute"
+                    _forja_write_state()
+                    return
+                if command == "fps_toggle":
+                    if renpy.get_screen("forja_fps"):
+                        return Hide("forja_fps")()
+                    return Show("forja_fps")()
+                if command == "capture":''')
+    src=replace(src,'screen forja_edge_bridge():','''init python:
+    def _forja_frame_stats(st, at):
+        frames = renpy.game.interface.frame_times
+        label = "FPS --"
+        if len(frames) > 1 and frames[-1] > frames[0]:
+            interval = (frames[-1] - frames[0]) / (len(frames) - 1)
+            label = "%.1f FPS   %.1f ms" % (1.0 / interval, interval * 1000)
+        return Text(label, size=18, color="#F8D485", outlines=[(2, "#111", 0, 0)]), 1.0
+
+screen forja_fps():
+    zorder 96
+    add DynamicDisplayable(_forja_frame_stats) xalign 0.98 yalign 0.02
+
+screen forja_edge_bridge():''')
+    # Android UI lives outside Ren'Py. Refresh the game-only screenshot before
+    # FileSave, just as the engine's own save menu does when it opens.
+    for indent in (20,24):
+        mark="\n"+" "*indent+"save_action()"
+        prefix="\n"+" "*indent
+        src=replace(src,mark,prefix+"try:"+prefix+"    renpy.take_screenshot()"+
+                    prefix+"except Exception:"+prefix+"    pass"+mark)
+    # Python 2 (Ren'Py 7) has no ZipExtFile context manager on some builds.
+    src=replace(src,'                    with archive.open(info) as image:', '                    from contextlib import closing\n                    with closing(archive.open(info)) as image:')
     return src
+
+def panel_section(src,begin,end,value):
+    i=src.index(begin)
+    return src[:i]+value+src[src.index(end,i):]
 
 def stage_java(java):
     legacy=LEGACY/"app/src/main/java/com/mxlfall/forja"
@@ -82,6 +148,7 @@ def stage_java(java):
     diagnostics.parent.mkdir(parents=True,exist_ok=True)
     if diagnostics.exists(): raise RuntimeError("Duplicate shared diagnostics")
     shutil.copy2(HERE/"shared-java/com/mxlfall/forjaemulador/ForjaDiagnostics116.java",diagnostics)
+    shutil.copy2(HERE/"ForjaPanels.java",target/"ForjaPanels.java")
     for name in SHARED:
         dest=target/(name+".java")
         if dest.exists(): raise RuntimeError("Duplicate control class "+name)
@@ -96,7 +163,35 @@ def stage_java(java):
         }''','''        String mapped=aliases(context).get(path);
         if(mapped!=null)path=mapped;
         if(!selectable(path))return null;''')
+        if name=="ForjaControlLayout":
+            # Keep the original preference keys and per-engine profile rules.
+            src=panel_section(src,"    private void select(Item i){","    void finish(boolean save){","")
+            src=src[:src.index("    @Override public boolean onInterceptTouchEvent")]+(HERE/"layout-editor.java.inc").read_text(encoding="utf-8")+"}\n"
+            src=replace(src,"    private float deltaX,deltaY;","")
+            src=replace(src,"boolean launcher,enabled=true;","boolean launcher,enabled=true,locked,hidden;int padding;")
+            src=replace(src,"boolean show=item.enabled&&","boolean show=item.enabled&&!item.hidden&&")
+            src=replace(src,'        i.x=normalized(number(p+"x",-1));','''        i.locked=number(p+"locked",0)>0;
+        i.hidden=!"forja".equals(i.id)&&number(p+"hidden",0)>0;
+        i.padding=(int)clamp(number(p+"padding",0),0,12);
+        i.x=normalized(number(p+"x",-1));''')
+            src=replace(src,"            e.apply();",'''            for(Item i:items.values()){
+                String p=PREFIX+i.id+".";
+                e.putInt(p+"hidden",i.hidden?1:0).putInt(p+"locked",i.locked?1:0).putInt(p+"padding",i.padding);
+            }
+            e.apply();''')
+            src=replace(src,"        editing=false;pointer=-1;","        selection.clear();undo.clear();redo.clear();origins.clear();dragging=false;\n        editing=false;pointer=-1;")
+            src=replace(src,"void showGameplay(boolean show){gameplayVisible=show;", "void showGameplay(boolean show){if(show==gameplayVisible)return;gameplayVisible=show;")
+            src=replace(src,"void showLaunchers(boolean show){launchersVisible=show;", "void showLaunchers(boolean show){if(show==launchersVisible)return;launchersVisible=show;")
         if name=="ForjaEngineOverlay":
+            src=src.replace("public void onStartTrackingTouch(SeekBar s){}","public void onStartTrackingTouch(SeekBar s){layout.sliderStart();}")
+            src=replace(src,"        ForjaVisual.editorCollapse(heading,sliders,actions,this,toolbar);",'''        layout.tools(sliders,()->{finish(true);chooseTouchCombo(null);},id->{
+            String binding=snapshotDefinition(id);
+            if(!comboButtons.contains(id)||ForjaProfileRules.normalizeTouchBinding(commandEngine,binding)==null){
+                Toast.makeText(activity,"Selecione um botão de comando.",Toast.LENGTH_SHORT).show();return;
+            }
+            finish(true);saveCombo(null,binding);
+        });
+        ForjaVisual.editorCollapse(heading,sliders,actions,this,toolbar);''')
             src=replace(src,'return ForjaProfileRules.keyboardMode(setting);','return ForjaProfileRules.keyboardMode(setting==null?activity.getIntent().getStringExtra("forja_keyboard_mode"):setting);')
             # Native per-game edits and explicit native profiles override launcher defaults.
             src=replace(src,'inherited=state.inherited(system,id);','''java.util.Map<String,String> merged=new java.util.LinkedHashMap<>();
@@ -157,13 +252,98 @@ def stage_java(java):
             src=replace(src,'if(engine!=ForjaProfileRules.CommandEngine.RENPY){labels.add("Editar sequência / combo misto");','{labels.add("Editar sequência / combo misto");')
             src=replace(src,'engine==ForjaProfileRules.CommandEngine.RENPY?"Editar comando individual":"Editar comandos simultâneos"','"Editar comandos simultâneos"')
         if name=="ForjaVisual":
-            src=replace(src,'"Teclado","Tradução","Sair"','"Teclado","Sair"')
-            src=replace(src,'"key","globe","close"','"key","close"')
+            src=panel_section(src,"    public static int menuColumns","    public static View modalShade", """
+    public static int menuWidth(Context c,int available,boolean home){
+        return Math.max(1,Math.min(dp(c,home?540:510),(int)(available*.94f)));
+    }
+    public static int menuHeight(Context c,int available,boolean home){
+        return Math.max(1,Math.min(dp(c,home?340:510),(int)(available*.94f)));
+    }
+""")
+            src=panel_section(src,"    public interface SlotCellFactory","    public static void slotThumb(","")
+            src=src[:src.index("    public static void gameMenu(")]+"}\n"
         dest.write_text(src,encoding="utf-8")
     keyboard=(legacy/"ForjaCompactKeyboard.java").read_text(encoding="utf-8")
     java.with_name("ForjaCompactKeyboard.java").write_text(replace(keyboard,"package com.mxlfall.forja;","package org.renpy.android;"),encoding="utf-8")
     edge=(LEGACY/"runtime/android/ForjaEdgeControls.java").read_text(encoding="utf-8")
-    edge=replace(edge,'()->gameKeyboard(),()->closeAndSend("extract_texts"),()->closeAndSend("quit")','()->gameKeyboard(),()->closeAndSend("quit")')
+    edge=replace(edge,'import com.mxlfall.forja.ForjaVisual;', 'import com.mxlfall.forja.ForjaVisual;\nimport com.mxlfall.forja.ForjaPanels;')
+    edge=replace(edge,'drawer=new ScrollView(host)','drawer=ForjaPanels.scroll(host)')
+    edge=replace(edge,'    private void pollAutomaticKeyboard(){','''    boolean ownsKeyboard(){
+        return keyboard!=null||"auto".equals(controlEditor.keyboardMode());
+    }
+    private void pollAutomaticKeyboard(){''')
+    edge=replace(edge,'    private void send(String command){','''    private long quickUntil;
+    private int quickReceipt;
+    private void send(String command){''')
+    edge=replace(edge,'        if(!ready)return;\n        try{\n            File[] waiting=', '''        if(!ready)return;
+        boolean quick="quick_save".equals(command);
+        if(quick&&android.os.SystemClock.uptimeMillis()<quickUntil)return;
+        try{
+            File[] waiting=''')
+    edge=replace(edge,'            String name=String.format(Locale.ROOT,"%020d-%08d",','''            if(quick){
+                for(File pending:waiting)if(pending.getName().endsWith("-quick.cmd"))return;
+                quickReceipt=state.optInt("quickReceipt",0);
+                quickUntil=android.os.SystemClock.uptimeMillis()+5000;
+            }
+            String name=String.format(Locale.ROOT,"%020d-%08d",''')
+    edge=replace(edge,'if(waiting==null||waiting.length>=24){if(command.startsWith("save:")','if(waiting==null||waiting.length>=24){if(command.endsWith("mute")||command.startsWith("save:")')
+    edge=replace(edge,'new File(bridge,name+".cmd")','new File(bridge,name+(quick?"-quick.cmd":".cmd"))')
+    edge=replace(edge,'                        state=new JSONObject(line);lastState=modified;', '''                        boolean wasMuted=state.optBoolean("muted");
+                        state=new JSONObject(line);lastState=modified;
+                        if(opened&&mode.isEmpty()&&menuPage.isEmpty()&&wasMuted!=state.optBoolean("muted"))renderMenu();
+                        if(quickUntil>0&&state.optInt("quickReceipt",0)!=quickReceipt){
+                            quickUntil=0;
+                            Toast.makeText(host,"Slot rápido salvo.",Toast.LENGTH_SHORT).show();
+                        }''')
+    edge=panel_section(edge,'        ForjaVisual.gameMenu(', '    private final class IconButton', """
+        Runnable close=()->{opened=false;updateVisibility();};
+        boolean muted=state.optBoolean("muted");
+        ForjaPanels.menu(menu,visible,muted,close,
+            ()->closeAndSend("quick_save"),
+            ()->{mode="save";slotPanelBusy=false;send("slots");renderMenu();},
+            ()->{visible=!visible;close.run();},()->closeAndSend("capture"),
+            ()->closeAndSend("config_game"),
+            ()->{close.run();quickLoad();},()->{close.run();controlEditor.edit();},
+            ()->{menuPage="game_settings";renderMenu();},
+            ()->{menuPage="system_settings";renderMenu();},
+            ()->closeAndSend("config_general"),()->closeAndSend(muted?"unmute":"mute"),
+            ()->{close.run();ForjaPanels.translation(host);},()->gameKeyboard(),
+            ()->closeAndSend("restart_game"),()->closeAndSend("quit"));
+    }
+""")
+    edge=replace(edge,'        LinearLayout row=column();row.setGravity(Gravity.CENTER_HORIZONTAL);row.setPadding(dp(2),dp(4),dp(2),dp(4));','')
+    edge=panel_section(edge,'        row.addView(thumb,','        row.setEnabled(enabled);',"""
+        LinearLayout row=ForjaPanels.card(thumb,n,filled?s.optString("name"):"",
+            filled?s.optString("time","Salvo"):"",filled);
+        row.setFocusable(enabled);
+""")
+    edge=panel_section(edge,'            menu.addView(title("Salvar / carregar slots"));','        if("controls".equals(menuPage))',"""
+            JSONArray slots=state.optJSONArray("slots");
+            menu.addView(ForjaPanels.slots(host,"save".equals(mode),
+                ()->{mode="save";renderMenu();},()->{mode="load";renderMenu();},
+                ()->{mode="";renderMenu();},(n,saving)->{
+                    JSONObject s=slots==null?null:slots.optJSONObject(n-1);
+                    boolean filled=s!=null&&s.optBoolean("occupied");
+                    Runnable action=()->{
+                        if(s==null||slotPanelBusy)return;
+                        if(saving&&n==7)sendSlot("quick_save");
+                        else if(filled)confirmSlot(saving?"save":"load",n,s);
+                        else if(saving)sendSlot("save:"+n+":"+s.optString("revision","-"));
+                    };
+                    LinearLayout info=slotCard(n,s,s!=null&&(saving||filled),action);
+                    return ForjaPanels.cell(info,n,filled,()->slotExtras(n,s));
+                }),new LinearLayout.LayoutParams(-1,-2));
+            return;
+        }
+""")
+    edge=replace(edge,'        renderedSlots=slotSignature();','        drawer.scrollTo(0,0);renderedSlots=slotSignature();')
+    edge=replace(edge,'item("Excluir",true,','item("Apagar",true,')
+    edge=replace(edge,'            menu.addView(title("Configurações do jogo"));','''            menu.addView(title("Configurações do jogo"));
+            item("Ativar teclado",true,()->{closeKeyboard();opened=false;updateVisibility();controlEditor.showKeyboardSettings();});''')
+    edge=replace(edge,'            item("Ativar teclado",true,','''            item("Mostrar/ocultar FPS e tempo de quadro",true,()->closeAndSend("fps_toggle"));
+            item("Ativar teclado",true,''')
+    edge=replace(edge,'            postDelayed(this,400);','            postDelayed(this,opened&&!mode.isEmpty()?100:400);')
+    edge=replace(edge,'slotPanelBusy=false;send(cmd);send("slots");renderMenu();','slotPanelBusy=false;send(cmd);renderMenu();removeCallbacks(tick);postDelayed(tick,80);')
     edge=replace(edge,'            boolean exact=false;','            if(bitmap==null)bitmap=controlEditor.buttonImage(path);\n            boolean exact=isForge&&bitmap!=null;')
     edge=replace(edge,'    private final File bridge, artwork;','    private final File bridge, artwork;\n    private final ForjaHeldInput106 heldInput;')
     edge=replace(edge,'super(activity);host=activity;bridge=commands;','super(activity);host=activity;bridge=commands;heldInput=new ForjaHeldInput106(bridge);')
@@ -193,11 +373,17 @@ def stage_java(java):
     # Recover edits from the old settings tool in the same Activity result as
     # control edits. Only session-private bounded files are accepted.
     edge=replace(edge,'        if("game_settings".equals(menuPage)){','        if("game_settings".equals(menuPage)){\n            item("Copiar diagnóstico",android.R.drawable.ic_menu_info_details,true,()->{opened=false;updateVisibility();com.mxlfall.forjaemulador.ForjaDiagnostics116.show(host,"vn");});')
-    edge=replace(edge,'            pollAutomaticKeyboard();','            pollAutomaticKeyboard();\n            collectPerformance112();')
+    edge=replace(edge,'            pollAutomaticKeyboard();','            pollAutomaticKeyboard();\n            collectPerformance112(false);')
     edge=replace(edge,'    private void send(String command){','''    public void collectPerformance112(){
+        collectPerformance112(true);
+    }
+    private void collectPerformance112(boolean force){
         for(String scope:new String[]{"game","general"}){
             File file=new File(bridge,"performance-"+scope+".json");
-            if(!file.isFile()||file.length()<2||file.length()>512)continue;
+            long stamp=file.lastModified();
+            if(stamp==0||(!force&&stamp==performanceStamp112.getOrDefault(scope,0L)))continue;
+            long size=file.length();
+            if(size<2||size>512)continue;
             try(java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.FileReader(file))){
                 String raw=reader.readLine();
                 if(raw==null||raw.length()>512)continue;
@@ -208,17 +394,19 @@ def stage_java(java):
                    !java.util.Arrays.asList(0,64,128,160,256).contains(cache)||
                    !java.util.Arrays.asList(-1,0,2,8,16,32).contains(predict))continue;
                 clean.put("fps",fps);clean.put("cache",cache);clean.put("predict",predict);
+                clean.put("reduceTransitions",Boolean.TRUE.equals(value.opt("reduceTransitions")));
                 String serialized=clean.toString();
                 if(!serialized.equals(performanceSent112.get(scope))){
                     controlEditor.returnLauncherEdit107("performance."+scope,serialized);
                     performanceSent112.put(scope,serialized);
                 }
+                performanceStamp112.put(scope,stamp);
             }catch(Exception ignored){}
         }
     }
     private final java.util.Map<String,String> performanceSent112=new java.util.HashMap<>();
+    private final java.util.Map<String,Long> performanceStamp112=new java.util.HashMap<>();
     private void send(String command){''')
-    edge=replace(edge,'null,()->closeAndSend("hide_interface"),()->closeAndSend("capture"),null,','()->closeAndSend("restart_game"),()->closeAndSend("hide_interface"),()->closeAndSend("capture"),null,')
     edge=replace(edge,'@Override protected void onDetachedFromWindow(){removeCallbacks(tick);releaseInput();super.onDetachedFromWindow();}','@Override protected void onDetachedFromWindow(){collectPerformance112();removeCallbacks(tick);releaseInput();super.onDetachedFromWindow();}')
     # Keep the capture control connected to the authorized destination.
     edge=replace(edge,'camera=new IconButton("Captura de tela","02_funcoes/captura_de_tela.png",true,"capture");','camera=new IconButton("Captura de tela","02_funcoes/captura_de_tela.png",true,"capture");')
@@ -275,6 +463,9 @@ def add_common(work,output):
 UI=r'''
     private File forjaUiDir;
     private ForjaEdgeControls forjaEdge;
+    public boolean forjaOwnsKeyboard(){
+        return forjaEdge!=null?forjaEdge.ownsKeyboard():"auto".equals(getIntent().getStringExtra("forja_keyboard_mode"));
+    }
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
         if (forjaEdge!=null && hasWindowFocus() && forjaEdge.gamepadKey(event)) return true;
         return super.dispatchKeyEvent(event);
@@ -354,6 +545,12 @@ ENV=r'''
             String performance=getIntent().getStringExtra("forja_performance108");
             if(performance==null||performance.length()>256)performance="{}";
             nativeSetEnv("FORJA_CONFIG",performance);
+            // Ren'Py checks the presence of this variable, even for "0".
+            // Each VN starts in a fresh process. Never set it when disabled.
+            try {
+                if (Boolean.TRUE.equals(new org.json.JSONObject(performance).opt("reduceTransitions")))
+                    nativeSetEnv("RENPY_LESS_UPDATES","1");
+            } catch (org.json.JSONException invalid) { throw new java.io.IOException("Invalid VN settings",invalid); }
             String general=getIntent().getStringExtra("forja_performance_general112");
             if(general==null||general.length()>256)general="{}";
             nativeSetEnv("FORJA_GENERAL_CONFIG",general);

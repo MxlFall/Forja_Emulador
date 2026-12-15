@@ -25,11 +25,26 @@ public final class Block7Instrumentation extends Instrumentation {
         try{operation.run();}catch(IOException expected){rejected=true;}
         check(rejected,message);
     }
-    @Override public void onCreate(Bundle arguments){super.onCreate(arguments);start();}
+    private boolean storageOnly;
+    @Override public void onCreate(Bundle arguments){
+        super.onCreate(arguments);
+        storageOnly=arguments!=null&&"true".equals(arguments.getString("storageOnly"));
+        start();
+    }
     @Override public void onStart(){
         Bundle result=new Bundle();
         try{
             Context context=getTargetContext();
+            if(storageOnly){
+                // Query our own package. Cache is a subset of data, not an extra charge.
+                android.app.usage.StorageStatsManager manager=context.getSystemService(android.app.usage.StorageStatsManager.class);
+                android.app.usage.StorageStats stats=manager.queryStatsForPackage(
+                    context.getApplicationInfo().storageUuid,context.getPackageName(),android.os.Process.myUserHandle());
+                result.putString("storage_bytes","app="+stats.getAppBytes()+" data="+stats.getDataBytes()
+                    +" cache="+stats.getCacheBytes()+" total="+(stats.getAppBytes()+stats.getDataBytes()));
+                finish(Activity.RESULT_OK,result);
+                return;
+            }
             java.util.concurrent.atomic.AtomicReference<String> launch=new java.util.concurrent.atomic.AtomicReference<>(new String("21"));
             ForjaFolders.cancelLaunch(launch,"20");
             check("21".equals(launch.get()),"An old cancellation stopped a newer launch");
@@ -37,6 +52,11 @@ public final class Block7Instrumentation extends Instrumentation {
             check(launch.get()==null,"WebView launch cancellation by value");
             runtimes(context);
             buttonArt(context);
+            java.util.concurrent.atomic.AtomicReference<Throwable> panelFailure=new java.util.concurrent.atomic.AtomicReference<>();
+            runOnMainSync(()->{
+                try{PanelTest.run(context);}catch(Throwable failure){panelFailure.set(failure);}
+            });
+            if(panelFailure.get()!=null)throw new AssertionError(panelFailure.get());
             File root=Files.createTempDirectory(context.getCacheDir().toPath(),"block7-").toFile().getCanonicalFile();
             try{
                 File rpg=new File(root,"rpg"),data=new File(rpg,"www/data");
@@ -75,11 +95,17 @@ public final class Block7Instrumentation extends Instrumentation {
         }
     }
     static void buttonArt(Context context)throws Exception{
-        Class<?> visual=Class.forName("com.mxlfall.forja.ForjaVisual",true,context.getClassLoader());
-        String[] menu=(String[])visual.getField("MENU_ICONS").get(null);
-        for(String key:menu){
-            int resource=context.getResources().getIdentifier("forja_ui_"+key,"drawable",context.getPackageName());
-            check(resource!=0&&context.getDrawable(resource)!=null,"Missing game menu icon: "+key);
+        Class<?> visual=Class.forName("com.mxlfall.forja.ForjaPanels",true,context.getClassLoader());
+        java.lang.reflect.Method icons=visual.getDeclaredMethod("menuIcons",boolean.class);
+        icons.setAccessible(true);
+        for(boolean muted:new boolean[]{false,true}){
+            String[] menu=(String[])icons.invoke(null,muted);
+            check(menu.length==16,"Incomplete game menu");
+            check(menu[11].equals(muted?"sound":"mute"),"Wrong audio icon next to settings");
+            for(String key:menu){
+                int resource=context.getResources().getIdentifier("forja_ui_"+key,"drawable",context.getPackageName());
+                check(resource!=0&&context.getDrawable(resource)!=null,"Missing game menu icon: "+key);
+            }
         }
         // This package-private class only exists in the integrated RAPT library.
         Class<?> type=Class.forName("com.mxlfall.forja.ForjaButtonArt",true,context.getClassLoader());

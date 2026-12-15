@@ -36,6 +36,8 @@ const run=code=>vm.runInContext(code,ctx);
 run('startGame()');
 let launch=calls.find(x=>x[0]==='launch');
 assert.ok(launch);
+assert.equal(run('modal.type'),'gameLoading');
+assert.equal(calls.some(call=>call[0]==='dialog'),false);
 assert.equal(launch[1].system,'rpgm');
 assert.equal(launch[1].portrait,false);
 assert.equal(launch[1].gameId,'saf53:rpgm:'+launch[1].uri);
@@ -68,3 +70,36 @@ run('selected=game;startGame()');launch=calls.filter(x=>x[0]==='launch').at(-1);
 run('window.ForjaRpgResult113('+JSON.stringify(launch[2])+',{launched:false,message:"Teste de erro"})');
 assert.equal(calls.at(-1)[1],'Teste de erro');assert.equal(run('game.playCount'),1);
 console.log('RPG Maker bridge: native request, mappings, performance, cancellation, stale result, archive refusal, history and VN delegation passed');
+
+// Both stock MV and MZ create a master gain and keep adjusting it during fades.
+for (const version of ['MV','MZ']) {
+  const destination={}, tap={}, listeners=new Map(), video={muted:false}, music={muted:true};
+  function gain(){
+    return {gain:{value:1},edges:new Set(),connect(to){this.edges.add(to)},disconnect(to){assert.ok(this.edges.delete(to))}};
+  }
+  const engine={_context:{destination,createGain:gain},_createMasterGainNode(){
+    const node=this._masterGainNode=gain();
+    node.connect(destination);node.connect(tap);node.gain.value=.35;
+  }};
+  const page={WebAudio:engine,Html5Audio:{_audioElement:music}};
+  if(version==='MV')page.Graphics={_video:video};else page.Video={_element:video};
+  const document={querySelectorAll:()=>[video],addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:k=>listeners.delete(k)};
+  vm.runInNewContext(fs.readFileSync('runtime/rpgm/forja-game-audio.js','utf8'),{window:page,document});
+  if(version==='MV')engine._createMasterGainNode();
+  assert.equal(page.ForjaGameAudio(true),true);
+  if(version==='MZ')engine._createMasterGainNode();
+  const node=engine._masterGainNode;
+  const output=[...node.edges].find(e=>e!==tap);
+  assert.ok(node.edges.has(tap)&&output.edges.has(destination));
+  assert.equal(node.gain.value,.35);assert.equal(output.gain.value,0);
+  assert.equal(video.muted,true);
+  const late={muted:false};listeners.get('play')({target:late});
+  assert.equal(late.muted,true);
+  node.gain.value=.6;
+  page.ForjaGameAudio(false);
+  assert.equal(video.muted,false);assert.equal(late.muted,false);assert.equal(music.muted,true);
+  assert.equal(output.gain.value,1);assert.equal(node.gain.value,.6);assert.equal(listeners.size,0);
+  page.ForjaGameAudio(true);page.ForjaGameAudio(false);
+  assert.equal(node.edges.size,2);assert.ok(node.edges.has(output));
+}
+console.log('MV/MZ output gain, fades, late playback and previously muted media passed');

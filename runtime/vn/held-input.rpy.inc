@@ -1,18 +1,14 @@
         # Android's shared ownership/combination executor emits a bounded journal.
         # Use the default Ren'Py semantic keys, with real KEYDOWN/KEYUP transitions.
+        _forja_keys_path = _forja_os.path.join(_forja_bridge, "held-keys.json")
         def _forja_poll_held(_state={"last":0,"held":set(),"stamp":None}):
-            if not _forja_bridge:
-                return
             try:
-                import pygame_sdl2 as pygame
-                path = _forja_os.path.join(_forja_bridge, "held-keys.json")
-                if not _forja_os.path.isfile(path):
-                    return
-                st = _forja_os.stat(path)
+                st = _forja_os.stat(_forja_keys_path)
                 stamp = (st.st_mtime, st.st_size, st.st_ino)
                 if stamp == _state["stamp"]:
                     return
-                with open(path, "r") as stream:
+                import pygame_sdl2 as pygame
+                with open(_forja_keys_path, "r") as stream:
                     data = _forja_json.loads(stream.read(16384))
                 keys = {66:pygame.K_RETURN,111:pygame.K_PAGEUP,54:pygame.K_LCTRL,52:pygame.K_ESCAPE,
                         19:pygame.K_UP,20:pygame.K_DOWN,21:pygame.K_LEFT,22:pygame.K_RIGHT}
@@ -58,4 +54,9 @@
                 _state["stamp"] = stamp
             except Exception:
                 pass
+
+        # Both pinned engines already dispatch PERIODIC every 50 ms. Reading
+        # the journal there avoids a second screen timer and its widget events.
+        if _forja_bridge:
+            config.periodic_callbacks.append(_forja_poll_held)
 

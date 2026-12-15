@@ -3,6 +3,10 @@ name: Gerar APK pessoal do Forja
 on:
   workflow_dispatch:
     inputs:
+      arm_only:
+        description: 'APK para celulares ARM 32 e 64 bits. Desmarque para incluir também x86_64.'
+        type: boolean
+        default: true
       personal_use:
         description: 'Confirmo uso exclusivamente pessoal, sem redistribuição. Em repositório público o APK será entregue apenas em ZIP criptografado.'
         type: boolean
@@ -220,10 +224,15 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
           unset KEYSTORE_B64
           python3 scripts/recover-original-assets.py --check
+          verify_args=()
+          if [[ "${{ inputs.arm_only }}" == "true" ]]; then
+            export ORG_GRADLE_PROJECT_forjaArmOnly=true
+            verify_args+=(--arm-only)
+          fi
           gradle --no-daemon :app:assemblePersonal :app:lintPersonal
           mkdir -p "$RUNNER_TEMP/forja-release"
           cp app/build/outputs/apk/personal/app-personal.apk "$RUNNER_TEMP/forja-release/Forja.apk"
-          python3 scripts/verify-apk.py --personal --require-runtimes "$RUNNER_TEMP/forja-release/Forja.apk"
+          python3 scripts/verify-apk.py --personal --require-runtimes "${verify_args[@]}" "$RUNNER_TEMP/forja-release/Forja.apk"
           python3 - "$RUNNER_TEMP/forja-release/Forja.apk" <<'PY'
           import sys, zipfile, os, collections
           totals=collections.defaultdict(lambda:[0,0])

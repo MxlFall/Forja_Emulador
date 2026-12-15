@@ -16,6 +16,8 @@ on:
       - 'runtime/vn/prepare-runtimes.py'
       - 'runtime/vn/stage-integrated.py'
       - 'runtime/vn/port_controls.py'
+      - 'runtime/vn/ForjaPanels.java'
+      - 'runtime/vn/layout-editor.java.inc'
       - 'runtime/vn/licenses/**'
       - '.github/workflows/android-validation.yml'
   workflow_dispatch:
@@ -48,6 +50,7 @@ jobs:
       - name: Validar interface e recursos
         run: |
           node scripts/validate-interface.mjs
+          python3 scripts/test-vn-periodic.py
           python3 scripts/validate-android-launchers.py
           python3 scripts/recover-original-assets.py --check
           python3 scripts/recover-original-assets.py --self-test
@@ -198,7 +201,9 @@ jobs:
             exit 1
           fi
       - name: Confirmar APK de validação
-        run: python3 scripts/verify-apk.py --require-runtimes app/build/outputs/apk/debug/app-debug.apk
+        run: |
+          set -o pipefail
+          python3 scripts/verify-apk.py --require-runtimes app/build/outputs/apk/debug/app-debug.apk | tee "$RUNNER_TEMP/forja-size.txt"
       - name: Auditoria conjunta de dependências e segurança
         run: |
           python3 scripts/audit-dependencies.py --self-test
@@ -241,10 +246,14 @@ jobs:
           "$adb" shell input keyevent 82
           "$adb" install -t app/build/outputs/apk/debug/app-debug.apk
           "$adb" install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          bash scripts/measure-startup.sh | tee "$RUNNER_TEMP/forja-startup.txt"
           "$adb" logcat -c
           timeout 240 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
           # Run the actual launcher in a normal app process, outside instrumentation.
           pkg=com.mxlfall.forjaemulador
+          for panel in menu slots; do
+            "$adb" exec-out run-as "$pkg" cat "files/forja-panel-$panel.png" > "$RUNNER_TEMP/forja-panel-$panel.png"
+          done
           "$adb" shell am force-stop "$pkg"
           "$adb" shell input keyevent 82
           # Reproduce a phone locked in portrait on this disposable emulator.
@@ -278,6 +287,14 @@ jobs:
           tr -d '\r' < "$RUNNER_TEMP/forja-block7.txt" > "$RUNNER_TEMP/forja-block7-normalized.txt"
           grep -Fxq 'INSTRUMENTATION_RESULT: forja_block7=PASS' "$RUNNER_TEMP/forja-block7-normalized.txt"
           grep -Fxq 'INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/forja-block7-normalized.txt"
+      - name: Medir o APK ARM e confirmar os mesmos motores nas duas arquiteturas
+        run: |
+          set -eo pipefail
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          universal=$(stat -c %s "$apk")
+          gradle --no-daemon -PforjaArmOnly=true :app:assembleDebug
+          python3 scripts/verify-apk.py --arm-only --require-runtimes "$apk" | tee "$RUNNER_TEMP/forja-size-arm.txt"
+          test "$(stat -c %s "$apk")" -lt "$universal"
       - name: Mostrar inventário de dependências para revisão
         run: cat app/build/generated/dependencyNotices/inventory.json
       - uses: actions/upload-artifact@v4
@@ -288,8 +305,12 @@ jobs:
             app/build/generated/rar5Jni/libarchive-COPYING.txt
             app/build/generated/dependency-audit.json
             ${{ runner.temp }}/forja-block7.txt
+            ${{ runner.temp }}/forja-size.txt
+            ${{ runner.temp }}/forja-size-arm.txt
+            ${{ runner.temp }}/forja-startup.txt
             ${{ runner.temp }}/forja-runtime-logcat.txt
             ${{ runner.temp }}/forja-runtime-smoke.txt
             ${{ runner.temp }}/forja-vn-*.png
+            ${{ runner.temp }}/forja-panel-*.png
           retention-days: 7
           if-no-files-found: error

@@ -20,7 +20,9 @@ def main():
     signing.add_argument("--release", action="store_true")
     signing.add_argument("--personal", action="store_true")
     parser.add_argument("--require-runtimes", action="store_true")
+    parser.add_argument("--arm-only", action="store_true", help="Require both ARM ABIs and reject other native code")
     args = parser.parse_args()
+    required_abis = ("arm64-v8a", "armeabi-v7a") if args.arm_only else ("arm64-v8a", "armeabi-v7a", "x86_64")
     ref = json.loads((ROOT / "scripts/hatchable-v50-reference.json").read_text())
     lock = json.loads((ROOT / "docs/dependency-lock.json").read_text())
     sdk = Path(os.environ["ANDROID_HOME"]) / "build-tools/35.0.0"
@@ -36,11 +38,24 @@ def main():
         require(re.fullmatch(r"[0-9a-f]{64}", expected) and fingerprints[0].lower() == expected, "Certificado diferente da chave permanente aprovada")
         require("application-debuggable" not in badging, "APK release depurável")
     with zipfile.ZipFile(args.apk) as apk:
-        for abi in ("arm64-v8a","armeabi-v7a","x86_64"):
+        sizes = {}
+        for item in apk.infolist():
+            parts = item.filename.split("/")
+            group = "/".join(parts[:2]) if parts[0] == "lib" else parts[0] if len(parts)>1 else "other"
+            sizes[group] = sizes.get(group, 0) + item.compress_size
+        total = args.apk.stat().st_size
+        sizes["packaging"] = total - sum(sizes.values())
+        print("APK bytes:", total)
+        for group, size in sorted(sizes.items(), key=lambda row: -row[1]):
+            print(f"{group}: {size} bytes ({size / 1048576:.2f} MiB)")
+        if args.arm_only:
+            included = {n.split("/")[1] for n in apk.namelist() if n.startswith("lib/") and not n.endswith("/")}
+            require(included == set(required_abis), "Arquiteturas inesperadas no APK ARM")
+        for abi in required_abis:
             require(apk.getinfo(f"lib/{abi}/libforja_rar5.so").file_size > 0, "Biblioteca nativa ausente")
         if args.personal or args.require_runtimes or os.environ.get("FORJA_VN_GENERATED"):
             require(not args.release, "Payload integrado não aprovado para distribuição pública")
-            for abi in ("arm64-v8a","armeabi-v7a","x86_64"):
+            for abi in required_abis:
                 for name in ("librenpython.so","librenpython7.so"):
                     require(apk.getinfo(f"lib/{abi}/{name}").file_size > 0,"Motor VN ausente: "+abi+"/"+name)
             for name in ("private.mp3","forja7/private.mp3","forja7/common.zip","forja8/common.zip","licenses/renpy/RenPy-7.8.7-license.rst","licenses/renpy/RenPy-8.5.0-license.rst"):
@@ -49,12 +64,13 @@ def main():
             require(report["shared_jni"]["compatible"],"JNI VN não validado")
             require(hashlib.sha256(apk.read("assets/android-presplash.png")).hexdigest()==report["presplash_sha256"],
                     "Tela de carregamento VN divergente")
-            with apk.open("assets/private.mp3") as private:
-                version = hashlib.file_digest(private, "sha256").hexdigest()
-            require(version == report["engines"]["8"]["assets"]["private.mp3"], "Bootstrap Ren'Py 8 alterado")
             resources = subprocess.check_output([str(sdk/"aapt2"), "dump", "resources", str(args.apk)], text=True)
-            require(re.search(r'string/private_version\s+\(\) "' + version + '"', resources),
-                    "Versão do bootstrap Ren'Py 8 ausente ou divergente no APK")
+            for generation, path, key in (("7","forja7/private.mp3","forja7_private"), ("8","private.mp3","private")):
+                with apk.open("assets/"+path) as private:
+                    version = hashlib.file_digest(private, "sha256").hexdigest()
+                require(version == report["engines"][generation]["assets"]["private.mp3"], f"Bootstrap Ren'Py {generation} alterado")
+                require(re.search(r'string/' + key + r'_version\s+\(\) "' + version + '"', resources),
+                        f"Versão do bootstrap Ren'Py {generation} ausente ou divergente no APK")
             import io
             for generation in ("7","8"):
                 common=apk.read("assets/forja"+generation+"/common.zip")
@@ -69,12 +85,13 @@ def main():
             require(not any(n.startswith("assets/forja-smoke/") for n in apk.namelist()),"Fixture RGSS não permitida")
             rgss=json.loads(apk.read("assets/licenses/rgss/payload-manifest.json"))
             require(rgss["abis"]==["arm64-v8a","armeabi-v7a","x86_64"],"ABIs RGSS não verificadas")
-            for abi in rgss["abis"]:
+            for abi in required_abis:
                 for name in ("libmkxp-z.so","libSDL2.so","libruby.so","libSDL2_image.so","libSDL2_ttf.so","libSDL2_sound.so","libopenal.so"):
                     with apk.open("lib/"+abi+"/"+name) as f:require(f.read(4)==b"\x7fELF","RGSS não ELF: "+abi+"/"+name)
             require(apk.read("assets/forja-rpg-buttons/forja-oval.png")==apk.read("assets/forja-oval.png"),"Arte RGSS divergente")
             require(any(n.startswith("assets/licenses/rgss/notices/") for n in apk.namelist()),"Avisos RGSS ausentes")
             require(apk.read("assets/licenses/rgss/source-lock.json")== (ROOT/"runtime/rpgm/legacy-source/tools/rpgm-source-lock.json").read_bytes(),"Lock RGSS divergente")
+            require(apk.read("assets/forja-game-audio.js")== (ROOT/"runtime/rpgm/forja-game-audio.js").read_bytes(),"Controle de áudio MV/MZ divergente")
             for asset in ("forja-modern-save.js","forja-modern-media.js","forja-modern-performance.js","forja-desktop.js"):
                 original=Path("runtime/rpgm/legacy-source/app/src/main/assets")/asset
                 require(apk.read("assets/"+asset)==original.read_bytes(),"Asset RPG Maker diferente: "+asset)

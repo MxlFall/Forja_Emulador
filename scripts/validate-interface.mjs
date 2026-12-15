@@ -7,6 +7,32 @@ const root = 'app/src/main/assets';
 const read = p => fs.readFileSync(path.join(root,p),'utf8');
 const source = read('forja-start.js');
 new vm.Script(source,{filename:'forja-start.js'});
+{
+  let value='{}',writes=0,failed=false;
+  const sections={v4:{scope:'game'},v10:{plugins:{a:['example']}},v11:{models:['en']}};
+  const ctx={
+    stored:{},V4:sections.v4,P10:sections.v10,F11:sections.v11,
+    games:[{id:'g'}],prefs:{},slots:{},mappings:{},layouts:{},enabled:{},
+    toast:()=>{},localStorage:{
+      getItem:()=>value,
+      setItem:(key,data)=>{assert.equal(key,'forja-visual-v1');if(failed)throw Error('quota');writes++;value=data}
+    }
+  };
+  const start=source.indexOf('// BEGIN library persistence'),end=source.indexOf('// END library persistence');
+  assert.ok(start>=0&&end>start);
+  const lib=vm.runInNewContext(source.slice(start,end)+';({save,persistSection})',ctx);
+  lib.save();
+  assert.equal(writes,1);
+  for(let i=0;i<10;i++)for(const [key,data] of Object.entries(sections))lib.persistSection(key,data);
+  assert.equal(writes,1);
+  sections.v4.scope='global';
+  failed=true;lib.persistSection('v4',sections.v4);failed=false;
+  assert.equal(JSON.parse(value).v4.scope,'game');
+  lib.persistSection('v4',sections.v4);
+  assert.equal(writes,2);
+  for(const [key,data] of Object.entries(sections))assert.deepEqual(JSON.parse(value)[key],data);
+  assert.deepEqual(JSON.parse(value).games,ctx.games);
+}
 const html = read('index.html');
 // Fixed snapshot of the user-approved Hatchable v50; intentional visual changes require explicit review.
 const reference=JSON.parse(fs.readFileSync('scripts/hatchable-v50-reference.json','utf8'));
@@ -541,6 +567,18 @@ for(const [label,mode] of [['Teclado do aparelho','android'],['Teclado Forja aut
   assert.equal(vnDefaults104({id:'g'}, {...prefs,'game:g|Controles de PC|Usar teclado Forja sempre':false},{},{},{})['keyboard.mode'],mode);
 }
 console.log('VN launcher control defaults and three keyboard modes validated');
+{
+  const shortcut=source.slice(source.indexOf('const settings117=settings;'),source.indexOf('function translationRequest(g,action,prefs)'));
+  for(const [scope4,pc,expected] of [['global',false,1],['game',true,1],['console',true,1],['console',false,0]]){
+    const html=vm.runInNewContext(shortcut+';settings()',{
+      settings:()=>'<main class="prefs"><div class="group-title">Personalização</div></main>',
+      scope4,page:'Controles',isPC10:()=>pc,prefValue4:()=>'Teclado do aparelho',
+      group:(title,rows)=>rows,item:(name,icon,value,action)=>[name,value,action].join(' '),I:()=>''
+    });
+    assert.equal((html.match(/Ativar teclado Teclado do aparelho page:Controles de PC/g)||[]).length,expected);
+    if(expected)assert.ok(html.indexOf('Ativar teclado')<html.indexOf('Personalização'));
+  }
+}
 
 const vnMapsStart105=source.indexOf('// BEGIN VN launcher mapping projection'),vnMapsEnd105=source.indexOf('// END VN launcher mapping projection',vnMapsStart105);
 assert.ok(vnMapsStart105>=0&&vnMapsEnd105>vnMapsStart105);
@@ -593,6 +631,20 @@ const perfStart112=source.indexOf('// BEGIN VN persisted runtime performance'),p
 assert.ok(perfStart112>=0&&perfEnd112>perfStart112);
 const perf112=vm.runInNewContext(source.slice(vnPerfStart108,vnPerfEnd108)+'\n'+source.slice(perfStart112,perfEnd112)+';({resolve:vnRuntimePerformance112,save:vnSaveRuntimePerformance112})');
 const perfPrefs112={},perfGame112={id:'g'};
+assert.equal(perf112.resolve(perfGame112,{}).automatic,true);
+for(const scope of ['global','console:vn','game:g']){
+  for(const preset of ['Padrão','Alta','Leve','Personalizado'])
+    assert.equal(perf112.resolve(perfGame112,{[scope+'|Desempenho|Predefinição']:preset}).automatic,undefined);
+}
+const explicitDefault={};
+perf112.save(perfGame112,{'performance.game':{fps:0,cache:0,predict:-1,reduceTransitions:true}},explicitDefault);
+assert.equal(perf112.resolve(perfGame112,explicitDefault).automatic,undefined);
+assert.equal(perf112.resolve(perfGame112,explicitDefault).reduceTransitions,true);
+const switched=perf112.resolve(perfGame112,{...explicitDefault,'game:g|Desempenho|Predefinição':'Alta'});
+assert.equal(switched.reduceTransitions,true);assert.equal(switched.fps,60);
+assert.equal(perf112.resolve({id:'other'},explicitDefault).reduceTransitions,undefined);
+perf112.save(perfGame112,{'performance.game':{fps:0,cache:0,predict:-1,reduceTransitions:'true'}},explicitDefault);
+assert.equal(perf112.resolve(perfGame112,explicitDefault).reduceTransitions,false);
 assert.equal(perf112.save(perfGame112,{'performance.game':{fps:15,cache:64,predict:0}},perfPrefs112),true);
 assert.equal(perf112.resolve(perfGame112,perfPrefs112).fps,15);
 assert.equal(perf112.resolve({id:'other'},perfPrefs112).fps,0);

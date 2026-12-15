@@ -54,6 +54,16 @@ final class LocalGameDiscovery121 {
     static boolean within(File root,File f){
         return f.equals(root)||f.getPath().startsWith(root.getPath()+File.separator);
     }
+    // Without a selected SAF tree, only probe the two known library locations.
+    // The caller has already verified read access to the mounted volume.
+    static List<File> defaultLibraries(File volume){
+        List<File> libraries=new ArrayList<>();
+        for(File parent:new File[]{PcGameValidator.directory(volume,"Documents"),volume}){
+            File library=PcGameValidator.directory(parent,".Forja");
+            if(library!=null&&library.canRead())libraries.add(library);
+        }
+        return libraries;
+    }
     // As in the original Forja, start from the console folders, never the
     // whole device. Also accept libraries with the console directly under .Forja.
     static List<File> pcFolders(File root,String system){
@@ -72,15 +82,13 @@ final class LocalGameDiscovery121 {
     static int discoverPc(File folder,String system,int depth,int remaining,
                            java.util.function.BooleanSupplier cancelled,List<Game> found)throws IOException{
         if(cancelled.getAsBoolean()||remaining<=0||!safe(folder)||ignored(folder))return remaining;
-        if(depth>0){
-            remaining--;
-            Game game=pc(folder);
-            if(game!=null){
-                if(game.system.equals(system))found.add(game);
-                return remaining;
-            }
+        remaining--;
+        Game game=pc(folder);
+        if(game!=null){
+            if(game.system.equals(system))found.add(game);
+            return remaining;
         }
-        if(depth>=2||remaining<=0)return remaining;
+        if(depth>=6||remaining<=0)return remaining;
         for(File child:children(folder)){
             if(cancelled.getAsBoolean()||remaining<=0)break;
             if(child.isDirectory()&&!ignored(child)){

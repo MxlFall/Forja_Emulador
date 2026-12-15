@@ -97,6 +97,10 @@ def patch_sdk(sdk, generation):
     entry = sdk / "renpy.py"
     for name, var in (("path_to_gamedir", "FORJA_GAME_DIR"), ("path_to_common", "FORJA_COMMON_DIR"), ("path_to_saves", "FORJA_SAVE_DIR")):
         prepend(entry, name, 'selected = os.environ.get("' + var + '")\nif selected:\n    if not os.path.isdir(selected):\n        raise RuntimeError("Forja directory unavailable: ' + var + '")\n    return selected')
+    # Gate the final channel gain, leaving mixer preferences, fades and
+    # stop_on_mute alone. The interface is local to this running game.
+    replace(sdk / "renpy/audio/audio.py", "vol = self.chan_volume * mixer_volume * main_volume",
+            'vol = 0.0 if getattr(renpy.game.interface, "forja_muted", False) else self.chan_volume * mixer_volume * main_volume')
     loader = sdk / "renpy/loader.py"
     if generation == "8":
         prepend(loader, "find_apks", 'if os.environ.get("FORJA_COMMON_DIR"):\n    return')
@@ -258,6 +262,11 @@ def build(work, output, generation, report):
         main = [x for x in archive.getmembers() if x.isfile() and x.name.lstrip("./") == "main.py"]
         if len(main) != 1:
             raise RuntimeError("Missing private bootstrap source")
+        # Check the actual packaged module, including Python 2 optimized bytecode.
+        audio = [x for x in archive.getmembers() if x.isfile() and
+                 x.name.lstrip("./") in ("renpy/audio/audio.py","renpy/audio/audio.pyc","renpy/audio/audio.pyo")]
+        if not audio or not all(b"forja_muted" in archive.extractfile(x).read() for x in audio):
+            raise RuntimeError("Missing game audio control in RenPy " + generation)
         data = archive.extractfile(main[0]).read()
         for marker in (b"FORJA_GAME_DIR", b"FORJA_COMMON_DIR", b"FORJA_SAVE_DIR"):
             if marker not in data:

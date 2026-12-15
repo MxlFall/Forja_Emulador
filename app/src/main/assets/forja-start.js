@@ -77,7 +77,34 @@ const settingsData={
 const app=document.querySelector('#app'),$=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let stored={};try{stored=JSON.parse(localStorage.getItem('forja-visual-v1')||'{}')}catch{}
 let games=Array.isArray(stored.games)?stored.games:[], prefs=stored.prefs||{}, slots=stored.slots||{}, mappings=stored.mappings||{}, layouts=stored.layouts||{}, enabled=stored.enabled||{}, page='home', stack=[], tab='Início', manufacturer=null, category=null, selected=null, selectedCore=null, search='', searching=false, modal=null, sort=prefs['game.sort']||'Nome (A–Z)', expanded={}, hideOverlay=false, editMode=false, slotMode='Salvar', chosenSlot=0, toastTimer, importTarget=null;
-let save=()=>{try{localStorage.setItem('forja-visual-v1',JSON.stringify({games,prefs,slots,mappings,layouts,enabled}))}catch{toast('Não foi possível guardar as preferências.')}};
+// BEGIN library persistence
+// Keep the existing backup format. A full save must never temporarily drop
+// the sections owned by the profile, PC settings and translation editors.
+const libraryKey='forja-visual-v1';
+function sectionSnapshot(data){
+  return {v4:JSON.stringify(data?.v4),v10:JSON.stringify(data?.v10),v11:JSON.stringify(data?.v11)};
+}
+let savedSections=sectionSnapshot(stored);
+function persistSection(key,value){
+  try{
+    const encoded=JSON.stringify(value);
+    if(savedSections[key]===encoded)return;
+    const data=JSON.parse(localStorage.getItem(libraryKey)||'{}');
+    data[key]=value;
+    localStorage.setItem(libraryKey,JSON.stringify(data));
+    savedSections[key]=encoded;
+  }catch{toast('Não foi possível guardar as preferências.')}
+}
+function saveLibrary(){
+  try{
+    const data={games,prefs,slots,mappings,layouts,enabled,v4:V4,v10:P10,v11:F11};
+    const snapshot=sectionSnapshot(data);
+    localStorage.setItem(libraryKey,JSON.stringify(data));
+    savedSections=snapshot;
+  }catch{toast('Não foi possível guardar as preferências.')}
+}
+let save=saveLibrary;
+// END library persistence
 function toast(t){$('#toast').textContent=t;$('#toast').style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').style.display='none',2400)}
 function icon(n,action,label){return '<button class="iconbtn" data-act="'+action+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+I(n)+'</button>'}
 function item(title,ico,sub,action,tail=''){return '<button class="pref" data-act="'+esc(action)+'">'+I(ico)+'<span class="info"><strong>'+esc(title)+'</strong>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+tail+'</button>'}
@@ -155,10 +182,8 @@ function bindDrag(){document.querySelectorAll('[data-control]').forEach(el=>{el.
 // V4 — interface e preferências adaptadas de PPSSPP, sem emulação.
 const V4=stored.v4||{profiles:{},configs:{},combos:{},backups:{},lastLoad:{},pinned:[],meta:{},cheats:{},controlStyles:{},scope:'global'};
 for(const [k,v] of Object.entries({profiles:{},configs:{},combos:{},backups:{},lastLoad:{},pinned:[],meta:{},cheats:{},controlStyles:{},scope:'global'}))if(V4[k]==null)V4[k]=v;
-const oldSave=save; // persistência adicional no mesmo documento
-function persist4(){try{let data=JSON.parse(localStorage.getItem('forja-visual-v1')||'{}');data.v4=V4;localStorage.setItem('forja-visual-v1',JSON.stringify(data))}catch(e){}}
-function save4(){oldSave();persist4()}
-save=save4;
+function persist4(){persistSection('v4',V4)}
+function save4(){saveLibrary()}
 const C=(t,i,opts,sub='')=>[t,i,sub,'choice',opts],T=(t,i,def=false,sub='')=>[t,i,sub,'toggle',def],R=(t,i,def,min,max,sub='')=>[t,i,sub,'range',def,min,max],P=(t,i,dest=t,sub='')=>[t,i,sub,'page',dest];
 settingsData['Configurações']=[
 ['Interface',[P('Aparência','grid'),P('Galeria de jogos','library'),T('Modo TV','phone')]],
@@ -296,9 +321,7 @@ construct:['Construct 2','Construct 3'],tyrano:['TyranoBuilder'],twine:['Twine']
 };
 const P10=stored.v10&&typeof stored.v10==='object'?stored.v10:{};
 P10.plugins??={};P10.translations??={};P10.resources??={};P10.logs??={};P10.pending??={};
-const previousSave10=save;
-function persist10(){try{let raw=JSON.parse(localStorage.getItem('forja-visual-v1')||'{}');raw.v10=P10;localStorage.setItem('forja-visual-v1',JSON.stringify(raw))}catch(e){toast('Armazenamento local indisponível')}}
-save=function(){previousSave10();persist10()};
+function persist10(){persistSection('v10',P10)}
 function isPC10(s=system4()){return Object.prototype.hasOwnProperty.call(PC10,s)}
 function preferredVnEngine(g,prefs){
   if(g.engineEdited||['Ren’Py 7','Ren’Py 8'].includes(g.engine))return g.engine;
@@ -332,7 +355,7 @@ settingsData['Configurações'][2][1].unshift(P('Biblioteca e importação','fol
 settingsData['Aparência'][0][1].push(C('Cor de destaque','grid',['Padrão','Azul','Dourado','Verde','Vermelho']),T('Seguir tema do sistema','phone'));
 settingsData['Sistema'][0][1].push(R('Fechar após inatividade (min; 0 = nunca)','history',0,0,120),T('Funções experimentais','chip'));
 const settingsBefore10=settings;
-settings=function(){if(page==='Motor e compatibilidade')settingsData[page]=engineRows10();let html=settingsBefore10();let pc=isPC10()&&(scope4==='console'||scope4==='game');if(page==='Controles'&&pc)html=html.replace('<main class="prefs">','<main class="prefs">').replace('</main>',group('Entrada de PC',item('Controles de PC','key','Teclado, mouse, diálogos e interface','page:Controles de PC',I('chev')))+'</main>');if((page==='Configurações do jogo'||page==='Configurações do núcleo')&&pc)html=html.replace('</main>',group('Motor específico',item('Motor e compatibilidade','chip',engine10(),'page:Motor e compatibilidade',I('chev'))+item('Tradução','globe','Exportar e importar textos','translationPC')+item('Recursos do jogo','folder','','page:Recursos do jogo')+item('Diagnóstico','info','','diagnosticsPC'))+'</main>');return html};
+settings=function(){if(page==='Motor e compatibilidade')settingsData[page]=engineRows10();let html=settingsBefore10();let pc=isPC10()&&(scope4==='console'||scope4==='game');if((page==='Configurações do jogo'||page==='Configurações do núcleo')&&pc)html=html.replace('</main>',group('Motor específico',item('Motor e compatibilidade','chip',engine10(),'page:Motor e compatibilidade',I('chev'))+item('Tradução','globe','Exportar e importar textos','translationPC')+item('Recursos do jogo','folder','','page:Recursos do jogo')+item('Diagnóstico','info','','diagnosticsPC'))+'</main>');return html};
 function identify10(files,folder=false){let paths=files.map(f=>String(f.webkitRelativePath||f.name).replace(/\\/g,'/')),lower=paths.map(p=>p.toLowerCase()),has=re=>lower.some(p=>re.test(p));let find=re=>paths.find(p=>re.test(p.toLowerCase()))||'';let sys='',engine='',entry='',evidence=[];
 function hit(s,e,re,why){sys=s;engine=e;entry=find(re);evidence.push(why)}
 if(has(/(?:^|\/)game\/[^/]+\.rpyc?$|(?:^|\/)renpy\/|\.rpa$/))hit('vn','Ren’Py (automático)',/\.rpyc?$|\.rpa$/,'Scripts/arquivos Ren’Py');
@@ -443,8 +466,7 @@ if(kind==='patch'||kind==='resource'){data10('resources').push({name:f.name,size
 // V11: Forja visual — controle, slots, central de tradução.
 const F11=stored.v11&&typeof stored.v11==='object'?stored.v11:{};
 F11.slotNames??={};F11.slotRecovery??={};F11.nativeRefs??={};F11.trans??={};F11.models??=[];F11.universal??=null;F11.toolbar??={};F11.keyboard??={};F11.comboTime??={};
-function persist11(){try{let raw=JSON.parse(localStorage.getItem('forja-visual-v1')||'{}');raw.v11=F11;localStorage.setItem('forja-visual-v1',JSON.stringify(raw))}catch(e){}}
-const prevSave11=save;save=function(){prevSave11();persist11()};
+function persist11(){persistSection('v11',F11)}
 function slotKey11(){return selected?.id||'preview'}
 function state11(){return F11.trans[context10()]??={drafts:{},history:[],enabled:false,paused:false,report:[],outbox:[]}}
 function safe11(x){return JSON.parse(JSON.stringify(x))}
@@ -869,7 +891,7 @@ function normalizePads69(rows){
 }
 // END native gamepad snapshot
 let nativePads69=null;
-window.ForjaNativePads69=function(rows){nativePads69=normalizePads69(rows);readPad15()};
+window.ForjaNativePads69=function(rows){nativePads69=normalizePads69(rows);syncPadTimer15();readPad15()};
 function connectedPads50(){if(nativePads69!==null)return nativePads69;try{return Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&p.connected!==false).sort((a,b)=>a.index-b.index)}catch{return []}}
 // BEGIN multiplayer stable assignment
 function padId50(p){return p.descriptor?'android|'+p.descriptor+'|'+p.index:String(p.index)+'|'+String(p.id||'')}
@@ -904,7 +926,14 @@ if(n===1&&page==='game'&&!editMode&&down.some((v,i)=>edge(i)&&menuButton50(i))){
 if(activeGame34()&&n){clearCursor34();let held=new Set();for(let i=0;i<down.length;i++)if(down[i]&&!(n===1&&menuButton50(i)))for(let b of padCommands34(i,n))held.add(b);for(let b of held)if(!old.held.includes(b))emitPad50(p.index,n,b,true);for(let b of old.held)if(!held.has(b))emitPad50(p.index,n,b,false);next.held=[...held];next.axesCount=p.axes.length;sendInput34({source:'gamepad',type:'axes',id:p.index,player:n,axes:Array.from(p.axes)})}
 else{if(old.held.length||old.axesCount)releasePad75(p.index,old);if(n===1){if(edge(8))toggleCursor34();if(cursorMode34){let x=p.axes[0]||0,y=p.axes[1]||0;if(Math.abs(x)<.18)x=0;if(Math.abs(y)<.18)y=0;if(d&&!x&&!y){x=d==='right'?1:d==='left'?-1:0;y=d==='down'?1:d==='up'?-1:0}moveCursor34(x*17,y*17);if(edge(0))clickCursor34();if(edge(1))backNav15()}else{if(d&&(d!==old.d||now-old.at>210)){moveFocus15(d);next.at=now}if(edge(0))confirm15();if(edge(1))backNav15()}if(edge(4))scrollNav34(-1);if(edge(5))scrollNav34(1)}}padLast15[p.index]=next}
 for(let i of Object.keys(padLast15))if(!present.has(Number(i))){releasePad75(Number(i),padLast15[i]);delete padLast15[i]}if(!pads.length&&cursorMode34){cursorMode34=false;clearCursor34()}}
-setInterval(readPad15,65);
+let padTimer15=null;
+function syncPadTimer15(){
+  const active=!document.hidden&&(nativePads69===null||nativePads69.length>0);
+  if(!active&&padTimer15!==null){clearInterval(padTimer15);padTimer15=null}
+  if(active&&padTimer15===null)padTimer15=setInterval(readPad15,65);
+}
+document.addEventListener('visibilitychange',syncPadTimer15);
+syncPadTimer15();
 const oldRender15=render;render=function(){oldRender15();let game=gameSession24();if(game&&!gameView15)orientationPromptDismiss15=false;if(window.ForjaDisplay92&&inGame15())syncNativeDisplay93(orientation15());if(!game&&gameView15)releaseOrientation15();gameView15=game;adapt15();ensureFocus15()};
 const oldModal15=renderModal;renderModal=function(){oldModal15();ensureFocus15()};
 const oldAct15=act;act=function(a){let cmd=a.split(':')[0],wasGame=inGame15();if(cmd==='rotate15'){lockOrientation15();return}if(cmd==='hideRotate15'){orientationPromptDismiss15=true;adapt15();return}oldAct15(a);if(inGame15()&&(!wasGame||['play','editor','profileLayout14'].includes(cmd))&&isTouch15()){lockOrientation15()}};
@@ -1312,7 +1341,7 @@ let coverRecords38={},coverUrls38={},coverFolderHandles38={},viewDraft38=null;
 async function coverDB38(key,write=false,value){let db=await db13();try{return await new Promise((res,rej)=>{let tx=db.transaction('pack',write?'readwrite':'readonly'),st=tx.objectStore('pack'),r=write?st.put(value,key):st.get(key);tx.oncomplete=()=>res(r.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error('Armazenamento cancelado'))})}finally{db.close()}}
 function coverKey38(id,shape){return id+'|'+shape}
 function refreshCoverUrls38(){for(let url of Object.values(coverUrls38))URL.revokeObjectURL(url);coverUrls38={};for(let [k,r] of Object.entries(coverRecords38))if(r?.blob instanceof Blob)coverUrls38[k]=URL.createObjectURL(r.blob)}
-async function initCovers38(){try{coverRecords38=await coverDB38('covers38')||{};coverFolderHandles38=await coverDB38('coverFolders38')||{};refreshCoverUrls38();if(!modal&&!inGame15())render()}catch(e){console.warn('Capas:',e)}}
+async function initCovers38(){try{coverRecords38=await coverDB38('covers38')||{};coverFolderHandles38=await coverDB38('coverFolders38')||{};refreshCoverUrls38();if(!modal&&!inGame15()&&(Object.keys(coverRecords38).length||Object.keys(coverFolderHandles38).length))render()}catch(e){console.warn('Capas:',e)}}
 function exactCover38(g,shape){return coverRecords38[coverKey38(g.id,shape)]}
 function coverSrc38(g,shape){return coverUrls38[coverKey38(g.id,shape)]||(shape==='3x4'&&coverValid(g.cover)?g.cover:'')}
 function bestCover38(g){let sh=shape38();return coverSrc38(g,sh)||shapes38.map(x=>coverSrc38(g,x[0])).find(Boolean)||''}
@@ -3134,7 +3163,11 @@ function vnRuntimePerformance112(g,prefs){
   let resolved=base;
   if(global&&equal(global.base,general)&&equal(base,general)&&valid(global.value))resolved=global.value;
   if(g.id&&own&&equal(own.base,base)&&valid(own.value))resolved=own.value;
-  return resolved;
+  // Transition preference survives changes to the FPS/cache preset.
+  const effects=g.id&&valid(own?.value)?own.value:valid(global?.value)?global.value:null;
+  const transition=effects&&typeof effects.reduceTransitions==='boolean'?{reduceTransitions:effects.reduceTransitions}:{};
+  if(resolved===base&&!['game:'+g.id,'console:vn','global'].some(scope=>prefs[scope+'|Desempenho|Predefinição']!==undefined))return {...base,...transition,automatic:true};
+  return {...resolved,...transition};
 }
 function vnSaveRuntimePerformance112(g,edits,prefs){
   let changed=false;
@@ -3142,7 +3175,7 @@ function vnSaveRuntimePerformance112(g,edits,prefs){
     const value=edits['performance.'+scope];
     if(!value||![0,15,20,30,60].includes(value.fps)||![0,64,128,160,256].includes(value.cache)||![-1,0,2,8,16,32].includes(value.predict))continue;
     const key='vn.performance112.'+(scope==='general'?'general':g.id);
-    prefs[key]={base:vnPerformance108(scope==='general'?{id:''}:g,prefs),value:{fps:value.fps,cache:value.cache,predict:value.predict}};
+    prefs[key]={base:vnPerformance108(scope==='general'?{id:''}:g,prefs),value:{fps:value.fps,cache:value.cache,predict:value.predict,reduceTransitions:value.reduceTransitions===true}};
     changed=true;
   }
   return changed;
@@ -3166,7 +3199,7 @@ if(window.ForjaFolders){
   window.ForjaVnResult102=function(request,result){
     if(!vnPending102||vnPending102.request!==request)return;
     const pending=vnPending102;vnPending102=null;
-    if(modal?.type==='v4html'&&modal.title==='Preparar Visual Novel')modal=null;
+    if(modal?.type==='gameLoading'&&modal.request===request)modal=null;
     if(result?.launched===true){
       const g=games.find(x=>x.id===pending.id&&x.sourceUri53===pending.uri);
       if(g){g.last=Date.now();g.playCount=(Number(g.playCount)||0)+1;save()}
@@ -3192,7 +3225,7 @@ if(window.ForjaFolders){
     data.universal112=F11.universal?.active===true;
     const request=String(Date.now())+String(++vnSequence102);
     vnPending102={request,id:g.id,uri:g.sourceUri53};
-    dlg10('Preparar Visual Novel',note10(data.root?'Verificando a extração e preparando uma área temporária no mesmo armazenamento. A cópia original permanece intacta. Execute apenas jogos confiáveis.':'Verificando os arquivos e o motor do jogo. Execute somente jogos de origem confiável.'),'<button data-act="dismiss">Cancelar</button>');
+    modal={type:'gameLoading',request};render();
     try{window.ForjaFolders.launchVn102(JSON.stringify(data),request)}
     catch(e){window.ForjaVnResult102(request,{launched:false,message:'Falha ao solicitar o motor VN.'})}
   };
@@ -3219,7 +3252,7 @@ if(window.ForjaFolders){
   window.ForjaRpgResult113=function(request,result){
     if(!rpgPending113||rpgPending113.request!==request)return;
     const pending=rpgPending113;rpgPending113=null;
-    if(modal?.type==='v4html'&&modal.title==='Preparar RPG Maker')modal=null;
+    if(modal?.type==='gameLoading'&&modal.request===request)modal=null;
     if(result?.launched===true){
       const g=games.find(x=>x.id===pending.id&&x.sourceUri53===pending.uri);
       if(g){g.last=Date.now();g.playCount=(Number(g.playCount)||0)+1;save()}
@@ -3242,7 +3275,7 @@ if(window.ForjaFolders){
     data.performance=rpgPerformance116(g,prefs);
     const request=String(Date.now())+String(++rpgSeq113);
     rpgPending113={request,id:g.id,uri:g.sourceUri53};
-    dlg10('Preparar RPG Maker',note10(data.root?'Validando a extração e preparando uma cópia de execução. Execute somente jogos confiáveis.':'Validando os arquivos do jogo. Execute somente jogos confiáveis.'),'<button data-act="dismiss">Cancelar</button>');
+    modal={type:'gameLoading',request};render();
     try{window.ForjaFolders.launchRpg113(JSON.stringify(data),request)}
     catch(e){window.ForjaRpgResult113(request,{launched:false,message:'Falha ao solicitar RPG Maker.'})}
   };
@@ -3264,7 +3297,11 @@ for(const key of Object.keys(prefs)){
 const settings117=settings;
 settings=function(){
   let html=settings117();
-  if(page==='Controles'&&scope4==='global'&&!html.includes('page:Controles de PC'))html=html.replace('</main>',group('Entrada de PC',item('Controles de PC','key','Modo do teclado','page:Controles de PC',I('chev')))+'</main>');
+  if(page==='Controles'&&(scope4==='global'||isPC10())&&!html.includes('page:Controles de PC')){
+    const mode=prefValue4('Modo do teclado','Teclado Forja manual','Controles de PC');
+    const entry=group('Entrada de PC',item('Ativar teclado','key',mode,'page:Controles de PC',I('chev')));
+    html=html.replace('<div class="group-title">',entry+'<div class="group-title">');
+  }
   return html;
 };
 function translationRequest(g,action,prefs){
@@ -3290,6 +3327,18 @@ if(window.ForjaFolders&&typeof window.ForjaFolders.translation117==='function'){
     return act117.apply(this,arguments);
   };
 }
+// Preparation is cancellable with Android Back, without an intermediate dialog.
+const renderBeforeLoading=renderModal;
+renderModal=function(){
+  document.querySelector('#game-loading')?.remove();
+  if(modal?.type!=='gameLoading')return renderBeforeLoading();
+  document.querySelector('.shade')?.remove();
+  const loading=document.createElement('div');
+  loading.id='game-loading';loading.setAttribute('role','status');
+  loading.style.cssText='position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#191919;color:#d7b66d';
+  loading.innerHTML='<img src="assets/logos/forja-wordmark.svg" alt="Forja" style="width:min(48vw,220px)"><div>Carregando jogo…</div><progress style="accent-color:#d7b66d"></progress>';
+  document.body.appendChild(loading);
+};
 loadAssets29();
 initCovers38();
 render();

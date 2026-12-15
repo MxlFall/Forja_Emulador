@@ -74,7 +74,7 @@ public final class ForjaFolders {
         return parents;
     }
     private void cleanOldExtractionStages(){
-        try{StorageMaintenance89.run(activity.getCacheDir(),true,System.currentTimeMillis(),true,()->closed);}catch(Exception ignored){}
+        try{StorageMaintenance89.run(activity.getCacheDir(),true,System.currentTimeMillis(),true,()->closed||((MainActivity)activity).vnSessionActive110());}catch(Exception ignored){}
         for(java.io.File parent:mountedExtractionParents89())try{
             StorageMaintenance89.run(parent,false,System.currentTimeMillis(),true,()->closed);
             VnWorkspace103.cleanOrphans110(parent,new java.io.File(activity.getFilesDir(),"vn-leases"),
@@ -88,7 +88,7 @@ public final class ForjaFolders {
             try{
                 if(activeExtraction.get()!=null)throw new java.io.IOException("Extração em andamento");
                 JSONArray volumes=new JSONArray();long now=System.currentTimeMillis(),bytes=0,removedBytes=0;int count=0,removed=0,errors=0;boolean partial=false;
-                StorageMaintenance89.Result cache=StorageMaintenance89.run(activity.getCacheDir(),true,now,remove,()->closed);
+                StorageMaintenance89.Result cache=StorageMaintenance89.run(activity.getCacheDir(),true,now,remove,()->closed||((MainActivity)activity).vnSessionActive110());
                 bytes+=cache.bytes;count+=cache.count;removed+=cache.removed;removedBytes+=cache.removedBytes;errors+=cache.errors;partial|=cache.partial;
                 for(java.io.File parent:mountedExtractionParents89()){
                     if(closed)throw new java.io.IOException();
@@ -602,45 +602,68 @@ public final class ForjaFolders {
         for(byte b:hash) hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
         return hex.toString();
     }
+    // Scan unpacked games before SAF enumeration. Some file providers
+    // omit hidden folders or return no children for the PC directory.
+    private boolean scanManagedPc(Uri tree,String root,JSONArray config,JSONArray groups,ScanLimit limit)throws Exception{
+        java.util.Map<String,java.io.File> roots=roots121();
+        java.util.List<java.io.File> libraries=new java.util.ArrayList<>();
+        if(tree==null){
+            for(java.io.File volume:roots.values())libraries.addAll(LocalGameDiscovery121.defaultLibraries(volume));
+        }else if(canRead(tree)&&"com.android.externalstorage.documents".equals(tree.getAuthority())){
+            java.io.File managed=resolveLocal121(DocumentsContract.buildDocumentUriUsingTree(tree,root),roots);
+            if(!".Forja".equalsIgnoreCase(managed.getName())||!managed.isDirectory())throw new SecurityException();
+            libraries.add(managed);
+        }
+        if(libraries.isEmpty())return false;
+        for(int i=0;i<config.length()&&!closed;i++){
+            JSONObject row=config.getJSONObject(i);
+            String system=row.getString("id");
+            if(!("vn".equals(system)||"rpgm".equals(system))||!row.optString("onlyUri87","").isEmpty())continue;
+            LocalScan121 scanner=new LocalScan121(new JSONArray().put(row),groups,roots);
+            int remaining=128;
+            for(java.io.File library:libraries)for(java.io.File folder:LocalGameDiscovery121.pcFolders(library,system)){
+                if(row.optBoolean("automatic",false)){
+                    java.util.List<LocalGameDiscovery121.Game> found=new java.util.ArrayList<>();
+                    remaining=LocalGameDiscovery121.discoverPc(folder,system,0,remaining,()->closed,found);
+                    for(LocalGameDiscovery121.Game game:found)scanner.add(game);
+                }else scanner.walk(folder,0,false);
+            }
+            limit.partial|=scanner.partial||remaining==0;
+        }
+        return true;
+    }
     @JavascriptInterface public void scanGames(String json,String request){scanGamesProtected87(json,request,"");}
     @JavascriptInterface public void scanGamesProtected87(String json,String request,String secret) {
         if(closed || json==null || json.length()>16000 || request==null || request.length()>40||secret==null||secret.length()>256) return;
         worker.execute(() -> {
             char[] password=secret.toCharArray();JSONObject result=new JSONObject();
+            JSONArray groups=new JSONArray(),retry=new JSONArray();
+            ScanLimit limit=new ScanLimit();
             try {
-                String stored=activity.getPreferences(0).getString("forjaTree",null);
-                if(stored==null) throw new SecurityException();
-                Uri tree=Uri.parse(stored);String root=rootId(tree);
-                try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)) {
-                    if(c==null || !c.moveToFirst() || !".Forja".equalsIgnoreCase(c.getString(0))) throw new IllegalArgumentException();
-                }
-                JSONArray config=new JSONArray(json),groups=new JSONArray(),retry=new JSONArray();
+                JSONArray config=new JSONArray(json);
                 if(config.length()>43||password.length>0&&(config.length()!=1||config.getJSONObject(0).optString("onlyUri87").isEmpty())) throw new IllegalArgumentException();
-                ScanLimit limit=new ScanLimit();
-                for(int i=0;i<config.length() && limit.remaining>0 && !closed;i++) {
+                String stored=activity.getPreferences(0).getString("forjaTree",null);
+                Uri tree=stored==null?null:Uri.parse(stored);
+                String root=tree==null?null:rootId(tree);
+                boolean localPc=false;
+                if(storageRead121()&&password.length==0){
+                    try{localPc=scanManagedPc(tree,root,config,groups,limit);}
+                    catch(Exception unavailable){limit.partial=true;}
+                }
+                if(tree==null){
+                    if(!localPc)throw new SecurityException();
+                    // No SAF authorization for archives or other consoles.
+                    limit.partial=true;
+                }else{
+                    try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)) {
+                        if(c==null || !c.moveToFirst() || !".Forja".equalsIgnoreCase(c.getString(0)))throw new IllegalArgumentException();
+                    }
+                }
+                for(int i=0;tree!=null && i<config.length() && limit.remaining>0 && !closed;i++) {
                     JSONObject p=config.getJSONObject(i);
                     String system=p.getString("id");
                     boolean pc="vn".equals(system)||"rpgm".equals(system);
-                    boolean automatic=p.optBoolean("automatic",false);
-                    if(pc&&p.optString("onlyUri87","").isEmpty()){
-                        try{
-                            java.util.Map<String,java.io.File> roots=roots121();
-                            Uri document=DocumentsContract.buildDocumentUriUsingTree(tree,root);
-                            java.io.File managed=resolveLocal121(document,roots);
-                            LocalScan121 scanner=new LocalScan121(new JSONArray().put(p),groups,roots);
-                            int remaining=128;
-                            for(java.io.File folder:LocalGameDiscovery121.pcFolders(managed,system)){
-                                // The full SAF scan below already covers PC/<console>,
-                                // including compressed games and deeply nested folders.
-                                if(!automatic&&!folder.getParentFile().equals(managed))continue;
-                                java.util.List<LocalGameDiscovery121.Game> found=new java.util.ArrayList<>();
-                                remaining=LocalGameDiscovery121.discoverPc(folder,system,0,remaining,()->closed,found);
-                                for(LocalGameDiscovery121.Game game:found)scanner.add(game);
-                            }
-                            limit.partial|=scanner.partial||remaining==0;
-                        }catch(Exception ex){limit.partial=true;}
-                        if(automatic)continue;
-                    }
+                    if(pc&&p.optBoolean("automatic",false))continue;
                     ScanEntry brand=scanDirectory(tree,root,validName(p.getString("brand")),limit);
                     if(brand==null) continue;
                     ScanEntry console=scanDirectory(tree,brand.id,validName(p.getString("folder")),limit);
@@ -670,6 +693,7 @@ public final class ForjaFolders {
                             if(!p.optBoolean("automatic",false))limit.otherArchives++;
                             continue;
                         }else if(entry.directory()&&pc){
+                            if(localPc)continue; // Direct walk above already covered these folders.
                             try{
                                 java.util.Map<String,java.io.File> roots=roots121();
                                 java.io.File local=resolveLocal121(Uri.parse(uri),roots);
@@ -693,7 +717,10 @@ public final class ForjaFolders {
                 result.put("groups",groups);result.put("partial",limit.partial || limit.remaining<=0 || groups.length()>=1000);
                 result.put("zipInspected",limit.zipInspected);result.put("zipSkipped",limit.zipSkipped);result.put("otherArchives",limit.otherArchives);result.put("retry87",retry);
             } catch(Exception ex) {
-                try {result.put("error","Autorize a pasta .Forja e confira a permissão de leitura antes de escanear.");}catch(Exception ignored){}
+                try {
+                    if(groups.length()>0)result.put("groups",groups).put("partial",true).put("retry87",retry);
+                    else result.put("error","Autorize a pasta .Forja e confira a permissão de leitura antes de escanear.");
+                }catch(Exception ignored){}
             }finally{java.util.Arrays.fill(password,'\0');}
             evaluate("window.ForjaNativeScanResult && window.ForjaNativeScanResult("+JSONObject.quote(request)+","+result.toString()+")");
         });
@@ -782,7 +809,18 @@ public final class ForjaFolders {
                 String requestedKeyboard=data.optString("keyboardMode","manual");
                 final String keyboardMode=java.util.Arrays.asList("android","auto","manual").contains(requestedKeyboard)?requestedKeyboard:"manual";
                 final String controlDefaults=vnControlDefaults104(data.optJSONObject("controlDefaults")).toString();
-                final String performance=vnPerformance108(data.optJSONObject("performance")).toString();
+                JSONObject requestedPerformance=data.optJSONObject("performance");
+                JSONObject effectivePerformance=vnPerformance108(requestedPerformance);
+                if(requestedPerformance!=null&&requestedPerformance.optBoolean("automatic",false)){
+                    android.app.ActivityManager manager=activity.getSystemService(android.app.ActivityManager.class);
+                    if(manager!=null){
+                        android.app.ActivityManager.MemoryInfo ram=new android.app.ActivityManager.MemoryInfo();
+                        manager.getMemoryInfo(ram);
+                        if(manager.isLowRamDevice()||ram.lowMemory||(ram.totalMem>0&&ram.totalMem<=3072L*1024*1024))
+                            effectivePerformance.put("limitedRam",true);
+                    }
+                }
+                final String performance=effectivePerformance.toString();
                 final String generalPerformance=vnPerformance108(data.optJSONObject("performanceGeneral")).toString();
                 final boolean universal=data.optBoolean("universal112",false);
                 final String captureDir=vnCaptureDir104();
@@ -848,6 +886,7 @@ public final class ForjaFolders {
         clean.put("fps",java.util.Arrays.asList(0,15,20,30,60).contains(fps)?fps:0);
         clean.put("cache",java.util.Arrays.asList(0,64,128,160,256).contains(cache)?cache:0);
         clean.put("predict",java.util.Arrays.asList(-1,0,2,8,16,32).contains(predict)?predict:-1);
+        clean.put("reduceTransitions",input!=null&&Boolean.TRUE.equals(input.opt("reduceTransitions")));
         return clean;
     }
     private static JSONObject vnControlDefaults104(JSONObject input)throws org.json.JSONException{return controlDefaults116(input,false);}
