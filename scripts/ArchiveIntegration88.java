@@ -160,6 +160,20 @@ public final class ArchiveIntegration88 {
         check(dry.count==1&&dry.bytes==payload.length&&stale.exists(),"Preview cleanup");
         StorageMaintenance89.Result cleaned=StorageMaintenance89.run(cache,true,now,true,()->false);
         check(cleaned.removed==1&&!stale.exists()&&recent.exists()&&backup.exists(),"Only old Forja temporary removed");
+        File expired=new File(cache,"vn-ui-"+java.util.UUID.randomUUID());
+        File active=new File(cache,"vn-ui-"+java.util.UUID.randomUUID());
+        File unknown=new File(cache,"vn-ui-"+java.util.UUID.randomUUID());
+        long oldTime=now-2*StorageMaintenance89.DAY;
+        for(File folder:new File[]{expired,active,unknown}){
+            Files.createDirectories(folder.toPath());
+            File data=new File(folder,folder==unknown?"original.save":"slot-7.png");
+            Files.write(data.toPath(),payload);
+            if(folder!=active)check(data.setLastModified(oldTime),"Set UI data age");
+            check(folder.setLastModified(oldTime),"Set UI session age");
+        }
+        check(StorageMaintenance89.run(cache,true,now,false,()->false).count==1&&expired.isDirectory(),"Preview stale UI");
+        check(StorageMaintenance89.run(cache,true,now,true,()->false).removed==1&&!expired.exists()
+            &&new File(active,"slot-7.png").isFile()&&new File(unknown,"original.save").isFile(),"Only obsolete bridge thumbnails");
         File copies=new File(root,"copies89");Files.createDirectories(copies.toPath());
         String token="game-12345678-1234-1234-1234-123456789abc";
         File completed=new File(copies,token),pending=new File(copies,token+".partial");

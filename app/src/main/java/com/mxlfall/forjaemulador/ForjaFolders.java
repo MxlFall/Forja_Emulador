@@ -74,7 +74,7 @@ public final class ForjaFolders {
         return parents;
     }
     private void cleanOldExtractionStages(){
-        try{StorageMaintenance89.run(activity.getCacheDir(),true,System.currentTimeMillis(),true,()->closed);}catch(Exception ignored){}
+        try{StorageMaintenance89.run(activity.getCacheDir(),true,System.currentTimeMillis(),true,()->closed||((MainActivity)activity).vnSessionActive110());}catch(Exception ignored){}
         for(java.io.File parent:mountedExtractionParents89())try{
             StorageMaintenance89.run(parent,false,System.currentTimeMillis(),true,()->closed);
             VnWorkspace103.cleanOrphans110(parent,new java.io.File(activity.getFilesDir(),"vn-leases"),
@@ -88,7 +88,7 @@ public final class ForjaFolders {
             try{
                 if(activeExtraction.get()!=null)throw new java.io.IOException("Extração em andamento");
                 JSONArray volumes=new JSONArray();long now=System.currentTimeMillis(),bytes=0,removedBytes=0;int count=0,removed=0,errors=0;boolean partial=false;
-                StorageMaintenance89.Result cache=StorageMaintenance89.run(activity.getCacheDir(),true,now,remove,()->closed);
+                StorageMaintenance89.Result cache=StorageMaintenance89.run(activity.getCacheDir(),true,now,remove,()->closed||((MainActivity)activity).vnSessionActive110());
                 bytes+=cache.bytes;count+=cache.count;removed+=cache.removed;removedBytes+=cache.removedBytes;errors+=cache.errors;partial|=cache.partial;
                 for(java.io.File parent:mountedExtractionParents89()){
                     if(closed)throw new java.io.IOException();
