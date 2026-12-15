@@ -85,6 +85,12 @@ def classic_menu(src):
     return src
 
 def modern_menu(src):
+    src=src.replace("public void onStartTrackingTouch(SeekBar v){}","public void onStartTrackingTouch(SeekBar v){controls.sliderStart();}")
+    src=replace(src,"        ForjaVisual.editorCollapse(heading,sliders,actions,overlay,editorToolbar);",'''        controls.tools(sliders,()->{finishControlLayout(true);chooseTouchCommands(null);},id->{
+            if(!keyViews.containsKey(id)){Toast.makeText(this,"Selecione um botão de comando.",Toast.LENGTH_SHORT).show();return;}
+            finishControlLayout(true);duplicateTouchButton(id);
+        });
+        ForjaVisual.editorCollapse(heading,sliders,actions,overlay,editorToolbar);''')
     src=replace(src,'    private void refreshKeyboardMode(){','''    private void refreshKeyboardMode(){
         int imeFlag=android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
         if("auto".equals(keyboardMode())){

@@ -13,6 +13,42 @@ import static com.mxlfall.forjaemulador.Block7Instrumentation.check;
 
 /** Exercise the actual staged runtime views without opening a user's game. */
 final class PanelTest {
+    private static Object call(Object target,String method,Object... args)throws Exception{
+        for(Method m:target.getClass().getDeclaredMethods()){
+            if(m.getName().equals(method)&&m.getParameterTypes().length==args.length){
+                m.setAccessible(true);return m.invoke(target,args);
+            }
+        }
+        throw new NoSuchMethodException(method);
+    }
+    @SuppressWarnings("unchecked")
+    private static void editor(Context c)throws Exception{
+        Class<?> type=c.getClassLoader().loadClass("com.mxlfall.forja.ForjaControlLayout");
+        Constructor<?> ctor=type.getDeclaredConstructor(Context.class,android.content.SharedPreferences.class);
+        ctor.setAccessible(true);
+        ViewGroup layout=(ViewGroup)ctor.newInstance(c,null);
+        View a=new View(c),b=new View(c);
+        call(layout,"add","left","A",a,36,36,false,10,10);
+        call(layout,"add","right","B",b,36,36,false,70,10);
+        call(layout,"begin",(Object)null);
+        int width=Math.round(c.getResources().getDisplayMetrics().density*640);
+        layout.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(width/2,View.MeasureSpec.EXACTLY));
+        layout.layout(0,0,width,width/2);
+        int spacing=b.getLeft()-a.getLeft();
+        Field items=type.getDeclaredField("items"),selection=type.getDeclaredField("selection");
+        items.setAccessible(true);selection.setAccessible(true);
+        ((Set<Object>)selection.get(layout)).add(((Map<?,?>)items.get(layout)).get(b));
+        call(layout,"startDrag",0f,0f);call(layout,"drag",2f*width,0f);
+        layout.layout(0,0,width,width/2);
+        check(b.getRight()==width&&a.getLeft()>0&&spacing==b.getLeft()-a.getLeft(),"Group drag lost spacing");
+        call(layout,"sliderStart");call(layout,"opacity",60);
+        check(a.getAlpha()==.6f&&b.getAlpha()==.6f,"Group opacity");
+        call(layout,"history",true);check(b.getAlpha()==1f,"Undo");
+        call(layout,"history",false);check(a.getAlpha()==.6f,"Redo");
+        call(layout,"finish",false);
+        check(a.getAlpha()==1f&&b.getAlpha()==1f&&"-1.0".equals(((Map<?,?>)call(layout,"snapshot")).get("layout.v1.left.x")),"Cancel editor");
+    }
     static void render(View panel,int width,String key)throws Exception{
         float scale=panel.getResources().getDisplayMetrics().density;
         panel.measure(View.MeasureSpec.makeMeasureSpec(Math.round(width*scale),View.MeasureSpec.EXACTLY),
@@ -32,6 +68,7 @@ final class PanelTest {
         config.orientation=Configuration.ORIENTATION_LANDSCAPE;
         config.screenWidthDp=640;config.screenHeightDp=320;
         Context c=new ContextThemeWrapper(context.createConfigurationContext(config),android.R.style.Theme_Material);
+        editor(c);
         Class<?> panels=context.getClassLoader().loadClass("com.mxlfall.forja.ForjaPanels");
         LinearLayout menu=new LinearLayout(c);
         Object[] args=new Object[17];args[0]=menu;args[1]=true;

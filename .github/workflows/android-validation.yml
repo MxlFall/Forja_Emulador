@@ -17,6 +17,7 @@ on:
       - 'runtime/vn/stage-integrated.py'
       - 'runtime/vn/port_controls.py'
       - 'runtime/vn/ForjaPanels.java'
+      - 'runtime/vn/layout-editor.java.inc'
       - 'runtime/vn/licenses/**'
       - '.github/workflows/android-validation.yml'
   workflow_dispatch:

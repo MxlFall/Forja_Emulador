@@ -159,7 +159,35 @@ def stage_java(java):
         }''','''        String mapped=aliases(context).get(path);
         if(mapped!=null)path=mapped;
         if(!selectable(path))return null;''')
+        if name=="ForjaControlLayout":
+            # Keep the original preference keys and per-engine profile rules.
+            src=panel_section(src,"    private void select(Item i){","    void finish(boolean save){","")
+            src=src[:src.index("    @Override public boolean onInterceptTouchEvent")]+(HERE/"layout-editor.java.inc").read_text(encoding="utf-8")+"}\n"
+            src=replace(src,"    private float deltaX,deltaY;","")
+            src=replace(src,"boolean launcher,enabled=true;","boolean launcher,enabled=true,locked,hidden;int padding;")
+            src=replace(src,"boolean show=item.enabled&&","boolean show=item.enabled&&!item.hidden&&")
+            src=replace(src,'        i.x=normalized(number(p+"x",-1));','''        i.locked=number(p+"locked",0)>0;
+        i.hidden=!"forja".equals(i.id)&&number(p+"hidden",0)>0;
+        i.padding=(int)clamp(number(p+"padding",0),0,12);
+        i.x=normalized(number(p+"x",-1));''')
+            src=replace(src,"            e.apply();",'''            for(Item i:items.values()){
+                String p=PREFIX+i.id+".";
+                e.putInt(p+"hidden",i.hidden?1:0).putInt(p+"locked",i.locked?1:0).putInt(p+"padding",i.padding);
+            }
+            e.apply();''')
+            src=replace(src,"        editing=false;pointer=-1;","        selection.clear();undo.clear();redo.clear();origins.clear();dragging=false;\n        editing=false;pointer=-1;")
+            src=replace(src,"void showGameplay(boolean show){gameplayVisible=show;", "void showGameplay(boolean show){if(show==gameplayVisible)return;gameplayVisible=show;")
+            src=replace(src,"void showLaunchers(boolean show){launchersVisible=show;", "void showLaunchers(boolean show){if(show==launchersVisible)return;launchersVisible=show;")
         if name=="ForjaEngineOverlay":
+            src=src.replace("public void onStartTrackingTouch(SeekBar s){}","public void onStartTrackingTouch(SeekBar s){layout.sliderStart();}")
+            src=replace(src,"        ForjaVisual.editorCollapse(heading,sliders,actions,this,toolbar);",'''        layout.tools(sliders,()->{finish(true);chooseTouchCombo(null);},id->{
+            String binding=snapshotDefinition(id);
+            if(!comboButtons.contains(id)||ForjaProfileRules.normalizeTouchBinding(commandEngine,binding)==null){
+                Toast.makeText(activity,"Selecione um botão de comando.",Toast.LENGTH_SHORT).show();return;
+            }
+            finish(true);saveCombo(null,binding);
+        });
+        ForjaVisual.editorCollapse(heading,sliders,actions,this,toolbar);''')
             src=replace(src,'return ForjaProfileRules.keyboardMode(setting);','return ForjaProfileRules.keyboardMode(setting==null?activity.getIntent().getStringExtra("forja_keyboard_mode"):setting);')
             # Native per-game edits and explicit native profiles override launcher defaults.
             src=replace(src,'inherited=state.inherited(system,id);','''java.util.Map<String,String> merged=new java.util.LinkedHashMap<>();
