@@ -1,7 +1,7 @@
 package com.mxlfall.forjaemulador;
 
-import android.util.JsonReader;
-import android.util.JsonToken;
+import org.json.JSONObject;
+import org.json.JSONTokener;
 import java.io.*;
 import java.util.regex.*;
 
@@ -9,7 +9,9 @@ import java.util.regex.*;
 final class RpgMetadata {
     private static String clean(String raw){
         String value=raw.trim();
-        return value.length()>256||value.indexOf('\ufffd')>=0||value.matches("(?s).*\\p{Cntrl}.*")?"":value;
+        if(value.length()>256||value.indexOf('\ufffd')>=0)return "";
+        for(int i=0;i<value.length();i++)if(Character.isISOControl(value.charAt(i)))return "";
+        return value;
     }
     private static String read(File base,String path,int limit)throws IOException{
         File file=VnLaunchSource.within(base,path);
@@ -17,16 +19,23 @@ final class RpgMetadata {
         return TranslationFiles.read(file,limit);
     }
     private static String field(File base,String path,String key,int limit){
-        try(JsonReader json=new JsonReader(new StringReader(read(base,path,limit)))){
-            String value="";
-            json.beginObject();
-            while(json.hasNext()){
-                if(json.nextName().equals(key)&&json.peek()==JsonToken.STRING)value=clean(json.nextString());
-                else json.skipValue();
-            }
-            json.endObject();
-            return json.peek()==JsonToken.END_DOCUMENT?value:"";
-        }catch(IOException|RuntimeException ignored){return "";}
+        try{
+            String text=read(base,path,limit);
+            if(text.isEmpty())return "";
+            // System.json includes nested lists. Bound the decoder's depth and
+            // work even if a malformed file consists entirely of tiny values.
+            JSONTokener reader=new JSONTokener(text){
+                int depth,values;
+                @Override public Object nextValue()throws org.json.JSONException{
+                    if(++depth>48||++values>65536)throw syntaxError("Metadados extensos");
+                    try{return super.nextValue();}finally{depth--;}
+                }
+            };
+            Object parsed=reader.nextValue();
+            if(!(parsed instanceof JSONObject)||reader.nextClean()!=0)return "";
+            Object value=((JSONObject)parsed).opt(key);
+            return value instanceof String?clean((String)value):"";
+        }catch(IOException|org.json.JSONException|RuntimeException ignored){return "";}
     }
     static String[] read(File root){
         File base=PcGameValidator.modern(root).isEmpty()?PcGameValidator.directory(root,"www"):root;
