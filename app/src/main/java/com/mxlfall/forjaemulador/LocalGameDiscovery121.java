@@ -54,6 +54,41 @@ final class LocalGameDiscovery121 {
     static boolean within(File root,File f){
         return f.equals(root)||f.getPath().startsWith(root.getPath()+File.separator);
     }
+    // As in the original Forja, start from the console folders, never the
+    // whole device. Also accept libraries with the console directly under .Forja.
+    static List<File> pcFolders(File root,String system){
+        if(!safe(root)||!root.isDirectory()||!".Forja".equalsIgnoreCase(root.getName()))return Collections.emptyList();
+        String folder="vn".equals(system)?"Visual Novel":"rpgm".equals(system)?"RPG Maker":null;
+        if(folder==null)return Collections.emptyList();
+        List<File> folders=new ArrayList<>();
+        for(File parent:new File[]{PcGameValidator.directory(root,"PC"),root}){
+            File console=PcGameValidator.directory(parent,folder);
+            if(console!=null)folders.add(console);
+        }
+        return folders;
+    }
+    // A short foreground check of unpacked games. Once a game is identified,
+    // never treat its game/, www/ or engine resources as separate titles.
+    static int discoverPc(File folder,String system,int depth,int remaining,
+                           java.util.function.BooleanSupplier cancelled,List<Game> found)throws IOException{
+        if(cancelled.getAsBoolean()||remaining<=0||!safe(folder)||ignored(folder))return remaining;
+        if(depth>0){
+            remaining--;
+            Game game=pc(folder);
+            if(game!=null){
+                if(game.system.equals(system))found.add(game);
+                return remaining;
+            }
+        }
+        if(depth>=2||remaining<=0)return remaining;
+        for(File child:children(folder)){
+            if(cancelled.getAsBoolean()||remaining<=0)break;
+            if(child.isDirectory()&&!ignored(child)){
+                remaining=discoverPc(child,system,depth+1,remaining,cancelled,found);
+            }
+        }
+        return remaining;
+    }
     static Game pcForSelection(File chosen,File boundary)throws IOException{
         if(!safe(chosen)||!within(boundary,chosen))return null;
         for(File p=chosen.isDirectory()?chosen:chosen.getParentFile();p!=null&&within(boundary,p);p=p.getParentFile()){

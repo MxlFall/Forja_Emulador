@@ -11,6 +11,41 @@ public final class VnLaunchSourceTest {
     static void rejected(File root,String path)throws Exception{
         try{VnLaunchSource.within(root,path);throw new AssertionError("Accepted "+path);}catch(IOException expected){}
     }
+    static void managedLibrary(File root,File outside)throws Exception{
+        File library=new File(root,"Documents/.Forja");
+        File console=new File(library,"PC/Visual Novel");
+        for(String name:new String[]{"Meu Jogo","Coleção/Outro","- Dados dos Jogos/Cópia",".privado"}){
+            File title=new File(console,name);
+            put(title,"game/script.rpy","label start:\n    return\n");
+            put(title,"game/options.rpy","define config.name = 'Exemplo'");
+            put(title,"game/screens.rpy","screen test():\n    pass");
+        }
+        put(console,"arquivo.zip","not a game directory");
+        put(console,"Pasta inválida/game/script.rpy","label start:");
+        Files.createSymbolicLink(new File(console,"Link").toPath(),outside.toPath());
+        put(library,"Visual Novel/Outro jogo/game/archive.rpa","RPA-3.0 0000000000000000");
+        put(library,"Visual Novel/Outro jogo/renpy/__init__.py","version");
+        put(library,"Visual Novel/Outro jogo/play.sh","launcher");
+        put(library,"PC/RPG Maker/Jogo MV/www/index.html","html");
+        put(library,"PC/RPG Maker/Jogo MV/www/js/rpg_core.js","js");
+        put(library,"PC/RPG Maker/Jogo MV/www/data/System.json","{}");
+        check(LocalGameDiscovery121.pcFolders(root,"vn").isEmpty(),"reject outside managed root");
+        java.util.List<LocalGameDiscovery121.Game> found=new java.util.ArrayList<>();
+        for(String system:new String[]{"vn","rpgm"}){
+            for(File directory:LocalGameDiscovery121.pcFolders(library,system))
+                LocalGameDiscovery121.discoverPc(directory,system,0,128,()->false,found);
+        }
+        java.util.Set<String> titles=new java.util.HashSet<>();
+        for(LocalGameDiscovery121.Game g:found){
+            check(LocalGameDiscovery121.pcForSelection(g.entry,library).root.equals(g.root),"manual and automatic game identity");
+            titles.add(g.system+":"+g.root.getName());
+        }
+        check(found.size()==4&&titles.equals(java.util.Set.of("vn:Meu Jogo","vn:Outro","vn:Outro jogo","rpgm:Jogo MV")),"managed discovery: "+titles);
+        found.clear();
+        LocalGameDiscovery121.discoverPc(console,"vn",0,128,()->true,found);
+        check(found.isEmpty(),"cancelled scan");
+        check(LocalGameDiscovery121.discoverPc(console,"vn",0,1,()->false,found)==0&&found.size()<=1,"bounded scan");
+    }
     public static void main(String[] args)throws Exception{
         File root=Files.createTempDirectory("forja-vn-test").toFile().getCanonicalFile();
         try{
@@ -31,6 +66,7 @@ public final class VnLaunchSourceTest {
             LocalGameDiscovery121.Game imported=LocalGameDiscovery121.pcForSelection(new File(wrapper,"Test.exe"),root);
             check(imported!=null&&imported.root.equals(wrapper)&&imported.entry.equals(new File(game,"script.rpy")),"manual executable imports wrapper");
             check(LocalGameDiscovery121.pcForSelection(new File(game,"script.rpy"),root).root.equals(wrapper),"manual script retains wrapper");
+            managedLibrary(root,wrapper);
             File disc=new File(root,"ps1");put(disc,"Game.bin","track");
             put(disc,"Game.cue","FILE \"Game.bin\" BINARY\n TRACK 01 MODE2/2352\n");
             java.util.Map<String,java.util.Set<String>> ext=new java.util.HashMap<>();

@@ -617,6 +617,28 @@ public final class ForjaFolders {
                 ScanLimit limit=new ScanLimit();
                 for(int i=0;i<config.length() && limit.remaining>0 && !closed;i++) {
                     JSONObject p=config.getJSONObject(i);
+                    String system=p.getString("id");
+                    boolean pc="vn".equals(system)||"rpgm".equals(system);
+                    boolean automatic=p.optBoolean("automatic",false);
+                    if(pc&&p.optString("onlyUri87","").isEmpty()){
+                        try{
+                            java.util.Map<String,java.io.File> roots=roots121();
+                            Uri document=DocumentsContract.buildDocumentUriUsingTree(tree,root);
+                            java.io.File managed=resolveLocal121(document,roots);
+                            LocalScan121 scanner=new LocalScan121(new JSONArray().put(p),groups,roots);
+                            int remaining=128;
+                            for(java.io.File folder:LocalGameDiscovery121.pcFolders(managed,system)){
+                                // The full SAF scan below already covers PC/<console>,
+                                // including compressed games and deeply nested folders.
+                                if(!automatic&&!folder.getParentFile().equals(managed))continue;
+                                java.util.List<LocalGameDiscovery121.Game> found=new java.util.ArrayList<>();
+                                remaining=LocalGameDiscovery121.discoverPc(folder,system,0,remaining,()->closed,found);
+                                for(LocalGameDiscovery121.Game game:found)scanner.add(game);
+                            }
+                            limit.partial|=scanner.partial||remaining==0;
+                        }catch(Exception ex){limit.partial=true;}
+                        if(automatic)continue;
+                    }
                     ScanEntry brand=scanDirectory(tree,root,validName(p.getString("brand")),limit);
                     if(brand==null) continue;
                     ScanEntry console=scanDirectory(tree,brand.id,validName(p.getString("folder")),limit);
@@ -645,7 +667,7 @@ public final class ForjaFolders {
                         }else if(!entry.directory()&&(lower.endsWith(".tar")||lower.endsWith(".gz"))){
                             if(!p.optBoolean("automatic",false))limit.otherArchives++;
                             continue;
-                        }else if(entry.directory()&&java.util.Arrays.asList("vn","rpgm").contains(p.getString("id"))){
+                        }else if(entry.directory()&&pc){
                             try{
                                 java.util.Map<String,java.io.File> roots=roots121();
                                 java.io.File local=resolveLocal121(Uri.parse(uri),roots);

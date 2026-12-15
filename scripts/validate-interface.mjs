@@ -120,6 +120,37 @@ assert.equal(due57(1000,1000,301000),true);
 assert.equal(due57(undefined,1000,60999),false);
 assert.equal(due57(undefined,1000,61000),true);
 console.log('Descoberta automática: intervalo por plataforma e limite global verificados.');
+{
+  const requests=[],timers=[],records=[];
+  let saved=0,now=1000000;
+  const bridge={scanGames:(config,request)=>requests.push({config:JSON.parse(config),request})};
+  const ctx=vm.createContext({
+    systems,games:records,window:{ForjaFolders:bridge},document:{hidden:false},Date:{now:()=>now},
+    page:'home',modal:null,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,
+    nativeDataRequest55:'',extractRequest61:'',copyRequest62:'',recoverRequest65:'',storageRequest89:'',
+    generalBusy78:false,generalRequest67:'',safeName21:s=>s,save:()=>saved++,toast:()=>{},render:()=>{},
+    setTimeout:fn=>timers.push(fn)
+  });
+  vm.runInContext(source.slice(source.indexOf("  let scanRequest53="),source.indexOf('  const beforeRenderNative57=')),ctx);
+  const schedule=()=>vm.runInContext('scheduleAuto57()',ctx);
+  schedule();schedule();assert.equal(timers.length,1);timers.shift()();
+  assert.deepEqual(requests[0].config.map(x=>x.id),['vn','rpgm']);
+  assert.ok(requests[0].config.every(x=>x.automatic&&x.brand==='PC'));
+  const game={system:'vn',name:'Pasta',nativeTitle122:'Jogo',uri:'content://test/game',dir:true,
+    nativeValidated121:true,files:[{name:'script.rpy',path:'game/script.rpy',uri:'content://test/script',size:20}]};
+  const data={groups:[game,game,{...game,archive:true},{...game,nativeValidated121:false}]};
+  ctx.window.ForjaNativeScanResult(requests[0].request,data);
+  assert.equal(records.length,1);assert.equal(records[0].name,'Jogo');assert.equal(saved,1);
+  records[0].name='Título escolhido';records[0].favorite=true;
+  schedule();timers.shift()();assert.equal(requests.length,1);
+  now+=300001;ctx.page='category';ctx.category='vn';schedule();timers.shift()();
+  ctx.window.ForjaNativeScanResult(requests[1].request,data);
+  assert.equal(records.length,1);assert.equal(records[0].name,'Título escolhido');assert.ok(records[0].favorite);
+  assert.equal(saved,1);
+  ctx.document.hidden=true;schedule();assert.equal(timers.length,0);
+  ctx.document.hidden=false;ctx.modal={};schedule();assert.equal(timers.length,0);
+  console.log('Busca automática .Forja: disparo, reconhecimento, duplicatas, preservação e pausa.');
+}
 
 const restoreStart58=source.indexOf('// BEGIN individual restore validation'),restoreEnd58=source.indexOf('// END individual restore validation',restoreStart58);
 assert.ok(restoreStart58>=0&&restoreEnd58>restoreStart58);
