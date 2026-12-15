@@ -48,6 +48,12 @@ public final class Block7Instrumentation extends Instrumentation {
         }
     }
     static void buttonArt(Context context)throws Exception{
+        Class<?> visual=Class.forName("com.mxlfall.forja.ForjaVisual",true,context.getClassLoader());
+        String[] menu=(String[])visual.getField("MENU_ICONS").get(null);
+        for(String key:menu){
+            int resource=context.getResources().getIdentifier("forja_ui_"+key,"drawable",context.getPackageName());
+            check(resource!=0&&context.getDrawable(resource)!=null,"Missing game menu icon: "+key);
+        }
         // This package-private class only exists in the integrated RAPT library.
         Class<?> type=Class.forName("com.mxlfall.forja.ForjaButtonArt",true,context.getClassLoader());
         java.lang.reflect.Constructor<?> constructor=type.getDeclaredConstructor(Context.class);

@@ -41,6 +41,12 @@ for (const [name,id] of Object.entries(data.paths)) {
 const a=source.indexOf('const systems=['),b=source.indexOf('const paths=',a);
 assert.ok(a>=0 && b>a);
 const systems=vm.runInNewContext(source.slice(a,b)+'; systems');
+// ForjaVisual resolves these resources by name in the native game menus.
+const menuPaths=vm.runInNewContext(source.slice(b,source.indexOf(';',b))+';paths');
+for(const key of 'add back chip close download eye filter flash folder folderopen game globe grid info key more play restart save screen settings sort trash upload'.split(' ')){
+  const xml=fs.readFileSync('app/src/main/res/drawable/forja_ui_'+key+'.xml','utf8');
+  assert.equal(xml.match(/android:pathData="([^"]+)"/)?.[1],menuPaths[key],'Ícone nativo divergente: '+key);
+}
 assert.equal(systems.length,43);
 assert.equal(new Set(systems.map(s=>s.brand)).size,14);
 const mark101=read('assets/logos/forja-wordmark.svg');
