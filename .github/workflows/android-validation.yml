@@ -62,6 +62,10 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.RenPyOriginalSavesTest
           python3 scripts/test-rpgm-launch.py
           node scripts/test-rpgm-bridge.mjs
+          javac -encoding UTF-8 -d /tmp/forja-zip-tests runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/RenPyEngineChoice.java runtime/vn/legacy-source/tests/RenPyEngineChoiceTest.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forja.RenPyEngineChoiceTest
+          javac -encoding UTF-8 -d /tmp/forja-zip-tests runtime/rpgm/legacy-source/app/src/main/java/com/mxlfall/forja/RpgControlSettings.java runtime/rpgm/legacy-source/tests/RpgControlSettingsTest.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forja.RpgControlSettingsTest
       - name: Validar fontes e testes originais RPG Maker
         run: python3 runtime/rpgm/validate-port.py
       - name: Revisar integração RPG Maker antes do build pesado
@@ -194,11 +198,37 @@ jobs:
             exit 1
           fi
       - name: Confirmar APK de validação
-        run: python3 scripts/verify-apk.py app/build/outputs/apk/debug/app-debug.apk
+        run: python3 scripts/verify-apk.py --require-runtimes app/build/outputs/apk/debug/app-debug.apk
       - name: Auditoria conjunta de dependências e segurança
         run: |
           python3 scripts/audit-dependencies.py --self-test
           python3 scripts/audit-dependencies.py
+      - name: Testes Android do bloco 7 (tradução, isolamento e diagnóstico)
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:assembleDebugAndroidTest
+          sdk="$ANDROID_HOME"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$manager" ]]; then manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"; fi
+          avdmanager="$(dirname "$manager")/avdmanager"
+          "$manager" --sdk_root="$sdk" "platform-tools" "emulator" "system-images;android-29;google_apis;x86_64"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          echo no | "$avdmanager" create avd --force --name forja29 --package "system-images;android-29;google_apis;x86_64"
+          adb="$sdk/platform-tools/adb"
+          "$sdk/emulator/emulator" -avd forja29 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics -memory 2048 >"$RUNNER_TEMP/forja-emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true; tail -n 40 "$RUNNER_TEMP/forja-emulator.log"' EXIT
+          timeout 300 "$adb" wait-for-device
+          timeout 300 bash -c 'until [[ "$("$1" shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 3; done' _ "$adb"
+          "$adb" shell input keyevent 82
+          "$adb" install -t app/build/outputs/apk/debug/app-debug.apk
+          "$adb" install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          timeout 240 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
+          grep -q '^INSTRUMENTATION_RESULT: forja_block7=PASS' "$RUNNER_TEMP/forja-block7.txt"
+          grep -q '^INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/forja-block7.txt"
       - name: Mostrar inventário de dependências para revisão
         run: cat app/build/generated/dependencyNotices/inventory.json
       - uses: actions/upload-artifact@v4
@@ -208,5 +238,6 @@ jobs:
             app/build/generated/dependencyNotices/
             app/build/generated/rar5Jni/libarchive-COPYING.txt
             app/build/generated/dependency-audit.json
+            ${{ runner.temp }}/forja-block7.txt
           retention-days: 7
           if-no-files-found: error

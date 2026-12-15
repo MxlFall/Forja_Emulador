@@ -20,7 +20,7 @@ jobs:
   personal:
     if: github.ref == 'refs/heads/main' && inputs.personal_use == true
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 180
     environment: forja-release
     steps:
       - uses: actions/checkout@v4
@@ -60,6 +60,20 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.ZipExtractionTest
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/GamepadMotion.java scripts/GamepadMotionTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
+          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
+          javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/RenPyOriginalSaves.java scripts/RenPyOriginalSavesTest.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.RenPyOriginalSavesTest
+          python3 scripts/test-rpgm-launch.py
+          node scripts/test-rpgm-bridge.mjs
+          javac -encoding UTF-8 -d /tmp/forja-zip-tests runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/RenPyEngineChoice.java runtime/vn/legacy-source/tests/RenPyEngineChoiceTest.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forja.RenPyEngineChoiceTest
+          javac -encoding UTF-8 -d /tmp/forja-zip-tests runtime/rpgm/legacy-source/app/src/main/java/com/mxlfall/forja/RpgControlSettings.java runtime/rpgm/legacy-source/tests/RpgControlSettingsTest.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forja.RpgControlSettingsTest
+      - name: Validar fontes e testes originais RPG Maker
+        run: python3 runtime/rpgm/validate-port.py
+      - name: Revisar integração RPG Maker antes do build pesado
+        run: '"$RUNNER_TEMP/forja-brand-venv/bin/python" runtime/rpgm/preflight.py'
       - name: SDK Android 35
         shell: bash
         run: |
@@ -124,14 +138,66 @@ jobs:
             (cd "$fixtures" && "$seven" a -t7z -pforja-fixture-88 -mhe=on protected.7z Game/game.bin)
           fi
           echo "FORJA_ARCHIVE_FIXTURES=$fixtures" >> "$GITHUB_ENV"
+      - name: Preparar runtimes VN fixados para integração debug
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Reutilizar payload RGSS fixado
+        id: rgss-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/forja-rgss-native
+          key: forja-rgss-ndk25-${{ runner.os }}-${{ hashFiles('runtime/rpgm/legacy-source/**', 'runtime/rpgm/build-native.py', 'runtime/vn/legacy-source/tools/forja_runtime_art.py', 'runtime/vn/port_controls.py', 'app/src/main/assets/assets/forja-buttons.json') }}
+      - uses: ruby/setup-ruby@v1
+        if: steps.rgss-cache.outputs.cache-hit != 'true'
+        with:
+          ruby-version: '3.1'
+      - name: Compilar os três RGSS pela receita original
+        if: steps.rgss-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -y
+          sudo apt-get install -y build-essential cmake autoconf automake libtool pkg-config bison xxd wget git unzip python3
+          "$RUNNER_TEMP/forja-brand-venv/bin/python" runtime/rpgm/build-native.py build "$RUNNER_TEMP/forja-rgss-native"
+      - name: Conferir payload RGSS em cada compilação
+        run: |
+          python3 runtime/rpgm/build-native.py verify "$RUNNER_TEMP/forja-rgss-native"
+          python3 runtime/rpgm/stage-integrated.py --check-sdl "$RUNNER_TEMP/forja-rgss-native"
+      - name: Guardar apenas payload RGSS validado
+        if: steps.rgss-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/forja-rgss-native
+          key: ${{ steps.rgss-cache.outputs.cache-primary-key }}
+      # Restore Gradle distributions and Maven dependencies BEFORE RAPT invokes Gradle.
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
           cache-disabled: true
+      - name: Gerar biblioteca RenPy compartilhada sem publicar APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$manager" ]]; then
+            manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"
+          fi
+          "$manager" --sdk_root="$sdk" "platform-tools" "platforms;android-34" "platforms;android-36" "build-tools;34.0.0" "build-tools;36.0.0"
+          python3 runtime/vn/prepare-runtimes.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json"
+          "$RUNNER_TEMP/forja-brand-venv/bin/python" runtime/vn/stage-integrated.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json" --output "$RUNNER_TEMP/forja-vn-integrated"
+          python3 runtime/rpgm/stage-integrated.py "$RUNNER_TEMP/forja-vn-integrated" --rgss "$RUNNER_TEMP/forja-rgss-native"
+          echo "FORJA_VN_GENERATED=$RUNNER_TEMP/forja-vn-integrated" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - name: Testar base antes de usar segredos
         run: |
           gradle --no-daemon :app:validateArchiveReaders :app:lintDebug :app:collectDependencyNotices
-          python3 scripts/audit-dependencies.py --enforce
+          python3 scripts/audit-dependencies.py --personal
       - name: Gerar APK pessoal com assinatura permanente
         shell: bash
         env:
@@ -157,7 +223,7 @@ jobs:
           gradle --no-daemon :app:assemblePersonal :app:lintPersonal
           mkdir -p "$RUNNER_TEMP/forja-release"
           cp app/build/outputs/apk/personal/app-personal.apk "$RUNNER_TEMP/forja-release/Forja.apk"
-          python3 scripts/verify-apk.py --release "$RUNNER_TEMP/forja-release/Forja.apk"
+          python3 scripts/verify-apk.py --personal --require-runtimes "$RUNNER_TEMP/forja-release/Forja.apk"
           (cd "$RUNNER_TEMP/forja-release" && sha256sum Forja.apk > SHA256SUMS.txt)
       - name: Proteger APK pessoal antes de disponibilizar artefato público
         if: github.event.repository.private != true
@@ -206,6 +272,12 @@ jobs:
         with:
           name: Forja-pessoal-assinado
           path: ${{ runner.temp }}/forja-release/
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Forja-pessoal-auditoria
+          path: app/build/generated/dependency-audit.json
           retention-days: 1
           if-no-files-found: error
       - name: Limpar APK e temporários

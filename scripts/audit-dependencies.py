@@ -93,13 +93,15 @@ def selftest():
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument('--self-test',action='store_true')
-    ap.add_argument('--enforce',action='store_true')
+    gate=ap.add_mutually_exclusive_group()
+    gate.add_argument('--enforce',action='store_true')
+    gate.add_argument('--personal',action='store_true',help='Private validation: enforce binary identity, reviewed notices and advisory status; report unresolved distribution obligations')
     ap.add_argument('--inventory',type=Path,default=ROOT/'app/build/generated/dependencyNotices/inventory.json')
     ap.add_argument('--report',type=Path,default=ROOT/'app/build/generated/dependency-audit.json')
     ap.add_argument('--candidate-lock',type=Path,help='Diagnostic host test candidates only; never enforce for release')
     args=ap.parse_args()
     if args.self_test:selftest();return
-    if args.candidate_lock and args.enforce:ap.error('Candidate report cannot approve distribution')
+    if args.candidate_lock and (args.enforce or args.personal):ap.error('Candidate report cannot approve a build')
     lock=json.loads(args.candidate_lock.read_text()) if args.candidate_lock else LOCK
     if args.candidate_lock:
         if lock.get('native')!=LOCK['native'] or not isinstance(lock.get('maven'),dict) or not lock['maven'] or any(not re.fullmatch(r'[a-f0-9]{64}',v) for v in lock['maven'].values()):raise ValueError('Invalid candidate inventory')
@@ -129,6 +131,11 @@ def main():
     args.report.parent.mkdir(parents=True,exist_ok=True)
     args.report.write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result,indent=2))
+    if args.personal:
+        if result['advisoryStatus']!='no-known-matches':
+            raise SystemExit('Private build blocked: advisories or unavailable scan.')
+        if missing or pending:
+            print('PRIVATE VALIDATION ONLY: unresolved license notices recorded; no public distribution approval.')
     if args.enforce and (missing or pending or result['advisoryStatus']!='no-known-matches'):
         raise SystemExit('Distribution blocked: missing/unreviewed license texts, advisories or unavailable scan.')
 if __name__=='__main__':main()

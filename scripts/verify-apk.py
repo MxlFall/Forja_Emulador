@@ -16,7 +16,10 @@ def require(condition, message):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
-    parser.add_argument("--release", action="store_true")
+    signing = parser.add_mutually_exclusive_group()
+    signing.add_argument("--release", action="store_true")
+    signing.add_argument("--personal", action="store_true")
+    parser.add_argument("--require-runtimes", action="store_true")
     args = parser.parse_args()
     ref = json.loads((ROOT / "scripts/hatchable-v50-reference.json").read_text())
     lock = json.loads((ROOT / "docs/dependency-lock.json").read_text())
@@ -28,15 +31,15 @@ def main():
     certs = subprocess.check_output([str(sdk / "apksigner"), "verify", "--min-sdk-version", "29", "--print-certs", str(args.apk)], text=True)
     fingerprints = re.findall(r"Signer #[0-9]+ certificate SHA-256 digest:\s*([0-9a-fA-F]{64})", certs)
     require(len(fingerprints) == 1, "Certificado único não confirmado")
-    if args.release:
+    if args.release or args.personal:
         expected = os.environ.get("FORJA_CERT_SHA256", "").lower()
         require(re.fullmatch(r"[0-9a-f]{64}", expected) and fingerprints[0].lower() == expected, "Certificado diferente da chave permanente aprovada")
         require("application-debuggable" not in badging, "APK release depurável")
     with zipfile.ZipFile(args.apk) as apk:
         for abi in ("arm64-v8a","armeabi-v7a","x86_64"):
             require(apk.getinfo(f"lib/{abi}/libforja_rar5.so").file_size > 0, "Biblioteca nativa ausente")
-        if os.environ.get("FORJA_VN_GENERATED"):
-            require(not args.release, "VN experimental apenas debug")
+        if args.personal or args.require_runtimes or os.environ.get("FORJA_VN_GENERATED"):
+            require(not args.release, "Payload integrado não aprovado para distribuição pública")
             for abi in ("arm64-v8a","armeabi-v7a","x86_64"):
                 for name in ("librenpython.so","librenpython7.so"):
                     require(apk.getinfo(f"lib/{abi}/{name}").file_size > 0,"Motor VN ausente: "+abi+"/"+name)

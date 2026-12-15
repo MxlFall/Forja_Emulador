@@ -16,6 +16,7 @@ android {
         targetSdk 34
         versionCode 1
         versionName '1.0.0'
+        testInstrumentationRunner 'com.mxlfall.forjaemulador.Block7Instrumentation'
     }
     signingConfigs {
         if (hasReleaseSigning) {
@@ -59,13 +60,17 @@ android {
         // Non-integrated variants compile the identical shared source locally.
         def sharedDiagnostics = rootProject.file('runtime/vn/shared-java')
         release.java.srcDir(sharedDiagnostics)
-        personal.java.srcDir(sharedDiagnostics)
-        if (vnGenerated == null) debug.java.srcDir(sharedDiagnostics)
-        if (vnGenerated != null) {
-            debug.manifest.srcFile(new File(vnGenerated,'AndroidManifest.xml'))
-            debug.java.srcDir(new File(vnGenerated,'rpgm-java'))
-            debug.assets.srcDir(new File(vnGenerated,'assets'))
-            debug.jniLibs.srcDir(new File(vnGenerated,'jni'))
+        if (vnGenerated == null) {
+            debug.java.srcDir(sharedDiagnostics)
+            personal.java.srcDir(sharedDiagnostics)
+        } else {
+            // The same verified runtime payload is used for internal and personal builds.
+            [debug, personal].each { variant ->
+                variant.manifest.srcFile(new File(vnGenerated,'AndroidManifest.xml'))
+                variant.java.srcDir(new File(vnGenerated,'rpgm-java'))
+                variant.assets.srcDir(new File(vnGenerated,'assets'))
+                variant.jniLibs.srcDir(new File(vnGenerated,'jni'))
+            }
         }
     }
 }
@@ -210,7 +215,8 @@ def preparedAssets = tasks.register('prepareForjaAssets', Sync) {
 tasks.named('preBuild').configure { dependsOn(preparedAssets) }
 tasks.matching { it.name in ['preReleaseBuild','prePersonalBuild'] }.configureEach {
     doFirst {
-        if (vnGenerated != null) throw new GradleException('Payload VN experimental: somente debug interno nesta rodada.')
+        if (name == 'preReleaseBuild' && vnGenerated != null) throw new GradleException('Distribuição pública do payload integrado ainda não aprovada.')
+        if (name == 'prePersonalBuild' && vnGenerated == null) throw new GradleException('APK pessoal exige os motores VN/RPG Maker integrados.')
         if (!hasReleaseSigning || !file(env.KEYSTORE_PATH).isFile()) throw new GradleException('Configure a chave permanente de assinatura antes de compilar release.')
         if (!exactOriginal(originalDesignMark, originalReference.originalDesignWordmarkHash)) throw new GradleException('Marca vetorial própria ausente ou diferente.')
         originalReference.pendingOriginalAssets.each { name, hash ->
@@ -226,7 +232,10 @@ configurations {
     implementation.extendsFrom archiveLibraries
 }
 dependencies {
-    if (vnGenerated != null) debugImplementation files(new File(vnGenerated,'renpyandroid.aar'))
+    if (vnGenerated != null) {
+        debugImplementation files(new File(vnGenerated,'renpyandroid.aar'))
+        personalImplementation files(new File(vnGenerated,'renpyandroid.aar'))
+    }
     archiveLibraries 'org.apache.commons:commons-compress:1.27.1'
     archiveLibraries 'org.tukaani:xz:1.10'
     archiveLibraries 'com.github.junrar:junrar:8.1.2'

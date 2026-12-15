@@ -1,0 +1,141 @@
+package com.mxlfall.forjaemulador;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.pm.ActivityInfo;
+import android.os.Bundle;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+
+/** Data-only synthetic fixtures. No commercial games, network models or user data. */
+public final class Block7Instrumentation extends Instrumentation {
+    interface Checked { void run() throws Exception; }
+    static void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
+    static void rejects(Checked operation,String message)throws Exception{
+        boolean rejected=false;
+        try{operation.run();}catch(IOException expected){rejected=true;}
+        check(rejected,message);
+    }
+    @Override public void onCreate(Bundle arguments){super.onCreate(arguments);start();}
+    @Override public void onStart(){
+        Bundle result=new Bundle();
+        try{
+            Context context=getTargetContext();
+            runtimes(context);
+            File root=Files.createTempDirectory(context.getCacheDir().toPath(),"block7-").toFile();
+            try{
+                translation(new File(root,"vn"),false);
+                translation(new File(root,"rpgm"),true);
+            }finally{remove(root);}
+            diagnostics(context);
+            result.putString("forja_block7","PASS");
+            result.putString("coverage","Manifest/runtime isolation; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
+            finish(Activity.RESULT_OK,result);
+        }catch(Throwable error){
+            result.putString("forja_block7","FAIL");
+            result.putString("stack",android.util.Log.getStackTraceString(error));
+            finish(Activity.RESULT_CANCELED,result);
+        }
+    }
+    static void runtimes(Context c)throws Exception{
+        String[][] engines={
+            {"org.renpy.android.PythonSDLActivity",":renpy8"},
+            {"org.renpy.android.ForjaLegacyActivity",":renpy7"},
+            {"com.mxlfall.forja.RpgModernActivity",":modern"},
+            {"com.hatkid.mkxpz.MainActivity",":rgss"}
+        };
+        for(String[] engine:engines){
+            ActivityInfo info=c.getPackageManager().getActivityInfo(new ComponentName(c.getPackageName(),engine[0]),0);
+            check(!info.exported&&info.enabled&&info.processName.equals(c.getPackageName()+engine[1]),"Runtime missing or exposed: "+engine[0]);
+        }
+        Class.forName("com.mxlfall.forjaemulador.ForjaTranslationCenter",false,c.getClassLoader());
+        Class.forName("com.google.mlkit.nl.translate.Translation",false,c.getClassLoader());
+    }
+    static JSONObject row(String source,String target)throws Exception{
+        return new JSONObject().put("id",ForjaTranslations.digest(source)).put("source",source).put("translation",target);
+    }
+    static byte[] pack(File dir,JSONArray rows,boolean unexpected)throws Exception{
+        Map<String,String> catalog=ForjaTranslations.catalog(dir);
+        JSONObject manifest=new JSONObject().put("format",ForjaTranslations.FORMAT)
+            .put("catalog",ForjaTranslations.manifestId(catalog)).put("language","pt-BR").put("count",catalog.size());
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        try(ZipOutputStream zip=new ZipOutputStream(bytes)){
+            ForjaTranslations.entry(zip,"manifesto.json",manifest.toString());
+            ForjaTranslations.entry(zip,"textos_0001.json",new JSONObject().put("entries",rows).toString());
+            if(unexpected)ForjaTranslations.entry(zip,"script.js","fixture");
+        }
+        return bytes.toByteArray();
+    }
+    static void translation(File dir,boolean rpg)throws Exception{
+        check(dir.mkdir(),"Fixture directory");
+        String a=rpg?"Hello \\V[1]!":"Hello [name]!";
+        String b=rpg?"Score %1":"{i}Good morning{/i}";
+        String ta=rpg?"Olá \\V[1]!":"Olá [name]!";
+        String tb=rpg?"Pontos %1":"{i}Bom dia{/i}";
+        JSONArray rows=new JSONArray().put(row(a,"").put("files",new JSONArray().put("game/a.txt")))
+            .put(row(b,"").put("files",new JSONArray().put("game/b.txt")));
+        TranslationFiles.write(ForjaTranslations.file(dir,"catalog.json"),new JSONObject().put("entries",rows).toString());
+        check(ForjaTranslations.readCatalog(dir,true).files.get(a).contains("game/a.txt"),"Missing original-file index");
+        ByteArrayOutputStream exported=new ByteArrayOutputStream();
+        ForjaTranslations.exportZip(dir,exported);
+        Set<String> names=new HashSet<>();
+        try(ZipInputStream zip=new ZipInputStream(new ByteArrayInputStream(exported.toByteArray()))){
+            for(ZipEntry entry;(entry=zip.getNextEntry())!=null;){names.add(entry.getName());zip.closeEntry();}
+        }
+        check(names.containsAll(Arrays.asList("manifesto.json","INSTRUÇÕES.txt","textos_0001.json")),"Incomplete ZIP export");
+        check(!ForjaTranslations.safeText(a,"Olá",rpg),"Missing variable accepted");
+        JSONArray update=new JSONArray().put(row(a,ta)).put(row(b,"Sem marcadores"));
+        ForjaTranslations.ImportResult imported=ForjaTranslations.importZip(dir,new ByteArrayInputStream(pack(dir,update,false)),rpg);
+        check(imported.accepted==1&&imported.rejected==1&&ForjaTranslations.enabled(dir),"Partial import");
+        check(ta.equals(ForjaTranslations.patch(dir).getString(a))&&!ForjaTranslations.patch(dir).has(b),"Wrong patch");
+        rejects(()->ForjaTranslations.importZip(dir,new ByteArrayInputStream(pack(dir,update,true)),rpg),"Executable ZIP entry accepted");
+        ForjaTranslations.enable(dir,false);
+        check(!ForjaTranslations.enabled(dir)&&ta.equals(ForjaTranslations.patch(dir).getString(a)),"Disable deleted patch");
+        ForjaTranslations.enable(dir,true);
+        ForjaTranslationStudio.Draft draft=new ForjaTranslationStudio.Draft(dir,rpg,ForjaTranslationStudio.MISSING,"en");
+        draft.run(text->"PT "+text,new ForjaTranslationStudio.Progress(){
+            public boolean stopped(){return true;}
+            public void update(int done,int total,int failed){throw new AssertionError("Paused draft advanced");}
+        });
+        ForjaTranslationStudio.Draft resumed=new ForjaTranslationStudio.Draft(dir,rpg,null,null);
+        check(resumed.cursor()==0&&resumed.rows.size()==1,"Resume state");
+        resumed.run(text->"PT "+text,new ForjaTranslationStudio.Progress(){
+            public boolean stopped(){return false;}
+            public void update(int done,int total,int failed){check(done==1&&total==1&&failed==0,"Progress mismatch");}
+        });
+        check(resumed.cursor()==1&&!ForjaTranslations.patch(dir).has(b),"Draft leaked into active translation");
+        resumed.edit(b,tb);
+        Set<String> prior=new HashSet<>();
+        for(File f:ForjaTranslationStudio.backups(dir))prior.add(f.getName());
+        check(resumed.apply()==1&&tb.equals(ForjaTranslations.patch(dir).getString(b)),"Apply failed");
+        File previous=null;
+        for(File f:ForjaTranslationStudio.backups(dir))if(!prior.contains(f.getName())){check(previous==null,"Duplicate backup");previous=f;}
+        check(previous!=null,"Missing history");
+        ForjaTranslationStudio.restore(dir,previous.getName(),rpg);
+        check(!ForjaTranslations.patch(dir).has(b)&&ta.equals(ForjaTranslations.patch(dir).getString(a)),"Restore failed");
+        ForjaTranslationStudio.Draft manual=new ForjaTranslationStudio.Draft(dir,rpg,ForjaTranslationStudio.MANUAL,"");
+        manual.edit(b,tb);
+        check(manual.apply()==1&&tb.equals(ForjaTranslations.patch(dir).getString(b)),"Manual edit");
+    }
+    static void diagnostics(Context c)throws Exception{
+        for(String system:new String[]{"vn","rpgm"}){
+            ForjaDiagnostics116.begin(c,system,"fixture");
+            ForjaDiagnostics116.record(c,system,"senha=fixture_secret /storage/emulated/0/private_file");
+            String report=new String(Files.readAllBytes(new File(c.getFilesDir(),"diagnostic-"+system+".txt").toPath()),StandardCharsets.UTF_8);
+            check(report.contains("fixture")&&report.contains("[oculto]")&&report.contains("[caminho]")&&!report.contains("fixture_secret")&&!report.contains("private_file"),"Diagnostic privacy: "+system);
+        }
+    }
+    static void remove(File f){
+        if(f.isDirectory()){File[] list=f.listFiles();if(list!=null)for(File child:list)remove(child);}
+        if(f.exists())f.delete();
+    }
+}
