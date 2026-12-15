@@ -6,7 +6,7 @@ on:
       arm_only:
         description: 'APK para celulares ARM 32 e 64 bits. Desmarque para incluir também x86_64.'
         type: boolean
-        default: false
+        default: true
       personal_use:
         description: 'Confirmo uso exclusivamente pessoal, sem redistribuição. Em repositório público o APK será entregue apenas em ZIP criptografado.'
         type: boolean
