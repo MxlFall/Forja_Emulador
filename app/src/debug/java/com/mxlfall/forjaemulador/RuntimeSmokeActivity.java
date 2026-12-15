@@ -45,6 +45,11 @@ public final class RuntimeSmokeActivity extends MainActivity {
             }else if(phase==1||phase==3){
                 String expected=phase==1?"7.":"8.";
                 if(read(marker).contains(expected)){
+                    if(phase==1){
+                        int version=getResources().getIdentifier("forja7_private_version","string",getPackageName());
+                        if(version==0||!getString(version).equals(read(new File(getFilesDir(),"vn-runtime/7.8.7/private/forja7_private.version"))))
+                            throw new AssertionError("RenPy 7 private runtime was not upgraded");
+                    }
                     phase++;deadline=now+30000;
                 }
             }else if(phase==5&&read(marker).contains("runtime-fixture-js-executed-MV-landscape")){
@@ -66,6 +71,11 @@ public final class RuntimeSmokeActivity extends MainActivity {
         }catch(Throwable e){fail(e);}
     }
     private void startVn(String version)throws Exception{
+        if("7".equals(version)){
+            // Exercise the 1.0.3 marker on a clean, disposable debug installation.
+            File legacy=new File(getFilesDir(),"vn-runtime/7.8.7/private");
+            if(legacy.mkdirs()&&!new File(legacy,".forja-ready").createNewFile())throw new java.io.IOException("Legacy runtime fixture");
+        }
         File game=new File(root,"vn"+version+"/game");
         if(!game.mkdirs())throw new java.io.IOException("Fixture directory");
         marker=new File(root,"vn"+version+".started");

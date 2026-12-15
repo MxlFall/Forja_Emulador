@@ -64,12 +64,13 @@ def main():
             require(report["shared_jni"]["compatible"],"JNI VN não validado")
             require(hashlib.sha256(apk.read("assets/android-presplash.png")).hexdigest()==report["presplash_sha256"],
                     "Tela de carregamento VN divergente")
-            with apk.open("assets/private.mp3") as private:
-                version = hashlib.file_digest(private, "sha256").hexdigest()
-            require(version == report["engines"]["8"]["assets"]["private.mp3"], "Bootstrap Ren'Py 8 alterado")
             resources = subprocess.check_output([str(sdk/"aapt2"), "dump", "resources", str(args.apk)], text=True)
-            require(re.search(r'string/private_version\s+\(\) "' + version + '"', resources),
-                    "Versão do bootstrap Ren'Py 8 ausente ou divergente no APK")
+            for generation, path, key in (("7","forja7/private.mp3","forja7_private"), ("8","private.mp3","private")):
+                with apk.open("assets/"+path) as private:
+                    version = hashlib.file_digest(private, "sha256").hexdigest()
+                require(version == report["engines"][generation]["assets"]["private.mp3"], f"Bootstrap Ren'Py {generation} alterado")
+                require(re.search(r'string/' + key + r'_version\s+\(\) "' + version + '"', resources),
+                        f"Versão do bootstrap Ren'Py {generation} ausente ou divergente no APK")
             import io
             for generation in ("7","8"):
                 common=apk.read("assets/forja"+generation+"/common.zip")

@@ -262,6 +262,11 @@ def build(work, output, generation, report):
         main = [x for x in archive.getmembers() if x.isfile() and x.name.lstrip("./") == "main.py"]
         if len(main) != 1:
             raise RuntimeError("Missing private bootstrap source")
+        # Check the actual packaged module, including Python 2 optimized bytecode.
+        audio = [x for x in archive.getmembers() if x.isfile() and
+                 x.name.lstrip("./") in ("renpy/audio/audio.py","renpy/audio/audio.pyc","renpy/audio/audio.pyo")]
+        if not audio or not all(b"forja_muted" in archive.extractfile(x).read() for x in audio):
+            raise RuntimeError("Missing game audio control in RenPy " + generation)
         data = archive.extractfile(main[0]).read()
         for marker in (b"FORJA_GAME_DIR", b"FORJA_COMMON_DIR", b"FORJA_SAVE_DIR"):
             if marker not in data:

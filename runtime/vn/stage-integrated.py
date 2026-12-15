@@ -83,18 +83,7 @@ PRIVATE = r'''
 PRIVATE = PRIVATE.replace(".getCanonicalFile()", "")
 PRIVATE += r'''
         if (!forjaPrivate.isDirectory() && !forjaPrivate.mkdirs()) throw new IllegalStateException("VN private directory unavailable");
-        if (this instanceof ForjaLegacyActivity) {
-            File ready = new File(forjaPrivate,".forja-ready");
-            if (!ready.isFile()) {
-                AssetExtract ae = new AssetExtract(this);
-                if (!ae.extractTar("forja7/private.mp3",forjaPrivate.getAbsolutePath())) throw new IllegalStateException("RenPy 7 private extraction failed");
-                try { if (!ready.createNewFile() && !ready.isFile()) throw new java.io.IOException("VN marker"); }
-                catch (java.io.IOException e) { throw new IllegalStateException(e); }
-            }
-            new File(forjaPrivate,"main.pyo").delete();
-        } else {
-            unpackData("private",forjaPrivate);
-        }
+        unpackData(this instanceof ForjaLegacyActivity ? "forja7_private" : "private",forjaPrivate);
 '''
 COMMON = r'''
     // Retain the lease until the SDL process actually exits, not merely until
@@ -182,17 +171,18 @@ def verify_runtime_classes(data):
             if name.endswith(".class") and b"com/google/android/play/core/assetpacks/" in classes.read(name):
                 raise RuntimeError("Unexpected Play asset delivery dependency in " + name)
 
-def stage_private_version(module, payload, expected):
+def stage_private_version(module, payload, expected, generation):
     # RAPT writes private_version to the probe app, outside the library.
     # Use the exact packaged bootstrap's digest as the extraction cache key.
     with payload.open("rb") as stream:
         version = hashlib.file_digest(stream, "sha256").hexdigest()
     if version != expected:
-        raise RuntimeError("RenPy 8 private payload changed after preparation")
+        raise RuntimeError(f"RenPy {generation} private payload changed after preparation")
     values = module / "src/main/res/values"
     values.mkdir(parents=True, exist_ok=True)
-    (values / "forja_private.xml").write_text(
-        '<resources><string name="private_version" translatable="false">'
+    key = "forja7_private" if generation=="7" else "private"
+    (values / f"forja_{key}.xml").write_text(
+        f'<resources><string name="{key}_version" translatable="false">'
         + version + '</string></resources>\n', encoding="utf-8")
 
 def stage_presplash(assets):
@@ -229,6 +219,10 @@ def patch_activity(path):
         super.onCreate(savedInstanceState);''')
     source = replace(source, 'super.onDestroy();', 'hideForjaLoading();\n        super.onDestroy();')
     source = replace(source, 'unpackData("private", getFilesDir());', PRIVATE)
+    # Both engines need to refresh on APK upgrades, including existing 7.x
+    # installs whose unversioned .forja-ready marker predates audio control.
+    source = replace(source, 'ae.extractTar(resource + ".mp3", target.getAbsolutePath())',
+                     'ae.extractTar("forja7_private".equals(resource) ? "forja7/private.mp3" : resource + ".mp3", target.getAbsolutePath())')
     # Never record a successful version after a failed extraction.
     source = replace(source, 'toastError("Could not extract " + resource + " data.");',
                      'throw new IllegalStateException("Could not extract " + resource + " data.");')
@@ -282,8 +276,9 @@ def main():
     if len(sdl)!=1 or "getLibraries()" not in sdl[0].read_text():
         raise RuntimeError("SDL library selection must be verified")
     patch_activity(java[0])
-    stage_private_version(module, args.work/"payload8/private.mp3",
-                          report["engines"]["8"]["assets"]["private.mp3"])
+    for generation in ("7","8"):
+        stage_private_version(module, args.work/f"payload{generation}/private.mp3",
+                              report["engines"][generation]["assets"]["private.mp3"], generation)
     # Build the library with the official RAPT toolchain, not the old Forja application.
     subprocess.run(["bash",str(project/"gradlew"),":renpyandroid:assembleRelease","--no-daemon"],cwd=project,check=True)
     aars=list((module/"build/outputs/aar").glob("*-release.aar"))
