@@ -30,6 +30,11 @@ public final class Block7Instrumentation extends Instrumentation {
         Bundle result=new Bundle();
         try{
             Context context=getTargetContext();
+            java.util.concurrent.atomic.AtomicReference<String> launch=new java.util.concurrent.atomic.AtomicReference<>(new String("21"));
+            ForjaFolders.cancelLaunch(launch,"20");
+            check("21".equals(launch.get()),"An old cancellation stopped a newer launch");
+            ForjaFolders.cancelLaunch(launch,new String("21"));
+            check(launch.get()==null,"WebView launch cancellation by value");
             runtimes(context);
             buttonArt(context);
             File root=Files.createTempDirectory(context.getCacheDir().toPath(),"block7-").toFile();

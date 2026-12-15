@@ -755,16 +755,24 @@ public final class ForjaFolders {
     @JavascriptInterface public boolean vnRuntimeAvailable102(){
         return !closed&&((MainActivity)activity).hasVnRuntime102();
     }
-    @JavascriptInterface public void cancelVn102(String request){
-        if(request!=null)vnPending102.compareAndSet(request,null);
+    // WebView builds a fresh Java String on each call. Compare the value and
+    // then atomically clear only the exact launch we observed.
+    static void cancelLaunch(java.util.concurrent.atomic.AtomicReference<String> pending,String request){
+        String active=pending.get();
+        if(active!=null&&active.equals(request))pending.compareAndSet(active,null);
     }
+    @JavascriptInterface public void cancelVn102(String request){cancelLaunch(vnPending102,request);}
     @JavascriptInterface public void launchVn102(String json,String request){
-        if(closed||request==null||!request.matches("[0-9]{1,40}")||json==null||json.length()>16000)return;
+        if(closed||request==null||!request.matches("[0-9]{1,40}"))return;
+        if(json==null||json.length()>16000){
+            vnResult102(request,false,"A configuração da VN ultrapassa o limite. Reduza os comandos ou o tamanho do caminho.","");return;
+        }
         if(!vnPending102.compareAndSet(null,request)){
             vnResult102(request,false,"Já existe uma preparação VN em andamento.","");return;
         }
         worker.execute(()->{
             try{
+                if(vnPending102.get()!=request)return;
                 if(rpgPending113.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Outra operação em andamento");
                 if(!vnRuntimeAvailable102())throw new java.io.IOException("Motor VN indisponível neste APK");
                 JSONObject data=new JSONObject(json);
@@ -776,11 +784,11 @@ public final class ForjaFolders {
                 final String generalPerformance=vnPerformance108(data.optJSONObject("performanceGeneral")).toString();
                 final boolean universal=data.optBoolean("universal112",false);
                 final String captureDir=vnCaptureDir104();
-                VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||!request.equals(vnPending102.get()));
+                VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||request!=vnPending102.get());
                 // Original game-local saves are imported on the worker, never
                 // overwritten, and remain separated by the selected engine.
                 String imported="";
-                if(!closed&&request.equals(vnPending102.get()))try{
+                if(!closed&&request==vnPending102.get())try{
                     if(!plan.saves.isDirectory()&&!plan.saves.mkdirs())throw new java.io.IOException("Pasta de saves indisponível");
                     RenPyOriginalSaves.Result result=RenPyOriginalSaves.run(plan.game,plan.saves);
                     if(result.copied>0||result.conflicts>0)imported=result.message();
@@ -956,18 +964,22 @@ public final class ForjaFolders {
     }
     private final java.util.concurrent.atomic.AtomicReference<String> rpgPending113=new java.util.concurrent.atomic.AtomicReference<>();
     @JavascriptInterface public boolean rpgRuntimeAvailable113(){return !closed&&(((MainActivity)activity).hasRpgActivity113("modern")||((MainActivity)activity).hasRpgActivity113("classic"));}
-    @JavascriptInterface public void cancelRpg113(String request){if(request!=null)rpgPending113.compareAndSet(request,null);}
+    @JavascriptInterface public void cancelRpg113(String request){cancelLaunch(rpgPending113,request);}
     @JavascriptInterface public void launchRpg113(String json,String request){
-        if(closed||json==null||json.length()>16000||request==null||!request.matches("[0-9]{1,40}"))return;
+        if(closed||request==null||!request.matches("[0-9]{1,40}"))return;
+        if(json==null||json.length()>16000){
+            rpgResult113(request,false,"A configuração do RPG Maker ultrapassa o limite. Reduza os comandos ou o tamanho do caminho.");return;
+        }
         if(!rpgPending113.compareAndSet(null,request)){rpgResult113(request,false,"Já existe uma preparação RPG Maker em andamento.");return;}
         worker.execute(()->{
             java.io.File workspace=null;
             try{
+                if(rpgPending113.get()!=request)return;
                 if(activeExtraction.get()!=null||publicExport84.get()!=null||vnPending102.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Outra operação em andamento");
                 JSONObject data=new JSONObject(json);
                 String id=data.getString("gameId"),source=data.getString("uri"),name=data.getString("name");
                 if(!"rpgm".equals(data.getString("system"))||!id.equals("saf53:rpgm:"+source)||id.length()>4096||name.trim().isEmpty()||name.length()>256)throw new SecurityException("Identidade RPG Maker inválida");
-                java.util.function.BooleanSupplier cancelled=()->closed||!request.equals(rpgPending113.get());
+                java.util.function.BooleanSupplier cancelled=()->closed||request!=rpgPending113.get();
                 java.io.File game;String token=data.optString("root","");
                 if(!token.isEmpty()){
                     java.io.File manifests=internalExtraction82();ZipExtraction.copyRoot(manifests,token);
@@ -1003,7 +1015,11 @@ public final class ForjaFolders {
                 if(rpgPending113.compareAndSet(request,null)&&!closed){
                     ForjaDiagnostics116.begin(activity,"rpgm","Preparação RPG Maker");
                     ForjaDiagnostics116.failure(activity,"rpgm",ex);
-                    rpgResult113(request,false,ex instanceof VnWorkspace103.InsufficientSpace?"Espaço insuficiente para preparar a cópia RPG Maker.":"Não foi possível preparar RPG Maker. Consulte o diagnóstico.");
+                    String reason="Não foi possível preparar RPG Maker. Consulte o diagnóstico.";
+                    if(ex instanceof VnWorkspace103.InsufficientSpace)reason="Espaço insuficiente para preparar a cópia RPG Maker.";
+                    else if(RpgLaunchSource113.UNSUPPORTED.equals(ex.getMessage()))reason=RpgLaunchSource113.UNSUPPORTED;
+                    else if(ex instanceof SecurityException)reason="Confira a autorização da pasta do jogo RPG Maker.";
+                    rpgResult113(request,false,reason);
                 }
             }
         });

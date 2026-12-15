@@ -5,11 +5,12 @@ import com.mxlfall.forja.PcGameValidator;
 
 /** Reuse the original Forja detector for RPG Maker; no desktop code execution. */
 final class RpgLaunchSource113 {
+    static final String UNSUPPORTED="RPG Maker 2000/2003: jogo reconhecido, motor de execução ainda indisponível.";
     static String kind(File game)throws IOException{
         String type=PcGameValidator.rpg(game);
         if("RPG Maker MV".equals(type)||"RPG Maker MZ".equals(type))return "modern";
         if("RPG Maker XP".equals(type)||"RPG Maker VX".equals(type)||"RPG Maker VX Ace".equals(type))return "classic";
-        if("RPG Maker 2000/2003".equals(type))throw new IOException("RPG Maker 2000/2003: jogo reconhecido, motor de execução ainda indisponível.");
+        if("RPG Maker 2000/2003".equals(type))throw new IOException(UNSUPPORTED);
         throw new IOException("Arquivos-base RPG Maker ausentes ou incompatíveis.");
     }
     // The same bounded canonical-path policy used by the VN launcher, without
