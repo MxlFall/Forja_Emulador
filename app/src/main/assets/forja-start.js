@@ -77,7 +77,34 @@ const settingsData={
 const app=document.querySelector('#app'),$=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let stored={};try{stored=JSON.parse(localStorage.getItem('forja-visual-v1')||'{}')}catch{}
 let games=Array.isArray(stored.games)?stored.games:[], prefs=stored.prefs||{}, slots=stored.slots||{}, mappings=stored.mappings||{}, layouts=stored.layouts||{}, enabled=stored.enabled||{}, page='home', stack=[], tab='Início', manufacturer=null, category=null, selected=null, selectedCore=null, search='', searching=false, modal=null, sort=prefs['game.sort']||'Nome (A–Z)', expanded={}, hideOverlay=false, editMode=false, slotMode='Salvar', chosenSlot=0, toastTimer, importTarget=null;
-let save=()=>{try{localStorage.setItem('forja-visual-v1',JSON.stringify({games,prefs,slots,mappings,layouts,enabled}))}catch{toast('Não foi possível guardar as preferências.')}};
+// BEGIN library persistence
+// Keep the existing backup format. A full save must never temporarily drop
+// the sections owned by the profile, PC settings and translation editors.
+const libraryKey='forja-visual-v1';
+function sectionSnapshot(data){
+  return {v4:JSON.stringify(data?.v4),v10:JSON.stringify(data?.v10),v11:JSON.stringify(data?.v11)};
+}
+let savedSections=sectionSnapshot(stored);
+function persistSection(key,value){
+  try{
+    const encoded=JSON.stringify(value);
+    if(savedSections[key]===encoded)return;
+    const data=JSON.parse(localStorage.getItem(libraryKey)||'{}');
+    data[key]=value;
+    localStorage.setItem(libraryKey,JSON.stringify(data));
+    savedSections[key]=encoded;
+  }catch{toast('Não foi possível guardar as preferências.')}
+}
+function saveLibrary(){
+  try{
+    const data={games,prefs,slots,mappings,layouts,enabled,v4:V4,v10:P10,v11:F11};
+    const snapshot=sectionSnapshot(data);
+    localStorage.setItem(libraryKey,JSON.stringify(data));
+    savedSections=snapshot;
+  }catch{toast('Não foi possível guardar as preferências.')}
+}
+let save=saveLibrary;
+// END library persistence
 function toast(t){$('#toast').textContent=t;$('#toast').style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').style.display='none',2400)}
 function icon(n,action,label){return '<button class="iconbtn" data-act="'+action+'" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+I(n)+'</button>'}
 function item(title,ico,sub,action,tail=''){return '<button class="pref" data-act="'+esc(action)+'">'+I(ico)+'<span class="info"><strong>'+esc(title)+'</strong>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+tail+'</button>'}
@@ -155,10 +182,8 @@ function bindDrag(){document.querySelectorAll('[data-control]').forEach(el=>{el.
 // V4 — interface e preferências adaptadas de PPSSPP, sem emulação.
 const V4=stored.v4||{profiles:{},configs:{},combos:{},backups:{},lastLoad:{},pinned:[],meta:{},cheats:{},controlStyles:{},scope:'global'};
 for(const [k,v] of Object.entries({profiles:{},configs:{},combos:{},backups:{},lastLoad:{},pinned:[],meta:{},cheats:{},controlStyles:{},scope:'global'}))if(V4[k]==null)V4[k]=v;
-const oldSave=save; // persistência adicional no mesmo documento
-function persist4(){try{let data=JSON.parse(localStorage.getItem('forja-visual-v1')||'{}');data.v4=V4;localStorage.setItem('forja-visual-v1',JSON.stringify(data))}catch(e){}}
-function save4(){oldSave();persist4()}
-save=save4;
+function persist4(){persistSection('v4',V4)}
+function save4(){saveLibrary()}
 const C=(t,i,opts,sub='')=>[t,i,sub,'choice',opts],T=(t,i,def=false,sub='')=>[t,i,sub,'toggle',def],R=(t,i,def,min,max,sub='')=>[t,i,sub,'range',def,min,max],P=(t,i,dest=t,sub='')=>[t,i,sub,'page',dest];
 settingsData['Configurações']=[
 ['Interface',[P('Aparência','grid'),P('Galeria de jogos','library'),T('Modo TV','phone')]],
@@ -296,9 +321,7 @@ construct:['Construct 2','Construct 3'],tyrano:['TyranoBuilder'],twine:['Twine']
 };
 const P10=stored.v10&&typeof stored.v10==='object'?stored.v10:{};
 P10.plugins??={};P10.translations??={};P10.resources??={};P10.logs??={};P10.pending??={};
-const previousSave10=save;
-function persist10(){try{let raw=JSON.parse(localStorage.getItem('forja-visual-v1')||'{}');raw.v10=P10;localStorage.setItem('forja-visual-v1',JSON.stringify(raw))}catch(e){toast('Armazenamento local indisponível')}}
-save=function(){previousSave10();persist10()};
+function persist10(){persistSection('v10',P10)}
 function isPC10(s=system4()){return Object.prototype.hasOwnProperty.call(PC10,s)}
 function preferredVnEngine(g,prefs){
   if(g.engineEdited||['Ren’Py 7','Ren’Py 8'].includes(g.engine))return g.engine;
@@ -443,8 +466,7 @@ if(kind==='patch'||kind==='resource'){data10('resources').push({name:f.name,size
 // V11: Forja visual — controle, slots, central de tradução.
 const F11=stored.v11&&typeof stored.v11==='object'?stored.v11:{};
 F11.slotNames??={};F11.slotRecovery??={};F11.nativeRefs??={};F11.trans??={};F11.models??=[];F11.universal??=null;F11.toolbar??={};F11.keyboard??={};F11.comboTime??={};
-function persist11(){try{let raw=JSON.parse(localStorage.getItem('forja-visual-v1')||'{}');raw.v11=F11;localStorage.setItem('forja-visual-v1',JSON.stringify(raw))}catch(e){}}
-const prevSave11=save;save=function(){prevSave11();persist11()};
+function persist11(){persistSection('v11',F11)}
 function slotKey11(){return selected?.id||'preview'}
 function state11(){return F11.trans[context10()]??={drafts:{},history:[],enabled:false,paused:false,report:[],outbox:[]}}
 function safe11(x){return JSON.parse(JSON.stringify(x))}
@@ -1319,7 +1341,7 @@ let coverRecords38={},coverUrls38={},coverFolderHandles38={},viewDraft38=null;
 async function coverDB38(key,write=false,value){let db=await db13();try{return await new Promise((res,rej)=>{let tx=db.transaction('pack',write?'readwrite':'readonly'),st=tx.objectStore('pack'),r=write?st.put(value,key):st.get(key);tx.oncomplete=()=>res(r.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error('Armazenamento cancelado'))})}finally{db.close()}}
 function coverKey38(id,shape){return id+'|'+shape}
 function refreshCoverUrls38(){for(let url of Object.values(coverUrls38))URL.revokeObjectURL(url);coverUrls38={};for(let [k,r] of Object.entries(coverRecords38))if(r?.blob instanceof Blob)coverUrls38[k]=URL.createObjectURL(r.blob)}
-async function initCovers38(){try{coverRecords38=await coverDB38('covers38')||{};coverFolderHandles38=await coverDB38('coverFolders38')||{};refreshCoverUrls38();if(!modal&&!inGame15())render()}catch(e){console.warn('Capas:',e)}}
+async function initCovers38(){try{coverRecords38=await coverDB38('covers38')||{};coverFolderHandles38=await coverDB38('coverFolders38')||{};refreshCoverUrls38();if(!modal&&!inGame15()&&(Object.keys(coverRecords38).length||Object.keys(coverFolderHandles38).length))render()}catch(e){console.warn('Capas:',e)}}
 function exactCover38(g,shape){return coverRecords38[coverKey38(g.id,shape)]}
 function coverSrc38(g,shape){return coverUrls38[coverKey38(g.id,shape)]||(shape==='3x4'&&coverValid(g.cover)?g.cover:'')}
 function bestCover38(g){let sh=shape38();return coverSrc38(g,sh)||shapes38.map(x=>coverSrc38(g,x[0])).find(Boolean)||''}

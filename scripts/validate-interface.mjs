@@ -7,6 +7,32 @@ const root = 'app/src/main/assets';
 const read = p => fs.readFileSync(path.join(root,p),'utf8');
 const source = read('forja-start.js');
 new vm.Script(source,{filename:'forja-start.js'});
+{
+  let value='{}',writes=0,failed=false;
+  const sections={v4:{scope:'game'},v10:{plugins:{a:['example']}},v11:{models:['en']}};
+  const ctx={
+    stored:{},V4:sections.v4,P10:sections.v10,F11:sections.v11,
+    games:[{id:'g'}],prefs:{},slots:{},mappings:{},layouts:{},enabled:{},
+    toast:()=>{},localStorage:{
+      getItem:()=>value,
+      setItem:(key,data)=>{assert.equal(key,'forja-visual-v1');if(failed)throw Error('quota');writes++;value=data}
+    }
+  };
+  const start=source.indexOf('// BEGIN library persistence'),end=source.indexOf('// END library persistence');
+  assert.ok(start>=0&&end>start);
+  const lib=vm.runInNewContext(source.slice(start,end)+';({save,persistSection})',ctx);
+  lib.save();
+  assert.equal(writes,1);
+  for(let i=0;i<10;i++)for(const [key,data] of Object.entries(sections))lib.persistSection(key,data);
+  assert.equal(writes,1);
+  sections.v4.scope='global';
+  failed=true;lib.persistSection('v4',sections.v4);failed=false;
+  assert.equal(JSON.parse(value).v4.scope,'game');
+  lib.persistSection('v4',sections.v4);
+  assert.equal(writes,2);
+  for(const [key,data] of Object.entries(sections))assert.deepEqual(JSON.parse(value)[key],data);
+  assert.deepEqual(JSON.parse(value).games,ctx.games);
+}
 const html = read('index.html');
 // Fixed snapshot of the user-approved Hatchable v50; intentional visual changes require explicit review.
 const reference=JSON.parse(fs.readFileSync('scripts/hatchable-v50-reference.json','utf8'));
