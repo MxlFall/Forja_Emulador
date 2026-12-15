@@ -300,7 +300,11 @@ const previousSave10=save;
 function persist10(){try{let raw=JSON.parse(localStorage.getItem('forja-visual-v1')||'{}');raw.v10=P10;localStorage.setItem('forja-visual-v1',JSON.stringify(raw))}catch(e){toast('Armazenamento local indisponível')}}
 save=function(){previousSave10();persist10()};
 function isPC10(s=system4()){return Object.prototype.hasOwnProperty.call(PC10,s)}
-function engine10(){let sys=system4();return scope4!=='console'&&selected?.system===sys&&selected.engine?selected.engine:prefs['engine.default.'+sys]||(PC10[sys]?.includes(selectedCore)?selectedCore:'')||PC10[sys]?.[PC10[sys].length-1]||''}
+function preferredVnEngine(g,prefs){
+  if(g.engineEdited||['Ren’Py 7','Ren’Py 8'].includes(g.engine))return g.engine;
+  return prefs['engine.default.vn']||g.engine||'Ren’Py (automático)';
+}
+function engine10(){let sys=system4();if(sys==='vn'&&scope4==='game'&&selected?.system===sys)return preferredVnEngine(selected,prefs);return scope4!=='console'&&selected?.system===sys&&selected.engine?selected.engine:prefs['engine.default.'+sys]||(PC10[sys]?.includes(selectedCore)?selectedCore:'')||PC10[sys]?.[PC10[sys].length-1]||''}
 function context10(){return selected&&scope4!=='console'?'game:'+selected.id:'console:'+system4()}
 function data10(bucket){return P10[bucket][context10()]??=(bucket==='translations'?{source:[],translated:[],language:'pt-BR'}:[])}
 function note10(text){return '<div class="notice">'+esc(text)+'</div>'}
@@ -347,7 +351,7 @@ else if(has(/\.rpyc?$/))hit('vn','Ren’Py (automático)',/\.rpyc?$/,'Script Ren
 if(!entry&&sys)entry=find(/\.exe$|index\.html$|\.rpyc?$|\.rpa$|\.ldb$/)||paths[0];
 return {system:sys,engine,entry,evidence,paths,folder:folder?paths[0]?.split('/')[0]||'':'',count:paths.length,size:files.reduce((n,f)=>n+(f.size||0),0),name:folder?paths[0]?.split('/')[0]||'Jogo':(paths[0]||'Jogo').split('/').pop().replace(/\.[^.]+$/,'')}}
 let candidate10=null,editGame10=null,restoreData10=null;
-function importForm10(c,editing=false){candidate10=c;editGame10=editing?selected?.id:null;let sys=c.system||'rpgm';let engines=PC10[sys]||systems.find(s=>s.id===sys)?.cores||['Automático'];let list=systems.map(s=>s.id);dlg10(editing?'Editar jogo':'Adicionar jogo de PC',field10('pcName10','Nome',c.name)+field10('pcVersion10','Versão do jogo',c.version||'')+'<label class="v4input">Plataforma'+select10('pcSystem10',list,sys)+'</label><label class="v4input">Motor'+select10('pcEngine10',[...new Set([...engines,c.engine].filter(Boolean))],c.engine||engines[0])+'</label>'+field10('pcEntry10','Executável / arquivo inicial',c.entry||c.filename||'')+field10('pcFolder10','Pasta de referência',c.folder||'')+note10(c.evidence?.length?'Detecção: '+c.evidence.join('; '):'Motor selecionado manualmente. Nenhum arquivo é enviado ao servidor.')+note10('A biblioteca guarda metadados, não instala nem executa os jogos. Envie uma pasta para verificar arquivos reais.'),'<button data-act="dismiss">Cancelar</button><button data-act="pcImportSave">Salvar</button>');let sel=$('#pcSystem10');if(sel){sel.innerHTML=platformOptions17(sys);sel.onchange=()=>{let opt=PC10[sel.value]||systems.find(s=>s.id===sel.value)?.cores||['Automático'];$('#pcEngine10').innerHTML=opt.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')}}}
+function importForm10(c,editing=false){candidate10=c;editGame10=editing?selected?.id:null;let sys=c.system||'rpgm';let engines=PC10[sys]||systems.find(s=>s.id===sys)?.cores||['Automático'];let list=systems.map(s=>s.id);dlg10(editing?'Editar jogo':'Adicionar jogo de PC',field10('pcName10','Nome',c.name)+field10('pcVersion10','Versão do jogo',c.version||'')+'<label class="v4input">Plataforma'+select10('pcSystem10',list,sys)+'</label><label class="v4input">Motor'+select10('pcEngine10',[...new Set([...engines,c.engine].filter(Boolean))],c.engine||engines[0])+'</label>'+field10('pcEntry10','Executável / arquivo inicial',c.entry||c.filename||'')+field10('pcFolder10','Pasta de referência',c.folder||'')+note10(c.evidence?.length?'Detecção: '+c.evidence.join('; '):'Motor selecionado manualmente. Nenhum arquivo é enviado ao servidor.')+note10(c.sourceUri53?'A edição mantém o vínculo com os arquivos e salvamentos deste jogo.':'Selecione a pasta do jogo para verificar os arquivos.'),'<button data-act="dismiss">Cancelar</button><button data-act="pcImportSave">Salvar</button>');let sel=$('#pcSystem10');if(sel){sel.disabled=!!(editing&&c.sourceUri53);sel.innerHTML=platformOptions17(sys);sel.onchange=()=>{let opt=PC10[sel.value]||systems.find(s=>s.id===sel.value)?.cores||['Automático'];$('#pcEngine10').innerHTML=opt.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')}}}
 const importBefore10=importFiles;
 importFiles=function(files){let fs=Array.from(files);if(!fs.length)return;let folder=fs.some(f=>f.webkitRelativePath);let info=identify10(fs,folder),isPc=!!PC10[importTarget];if(info.system||isPc){if(!info.system){info.system=importTarget;info.engine=PC10[importTarget][0];info.entry=info.paths[0];info.evidence=[]}importForm10(info);return}importBefore10(fs)};
 async function zipEntries10(f){if(f.size<22)throw Error('ZIP inválido');let tail=new Uint8Array(await f.slice(Math.max(0,f.size-65557)).arrayBuffer()),v=new DataView(tail.buffer),e=-1;for(let p=tail.length-22;p>=0;p--)if(v.getUint32(p,true)===0x06054b50&&p+22+v.getUint16(p+20,true)===tail.length){e=p;break}if(e<0)throw Error('Diretório ZIP não encontrado');let count=v.getUint16(e+10,true),size=v.getUint32(e+12,true),off=v.getUint32(e+16,true);if(count===65535||size>12*1024*1024||off+size>f.size)throw Error('ZIP64 ou diretório muito grande não suportado');let b=new Uint8Array(await f.slice(off,off+size).arrayBuffer()),dv=new DataView(b.buffer),names=[],encrypted=false;let p=0;for(let i=0;i<count&&p+46<=b.length;i++){if(dv.getUint32(p,true)!==0x02014b50)break;let flag=dv.getUint16(p+8,true),n=dv.getUint16(p+28,true),ex=dv.getUint16(p+30,true),c=dv.getUint16(p+32,true);if(p+46+n+ex+c>b.length)break;encrypted||=!!(flag&1);let name=new TextDecoder().decode(b.slice(p+46,p+46+n));if(!name.endsWith('/'))names.push({name:name.split('/').pop(),webkitRelativePath:name,size:dv.getUint32(p+24,true)});p+=46+n+ex+c}return {names,encrypted}}
@@ -382,9 +386,15 @@ const oldAct10=act;act=function(a){let [cmd,...parts]=a.split(':'),v=parts.join(
 case'manualPC':importForm10({system:isPC10(category)?category:'rpgm',name:'',entry:'',folder:'',evidence:[]});return;
 case'editPC':if(selected)importForm10({...selected,entry:selected.entry||selected.filename,evidence:selected.evidence||[]},true);return;
 case'archivePC':file10('archive','.zip,.rar,.7z,.tar,.jgp');return;
-case'pcImportSave':{let name=$('#pcName10').value.trim(),sys=$('#pcSystem10').value,engine=$('#pcEngine10').value,entry=$('#pcEntry10').value.trim(),folder=$('#pcFolder10').value.trim();if(!name||!systems.some(s=>s.id===sys)){toast('Informe nome e plataforma');return}let g=editGame10?games.find(g=>g.id===editGame10):null;if(!g){let id='pc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);g={id,size:candidate10.size||0};games.push(g)}Object.assign(g,{name,system:sys,engine,version:$('#pcVersion10').value.trim(),entry,folder,filename:entry||name,fileCount:candidate10.count||candidate10.fileCount||0,evidence:candidate10.evidence||[],archive:candidate10.archive||g.archive||''});selected=g;save();modal=null;if(page==='home'&&tab==='Início')tab='Todos';render();toast(editGame10?'Jogo atualizado':'Jogo adicionado');editGame10=null;return}
+case'pcImportSave':{let name=$('#pcName10').value.trim(),sys=$('#pcSystem10').value,engine=$('#pcEngine10').value,entry=$('#pcEntry10').value.trim(),folder=$('#pcFolder10').value.trim();if(!name||!systems.some(s=>s.id===sys)){toast('Informe nome e plataforma');return}let g=editGame10?games.find(g=>g.id===editGame10):null;if(g?.sourceUri53){
+  if(sys!==g.system){toast('A plataforma precisa corresponder à pasta reconhecida.');return}
+  if(name!==g.name)g.nameEdited=true;
+  if($('#pcVersion10').value.trim()!==(g.version||''))g.versionEdited=true;
+  if(engine!==g.engine)g.engineEdited=true;
+}
+if(!g){let id='pc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);g={id,size:candidate10.size||0};games.push(g)}Object.assign(g,{name,system:sys,engine,version:$('#pcVersion10').value.trim(),entry,folder,filename:g.sourceUri53?g.filename:entry||name,fileCount:candidate10.count||candidate10.fileCount||0,evidence:candidate10.evidence||[],archive:candidate10.archive||g.archive||''});selected=g;save();modal=null;if(page==='home'&&tab==='Início')tab='Todos';render();toast(editGame10?'Jogo atualizado':'Jogo adicionado');editGame10=null;return}
 case'enginechoose':{let sys=system4();dlg10('Versão do motor',(PC10[sys]||[]).map(e=>item(e,'chip',engine10()===e?'Atual':'Referência','engineSet:'+e)).join(''));return}
-case'engineSet':if(selected&&scope4==='game')selected.engine=v;else prefs['engine.default.'+system4()]=v;save();modal=null;render();return;
+case'engineSet':if(selected&&scope4==='game'){selected.engine=v;selected.engineEdited=true;}else prefs['engine.default.'+system4()]=v;save();modal=null;render();return;
 case'locatePC':dlg10('Pasta do jogo',note10(selected?.folder||'Nenhuma pasta registrada')+note10('O navegador não pode abrir diretamente o gerenciador de arquivos do Android.'),'<button data-act="dismiss">Fechar</button><button data-act="verifyFolderPC">Selecionar pasta</button>');return;
 case'verifyPC':verify10();return;
 case'verifyFolderPC':$('#verifyFolder10').click();return;
@@ -1591,11 +1601,15 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(partial||!old.sourceUri53)continue;
       const patch={};
       if(old.originalRemoved83&&g.archiveMember60)patch.originalRemoved83=false;
-      for(const f of fields)if(JSON.stringify(old[f])!==JSON.stringify(g[f]))patch[f]=g[f];
-      if(g.metadataOrigin==='Metadados internos'&&(old.name===old.folder||old.name===old.filename||old.metadataOrigin==='Metadados internos')){
+      if(['vn','rpgm'].includes(old.system)&&old.sourceUri53!==g.sourceUri53)continue;
+      for(const f of fields){
+        if(f==='engine'&&(old.engineEdited||old.system==='vn'&&['Ren’Py 7','Ren’Py 8'].includes(old.engine)))continue;
+        if(JSON.stringify(old[f])!==JSON.stringify(g[f]))patch[f]=g[f];
+      }
+      if(!old.nameEdited&&g.name!==old.name&&g.metadataOrigin==='Metadados internos'&&(old.name===old.folder||old.name===old.filename||old.metadataOrigin==='Metadados internos')){
         patch.name=g.name;patch.metadataOrigin=g.metadataOrigin;
       }
-      if(g.version&&(!old.version||old.metadataOrigin==='Metadados internos'))patch.version=g.version;
+      if(!old.versionEdited&&g.version&&g.version!==old.version&&(!old.version||old.metadataOrigin==='Metadados internos'))patch.version=g.version;
       if(Object.keys(patch).length)updates.push({record:old,patch});
     }
     return {added,updates};
@@ -1940,12 +1954,12 @@ if(typeof window.ForjaFolders!=='undefined'){
   // BEGIN extract result binding
   function bindExtract61(g,expected,result){
     if(!g||g.id!==expected.id||g.sourceUri53!==expected.uri||g.archiveMember60!==expected.member||result.member!==expected.member||typeof result.root!=='string'||!/^game-[0-9a-f-]{36}$/.test(result.root)||!Number.isSafeInteger(result.bytes)||result.bytes<0||!Number.isSafeInteger(result.files)||result.files<1||result.files>12000)return false;
-    if(g.system==='vn'){
-      if(typeof result.nativeTitle122==='string'&&result.nativeTitle122.trim()&&result.nativeTitle122.length<=256&&(g.name===g.folder||g.name===String(g.filename||'').replace(/\.(zip|rar|7z)$/i,'')||g.metadataOrigin==='Metadados internos')){
+    if(['vn','rpgm'].includes(g.system)){
+      if(!g.nameEdited&&typeof result.nativeTitle122==='string'&&result.nativeTitle122.trim()&&result.nativeTitle122.length<=256&&(g.name===g.folder||g.name===String(g.filename||'').replace(/\.(zip|rar|7z)$/i,'')||g.metadataOrigin==='Metadados internos')){
         g.name=result.nativeTitle122;g.metadataOrigin='Metadados internos';
       }
-      if(typeof result.nativeVersion122==='string'&&result.nativeVersion122.length<=256&&result.nativeVersion122.trim()&&(!g.version||g.metadataOrigin==='Metadados internos'))g.version=result.nativeVersion122;
-      if(typeof result.nativeRenpy123==='string'&&/^[678]\.\d+\.\d+(?:\.\d+)?$/.test(result.nativeRenpy123))g.detectedRenpy123=result.nativeRenpy123;
+      if(!g.versionEdited&&typeof result.nativeVersion122==='string'&&result.nativeVersion122.length<=256&&result.nativeVersion122.trim()&&(!g.version||g.metadataOrigin==='Metadados internos'))g.version=result.nativeVersion122;
+      if(g.system==='vn'&&typeof result.nativeRenpy123==='string'&&/^[678]\.\d+\.\d+(?:\.\d+)?$/.test(result.nativeRenpy123))g.detectedRenpy123=result.nativeRenpy123;
     }
     g.extractedRoot61=result.root;g.extractedStorage82=result.storage82==='sd'?'sd':'internal';g.extractedEntry61=result.member;g.extractedBytes61=result.bytes;g.extractedUri64=expected.uri;g.extractedSourceSize64=Number(result.archiveSize)||0;g.extractedSourceModified64=Number(result.archiveModified)||0;return true;
   }
@@ -3104,7 +3118,7 @@ if(window.ForjaFolders){
     const g=selected;
     if(!g||g.system!=='vn'||g.demo)return beforeVnStart102();
     if(vnPending102)return;
-    const data=vnPayload102(g,g.engine||prefs['engine.default.vn']||'Ren’Py (automático)');
+    const data=vnPayload102(g,preferredVnEngine(g,prefs));
     if(data.error){dlg10('Visual Novel',note10(data.error),data.extract?'<button data-act="dismiss">Cancelar</button><button data-act="nativeExtract61">Extrair compactado</button>':undefined);return}
     let available=false;
     try{available=window.ForjaFolders.vnRuntimeAvailable102()}catch(e){}
@@ -3202,7 +3216,7 @@ if(window.ForjaFolders&&typeof window.ForjaFolders.translation117==='function'){
   const act117=act;
   act=function(a){
     if(typeof a==='string'&&a.startsWith('tr117:')){
-      const g=selected,payload=g?.system==='vn'?vnPayload102(g,g.engine||prefs['engine.default.vn']||'Ren’Py (automático)'):rpgPayload113(g);
+      const g=selected,payload=g?.system==='vn'?vnPayload102(g,preferredVnEngine(g,prefs)):rpgPayload113(g);
       if(!payload||payload.error){toast(payload?.error||'Escolha um jogo da biblioteca');return}
       try{window.ForjaFolders.translation117(JSON.stringify(payload),a.slice(6))}catch(e){toast('Ferramenta indisponível')}
       return;

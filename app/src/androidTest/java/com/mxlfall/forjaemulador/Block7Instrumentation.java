@@ -39,6 +39,15 @@ public final class Block7Instrumentation extends Instrumentation {
             buttonArt(context);
             File root=Files.createTempDirectory(context.getCacheDir().toPath(),"block7-").toFile();
             try{
+                File rpg=new File(root,"rpg"),data=new File(rpg,"www/data");
+                check(data.mkdirs(),"RPG metadata fixture");
+                File system=new File(data,"System.json");
+                Files.write(system.toPath(),"{\"nested\":{\"gameTitle\":\"Ignore\"},\"gameTitle\":\"Ação\"}".getBytes(StandardCharsets.UTF_8));
+                Files.write(new File(rpg,"package.json").toPath(),"{\"version\":\"1.2\"}".getBytes(StandardCharsets.UTF_8));
+                check(Arrays.equals(RpgMetadata.read(rpg),new String[]{"Ação","1.2"}),"MV/MZ metadata");
+                Files.write(system.toPath(),"{bad".getBytes(StandardCharsets.UTF_8));
+                Files.write(new File(rpg,"Game.ini").toPath(),"[Game]\r\nTitle = Noite\r\n".getBytes(StandardCharsets.UTF_8));
+                check("Noite".equals(RpgMetadata.read(rpg)[0]),"RPG INI fallback");
                 translation(new File(root,"vn"),false);
                 translation(new File(root,"rpgm"),true);
             }finally{remove(root);}

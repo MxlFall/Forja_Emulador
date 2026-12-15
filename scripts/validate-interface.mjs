@@ -86,6 +86,15 @@ assert.equal(planSync([old],[{...changed,system:'ps1',id:'ps1'}],false).added.le
 assert.equal(planSync([{...old,sourceUri53:undefined}],[changed],false).updates.length,0);
 console.log('Sincronização SAF: deduplicação, atualização, preservação de dados, buscas parciais e separação por console verificadas.');
 
+const vnRecord={...old,system:'vn',nameEdited:true,versionEdited:true,metadataOrigin:'Metadados internos',version:'Minha',engine:'Ren’Py 7'};
+const rechecked={...vnRecord,name:'Original',version:'2',engine:'Ren’Py (automático)'};
+assert.equal(planSync([vnRecord],[rechecked],false).updates.length,0);
+assert.equal(planSync([vnRecord],[{...rechecked,sourceUri53:'other'}],false).updates.length,0);
+const preferred=vm.runInNewContext(source.slice(source.indexOf('function preferredVnEngine('),source.indexOf('function engine10('))+';preferredVnEngine');
+const defaultEngine={'engine.default.vn':'Ren’Py 8'};
+assert.equal(preferred(vnRecord,defaultEngine),'Ren’Py 7');
+assert.equal(preferred(rechecked,defaultEngine),'Ren’Py 8');
+assert.equal(preferred({...rechecked,engineEdited:true},defaultEngine),'Ren’Py (automático)');
 const dataStart=source.indexOf('// BEGIN native per-game export'),dataEnd=source.indexOf('// END native per-game export',dataStart);
 assert.ok(dataStart>=0&&dataEnd>dataStart);
 const dataPayload=vm.runInNewContext(source.slice(dataStart,dataEnd)+';nativeGamePayload55',{safeName21:s=>s});

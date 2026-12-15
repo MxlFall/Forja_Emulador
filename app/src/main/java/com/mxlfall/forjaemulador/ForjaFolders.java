@@ -388,6 +388,8 @@ public final class ForjaFolders {
                 java.io.File content=VnLaunchSource.gameDirectory(game.root);
                 if(content!=null){String[] metadata=VnLaunchSource.metadata(content);title=metadata[0];version=metadata[1];}
             }catch(java.io.IOException ignored){}
+        }else if("rpgm".equals(game.system)){
+            String[] metadata=RpgMetadata.read(game.root);title=metadata[0];version=metadata[1];
         }
         return new JSONObject().put("nativeTitle122",title).put("nativeVersion122",version)
             .put("system",game.system).put("name",name).put("uri",uri)
@@ -1310,7 +1312,8 @@ public final class ForjaFolders {
                     result.put("nativeTitle122",metadata[0]).put("nativeVersion122",metadata[1]);
                     result.put("nativeRenpy123",VnLaunchSource.detect(gameDir));
                 }else if("rpgm".equals(data.getString("system"))){
-                    RpgLaunchSource113.archive(stage,data.getString("member"));
+                    String[] metadata=RpgMetadata.read(RpgLaunchSource113.archive(stage,data.getString("member")));
+                    result.put("nativeTitle122",metadata[0]).put("nativeVersion122",metadata[1]);
                 }
                 String treeHash83=ZipExtraction.treeDigest83(stage,()->extractionCancelled(request));
                 if(extractionCancelled(request))throw new java.io.IOException();
