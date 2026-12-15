@@ -1592,6 +1592,10 @@ if(typeof window.ForjaFolders!=='undefined'){
       const patch={};
       if(old.originalRemoved83&&g.archiveMember60)patch.originalRemoved83=false;
       for(const f of fields)if(JSON.stringify(old[f])!==JSON.stringify(g[f]))patch[f]=g[f];
+      if(g.metadataOrigin==='Metadados internos'&&(old.name===old.folder||old.name===old.filename||old.metadataOrigin==='Metadados internos')){
+        patch.name=g.name;patch.metadataOrigin=g.metadataOrigin;
+      }
+      if(g.version&&(!old.version||old.metadataOrigin==='Metadados internos'))patch.version=g.version;
       if(Object.keys(patch).length)updates.push({record:old,patch});
     }
     return {added,updates};
@@ -1672,7 +1676,12 @@ if(typeof window.ForjaFolders!=='undefined'){
     const build=(entry,name,uri,engine='',evidence=[])=>({id:'saf53:'+sys.id+':'+uri,name,system:sys.id,engine,filename:entry.name,entry:entry.path,folder:group.name,sourceUri53:uri,entryUri53:entry.uri,size:group.dir&&uri===group.uri?files.reduce((n,f)=>n+(Number(f.size)||0),0):Number(entry.size)||0,fileCount:group.dir&&uri===group.uri?files.length:1,evidence,storage28:'reference'});
     if(group.nativeValidated121===true&&['vn','rpgm'].includes(sys.id)){
       if(!group.dir||!files[0]?.uri)return [];
-      return [build(files[0],group.name,group.uri,group.nativeEngine121||'', ['Validador original do Forja'])];
+      const record=build(files[0],group.nativeTitle122||group.name,group.uri,group.nativeEngine121||'', ['Validador original do Forja']);
+      if(group.nativeTitle122||group.nativeVersion122){
+        record.version=group.nativeVersion122||'';
+        record.metadataOrigin=group.nativeTitle122?'Metadados internos':'Nome do arquivo/pasta (alternativo)';
+      }
+      return [record];
     }
     if(pc.includes(sys.id)){
       if(!group.dir && ['vn','rpgm'].includes(sys.id))return [];

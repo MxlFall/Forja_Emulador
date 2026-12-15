@@ -142,7 +142,7 @@ console.log('Cópia automática local: validação de escopo e eliminação de g
 
 const zipStart60=source.indexOf('// BEGIN native ZIP recognition'),zipEnd60=source.indexOf('// END native ZIP recognition',zipStart60);
 assert.ok(zipStart60>=0&&zipEnd60>zipStart60);
-const evidenceStart60=source.indexOf('  function pcEvidence53('),evidenceEnd60=source.indexOf('  // BEGIN native ZIP recognition',evidenceStart60);
+const evidenceStart60=source.indexOf('  function vnIndex53('),evidenceEnd60=source.indexOf('  // BEGIN native ZIP recognition',evidenceStart60);
 const identifyStart60=source.indexOf('function identify10('),identifyEnd60=source.indexOf('let candidate10=',identifyStart60);
 assert.ok(evidenceStart60>=0&&identifyStart60>=0&&identifyEnd60>identifyStart60);
 const archive60=vm.runInNewContext(source.slice(identifyStart60,identifyEnd60)+source.slice(evidenceStart60,evidenceEnd60)+source.slice(zipStart60,zipEnd60)+';archiveCandidate60');

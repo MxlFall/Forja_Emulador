@@ -382,7 +382,15 @@ public final class ForjaFolders {
         String uri=localUri121(game.root,roots).toString();
         String entry=localUri121(game.entry,roots).toString();
         String name=game.root.getName(),path=game.root.equals(game.entry)?name:game.entry.getPath().substring(game.root.getPath().length()+1);
-        return new JSONObject().put("system",game.system).put("name",name).put("uri",uri)
+        String title="",version="";
+        if("vn".equals(game.system)){
+            try{
+                java.io.File content=VnLaunchSource.gameDirectory(game.root);
+                if(content!=null){String[] metadata=VnLaunchSource.metadata(content);title=metadata[0];version=metadata[1];}
+            }catch(java.io.IOException ignored){}
+        }
+        return new JSONObject().put("nativeTitle122",title).put("nativeVersion122",version)
+            .put("system",game.system).put("name",name).put("uri",uri)
             .put("dir",game.root.isDirectory()).put("nativeValidated121",true).put("nativeEngine121",game.engine)
             .put("files",new JSONArray().put(new JSONObject().put("name",game.entry.getName()).put("path",path).put("uri",entry).put("size",game.entry.length())));
     }

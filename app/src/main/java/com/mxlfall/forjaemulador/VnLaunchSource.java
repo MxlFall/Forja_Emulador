@@ -78,6 +78,24 @@ final class VnLaunchSource {
         }
         return detected;
     }
+    // Only literal game metadata; never evaluate Ren'Py expressions or deserialize RPYC.
+    static String[] metadata(File game)throws IOException{
+        String[] values={"",""};
+        File f=within(game,"options.rpy");
+        if(!present(f)||f.length()>512*1024)return values;
+        String text=new String(prefix(f,512*1024),StandardCharsets.UTF_8);
+        for(int i=0;i<values.length;i++){
+            String key=i==0?"name":"version";
+            Pattern p=Pattern.compile("(?m)^\\s*define\\s+config\\."+key+"\\s*=\\s*(?:_\\(\\s*)?([\"'])([^\\r\\n]*?)\\1\\s*\\)?\\s*(?:#.*)?$");
+            Matcher m=p.matcher(text);
+            if(m.find()){
+                String value=m.group(2).trim();
+                // Leave ambiguous or escaped Python expressions unidentified.
+                if(!value.isEmpty()&&value.length()<=256&&value.indexOf('\\')<0&&value.indexOf(m.group(1).charAt(0))<0&&!m.find())values[i]=value;
+            }
+        }
+        return values;
+    }
     private static String hex(byte[] bytes){StringBuilder out=new StringBuilder();for(byte b:bytes)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();}
     static Plan plan(File game,File privateRoot,String id,String choice)throws Exception{
         if(game==null||!game.isDirectory()||id==null||id.isEmpty()||id.length()>4096)throw new IOException("Jogo VN inválido");

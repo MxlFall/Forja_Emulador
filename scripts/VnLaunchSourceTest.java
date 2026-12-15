@@ -22,6 +22,11 @@ public final class VnLaunchSourceTest {
             put(wrapper,"renpy/version.txt","7.8.7\n");
             File game=VnLaunchSource.gameDirectory(wrapper);
             check(game.equals(new File(wrapper,"game")),"game folder");
+            put(wrapper,"game/options.rpy","define config.name = _('Actual title')\ndefine config.version = \"2.3\"\n");
+            String[] metadata=VnLaunchSource.metadata(game);
+            check(metadata[0].equals("Actual title")&&metadata[1].equals("2.3"),"literal VN game metadata");
+            put(wrapper,"game/options.rpy","define config.name = 'Actual title'\ndefine config.version = get_version()\n");
+            check(VnLaunchSource.metadata(game)[1].isEmpty(),"do not execute metadata expressions");
             put(wrapper,"Test.exe","fixture launcher");
             LocalGameDiscovery121.Game imported=LocalGameDiscovery121.pcForSelection(new File(wrapper,"Test.exe"),root);
             check(imported!=null&&imported.root.equals(wrapper)&&imported.entry.equals(new File(game,"script.rpy")),"manual executable imports wrapper");
