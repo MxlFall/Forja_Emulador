@@ -1750,6 +1750,19 @@ public final class ForjaFolders {
             throw new java.io.IOException();
         }finally{if(bitmap!=null)bitmap.recycle();if(!tmp.delete())android.util.Log.w("Forja","Temporary cover could not be removed");}
     }
+    @JavascriptInterface public void previewLocalCover(String system,String source,String request){
+        if(closed||request==null||!request.matches("[0-9]{1,40}"))return;
+        worker.execute(()->{
+            String image="";
+            try{
+                if(!closed&&source!=null&&source.length()<=4096&&("vn".equals(system)||"rpgm".equals(system))){
+                    java.io.File root=resolveLocal121(Uri.parse(source),roots121());
+                    image=LocalGameCover.find(root,system);
+                }
+            }catch(Exception ignored){}
+            if(!closed)evaluate("window.ForjaCoverPreview && window.ForjaCoverPreview("+JSONObject.quote(request)+","+JSONObject.quote(image)+")");
+        });
+    }
     @JavascriptInterface public void readGameCovers(String json,String request){
         if(closed||json==null||json.length()>16000||request==null||request.length()>40)return;
         worker.execute(()->{

@@ -48,6 +48,16 @@ public final class Block7Instrumentation extends Instrumentation {
                 Files.write(system.toPath(),"{bad".getBytes(StandardCharsets.UTF_8));
                 Files.write(new File(rpg,"Game.ini").toPath(),"[Game]\r\nTitle = Noite\r\n".getBytes(StandardCharsets.UTF_8));
                 check("Noite".equals(RpgMetadata.read(rpg)[0]),"RPG INI fallback");
+                File cover=new File(root,"cover-vn"),game=new File(cover,"game"),gui=new File(game,"gui");
+                check(gui.mkdirs(),"VN cover directory");
+                for(String name:new String[]{"script","options","gui"})
+                    Files.write(new File(game,name+".rpy").toPath(),"# fixture".getBytes(StandardCharsets.UTF_8));
+                File scene=new File(gui,"scene.png");
+                try(InputStream stream=context.getAssets().open("android-presplash.png")){Files.copy(stream,scene.toPath());}
+                check(LocalGameCover.find(cover,"vn").isEmpty(),"Scene mistaken for cover");
+                check(scene.renameTo(new File(gui,"window_icon.png")),"Cover name");
+                String preview=LocalGameCover.find(cover,"vn");
+                check(preview.startsWith("data:image/webp;base64,")&&preview.length()<132000,"Local cover preview");
                 translation(new File(root,"vn"),false);
                 translation(new File(root,"rpgm"),true);
             }finally{remove(root);}

@@ -1807,8 +1807,60 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(autoTimer57!==null||document.hidden||modal||!autoPage57())return;
     autoTimer57=setTimeout(autoCategory57,1800);
   }
+  // Load visible thumbnails one at a time. Custom covers in IndexedDB always win.
+  const previews=new Map(),visibleCovers=new Map();
+  let pendingCover=null;
+  function showPreview(node,url){
+    const thumb=node.querySelector('.thumb');
+    if(!url||!thumb?.querySelector('.cover-fallback'))return;
+    const image=new Image();image.alt='';image.decoding='async';image.draggable=false;
+    image.onload=()=>{if(node.isConnected&&thumb.querySelector('.cover-fallback'))thumb.replaceChildren(image)};
+    image.src=url;
+  }
+  function nextCover(){
+    if(pendingCover||document.hidden||modal)return;
+    for(const [node,g] of visibleCovers){
+      visibleCovers.delete(node);
+      if(!node.isConnected||bestCover38(g))continue;
+      if(previews.has(g.id)){showPreview(node,previews.get(g.id));continue}
+      const request=String(++nativeSerial51);
+      pendingCover={id:g.id,request,node};
+      try{window.ForjaFolders.previewLocalCover(g.system,g.sourceUri53,request);return}
+      catch(e){pendingCover=null}
+    }
+  }
+  window.ForjaCoverPreview=function(request,url){
+    if(!pendingCover||pendingCover.request!==request)return;
+    const {id,node}=pendingCover;pendingCover=null;
+    if(!/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(url)||url.length>132000)url='';
+    previews.set(id,url);
+    if(previews.size>24)previews.delete(previews.keys().next().value);
+    showPreview(node,url);nextCover();
+  };
+  const localObserver=typeof window.ForjaFolders.previewLocalCover==='function'&&typeof IntersectionObserver==='function'?
+    new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting} of entries){
+        if(isIntersecting&&target.isConnected)visibleCovers.set(target,target.previewGame);
+        else visibleCovers.delete(target);
+      }
+      nextCover();
+    }):null;
+  function observeCovers(){
+    if(!localObserver)return;
+    localObserver.disconnect();visibleCovers.clear();
+    if(modal||document.hidden)return;
+    const rows=document.querySelectorAll('.game-open38[data-act^="continue38:"]');
+    if(!rows.length)return;
+    const byId=new Map(games.map(g=>[g.id,g]));
+    for(const node of rows){
+      const g=byId.get(node.dataset.act.slice('continue38:'.length));
+      if(!g?.sourceUri53||g.archiveMember60||!['vn','rpgm'].includes(g.system)||bestCover38(g))continue;
+      node.previewGame=g;localObserver.observe(node);
+    }
+  }
+  if(localObserver)document.addEventListener('visibilitychange',()=>{if(!document.hidden){previews.clear();observeCovers()}});
   const beforeRenderNative57=render;
-  render=function(){beforeRenderNative57();scheduleAuto57()};
+  render=function(){beforeRenderNative57();scheduleAuto57();observeCovers()};
   // BEGIN native source check
   function sourceBatch56(records,offset,max=32){
     const eligible=records.filter(g=>!g.demo&&!g.originalRemoved83&&typeof g.entryUri53==='string'&&g.entryUri53.length>0&&g.entryUri53.length<=2048&&typeof g.id==='string'&&g.id.length<=4096);
