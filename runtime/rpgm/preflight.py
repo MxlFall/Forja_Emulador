@@ -49,6 +49,7 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     assets=out/"assets"
     java=out/"rpgm-java/com/mxlfall/forja"
     modern=(java/"RpgModernActivity.java").read_text(encoding="utf-8")
+    assert all("RpgSettings116.applyOrientation(this)" in activity for activity in (modern,classic))
     assert "RpgSettings116.controls" in modern and "RpgSettings116.modern" in modern and "ForjaDiagnostics116.show" in modern
     # Freeze original playback code, not just the original asset blobs.
     # Each bounded section includes native/WebView handoff, watchdog and user decision.

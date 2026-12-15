@@ -388,6 +388,8 @@ public final class ForjaFolders {
                 java.io.File content=VnLaunchSource.gameDirectory(game.root);
                 if(content!=null){String[] metadata=VnLaunchSource.metadata(content);title=metadata[0];version=metadata[1];}
             }catch(java.io.IOException ignored){}
+        }else if("rpgm".equals(game.system)){
+            String[] metadata=RpgMetadata.read(game.root);title=metadata[0];version=metadata[1];
         }
         return new JSONObject().put("nativeTitle122",title).put("nativeVersion122",version)
             .put("system",game.system).put("name",name).put("uri",uri)
@@ -617,6 +619,28 @@ public final class ForjaFolders {
                 ScanLimit limit=new ScanLimit();
                 for(int i=0;i<config.length() && limit.remaining>0 && !closed;i++) {
                     JSONObject p=config.getJSONObject(i);
+                    String system=p.getString("id");
+                    boolean pc="vn".equals(system)||"rpgm".equals(system);
+                    boolean automatic=p.optBoolean("automatic",false);
+                    if(pc&&p.optString("onlyUri87","").isEmpty()){
+                        try{
+                            java.util.Map<String,java.io.File> roots=roots121();
+                            Uri document=DocumentsContract.buildDocumentUriUsingTree(tree,root);
+                            java.io.File managed=resolveLocal121(document,roots);
+                            LocalScan121 scanner=new LocalScan121(new JSONArray().put(p),groups,roots);
+                            int remaining=128;
+                            for(java.io.File folder:LocalGameDiscovery121.pcFolders(managed,system)){
+                                // The full SAF scan below already covers PC/<console>,
+                                // including compressed games and deeply nested folders.
+                                if(!automatic&&!folder.getParentFile().equals(managed))continue;
+                                java.util.List<LocalGameDiscovery121.Game> found=new java.util.ArrayList<>();
+                                remaining=LocalGameDiscovery121.discoverPc(folder,system,0,remaining,()->closed,found);
+                                for(LocalGameDiscovery121.Game game:found)scanner.add(game);
+                            }
+                            limit.partial|=scanner.partial||remaining==0;
+                        }catch(Exception ex){limit.partial=true;}
+                        if(automatic)continue;
+                    }
                     ScanEntry brand=scanDirectory(tree,root,validName(p.getString("brand")),limit);
                     if(brand==null) continue;
                     ScanEntry console=scanDirectory(tree,brand.id,validName(p.getString("folder")),limit);
@@ -645,7 +669,7 @@ public final class ForjaFolders {
                         }else if(!entry.directory()&&(lower.endsWith(".tar")||lower.endsWith(".gz"))){
                             if(!p.optBoolean("automatic",false))limit.otherArchives++;
                             continue;
-                        }else if(entry.directory()&&java.util.Arrays.asList("vn","rpgm").contains(p.getString("id"))){
+                        }else if(entry.directory()&&pc){
                             try{
                                 java.util.Map<String,java.io.File> roots=roots121();
                                 java.io.File local=resolveLocal121(Uri.parse(uri),roots);
@@ -733,16 +757,24 @@ public final class ForjaFolders {
     @JavascriptInterface public boolean vnRuntimeAvailable102(){
         return !closed&&((MainActivity)activity).hasVnRuntime102();
     }
-    @JavascriptInterface public void cancelVn102(String request){
-        if(request!=null)vnPending102.compareAndSet(request,null);
+    // WebView builds a fresh Java String on each call. Compare the value and
+    // then atomically clear only the exact launch we observed.
+    static void cancelLaunch(java.util.concurrent.atomic.AtomicReference<String> pending,String request){
+        String active=pending.get();
+        if(active!=null&&active.equals(request))pending.compareAndSet(active,null);
     }
+    @JavascriptInterface public void cancelVn102(String request){cancelLaunch(vnPending102,request);}
     @JavascriptInterface public void launchVn102(String json,String request){
-        if(closed||request==null||!request.matches("[0-9]{1,40}")||json==null||json.length()>16000)return;
+        if(closed||request==null||!request.matches("[0-9]{1,40}"))return;
+        if(json==null||json.length()>16000){
+            vnResult102(request,false,"A configuração da VN ultrapassa o limite. Reduza os comandos ou o tamanho do caminho.","");return;
+        }
         if(!vnPending102.compareAndSet(null,request)){
             vnResult102(request,false,"Já existe uma preparação VN em andamento.","");return;
         }
         worker.execute(()->{
             try{
+                if(vnPending102.get()!=request)return;
                 if(rpgPending113.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Outra operação em andamento");
                 if(!vnRuntimeAvailable102())throw new java.io.IOException("Motor VN indisponível neste APK");
                 JSONObject data=new JSONObject(json);
@@ -754,20 +786,20 @@ public final class ForjaFolders {
                 final String generalPerformance=vnPerformance108(data.optJSONObject("performanceGeneral")).toString();
                 final boolean universal=data.optBoolean("universal112",false);
                 final String captureDir=vnCaptureDir104();
-                VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||!request.equals(vnPending102.get()));
+                VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||request!=vnPending102.get());
                 // Original game-local saves are imported on the worker, never
                 // overwritten, and remain separated by the selected engine.
                 String imported="";
-                if(!closed&&request.equals(vnPending102.get()))try{
+                if(!closed&&request==vnPending102.get())try{
                     if(!plan.saves.isDirectory()&&!plan.saves.mkdirs())throw new java.io.IOException("Pasta de saves indisponível");
-                    RenPyOriginalSaves.Result result=RenPyOriginalSaves.run(plan.game,plan.saves);
+                    RenPyOriginalSaves.Result result=RenPyOriginalSaves.run(plan.originalGame,plan.saves,()->closed||request!=vnPending102.get());
                     if(result.copied>0||result.conflicts>0)imported=result.message();
                 }catch(java.io.IOException e){imported="Importação de saves originais incompleta; os arquivos originais foram preservados.";}
                 final String importMessage=imported;
                 activity.runOnUiThread(()->{
                     if(!vnPending102.compareAndSet(request,null)||closed){releaseVnWorkspace103(plan.workspace);return;}
                     try{
-                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir,data.optString("gameId"),performance,generalPerformance,universal);
+                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir,data.optString("gameId"),performance,generalPerformance,universal,data.optBoolean("portrait",false));
                         if(!importMessage.isEmpty())ForjaDiagnostics116.record(activity,"vn",importMessage);
                         vnResult102(request,true,"",plan.engine);
                     }catch(Exception ex){releaseVnWorkspace103(plan.workspace);ForjaDiagnostics116.record(activity,"vn","Falha ao abrir o motor: "+ex.getClass().getSimpleName());vnResult102(request,false,"Não foi possível abrir o motor VN. Consulte o diagnóstico.","");}
@@ -934,18 +966,22 @@ public final class ForjaFolders {
     }
     private final java.util.concurrent.atomic.AtomicReference<String> rpgPending113=new java.util.concurrent.atomic.AtomicReference<>();
     @JavascriptInterface public boolean rpgRuntimeAvailable113(){return !closed&&(((MainActivity)activity).hasRpgActivity113("modern")||((MainActivity)activity).hasRpgActivity113("classic"));}
-    @JavascriptInterface public void cancelRpg113(String request){if(request!=null)rpgPending113.compareAndSet(request,null);}
+    @JavascriptInterface public void cancelRpg113(String request){cancelLaunch(rpgPending113,request);}
     @JavascriptInterface public void launchRpg113(String json,String request){
-        if(closed||json==null||json.length()>16000||request==null||!request.matches("[0-9]{1,40}"))return;
+        if(closed||request==null||!request.matches("[0-9]{1,40}"))return;
+        if(json==null||json.length()>16000){
+            rpgResult113(request,false,"A configuração do RPG Maker ultrapassa o limite. Reduza os comandos ou o tamanho do caminho.");return;
+        }
         if(!rpgPending113.compareAndSet(null,request)){rpgResult113(request,false,"Já existe uma preparação RPG Maker em andamento.");return;}
         worker.execute(()->{
             java.io.File workspace=null;
             try{
+                if(rpgPending113.get()!=request)return;
                 if(activeExtraction.get()!=null||publicExport84.get()!=null||vnPending102.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Outra operação em andamento");
                 JSONObject data=new JSONObject(json);
                 String id=data.getString("gameId"),source=data.getString("uri"),name=data.getString("name");
                 if(!"rpgm".equals(data.getString("system"))||!id.equals("saf53:rpgm:"+source)||id.length()>4096||name.trim().isEmpty()||name.length()>256)throw new SecurityException("Identidade RPG Maker inválida");
-                java.util.function.BooleanSupplier cancelled=()->closed||!request.equals(rpgPending113.get());
+                java.util.function.BooleanSupplier cancelled=()->closed||request!=rpgPending113.get();
                 java.io.File game;String token=data.optString("root","");
                 if(!token.isEmpty()){
                     java.io.File manifests=internalExtraction82();ZipExtraction.copyRoot(manifests,token);
@@ -972,7 +1008,7 @@ public final class ForjaFolders {
                 activity.runOnUiThread(()->{
                     if(!rpgPending113.compareAndSet(request,null)||closed){releaseVnWorkspace103(cleanup);return;}
                     try{
-                        ((MainActivity)activity).openRpg113(selected,cleanup,kind,source,name,capture,controls,show,universal,performance);
+                        ((MainActivity)activity).openRpg113(selected,cleanup,kind,source,name,capture,controls,show,universal,performance,data.optBoolean("portrait",false));
                         rpgResult113(request,true,"");
                     }catch(Exception ex){releaseVnWorkspace103(cleanup);ForjaDiagnostics116.failure(activity,"rpgm",ex);rpgResult113(request,false,"Não foi possível abrir o RPG Maker. Consulte o diagnóstico.");}
                 });
@@ -981,7 +1017,11 @@ public final class ForjaFolders {
                 if(rpgPending113.compareAndSet(request,null)&&!closed){
                     ForjaDiagnostics116.begin(activity,"rpgm","Preparação RPG Maker");
                     ForjaDiagnostics116.failure(activity,"rpgm",ex);
-                    rpgResult113(request,false,ex instanceof VnWorkspace103.InsufficientSpace?"Espaço insuficiente para preparar a cópia RPG Maker.":"Não foi possível preparar RPG Maker. Consulte o diagnóstico.");
+                    String reason="Não foi possível preparar RPG Maker. Consulte o diagnóstico.";
+                    if(ex instanceof VnWorkspace103.InsufficientSpace)reason="Espaço insuficiente para preparar a cópia RPG Maker.";
+                    else if(RpgLaunchSource113.UNSUPPORTED.equals(ex.getMessage()))reason=RpgLaunchSource113.UNSUPPORTED;
+                    else if(ex instanceof SecurityException)reason="Confira a autorização da pasta do jogo RPG Maker.";
+                    rpgResult113(request,false,reason);
                 }
             }
         });
@@ -1272,7 +1312,8 @@ public final class ForjaFolders {
                     result.put("nativeTitle122",metadata[0]).put("nativeVersion122",metadata[1]);
                     result.put("nativeRenpy123",VnLaunchSource.detect(gameDir));
                 }else if("rpgm".equals(data.getString("system"))){
-                    RpgLaunchSource113.archive(stage,data.getString("member"));
+                    String[] metadata=RpgMetadata.read(RpgLaunchSource113.archive(stage,data.getString("member")));
+                    result.put("nativeTitle122",metadata[0]).put("nativeVersion122",metadata[1]);
                 }
                 String treeHash83=ZipExtraction.treeDigest83(stage,()->extractionCancelled(request));
                 if(extractionCancelled(request))throw new java.io.IOException();
@@ -1709,6 +1750,19 @@ public final class ForjaFolders {
             throw new java.io.IOException();
         }finally{if(bitmap!=null)bitmap.recycle();if(!tmp.delete())android.util.Log.w("Forja","Temporary cover could not be removed");}
     }
+    @JavascriptInterface public void previewLocalCover(String system,String source,String request){
+        if(closed||request==null||!request.matches("[0-9]{1,40}"))return;
+        worker.execute(()->{
+            String image="";
+            try{
+                if(!closed&&source!=null&&source.length()<=4096&&("vn".equals(system)||"rpgm".equals(system))){
+                    java.io.File root=resolveLocal121(Uri.parse(source),roots121());
+                    image=LocalGameCover.find(root,system);
+                }
+            }catch(Exception ignored){}
+            if(!closed)evaluate("window.ForjaCoverPreview && window.ForjaCoverPreview("+JSONObject.quote(request)+","+JSONObject.quote(image)+")");
+        });
+    }
     @JavascriptInterface public void readGameCovers(String json,String request){
         if(closed||json==null||json.length()>16000||request==null||request.length()>40)return;
         worker.execute(()->{
@@ -2063,7 +2117,9 @@ public final class ForjaFolders {
     private void translationMessage117(String m){activity.runOnUiThread(()->{if(!closed&&!activity.isFinishing())new android.app.AlertDialog.Builder(activity).setTitle("Tradução").setMessage(m).setPositiveButton("Fechar",null).show();});}
     @JavascriptInterface public void translation117(String json,String action){
         if(closed||json==null||json.length()>16000||!java.util.Arrays.asList("extract","export","missing","prompt","import","manage","toggle","offline").contains(action))return;
-        if(!translationBusy117.compareAndSet(false,true))return;
+        if(!translationBusy117.compareAndSet(false,true)){
+            activity.runOnUiThread(()->{if(!closed)android.widget.Toast.makeText(activity,"Aguarde a tradução em andamento.",android.widget.Toast.LENGTH_SHORT).show();});return;
+        }
         worker.execute(()->{boolean pending=false;try{
             if(vnPending102.get()!=null||rpgPending113.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Feche o jogo antes de editar a tradução.");
             JSONObject data=new JSONObject(json);String sys=data.getString("system"),uri=data.getString("uri"),id=data.getString("gameId");
@@ -2085,7 +2141,7 @@ public final class ForjaFolders {
                     VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed);
                     pending=true;
                     activity.runOnUiThread(()->{try{
-                        ((MainActivity)activity).openVn117(plan,false,"android","{}",null,id,"{}","{}",false,true);
+                        ((MainActivity)activity).openVn117(plan,false,"android","{}",null,id,"{}","{}",false,false,true);
                     }catch(Exception e){releaseVnWorkspace103(plan.workspace);translationBusy117.set(false);translationMessage117("Não foi possível iniciar a extração VN.");}});
                     return;
                 }
@@ -2117,7 +2173,7 @@ public final class ForjaFolders {
                 final java.io.File chosen=game,cleanup=workspace;final String title=data.getString("name");
                 pending=true;
                 activity.runOnUiThread(()->{try{
-                    ((MainActivity)activity).openRpg117(chosen,cleanup,"classic",uri,title,null,"{}",false,false,"{}",true);
+                    ((MainActivity)activity).openRpg117(chosen,cleanup,"classic",uri,title,null,"{}",false,false,"{}",false,true);
                 }catch(Exception e){releaseVnWorkspace103(cleanup);translationBusy117.set(false);translationMessage117("Não foi possível iniciar a extração RPG Maker.");}});
             }else if("toggle".equals(action)){
                 boolean enabled=ForjaTranslations.enabled(dir);if(!enabled&&ForjaTranslations.patch(dir).length()==0)throw new java.io.IOException("Importe ou edite uma tradução primeiro.");

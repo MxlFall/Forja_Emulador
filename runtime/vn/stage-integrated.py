@@ -51,8 +51,8 @@ ENV = r'''
                 if(forjaWorkspaceLock109==null)throw new java.io.IOException("VN workspace already running");
                 if(!game.isDirectory()||!game.canRead())throw new java.io.IOException("VN workspace no longer available");
             }
-            forjaSessionLogs=logs;
             com.mxlfall.forjaemulador.ForjaDiagnostics116.attachVnLogs(this,logs);
+            forjaSessionLogs=logs;
             nativeSetEnv("FORJA_LAUNCH_EPOCH",Double.toString(System.currentTimeMillis()/1000.0));
             com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"vn");
             com.mxlfall.forjaemulador.ForjaDiagnostics116.record(this,"vn","Diretórios e sessão Ren’Py preparados");
@@ -99,7 +99,7 @@ PRIVATE += r'''
 COMMON = r'''
     // Retain the lease until the SDL process actually exits, not merely until
     // the Activity returns a result while native threads may still access files.
-    private File forjaSessionLogs;
+    private volatile File forjaSessionLogs;
     private String forjaAssetVersion(String asset) throws java.io.IOException {
         try (java.io.BufferedReader in=new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open(asset),"UTF-8"))) {
             String version=in.readLine();
@@ -195,9 +195,39 @@ def stage_private_version(module, payload, expected):
         '<resources><string name="private_version" translatable="false">'
         + version + '</string></resources>\n', encoding="utf-8")
 
+def stage_presplash(assets):
+    """RAPT shares a single presplash between the two activities. Leave the bottom for live progress."""
+    import cairosvg
+    root = Path(__file__).resolve().parents[2]
+    ref = json.loads((root / "scripts/hatchable-v50-reference.json").read_text())
+    canvas = ET.fromstring('<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540">'
+                           '<rect width="960" height="540" fill="#141414"/></svg>')
+    for name, expected, y, width, height in (
+        ("forja-logo.svg", ref["approvedBrandAssets"]["assets/logos/forja-logo.svg"], 86, 166, 174),
+        ("forja-wordmark.svg", ref["originalDesignWordmarkHash"], 278, 216, 86),
+    ):
+        data = (root / "app/src/main/assets/assets/logos" / name).read_bytes()
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise RuntimeError("Unexpected Forja artwork: " + name)
+        vector = ET.fromstring(data)
+        vector.attrib.update(x=str((960-width)//2), y=str(y), width=str(width), height=str(height), fill="#d6b25a")
+        canvas.append(vector)
+    png = cairosvg.svg2png(bytestring=ET.tostring(canvas))
+    (assets / "android-presplash.png").write_bytes(png)
+    return hashlib.sha256(png).hexdigest()
+
 def patch_activity(path):
     source = path.read_text(encoding="utf-8")
     source = local_assets_only(source, path.with_name("Constants.java").read_text(encoding="utf-8"))
+    # Only an explicit portrait preference overrides the VN manifest default.
+    source = replace(source, 'super.onCreate(savedInstanceState);', '''
+        if (getIntent().getBooleanExtra("forja_portrait", false) && !isInMultiWindowMode() &&
+                (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_TYPE_MASK)
+                    != android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) {
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT);
+        }
+        super.onCreate(savedInstanceState);''')
+    source = replace(source, 'super.onDestroy();', 'hideForjaLoading();\n        super.onDestroy();')
     source = replace(source, 'unpackData("private", getFilesDir());', PRIVATE)
     # Never record a successful version after a failed extraction.
     source = replace(source, 'toastError("Could not extract " + resource + " data.");',
@@ -281,12 +311,13 @@ def main():
     for generation in ("7","8"):
         (args.output/"assets"/("forja"+generation)/"controls.sha256").write_text(report["controls"][generation]["source_sha256"]+"\n",encoding="ascii")
     report["control_art_sha256"]=port_controls.stage_art(args.output)
+    report["presplash_sha256"]=stage_presplash(args.output/"assets")
     (args.output/"assets/forja-vn-runtime.json").write_text(json.dumps(report,sort_keys=True))
     # Debug-only overlay, no launcher filter and no exported game activity.
     (args.output/"AndroidManifest.xml").write_text('''<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-      <activity android:name="org.renpy.android.PythonSDLActivity" android:exported="false" android:process=":renpy8" android:excludeFromRecents="true" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"/>
-      <activity android:name="org.renpy.android.ForjaLegacyActivity" android:exported="false" android:process=":renpy7" android:excludeFromRecents="true" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"/>
+      <activity android:name="org.renpy.android.PythonSDLActivity" android:exported="false" android:process=":renpy8" android:screenOrientation="sensorLandscape" android:excludeFromRecents="true" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"/>
+      <activity android:name="org.renpy.android.ForjaLegacyActivity" android:exported="false" android:process=":renpy7" android:screenOrientation="sensorLandscape" android:excludeFromRecents="true" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"/>
     </application>
 </manifest>''',encoding="utf-8")
     print("Generated debug-only dual runtime library and assets")

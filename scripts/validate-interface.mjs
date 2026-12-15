@@ -41,6 +41,12 @@ for (const [name,id] of Object.entries(data.paths)) {
 const a=source.indexOf('const systems=['),b=source.indexOf('const paths=',a);
 assert.ok(a>=0 && b>a);
 const systems=vm.runInNewContext(source.slice(a,b)+'; systems');
+// ForjaVisual resolves these resources by name in the native game menus.
+const menuPaths=vm.runInNewContext(source.slice(b,source.indexOf(';',b))+';paths');
+for(const key of 'add back chip close download eye filter flash folder folderopen game globe grid info key more play restart save screen settings sort trash upload'.split(' ')){
+  const xml=fs.readFileSync('app/src/main/res/drawable/forja_ui_'+key+'.xml','utf8');
+  assert.equal(xml.match(/android:pathData="([^"]+)"/)?.[1],menuPaths[key],'Ícone nativo divergente: '+key);
+}
 assert.equal(systems.length,43);
 assert.equal(new Set(systems.map(s=>s.brand)).size,14);
 const mark101=read('assets/logos/forja-wordmark.svg');
@@ -80,6 +86,15 @@ assert.equal(planSync([old],[{...changed,system:'ps1',id:'ps1'}],false).added.le
 assert.equal(planSync([{...old,sourceUri53:undefined}],[changed],false).updates.length,0);
 console.log('Sincronização SAF: deduplicação, atualização, preservação de dados, buscas parciais e separação por console verificadas.');
 
+const vnRecord={...old,system:'vn',nameEdited:true,versionEdited:true,metadataOrigin:'Metadados internos',version:'Minha',engine:'Ren’Py 7'};
+const rechecked={...vnRecord,name:'Original',version:'2',engine:'Ren’Py (automático)'};
+assert.equal(planSync([vnRecord],[rechecked],false).updates.length,0);
+assert.equal(planSync([vnRecord],[{...rechecked,sourceUri53:'other'}],false).updates.length,0);
+const preferred=vm.runInNewContext(source.slice(source.indexOf('function preferredVnEngine('),source.indexOf('function engine10('))+';preferredVnEngine');
+const defaultEngine={'engine.default.vn':'Ren’Py 8'};
+assert.equal(preferred(vnRecord,defaultEngine),'Ren’Py 7');
+assert.equal(preferred(rechecked,defaultEngine),'Ren’Py 8');
+assert.equal(preferred({...rechecked,engineEdited:true},defaultEngine),'Ren’Py (automático)');
 const dataStart=source.indexOf('// BEGIN native per-game export'),dataEnd=source.indexOf('// END native per-game export',dataStart);
 assert.ok(dataStart>=0&&dataEnd>dataStart);
 const dataPayload=vm.runInNewContext(source.slice(dataStart,dataEnd)+';nativeGamePayload55',{safeName21:s=>s});
@@ -114,6 +129,43 @@ assert.equal(due57(1000,1000,301000),true);
 assert.equal(due57(undefined,1000,60999),false);
 assert.equal(due57(undefined,1000,61000),true);
 console.log('Descoberta automática: intervalo por plataforma e limite global verificados.');
+{
+  const requests=[],timers=[],records=[];
+  let saved=0,now=1000000;
+  const bridge={scanGames:(config,request)=>requests.push({config:JSON.parse(config),request})};
+  const ctx=vm.createContext({
+    systems,games:records,prefs:{},window:{ForjaFolders:bridge},document:{hidden:false},Date:{now:()=>now},
+    page:'home',modal:null,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,
+    nativeDataRequest55:'',extractRequest61:'',copyRequest62:'',recoverRequest65:'',storageRequest89:'',
+    generalBusy78:false,generalRequest67:'',safeName21:s=>s,save:()=>saved++,toast:()=>{},render:()=>{},
+    setTimeout:fn=>timers.push(fn)
+  });
+  vm.runInContext(source.slice(source.indexOf("  let scanRequest53="),source.indexOf('  const beforeRenderNative57=')),ctx);
+  const schedule=()=>vm.runInContext('scheduleAuto57()',ctx);
+  schedule();schedule();assert.equal(timers.length,1);timers.shift()();
+  assert.deepEqual(requests[0].config.map(x=>x.id),['vn','rpgm']);
+  assert.ok(requests[0].config.every(x=>x.automatic&&x.brand==='PC'));
+  const game={system:'vn',name:'Pasta',nativeTitle122:'Jogo',uri:'content://test/game',dir:true,
+    nativeValidated121:true,files:[{name:'script.rpy',path:'game/script.rpy',uri:'content://test/script',size:20}]};
+  const data={groups:[game,game,{...game,archive:true},{...game,nativeValidated121:false}]};
+  ctx.window.ForjaNativeScanResult(requests[0].request,data);
+  assert.equal(records.length,1);assert.equal(records[0].name,'Jogo');assert.equal(saved,1);
+  records[0].name='Título escolhido';records[0].favorite=true;
+  schedule();timers.shift()();assert.equal(requests.length,1);
+  now+=300001;ctx.page='category';ctx.category='vn';schedule();timers.shift()();
+  ctx.window.ForjaNativeScanResult(requests[1].request,data);
+  assert.equal(records.length,1);assert.equal(records[0].name,'Título escolhido');assert.ok(records[0].favorite);
+  assert.equal(saved,1);
+  const remove=vm.runInContext(source.slice(source.indexOf('// BEGIN local removal preferences'),source.indexOf('// END local removal preferences'))+';rememberRemovedGames',ctx);
+  remove(new Set([records[0].id]));records.length=0;
+  now+=300001;schedule();timers.shift()();
+  ctx.window.ForjaNativeScanResult(requests.at(-1).request,data);
+  assert.equal(records.length,0,'A busca automática não deve desfazer a remoção manual');
+  assert.equal(planSync(records,[{...game,entryUri53:'content://test/script'}],false).added.length,1);
+  ctx.document.hidden=true;schedule();assert.equal(timers.length,0);
+  ctx.document.hidden=false;ctx.modal={};schedule();assert.equal(timers.length,0);
+  console.log('Busca automática .Forja: disparo, reconhecimento, duplicatas, preservação e pausa.');
+}
 
 const restoreStart58=source.indexOf('// BEGIN individual restore validation'),restoreEnd58=source.indexOf('// END individual restore validation',restoreStart58);
 assert.ok(restoreStart58>=0&&restoreEnd58>restoreStart58);
@@ -463,9 +515,22 @@ assert.ok(vnPayload102({...vnArchive103,size:11},'Ren’Py 7').error);
 assert.ok(vnPayload102({...vnArchive103,extractedUri64:'wrong'},'Ren’Py 7').error);
 console.log('VN launch request validated');
 
+const trRequest=vm.runInNewContext(source.slice(source.indexOf("function translationRequest("),source.indexOf("if(window.ForjaFolders&&typeof window.ForjaFolders.translation117"))+";translationRequest",{vnPayload102,preferredVnEngine:preferred});
+const noExtraction={...vnGame102,archiveMember60:'game/script.rpy'};
+assert.equal(trRequest(noExtraction,'extract',{}).extract,true);
+for(const action of ['export','toggle','import','manage','missing','offline','prompt']){
+  assert.equal(trRequest(noExtraction,action,{}).gameId,noExtraction.id);
+  assert.ok(trRequest({...noExtraction,id:'wrong'},action,{}).error);
+}
 const vnDefaultsStart104=source.indexOf('// BEGIN VN launcher control defaults'),vnDefaultsEnd104=source.indexOf('// END VN launcher control defaults',vnDefaultsStart104);
 assert.ok(vnDefaultsStart104>=0&&vnDefaultsEnd104>vnDefaultsStart104);
 const vnDefaults104=vm.runInNewContext(source.slice(vnDefaultsStart104,vnDefaultsEnd104)+';vnControlDefaults104');
+const gamePortrait=vm.runInNewContext(source.slice(vnDefaultsStart104,vnDefaultsEnd104)+';gamePortrait');
+const orientationPrefs={'global|Vídeo|Orientação da tela':'Retrato','console:vn|Vídeo|Orientação da tela':'Automática','game:g|Vídeo|Orientação da tela':'Retrato'};
+assert.equal(gamePortrait({system:'vn',id:'x'},{}),false);
+assert.equal(gamePortrait({system:'vn',id:'x'},orientationPrefs),false);
+assert.equal(gamePortrait({system:'vn',id:'g'},orientationPrefs),true);
+assert.equal(gamePortrait({system:'vn',id:'g'},{...orientationPrefs,'game:g|Vídeo|Orientação da tela':'Paisagem'}),false);
 const vnPrefs104={'global|Aparência dos controles|Estilo de botões':'Dourado','console:vn|Controles de PC|Tamanho do teclado':'Médio','game:g|Controles de PC|Abrir teclado automaticamente':true};
 const vnSettings104=vnDefaults104({id:'g'},vnPrefs104,{'layout:game:g|vn':[['Forja',50,10],['Enter',91,88],['inexistente',20,20]]},{'game:g|vn':{1:{size:150,opacity:50}}},{});
 assert.equal(vnSettings104['controls.color'],'gold');assert.equal(vnSettings104['keyboard.mode'],'auto');assert.equal(vnSettings104['keyboard.size'],'medium');assert.equal(vnSettings104['layout.v1.ok.x'],'0.91');assert.equal(vnSettings104['layout.v1.ok.size'],'150');assert.equal(vnSettings104['layout.v1.ok.opacity'],'50');assert.equal(vnSettings104['layout.v1.inexistente.x'],undefined);

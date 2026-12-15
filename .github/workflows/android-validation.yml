@@ -247,18 +247,34 @@ jobs:
           pkg=com.mxlfall.forjaemulador
           "$adb" shell am force-stop "$pkg"
           "$adb" shell input keyevent 82
+          # Reproduce a phone locked in portrait on this disposable emulator.
+          "$adb" shell settings put system user_rotation 0
+          "$adb" shell settings put system accelerometer_rotation 0
+          test "$("$adb" shell settings get system accelerometer_rotation | tr -d '\r')" = 0
           "$adb" shell am start -W -n "$pkg/.RuntimeSmokeActivity"
           deadline=$((SECONDS+280))
           result=""
           while (( SECONDS < deadline )); do
             result="$("$adb" shell run-as "$pkg" cat files/runtime-smoke-result.txt 2>/dev/null | tr -d '\r' || true)"
             if [[ "$result" == PASS* || "$result" == FAIL* ]]; then break; fi
-            sleep 3
+            for engine in 7 8; do
+              frame="$RUNNER_TEMP/forja-vn-$engine.png"
+              if [[ ! -f "$frame" ]] && "$adb" shell pidof "$pkg:renpy$engine" >/dev/null; then
+                "$adb" exec-out screencap -p > "$RUNNER_TEMP/frame.png"
+                if "$RUNNER_TEMP/forja-brand-venv/bin/python" scripts/check-vn-loading.py "$RUNNER_TEMP/frame.png"; then
+                  mv "$RUNNER_TEMP/frame.png" "$frame"
+                  echo "RenPy $engine em paisagem com marca e progresso"
+                fi
+              fi
+            done
+            sleep 0.5
           done
           printf '%s\n' "$result" | tee "$RUNNER_TEMP/forja-runtime-smoke.txt"
           "$adb" logcat -d -v threadtime > "$RUNNER_TEMP/forja-runtime-logcat.txt" || true
           grep -E 'ForjaVN|ForjaModern|Python|python|AndroidRuntime|com.mxlfall.forjaemulador|SDL|Fatal signal' "$RUNNER_TEMP/forja-runtime-logcat.txt" | tail -n 500 || true
           [[ "$result" == PASS* ]]
+          test -s "$RUNNER_TEMP/forja-vn-7.png"
+          test -s "$RUNNER_TEMP/forja-vn-8.png"
           tr -d '\r' < "$RUNNER_TEMP/forja-block7.txt" > "$RUNNER_TEMP/forja-block7-normalized.txt"
           grep -Fxq 'INSTRUMENTATION_RESULT: forja_block7=PASS' "$RUNNER_TEMP/forja-block7-normalized.txt"
           grep -Fxq 'INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/forja-block7-normalized.txt"
@@ -274,5 +290,6 @@ jobs:
             ${{ runner.temp }}/forja-block7.txt
             ${{ runner.temp }}/forja-runtime-logcat.txt
             ${{ runner.temp }}/forja-runtime-smoke.txt
+            ${{ runner.temp }}/forja-vn-*.png
           retention-days: 7
           if-no-files-found: error

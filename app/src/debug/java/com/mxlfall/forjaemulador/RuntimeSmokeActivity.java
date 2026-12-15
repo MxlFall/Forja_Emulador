@@ -11,8 +11,8 @@ import java.nio.file.Files;
 /** Debug-only normal-process exercise of the same launch methods as the library. */
 public final class RuntimeSmokeActivity extends MainActivity {
     private final Handler handler=new Handler(Looper.getMainLooper());
-    private File root,report,marker,logs;
-    private int phase=0;
+    private File root,report,marker,logs,privateSave,originalSave;
+    private int phase=0,initialOrientation;
     private long deadline;
     private boolean done;
     private final Runnable tick=this::poll;
@@ -21,6 +21,8 @@ public final class RuntimeSmokeActivity extends MainActivity {
         try{
             report=new File(getFilesDir(),"runtime-smoke-result.txt");
             if(report.exists()&&!report.delete())throw new java.io.IOException("Old smoke result");
+            if(state!=null)throw new AssertionError("Launcher recreated during the engine sequence");
+            initialOrientation=getResources().getConfiguration().orientation;
             root=Files.createTempDirectory(getCacheDir().toPath(),"runtime-smoke-").toFile().getCanonicalFile();
             deadline=SystemClock.elapsedRealtime()+30000;
             handler.postDelayed(tick,500);
@@ -30,9 +32,14 @@ public final class RuntimeSmokeActivity extends MainActivity {
         if(done)return;
         try{
             long now=SystemClock.elapsedRealtime();
-            if(phase==0||phase==2||phase==4){
+            if(phase%2==0){
                 if(hasWindowFocus()&&!vnSessionActive110()){
-                    if(phase==4){startMv();phase=5;deadline=now+65000;}
+                    if(phase==14){
+                        if(getResources().getConfiguration().orientation==initialOrientation){
+                            complete("PASS RenPy 7 and 8 script execution; RPG Maker MV and MZ WebView JavaScript in landscape; RGSS 1, 2 and 3 graphics and isolated save/load; launcher restored");return;
+                        }
+                    }else if(phase>=8){startClassic(phase/2-3);phase++;deadline=now+45000;}
+                    else if(phase>=4){startModern(phase==4?"MV":"MZ");phase++;deadline=now+65000;}
                     else{startVn(phase==0?"7":"8");phase++;deadline=now+90000;}
                 }
             }else if(phase==1||phase==3){
@@ -40,10 +47,21 @@ public final class RuntimeSmokeActivity extends MainActivity {
                 if(read(marker).contains(expected)){
                     phase++;deadline=now+30000;
                 }
-            }else if(phase==5&&read(marker).contains("runtime-fixture-js-executed")){
-                complete("PASS RenPy 7 and 8 script execution; RPG Maker MV WebView JavaScript");return;
+            }else if(phase==5&&read(marker).contains("runtime-fixture-js-executed-MV-landscape")){
+                finishActivity(RPG_REQUEST113);
+                phase=6;deadline=now+30000;
+            }else if(phase==7&&read(marker).contains("runtime-fixture-js-executed-MZ-landscape")){
+                finishActivity(RPG_REQUEST113);
+                phase=8;deadline=now+30000;
+            }else if(phase>=9&&read(marker).equals("PASS RGSS "+(phase/2-3))){
+                if(!privateSave.isFile()||privateSave.length()==0||originalSave.exists())
+                    throw new AssertionError("RGSS save outside the private game folder");
+                finishActivity(RPG_REQUEST113);
+                phase++;deadline=now+30000;
+                // The previous isolated Ruby process terminates after onDestroy.
+                handler.postDelayed(tick,1500);return;
             }
-            if(now>=deadline)throw new AssertionError("Timeout phase "+phase+"; "+read(new File(getFilesDir(),phase==5?"diagnostic-rpgm.txt":"diagnostic-vn.txt"))+"; startup: "+read(logs==null?null:new File(logs,"startup.txt"))+"; traceback: "+read(logs==null?null:new File(logs,"traceback.txt")));
+            if(now>=deadline)throw new AssertionError("Timeout phase "+phase+"; "+read(new File(getFilesDir(),phase>=5?"diagnostic-rpgm.txt":"diagnostic-vn.txt"))+"; startup: "+read(logs==null?null:new File(logs,"startup.txt"))+"; traceback: "+read(logs==null?null:new File(logs,"traceback.txt")));
             handler.postDelayed(tick,300);
         }catch(Throwable e){fail(e);}
     }
@@ -67,16 +85,31 @@ public final class RuntimeSmokeActivity extends MainActivity {
         String uri="content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+version;
         VnLaunchSource.Plan plan=VnLaunchSource.plan(game,new File(getFilesDir(),"vn-data"),"saf53:vn:"+uri,version);
         logs=new File(plan.saves.getParentFile(),"logs");
-        openVn102(plan,false,"manual","{}","","saf53:vn:"+uri,"{}","{}",false);
+        openVn102(plan,false,"manual","{}","","saf53:vn:"+uri,"{}","{}",false,false);
     }
-    private void startMv()throws Exception{
-        File mv=new File(root,"mv"),js=new File(mv,"js"),data=new File(mv,"data");
-        if(!js.mkdirs()||!data.mkdirs())throw new java.io.IOException("MV fixture directory");
-        Files.write(new File(mv,"index.html").toPath(),"<html><body><script src=\"js/rpg_core.js\"></script></body></html>".getBytes(StandardCharsets.UTF_8));
-        Files.write(new File(js,"rpg_core.js").toPath(),"console.log('FORJA_DIAG runtime-fixture-js-executed');".getBytes(StandardCharsets.UTF_8));
+    private void startModern(String engine)throws Exception{
+        File game=new File(root,engine),base=engine.equals("MV")?new File(game,"www"):game;
+        File js=new File(base,"js"),data=new File(base,"data");
+        if(!js.mkdirs()||!data.mkdirs())throw new java.io.IOException("RPG Maker fixture directory");
+        String core=engine.equals("MV")?"rpg_core.js":"rmmz_core.js";
+        String html="<html><body><script src=\"js/"+core+"\"></script></body></html>";
+        String script="requestAnimationFrame(function check(){if(innerWidth>innerHeight&&innerHeight>0)"
+            +"console.log('FORJA_DIAG runtime-fixture-js-executed-"+engine+"-landscape');else requestAnimationFrame(check);});";
+        Files.write(new File(base,"index.html").toPath(),html.getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(js,core).toPath(),script.getBytes(StandardCharsets.UTF_8));
         Files.write(new File(data,"System.json").toPath(),"{}".getBytes(StandardCharsets.UTF_8));
         marker=new File(getFilesDir(),"diagnostic-rpgm.txt");
-        openRpg113(mv,null,"modern","content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName(),"Forja MV fixture","","{}",false,false,"{}");
+        openRpg113(game,null,"modern","content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+engine,"Forja "+engine+" fixture","","{}",false,false,"{}",false);
+    }
+    private void startClassic(int generation)throws Exception{
+        File game=new File(root,"rgss"+generation);
+        ClassicSmokeGame.create(game,generation);
+        String uri="content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+"rgss"+generation;
+        String save="Save01."+ClassicSmokeGame.EXT[generation-1];
+        privateSave=new File(getFilesDir(),"rpgm-data/"+ForjaTranslations.digest("rpgm\n"+uri)+"/Saves/"+save);
+        originalSave=new File(game,save);
+        marker=new File(game,"started.txt");
+        openRpg113(game,null,RpgLaunchSource113.kind(game),uri,"Forja RGSS "+generation,"","{}",false,false,"{}",false);
     }
     private static String read(File f){
         if(f==null||!f.isFile())return "(missing)";

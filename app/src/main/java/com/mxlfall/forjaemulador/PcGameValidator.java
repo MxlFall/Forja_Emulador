@@ -64,13 +64,29 @@ final class PcGameValidator {
         File plain=child(dir,stem+".rpy"),compiled=child(dir,stem+".rpyc");
         return (plain!=null&&script(plain))||(compiled!=null&&script(compiled));
     }
+    private static final java.util.regex.Pattern START=java.util.regex.Pattern.compile(
+        "\\s*label\\s+start\\s*(?:\\([^)]*\\)\\s*)?:\\s*(?:#.*)?");
+    private static boolean startsLabel(StringBuilder line){
+        return line.length()<=4096&&START.matcher(line).matches();
+    }
     static boolean startsGame(File f){
         if(!f.getName().toLowerCase(Locale.ROOT).endsWith(".rpy"))return false;
-        try(BufferedReader in=new BufferedReader(new InputStreamReader(new FileInputStream(f),"UTF-8"))){
-            int size=0;String line;
-            while(size<262144&&(line=in.readLine())!=null){
-                size+=line.length()+1;
-                if(line.matches("\\s*label\\s+start\\s*(?:\\([^)]*\\))?\\s*:\\s*(?:#.*)?"))return true;
+        // A single line can occupy an entire script. Never allocate a line
+        // larger than the probe needs or read past the inspection budget.
+        try(Reader in=new InputStreamReader(new FileInputStream(f),"UTF-8")){
+            char[] block=new char[4096];
+            StringBuilder line=new StringBuilder();
+            int remaining=262144;
+            while(remaining>0){
+                int n=in.read(block,0,Math.min(block.length,remaining));
+                if(n<0)return startsLabel(line);
+                remaining-=n;
+                for(int i=0;i<n;i++){
+                    if(block[i]=='\n'||block[i]=='\r'){
+                        if(startsLabel(line))return true;
+                        line.setLength(0);
+                    }else if(line.length()<=4096)line.append(block[i]);
+                }
             }
         }catch(IOException ignored){}
         return false;

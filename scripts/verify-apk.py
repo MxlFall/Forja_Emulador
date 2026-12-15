@@ -47,6 +47,8 @@ def main():
                 require(apk.getinfo("assets/"+name).file_size > 0,"Recurso VN ausente: "+name)
             report=json.loads(apk.read("assets/forja-vn-runtime.json"))
             require(report["shared_jni"]["compatible"],"JNI VN não validado")
+            require(hashlib.sha256(apk.read("assets/android-presplash.png")).hexdigest()==report["presplash_sha256"],
+                    "Tela de carregamento VN divergente")
             with apk.open("assets/private.mp3") as private:
                 version = hashlib.file_digest(private, "sha256").hexdigest()
             require(version == report["engines"]["8"]["assets"]["private.mp3"], "Bootstrap Ren'Py 8 alterado")

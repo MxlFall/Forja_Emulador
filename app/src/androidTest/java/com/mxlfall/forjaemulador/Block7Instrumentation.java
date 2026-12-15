@@ -30,15 +30,43 @@ public final class Block7Instrumentation extends Instrumentation {
         Bundle result=new Bundle();
         try{
             Context context=getTargetContext();
+            java.util.concurrent.atomic.AtomicReference<String> launch=new java.util.concurrent.atomic.AtomicReference<>(new String("21"));
+            ForjaFolders.cancelLaunch(launch,"20");
+            check("21".equals(launch.get()),"An old cancellation stopped a newer launch");
+            ForjaFolders.cancelLaunch(launch,new String("21"));
+            check(launch.get()==null,"WebView launch cancellation by value");
             runtimes(context);
-            File root=Files.createTempDirectory(context.getCacheDir().toPath(),"block7-").toFile();
+            buttonArt(context);
+            File root=Files.createTempDirectory(context.getCacheDir().toPath(),"block7-").toFile().getCanonicalFile();
             try{
+                File rpg=new File(root,"rpg"),data=new File(rpg,"www/data");
+                check(data.mkdirs(),"RPG metadata fixture");
+                File system=new File(data,"System.json");
+                Files.write(system.toPath(),"{\"nested\":{\"gameTitle\":\"Ignore\"},\"gameTitle\":\"Ação\"}".getBytes(StandardCharsets.UTF_8));
+                Files.write(new File(rpg,"package.json").toPath(),"{\"version\":\"1.2\"}".getBytes(StandardCharsets.UTF_8));
+                String[] info=RpgMetadata.read(rpg);
+                check(Arrays.equals(info,new String[]{"Ação","1.2"}),"MV/MZ metadata "+Arrays.toString(info));
+                Files.write(system.toPath(),"{\"gameTitle\":\"Example\"} invalid".getBytes(StandardCharsets.UTF_8));
+                check(RpgMetadata.read(rpg)[0].isEmpty(),"Malformed title accepted");
+                Files.write(system.toPath(),"{bad".getBytes(StandardCharsets.UTF_8));
+                Files.write(new File(rpg,"Game.ini").toPath(),"[Game]\r\nTitle = Noite\r\n".getBytes(StandardCharsets.UTF_8));
+                check("Noite".equals(RpgMetadata.read(rpg)[0]),"RPG INI fallback");
+                File cover=new File(root,"cover-vn"),game=new File(cover,"game"),gui=new File(game,"gui");
+                check(gui.mkdirs(),"VN cover directory");
+                for(String name:new String[]{"script","options","gui"})
+                    Files.write(new File(game,name+".rpy").toPath(),"# fixture".getBytes(StandardCharsets.UTF_8));
+                File scene=new File(gui,"scene.png");
+                try(InputStream stream=context.getAssets().open("android-presplash.png")){Files.copy(stream,scene.toPath());}
+                check(LocalGameCover.find(cover,"vn").isEmpty(),"Scene mistaken for cover");
+                check(scene.renameTo(new File(gui,"window_icon.png")),"Cover name");
+                String preview=LocalGameCover.find(cover,"vn");
+                check(preview.startsWith("data:image/webp;base64,")&&preview.length()<132000,"Local cover preview");
                 translation(new File(root,"vn"),false);
                 translation(new File(root,"rpgm"),true);
             }finally{remove(root);}
             diagnostics(context);
             result.putString("forja_block7","PASS");
-            result.putString("coverage","Manifest/runtime isolation; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
+            result.putString("coverage","Launch cancellation, orientation, presplash, runtime isolation, button bitmaps, RPG metadata, local cover preview; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
             finish(Activity.RESULT_OK,result);
         }catch(Throwable error){
             result.putString("forja_block7","FAIL");
@@ -46,7 +74,43 @@ public final class Block7Instrumentation extends Instrumentation {
             finish(Activity.RESULT_CANCELED,result);
         }
     }
+    static void buttonArt(Context context)throws Exception{
+        Class<?> visual=Class.forName("com.mxlfall.forja.ForjaVisual",true,context.getClassLoader());
+        String[] menu=(String[])visual.getField("MENU_ICONS").get(null);
+        for(String key:menu){
+            int resource=context.getResources().getIdentifier("forja_ui_"+key,"drawable",context.getPackageName());
+            check(resource!=0&&context.getDrawable(resource)!=null,"Missing game menu icon: "+key);
+        }
+        // This package-private class only exists in the integrated RAPT library.
+        Class<?> type=Class.forName("com.mxlfall.forja.ForjaButtonArt",true,context.getClassLoader());
+        java.lang.reflect.Constructor<?> constructor=type.getDeclaredConstructor(Context.class);
+        constructor.setAccessible(true);
+        Object art=constructor.newInstance(context);
+        java.lang.reflect.Method load=type.getDeclaredMethod("load",String.class);
+        load.setAccessible(true);
+        JSONObject aliases;
+        try(ZipInputStream zip=new ZipInputStream(context.getAssets().open("forja-art/Forja_Botoes.zip"))){
+            ZipEntry index=zip.getNextEntry();
+            check(index!=null&&"migracao_v4.json".equals(index.getName()),"Missing button index");
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+            byte[] buffer=new byte[4096];int n;
+            while((n=zip.read(buffer))!=-1)bytes.write(buffer,0,n);
+            aliases=new JSONObject(bytes.toString("UTF-8"));
+        }
+        check(aliases.length()>=12,"Incomplete runtime button index");
+        for(Iterator<String> keys=aliases.keys();keys.hasNext();){
+            String old=keys.next(),path=aliases.getString(old);
+            android.graphics.Bitmap image=(android.graphics.Bitmap)load.invoke(art,old);
+            check(image!=null&&image.sameAs((android.graphics.Bitmap)load.invoke(art,path)),"Button mismatch: "+old);
+        }
+        check(load.invoke(art,"../03_comandos/ok.png")==null,"Unsafe icon path");
+    }
     static void runtimes(Context c)throws Exception{
+        try(java.io.InputStream input=c.getAssets().open("android-presplash.png")){
+            android.graphics.Bitmap splash=android.graphics.BitmapFactory.decodeStream(input);
+            check(splash!=null&&splash.getWidth()==960&&splash.getHeight()==540,"VN presplash");
+            splash.recycle();
+        }
         String[][] engines={
             {"org.renpy.android.PythonSDLActivity",":renpy8"},
             {"org.renpy.android.ForjaLegacyActivity",":renpy7"},
@@ -55,6 +119,7 @@ public final class Block7Instrumentation extends Instrumentation {
         };
         for(String[] engine:engines){
             ActivityInfo info=c.getPackageManager().getActivityInfo(new ComponentName(c.getPackageName(),engine[0]),0);
+            check(info.screenOrientation==ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,"Runtime orientation: "+engine[0]);
             check(!info.exported&&info.enabled&&info.processName.equals(c.getPackageName()+engine[1]),"Runtime missing or exposed: "+engine[0]);
         }
         Class.forName("com.mxlfall.forjaemulador.ForjaTranslationCenter",false,c.getClassLoader());

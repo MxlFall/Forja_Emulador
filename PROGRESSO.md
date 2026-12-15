@@ -278,4 +278,11 @@ Revisar primeiro as funções existentes na branch forja-rebuild do Forja antigo
 - O AAR compartilhado do Ren’Py usa os arquivos locais do APK. A preparação rejeita pacotes externos e verifica se as classes compiladas ainda dependem de Play Asset Delivery.
 - A versão dos dados privados do Ren’Py 8 acompanha o SHA-256 do arquivo integrado. A extração é refeita se faltar main.py, e uma falha de extração impede gravar o marcador de sucesso.
 - A [validação Android do commit 61231b5](https://github.com/MxlFall/Forja_Emulador/actions/runs/49459383872) passou em Android 10 x86_64. Os exemplos de teste executaram scripts no Ren’Py 7 e 8 e JavaScript no WebView do RPG Maker MV. Tradução, isolamento e diagnóstico passaram na instrumentação.
-- Para atualizar a v1.0.1, a versão candidata usa versionCode 3 e mantém o pacote e a configuração de assinatura. A geração do APK pessoal e a abertura dos jogos reais no Moto E7 ainda estão pendentes. Esta validação não comprova execução de MZ ou RGSS.
+- O [APK pessoal 1.0.2](https://github.com/MxlFall/Forja_Emulador/actions/runs/49461142434) foi gerado com versionCode 3. No teste físico uma VN abriu, mas faltaram a detecção automática, os ícones de alguns botões e a abertura em paisagem com a rotação bloqueada.
+
+## Candidato pessoal v1.0.3
+
+- O versionCode passa a 4. O pacote e a configuração de assinatura permanecem os mesmos para atualizar a 1.0.2 sem desinstalar.
+- A biblioteca procura jogos na pasta .Forja autorizada e preserva as edições do usuário. A abertura usa a identidade visual atual, mostra o progresso e permite cancelar. Os menus usam ícones locais e o jogo pode abrir em paisagem com a rotação do aparelho bloqueada.
+- A [validação em Android 10](https://github.com/MxlFall/Forja_Emulador/actions/runs/49475401403) testou o código antes do incremento da versão com exemplos sintéticos de Ren’Py 7 e 8 e RPG Maker MV, MZ, XP, VX e VX Ace.
+- No Moto E7, conferir a atualização mantendo a biblioteca e os saves, a descoberta da VN, os ícones de captura e do menu, a orientação ao entrar e sair e a abertura de jogos reais.
