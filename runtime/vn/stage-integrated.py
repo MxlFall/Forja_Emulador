@@ -20,6 +20,7 @@ def replace(source, old, new):
 
 ENV = r'''
         try {
+            android.util.Log.i("ForjaVN","Preparing launch environment");
             File game = new File(getIntent().getStringExtra("forja_game_dir")).getCanonicalFile();
             File save = new File(getIntent().getStringExtra("forja_save_dir")).getCanonicalFile();
             File data = new File(getFilesDir(),"vn-data").getCanonicalFile();
@@ -69,6 +70,7 @@ ENV = r'''
             nativeSetEnv("ANDROID_OLD_PUBLIC",logs.getPath());
             nativeSetEnv("FORJA_COMMON_DIR",installForjaCommon().getPath());
         } catch (java.io.IOException | RuntimeException error) {
+            android.util.Log.e("ForjaVN","Launch environment failed",error);
             com.mxlfall.forjaemulador.ForjaDiagnostics116.failure(this,"vn",error);
             throw new IllegalStateException("Forja VN launch preparation failed",error);
         }
@@ -148,6 +150,12 @@ def patch_activity(path):
     source = path.read_text(encoding="utf-8")
     source = replace(source, 'unpackData("private", getFilesDir());', PRIVATE)
     source = replace(source, 'nativeSetEnv("ANDROID_PRIVATE", getFilesDir().getAbsolutePath());', 'nativeSetEnv("ANDROID_PRIVATE", forjaPrivate.getAbsolutePath());')
+    # The RAPT bootstrap and Python entry point must agree with the versioned
+    # private extraction directory. Do not leave a second legacy root reference.
+    import re
+    source = re.sub(r'(?m)(nativeSetEnv\("ANDROID_ARGUMENT",\s*)getFilesDir\(\)\.getAbsolutePath\(\)(\);)',r'\1forjaPrivate.getAbsolutePath()\2',source)
+    source = replace(source, 'nativeSetEnv("ANDROID_PRIVATE", forjaPrivate.getAbsolutePath());',
+        'nativeSetEnv("ANDROID_PRIVATE", forjaPrivate.getAbsolutePath());\n        nativeSetEnv("ANDROID_ARGUMENT", forjaPrivate.getAbsolutePath());\n        android.util.Log.i("ForjaVN", "Private runtime prepared: "+(this instanceof ForjaLegacyActivity?"7":"8"));')
     needle = 'nativeSetEnv("ANDROID_APK", apkFilePath);'
     source = replace(source, needle, needle + ENV)
     i = source.rfind("}")

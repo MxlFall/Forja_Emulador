@@ -64,6 +64,9 @@ public final class Block7Instrumentation extends Instrumentation {
     // Exercise actual separate runtime processes; package declarations alone are not evidence.
     void launchFixtures123(Context c)throws Exception{
         File fixture=Files.createTempDirectory(c.getCacheDir().toPath(),"forja-launch-").toFile().getCanonicalFile();
+        MainActivity launcher=(MainActivity)startActivitySync(new android.content.Intent(c,MainActivity.class)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        waitForIdleSync();
         for(String version:new String[]{"7","8"}){
             File game=new File(fixture,"vn"+version+"/game");
             check(game.mkdirs(),"VN fixture");
@@ -74,7 +77,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 +"label splashscreen:\n"
                 +"    python:\n"
                 +"        with open('"+path+"', 'w') as out:\n"
-                +"            out.write(renpy.version_only)\n"
+                +"            out.write(str(renpy.version_only))\n"
                 +"    $ renpy.quit()\n"
                 +"    return\n"
                 +"label start:\n"
@@ -83,23 +86,49 @@ public final class Block7Instrumentation extends Instrumentation {
             Files.write(new File(game,"script.rpy").toPath(),script.getBytes(StandardCharsets.UTF_8));
             String id=ForjaTranslations.digest(fixture.getName()+version);
             File save=new File(c.getFilesDir(),"vn-data/"+id+"/RenPy"+version+"/Saves");
-            android.content.Intent intent=new android.content.Intent().setComponent(new ComponentName(c.getPackageName(),"7".equals(version)?"org.renpy.android.ForjaLegacyActivity":"org.renpy.android.PythonSDLActivity"))
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra("forja_game_dir",game.getPath()).putExtra("forja_save_dir",save.getPath());
-            ForjaDiagnostics116.begin(c,"vn","Runtime smoke "+version);
-            c.startActivity(intent);
-            awaitMarker123(marker,version+".",70000);
+            awaitLauncher123(launcher,30000);
+            VnLaunchSource.Plan plan=new VnLaunchSource.Plan(game,save,new File(save.getParentFile(),"Slots"),version,version);
+            runOnMainSync(()->{
+                try{launcher.openVn102(plan,false,"manual","{}","","saf53:vn:fixture:"+id,"{}","{}",false);}
+                catch(IOException e){throw new IllegalStateException("Launcher rejected VN fixture",e);}
+            });
+            try{awaitMarker123(marker,version+".",90000);}
+            catch(AssertionError error){
+                File logs=new File(save.getParentFile(),"logs");
+                throw new AssertionError(error.getMessage()+" | "+readTail123(new File(c.getFilesDir(),"diagnostic-vn.txt"))+
+                    " | startup: "+readTail123(new File(logs,"startup.txt"))+" | traceback: "+readTail123(new File(logs,"traceback.txt"))+" | progress: "+readTail123(new File(logs,"progress.txt")),error);
+            }
+
         }
         File mv=new File(fixture,"mv"),js=new File(mv,"js"),data=new File(mv,"data");
         check(js.mkdirs()&&data.mkdirs(),"MV fixture");
         Files.write(new File(mv,"index.html").toPath(),("<html><body><script src=\"js/rpg_core.js\"></script></body></html>").getBytes(StandardCharsets.UTF_8));
         Files.write(new File(js,"rpg_core.js").toPath(),"console.log('FORJA_DIAG runtime-fixture-js-executed');".getBytes(StandardCharsets.UTF_8));
         Files.write(new File(data,"System.json").toPath(),"{}".getBytes(StandardCharsets.UTF_8));
-        ForjaDiagnostics116.begin(c,"rpgm","Runtime smoke MV");
-        c.startActivity(new android.content.Intent().setComponent(new ComponentName(c.getPackageName(),"com.mxlfall.forja.RpgModernActivity"))
-            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            .putExtra("forja_uri","fixture:"+fixture.getName()).putExtra("forja_name","Forja MV fixture").putExtra("forja_game_dir",mv.getPath()));
-        awaitMarker123(new File(c.getFilesDir(),"diagnostic-rpgm.txt"),"runtime-fixture-js-executed",50000);
+        awaitLauncher123(launcher,30000);
+        runOnMainSync(()->{
+            try{launcher.openRpg113(mv,null,"modern","fixture:"+fixture.getName(),"Forja MV fixture","","{}",false,false,"{}");}
+            catch(IOException e){throw new IllegalStateException("Launcher rejected MV fixture",e);}
+        });
+        try{awaitMarker123(new File(c.getFilesDir(),"diagnostic-rpgm.txt"),"runtime-fixture-js-executed",50000);}
+        catch(AssertionError error){throw new AssertionError(error.getMessage()+" | "+readTail123(new File(c.getFilesDir(),"diagnostic-rpgm.txt")),error);}
+    }
+    void awaitLauncher123(MainActivity launcher,long timeout)throws Exception{
+        long until=android.os.SystemClock.elapsedRealtime()+timeout;
+        while(android.os.SystemClock.elapsedRealtime()<until){
+            final boolean[] ready={false};
+            runOnMainSync(()->ready[0]=launcher.hasWindowFocus()&&!launcher.vnSessionActive110());
+            if(ready[0])return;
+            Thread.sleep(250);
+        }
+        throw new AssertionError("Launcher did not regain foreground after runtime");
+    }
+    static String readTail123(File file){
+        if(!file.isFile())return "(missing)";
+        try(RandomAccessFile in=new RandomAccessFile(file,"r")){
+            int size=(int)Math.min(in.length(),4096);byte[] bytes=new byte[size];
+            in.seek(in.length()-size);in.readFully(bytes);return new String(bytes,StandardCharsets.UTF_8);
+        }catch(IOException error){return error.toString();}
     }
     static void awaitMarker123(File file,String expected,long timeout)throws Exception{
         long until=android.os.SystemClock.elapsedRealtime()+timeout;
