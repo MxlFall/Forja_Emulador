@@ -2,6 +2,7 @@
 """Stage a generated RAPT library and isolated runtime assets for Forja debug integration."""
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import shutil
@@ -146,8 +147,44 @@ COMMON = r'''
     }
 '''
 
+def local_assets_only(source, constants):
+    # The shared RAPT 8.5.0 activity is consumed as a standalone AAR. Android
+    # resolves its listener interface even when the APK has no Play packs.
+    if constants.count("public static String assetPacks[ ] = { };") != 1:
+        raise RuntimeError("Forja requires a local RAPT build without Play asset packs")
+
+    def omit(text, start, end, replacement=""):
+        if text.count(start) != 1 or text.count(end) != 1:
+            raise RuntimeError("Unexpected RAPT asset delivery block: " + start)
+        first = text.index(start)
+        return text[:first] + replacement + text[text.index(end, first):]
+
+    source = replace(source, " implements AssetPackStateUpdateListener", "")
+    source = omit(source, "import com.google.android.play.core.assetpacks.*;",
+                  "public class PythonSDLActivity")
+    # Keep local extraction, the normal presplash and the SDL lifecycle.
+    source = omit(source, '        if (!mAllPacksReady) {\n            Log.i("python",',
+                  '        Log.v("python", "Finished preparePython.");')
+    source = omit(source, "    boolean mAllPacksReady = false;",
+                  "    @Override\n    protected void onCreate(")
+    source = omit(source, "        boolean allPacksReady = true;\n\n        if (Constants.assetPacks",
+                  "        // Show the presplash.", '        String bitmapFilename = "android-presplash";\n\n')
+    source = omit(source, "        if (!mAllPacksReady) {", "    }\n\n    /**\n     * Called by Ren'Py to hide")
+    source = omit(source, "                if (mActivity.mProgressBar != null) {",
+                  "            }\n        });\n    }\n\n    @Override\n    protected void onDestroy")
+    return omit(source, "    HashMap<String, AssetPackState> assetPackStates", "    // Support public APIs.")
+
+def verify_runtime_classes(data):
+    with zipfile.ZipFile(io.BytesIO(data)) as classes:
+        for name in ("PythonSDLActivity", "ForjaLegacyActivity"):
+            classes.getinfo("org/renpy/android/" + name + ".class")
+        for name in classes.namelist():
+            if name.endswith(".class") and b"com/google/android/play/core/assetpacks/" in classes.read(name):
+                raise RuntimeError("Unexpected Play asset delivery dependency in " + name)
+
 def patch_activity(path):
     source = path.read_text(encoding="utf-8")
+    source = local_assets_only(source, path.with_name("Constants.java").read_text(encoding="utf-8"))
     source = replace(source, 'unpackData("private", getFilesDir());', PRIVATE)
     source = replace(source, 'nativeSetEnv("ANDROID_PRIVATE", getFilesDir().getAbsolutePath());', 'nativeSetEnv("ANDROID_PRIVATE", forjaPrivate.getAbsolutePath());')
     # The RAPT bootstrap and Python entry point must agree with the versioned
@@ -191,6 +228,7 @@ def main():
     if len(aars)!=1: raise RuntimeError("Expected one RAPT runtime library")
     args.output.mkdir(parents=True,exist_ok=False)
     with zipfile.ZipFile(aars[0]) as aar:
+        verify_runtime_classes(aar.read("classes.jar"))
         manifest=ET.fromstring(aar.read("AndroidManifest.xml"))
         app=manifest.find("application")
         # Reject unexpected exported entry points/launcher instead of silently merging them.
