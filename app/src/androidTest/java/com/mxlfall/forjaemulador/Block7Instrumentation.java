@@ -88,10 +88,12 @@ public final class Block7Instrumentation extends Instrumentation {
             File save=new File(c.getFilesDir(),"vn-data/"+id+"/RenPy"+version+"/Saves");
             awaitLauncher123(launcher,30000);
             VnLaunchSource.Plan plan=new VnLaunchSource.Plan(game,save,new File(save.getParentFile(),"Slots"),version,version);
+            final Throwable[] launchError={null};
             runOnMainSync(()->{
-                try{launcher.openVn102(plan,false,"manual","{}","","saf53:vn:fixture:"+id,"{}","{}",false);}
-                catch(IOException e){throw new IllegalStateException("Launcher rejected VN fixture",e);}
+                try{launcher.openVn102(plan,false,"manual","{}","","saf53:vn:content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+id,"{}","{}",false);}
+                catch(Exception e){launchError[0]=e;}
             });
+            if(launchError[0]!=null)throw new AssertionError("Launcher rejected VN fixture",launchError[0]);
             try{awaitMarker123(marker,version+".",90000);}
             catch(AssertionError error){
                 File logs=new File(save.getParentFile(),"logs");
@@ -106,10 +108,12 @@ public final class Block7Instrumentation extends Instrumentation {
         Files.write(new File(js,"rpg_core.js").toPath(),"console.log('FORJA_DIAG runtime-fixture-js-executed');".getBytes(StandardCharsets.UTF_8));
         Files.write(new File(data,"System.json").toPath(),"{}".getBytes(StandardCharsets.UTF_8));
         awaitLauncher123(launcher,30000);
+        final Throwable[] rpgError={null};
         runOnMainSync(()->{
-            try{launcher.openRpg113(mv,null,"modern","fixture:"+fixture.getName(),"Forja MV fixture","","{}",false,false,"{}");}
-            catch(IOException e){throw new IllegalStateException("Launcher rejected MV fixture",e);}
+            try{launcher.openRpg113(mv,null,"modern","content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+fixture.getName(),"Forja MV fixture","","{}",false,false,"{}");}
+            catch(Exception e){rpgError[0]=e;}
         });
+        if(rpgError[0]!=null)throw new AssertionError("Launcher rejected MV fixture",rpgError[0]);
         try{awaitMarker123(new File(c.getFilesDir(),"diagnostic-rpgm.txt"),"runtime-fixture-js-executed",50000);}
         catch(AssertionError error){throw new AssertionError(error.getMessage()+" | "+readTail123(new File(c.getFilesDir(),"diagnostic-rpgm.txt")),error);}
     }
