@@ -11,6 +11,12 @@ public final class RenPyOriginalSavesTest {
         put(inside,"1-LT1.save","game");put(outside,"2-LT1.save","root");
         put(outside,"1-LT1.save","conflict");put(outside,"3-LT1.save","old");
         put(target,"3-LT1.save","active");put(inside,"script.rpy","ignore");put(inside,"persistent","ignore");
+        try{
+            final int[] checks={0};
+            RenPyOriginalSaves.run(game,target,()->++checks[0]>=3);
+            throw new AssertionError("Expected cancelled copy");
+        }catch(InterruptedIOException expected){}
+        check(target.list().length==1&&new File(target,"3-LT1.save").exists());
         RenPyOriginalSaves.Result first=RenPyOriginalSaves.run(game,target);
         check(first.copied==2&&first.conflicts==2);
         check(new String(Files.readAllBytes(new File(target,"1-LT1.save").toPath()),"UTF-8").equals("game"));

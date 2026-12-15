@@ -792,7 +792,7 @@ public final class ForjaFolders {
                 String imported="";
                 if(!closed&&request==vnPending102.get())try{
                     if(!plan.saves.isDirectory()&&!plan.saves.mkdirs())throw new java.io.IOException("Pasta de saves indisponível");
-                    RenPyOriginalSaves.Result result=RenPyOriginalSaves.run(plan.game,plan.saves);
+                    RenPyOriginalSaves.Result result=RenPyOriginalSaves.run(plan.originalGame,plan.saves,()->closed||request!=vnPending102.get());
                     if(result.copied>0||result.conflicts>0)imported=result.message();
                 }catch(java.io.IOException e){imported="Importação de saves originais incompleta; os arquivos originais foram preservados.";}
                 final String importMessage=imported;

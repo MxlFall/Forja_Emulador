@@ -77,6 +77,10 @@ public final class VnLaunchSourceTest {
             put(root,"game.z64","fixture ROM");
             check(LocalGameDiscovery121.rom(new File(root,"game.z64"),ext,java.util.Collections.emptyMap(),"",true).system.equals("n64"),"single ROM detection");
             check(VnLaunchSource.archiveDirectory(root,"wrapped/game/script.rpy").equals(game),"wrapped archive");
+            put(root,"probe.rpy","x".repeat(5000)+"\nlabel start:");
+            check(PcGameValidator.startsGame(new File(root,"probe.rpy")),"resume after long line");
+            put(root,"probe.rpy","x".repeat(300000)+"\nlabel start:");
+            check(!PcGameValidator.startsGame(new File(root,"probe.rpy")),"bounded script read");
             File privateRoot=new File(root,"private");
             VnLaunchSource.Plan a=VnLaunchSource.plan(game,privateRoot,"one","auto");
             VnLaunchSource.Plan b=VnLaunchSource.plan(game,privateRoot,"one","8");
@@ -101,12 +105,16 @@ public final class VnLaunchSourceTest {
             check(custom.equals(VnLaunchSource.gameDirectory(custom)),"custom start label with core role");
             File incomplete=new File(root,"incomplete");put(incomplete,"story.rpy","label other:\n    return\n");put(incomplete,"options.rpy","define config.name = 'Incomplete'");put(incomplete,"chapter.rpy","label chapter:\n    return\n");
             check(VnLaunchSource.gameDirectory(incomplete)==null,"no start label or additional core role");
+            put(wrapper,"saves/1.save","original");
             String expected=ZipExtraction.treeDigest83(wrapper,()->false);
             File working=VnWorkspace103.prepare(wrapper,game,expected,()->false);
             check(working.isDirectory()&&working.getParentFile().getParentFile().getName().equals("vn-work"),"workspace sibling");
             check(new File(working,"script.rpy").isFile()&&!new File(working,"renpy").exists(),"only game content");
             VnLaunchSource.Plan runtime=VnLaunchSource.working(a,working);
             check(runtime.engine.equals(a.engine)&&runtime.saves.equals(a.saves)&&runtime.slots.equals(a.slots),"workspace keeps engine and data");
+            check(runtime.game.equals(working)&&runtime.originalGame.equals(game)
+                &&new File(runtime.originalGame.getParentFile(),"saves/1.save").isFile()
+                &&!new File(working.getParentFile(),"saves").exists(),"original saves outside the copied game directory");
             put(working,"script.rpyc","runtime-generated");
             check(expected.equals(ZipExtraction.treeDigest83(wrapper,()->false)),"original unchanged");
             File leases=new File(root,"leases");
