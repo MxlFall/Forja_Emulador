@@ -640,6 +640,8 @@ const explicitDefault={};
 perf112.save(perfGame112,{'performance.game':{fps:0,cache:0,predict:-1,reduceTransitions:true}},explicitDefault);
 assert.equal(perf112.resolve(perfGame112,explicitDefault).automatic,undefined);
 assert.equal(perf112.resolve(perfGame112,explicitDefault).reduceTransitions,true);
+const switched=perf112.resolve(perfGame112,{...explicitDefault,'game:g|Desempenho|Predefinição':'Alta'});
+assert.equal(switched.reduceTransitions,true);assert.equal(switched.fps,60);
 assert.equal(perf112.resolve({id:'other'},explicitDefault).reduceTransitions,undefined);
 perf112.save(perfGame112,{'performance.game':{fps:0,cache:0,predict:-1,reduceTransitions:'true'}},explicitDefault);
 assert.equal(perf112.resolve(perfGame112,explicitDefault).reduceTransitions,false);

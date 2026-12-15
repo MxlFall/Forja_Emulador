@@ -3163,8 +3163,11 @@ function vnRuntimePerformance112(g,prefs){
   let resolved=base;
   if(global&&equal(global.base,general)&&equal(base,general)&&valid(global.value))resolved=global.value;
   if(g.id&&own&&equal(own.base,base)&&valid(own.value))resolved=own.value;
-  if(resolved===base&&!['game:'+g.id,'console:vn','global'].some(scope=>prefs[scope+'|Desempenho|Predefinição']!==undefined))return {...base,automatic:true};
-  return resolved;
+  // Transition preference survives changes to the FPS/cache preset.
+  const effects=g.id&&valid(own?.value)?own.value:valid(global?.value)?global.value:null;
+  const transition=effects&&typeof effects.reduceTransitions==='boolean'?{reduceTransitions:effects.reduceTransitions}:{};
+  if(resolved===base&&!['game:'+g.id,'console:vn','global'].some(scope=>prefs[scope+'|Desempenho|Predefinição']!==undefined))return {...base,...transition,automatic:true};
+  return {...resolved,...transition};
 }
 function vnSaveRuntimePerformance112(g,edits,prefs){
   let changed=false;
@@ -3196,7 +3199,7 @@ if(window.ForjaFolders){
   window.ForjaVnResult102=function(request,result){
     if(!vnPending102||vnPending102.request!==request)return;
     const pending=vnPending102;vnPending102=null;
-    if(modal?.type==='v4html'&&modal.title==='Preparar Visual Novel')modal=null;
+    if(modal?.type==='gameLoading'&&modal.request===request)modal=null;
     if(result?.launched===true){
       const g=games.find(x=>x.id===pending.id&&x.sourceUri53===pending.uri);
       if(g){g.last=Date.now();g.playCount=(Number(g.playCount)||0)+1;save()}
@@ -3222,7 +3225,7 @@ if(window.ForjaFolders){
     data.universal112=F11.universal?.active===true;
     const request=String(Date.now())+String(++vnSequence102);
     vnPending102={request,id:g.id,uri:g.sourceUri53};
-    dlg10('Preparar Visual Novel',note10(data.root?'Verificando a extração e preparando uma área temporária no mesmo armazenamento. A cópia original permanece intacta. Execute apenas jogos confiáveis.':'Verificando os arquivos e o motor do jogo. Execute somente jogos de origem confiável.'),'<button data-act="dismiss">Cancelar</button>');
+    modal={type:'gameLoading',request};render();
     try{window.ForjaFolders.launchVn102(JSON.stringify(data),request)}
     catch(e){window.ForjaVnResult102(request,{launched:false,message:'Falha ao solicitar o motor VN.'})}
   };
@@ -3249,7 +3252,7 @@ if(window.ForjaFolders){
   window.ForjaRpgResult113=function(request,result){
     if(!rpgPending113||rpgPending113.request!==request)return;
     const pending=rpgPending113;rpgPending113=null;
-    if(modal?.type==='v4html'&&modal.title==='Preparar RPG Maker')modal=null;
+    if(modal?.type==='gameLoading'&&modal.request===request)modal=null;
     if(result?.launched===true){
       const g=games.find(x=>x.id===pending.id&&x.sourceUri53===pending.uri);
       if(g){g.last=Date.now();g.playCount=(Number(g.playCount)||0)+1;save()}
@@ -3272,7 +3275,7 @@ if(window.ForjaFolders){
     data.performance=rpgPerformance116(g,prefs);
     const request=String(Date.now())+String(++rpgSeq113);
     rpgPending113={request,id:g.id,uri:g.sourceUri53};
-    dlg10('Preparar RPG Maker',note10(data.root?'Validando a extração e preparando uma cópia de execução. Execute somente jogos confiáveis.':'Validando os arquivos do jogo. Execute somente jogos confiáveis.'),'<button data-act="dismiss">Cancelar</button>');
+    modal={type:'gameLoading',request};render();
     try{window.ForjaFolders.launchRpg113(JSON.stringify(data),request)}
     catch(e){window.ForjaRpgResult113(request,{launched:false,message:'Falha ao solicitar RPG Maker.'})}
   };
@@ -3324,6 +3327,18 @@ if(window.ForjaFolders&&typeof window.ForjaFolders.translation117==='function'){
     return act117.apply(this,arguments);
   };
 }
+// Preparation is cancellable with Android Back, without an intermediate dialog.
+const renderBeforeLoading=renderModal;
+renderModal=function(){
+  document.querySelector('#game-loading')?.remove();
+  if(modal?.type!=='gameLoading')return renderBeforeLoading();
+  document.querySelector('.shade')?.remove();
+  const loading=document.createElement('div');
+  loading.id='game-loading';loading.setAttribute('role','status');
+  loading.style.cssText='position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#191919;color:#d7b66d';
+  loading.innerHTML='<img src="assets/logos/forja-wordmark.svg" alt="Forja" style="width:min(48vw,220px)"><div>Carregando jogo…</div><progress style="accent-color:#d7b66d"></progress>';
+  document.body.appendChild(loading);
+};
 loadAssets29();
 initCovers38();
 render();

@@ -36,6 +36,8 @@ const run=code=>vm.runInContext(code,ctx);
 run('startGame()');
 let launch=calls.find(x=>x[0]==='launch');
 assert.ok(launch);
+assert.equal(run('modal.type'),'gameLoading');
+assert.equal(calls.some(call=>call[0]==='dialog'),false);
 assert.equal(launch[1].system,'rpgm');
 assert.equal(launch[1].portrait,false);
 assert.equal(launch[1].gameId,'saf53:rpgm:'+launch[1].uri);
