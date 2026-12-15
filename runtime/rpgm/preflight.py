@@ -62,7 +62,10 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
         ("    private void nativeVideoResult(", "    public final class DesktopBridge"),
         ('        @JavascriptInterface public boolean nativePlay(', '        @JavascriptInterface public void nativeStop('),
     ):
-        assert section(modern,start,end)==section(original,start,end), "Original video implementation changed: "+start
+        expected=section(original,start,end).replace("mp.setVolume(volume,volume);","videoAudio=mp;videoVolume=volume;applyVideoVolume();")
+        assert section(modern,start,end)==expected, "Original video implementation changed: "+start
+    assert (assets/"forja-game-audio.js").read_bytes()==(HERE/"forja-game-audio.js").read_bytes()
+    assert "this::toggleSound" in modern and "this::toggleSound" in classic_controls
     assert "settings.setMediaPlaybackRequiresUserGesture(false);" in modern
     assert 'new ByteArrayInputStream(mediaPatch)' in modern
     for name in ("RpgMvCompat","RpgWebFiles","RpgDesktopFiles","RpgModernConfig"):

@@ -97,6 +97,10 @@ def patch_sdk(sdk, generation):
     entry = sdk / "renpy.py"
     for name, var in (("path_to_gamedir", "FORJA_GAME_DIR"), ("path_to_common", "FORJA_COMMON_DIR"), ("path_to_saves", "FORJA_SAVE_DIR")):
         prepend(entry, name, 'selected = os.environ.get("' + var + '")\nif selected:\n    if not os.path.isdir(selected):\n        raise RuntimeError("Forja directory unavailable: ' + var + '")\n    return selected')
+    # Gate the final channel gain, leaving mixer preferences, fades and
+    # stop_on_mute alone. The interface is local to this running game.
+    replace(sdk / "renpy/audio/audio.py", "vol = self.chan_volume * mixer_volume * main_volume",
+            'vol = 0.0 if getattr(renpy.game.interface, "forja_muted", False) else self.chan_volume * mixer_volume * main_volume')
     loader = sdk / "renpy/loader.py"
     if generation == "8":
         prepend(loader, "find_apks", 'if os.environ.get("FORJA_COMMON_DIR"):\n    return')

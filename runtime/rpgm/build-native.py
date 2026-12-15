@@ -61,12 +61,31 @@ def verify(root):
                 if f.read(4)!=b"\x7fELF":raise RuntimeError("Missing ELF "+str(path))
         s=capture("readelf","-Ws",root/"lib"/abi/"libSDL2.so")
         if "Java_com_forja_rgss_sdl_SDLActivity" not in s or "Java_org_libsdl_app_" in s:raise RuntimeError("SDL JNI isolation failed "+abi)
+        if "Java_com_hatkid_mkxpz_MainActivity_forjaSetGain" not in capture("readelf","-Ws",root/"lib"/abi/"libmkxp-z.so"):
+            raise RuntimeError("Missing RGSS audio bridge "+abi)
         m=capture("readelf","-h",root/"lib"/abi/"libmkxp-z.so")
         expected={"arm64-v8a":"AArch64","armeabi-v7a":"ARM","x86_64":"Advanced Micro Devices X86-64"}[abi]
         machine=re.search(r"Machine:\s*(.+)",m)
         if not machine or machine.group(1).strip()!=expected:raise RuntimeError("Wrong RGSS ABI: "+abi)
     if not (root/"java/com/forja/rgss/sdl/SDLActivity.java").is_file() or not (root/"LICENSE.mkxp-z").is_file() or not any(p.is_file() for p in (root/"notices").rglob("*")):raise RuntimeError("Incomplete RGSS Java or notices")
     print("Original RGSS payload verified: all three ABIs, hashes, JNI isolation, exact locked sources.",flush=True)
+# mkxp-z uses one global OpenAL context in the isolated RGSS process.
+# Change only listener gain, retaining the current value even when it is 0.
+AUDIO_BRIDGE = r"""
+#include <jni.h>
+#include <al.h>
+extern "C" JNIEXPORT jfloat JNICALL
+Java_com_hatkid_mkxpz_MainActivity_forjaSetGain(JNIEnv *, jclass, jfloat target) {
+    if (!alcGetCurrentContext() || target < 0.0f) return -1.0f;
+    ALfloat previous = -1.0f, actual = -1.0f;
+    alGetListenerf(AL_GAIN, &previous);
+    if (previous < 0.0f) return -1.0f;
+    alListenerf(AL_GAIN, target);
+    alGetListenerf(AL_GAIN, &actual);
+    return actual == target ? previous : -1.0f;
+}
+"""
+
 def build(output):
     if output.exists():raise RuntimeError("RGSS output already exists")
     sys.dont_write_bytecode=True
@@ -135,6 +154,8 @@ def build(output):
             run("sh","make_xxd.sh",cwd=up/"app/jni/mkxp-z",env=env)
             run("python3",shadow/"tools/rpgm_prepare.py",up,abi,cwd=shadow,env=env)
             run("python3",shadow/"tools/rpgm_smoke_prepare.py",up,fixtures,cwd=shadow,env=env)
+            with (jni/"mkxp-z/src/main.cpp").open("a",encoding="utf-8") as source:
+                source.write(AUDIO_BRIDGE)
             native_out=work/("ndk-libs-"+abi)
             native_obj=work/("ndk-obj-"+abi)
             # Use the original NDK files, including ABI-specific minimum API,

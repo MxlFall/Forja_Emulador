@@ -90,6 +90,7 @@ def main():
             require(apk.read("assets/forja-rpg-buttons/forja-oval.png")==apk.read("assets/forja-oval.png"),"Arte RGSS divergente")
             require(any(n.startswith("assets/licenses/rgss/notices/") for n in apk.namelist()),"Avisos RGSS ausentes")
             require(apk.read("assets/licenses/rgss/source-lock.json")== (ROOT/"runtime/rpgm/legacy-source/tools/rpgm-source-lock.json").read_bytes(),"Lock RGSS divergente")
+            require(apk.read("assets/forja-game-audio.js")== (ROOT/"runtime/rpgm/forja-game-audio.js").read_bytes(),"Controle de áudio MV/MZ divergente")
             for asset in ("forja-modern-save.js","forja-modern-media.js","forja-modern-performance.js","forja-desktop.js"):
                 original=Path("runtime/rpgm/legacy-source/app/src/main/assets")/asset
                 require(apk.read("assets/"+asset)==original.read_bytes(),"Asset RPG Maker diferente: "+asset)

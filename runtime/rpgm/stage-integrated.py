@@ -63,19 +63,30 @@ def classic_slots(src):
 
 def classic_menu(src):
     src=replace(src,'import com.mxlfall.forja.ForjaEngineOverlay;', 'import com.mxlfall.forja.ForjaEngineOverlay;\nimport com.mxlfall.forja.ForjaPanels;')
+    src=replace(src,'    private boolean controlVisible=true;','''    private boolean controlVisible=true;
+    private float savedGain=-1f;
+    private void toggleSound(){
+        float previous=MainActivity.forjaSetGain(savedGain<0?0f:savedGain);
+        if(previous<0){
+            Toast.makeText(activity,"Áudio do jogo ainda indisponível.",Toast.LENGTH_SHORT).show();
+            return;
+        }
+        savedGain=savedGain<0?previous:-1f;
+        closeDrawer();
+    }''')
     src=replace(src,'drawerScroll=new ScrollView(a);','drawerScroll=ForjaPanels.scroll(a);')
     src=replace(src,'drawerScroll.setFillViewport(true);','drawerScroll.setFillViewport(false);')
     src=replace(src,'        item("Controles  ›",','''        item("Ativar teclado",android.R.drawable.ic_menu_edit,()->{releaseAll();closeDrawer();editor.showKeyboardSettings();});
         item("Controles  ›",''')
     src=panel_section(src,'        com.mxlfall.forja.ForjaVisual.gameMenu(', '        drawerScroll.scrollTo(0,0);', """
-        ForjaPanels.menu(drawer,controlVisible,this::closeDrawer,
+        ForjaPanels.menu(drawer,controlVisible,savedGain>=0,this::closeDrawer,
             ()->openSlotPanel("quick_save"),()->openSlotPanel(""),
             ()->{controlVisible=!controlVisible;closeDrawer();},()->{closeDrawer();capture();},
             ()->{closeDrawer();com.mxlfall.forja.RpgClassicPerformance.editGame(activity,
                 activity.getIntent().getStringExtra("forja_rgss_title"),activity.getIntent().getStringExtra("forja_rgss_uri"));},
             ()->openSlotPanel("quick_load"),()->{releaseAll();closeDrawer();editor.edit();},
             this::renderGameSettings,this::renderSettings,
-            ()->{closeDrawer();com.mxlfall.forja.RpgClassicPerformance.editGeneral(activity);},
+            ()->{closeDrawer();com.mxlfall.forja.RpgClassicPerformance.editGeneral(activity);},this::toggleSound,
             ()->{closeDrawer();ForjaPanels.translation(activity);},()->{closeDrawer();showKeyboard(false);},
             ()->{closeDrawer();ForjaPanels.restart(activity,()->{
                 activity.setResult(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);
@@ -85,6 +96,44 @@ def classic_menu(src):
     return src
 
 def modern_menu(src):
+    src=replace(src,'    private void stopNativeVideo(){','''    private boolean gameMuted,soundPending;
+    private android.media.MediaPlayer videoAudio;
+    private float videoVolume;
+    private void applyVideoVolume(){
+        if(videoAudio==null)return;
+        float volume=gameMuted?0f:videoVolume;
+        try{videoAudio.setVolume(volume,volume);}
+        catch(IllegalStateException released){videoAudio=null;}
+    }
+    private void toggleSound(){
+        if(web==null||closing||soundPending)return;
+        soundPending=true;
+        boolean target=!gameMuted;
+        web.evaluateJavascript("window.ForjaGameAudio&&window.ForjaGameAudio("+target+")",result->{
+            soundPending=false;
+            if(web==null||closing)return;
+            if(!"true".equals(result)){
+                Toast.makeText(this,"Áudio do jogo ainda indisponível.",Toast.LENGTH_SHORT).show();
+                return;
+            }
+            gameMuted=target;
+            applyVideoVolume();
+            if(drawerContainer.getVisibility()==View.VISIBLE&&"home".equals(drawerPage))closeDrawer();
+        });
+    }
+    private void stopNativeVideo(){
+        videoAudio=null;''')
+    src=replace(src,'mp.setVolume(volume,volume);','videoAudio=mp;videoVolume=volume;applyVideoVolume();')
+    src=replace(src,'            int renderLimit=','''            try(InputStream in=getAssets().open("forja-game-audio.js")){
+                ByteArrayOutputStream combined=new ByteArrayOutputStream();
+                combined.write(mediaPatch);combined.write(10);combined.write(readBounded(in,65536));
+                mediaPatch=combined.toByteArray();
+            }
+            int renderLimit=''')
+    src=replace(src,'                @Override public void onReceivedError(','''                @Override public void onPageFinished(WebView view,String url){
+                    if(gameMuted&&!closing&&web==view)view.evaluateJavascript("window.ForjaGameAudio&&window.ForjaGameAudio(true)",null);
+                }
+                @Override public void onReceivedError(''')
     src=src.replace("public void onStartTrackingTouch(SeekBar v){}","public void onStartTrackingTouch(SeekBar v){controls.sliderStart();}")
     src=replace(src,"        ForjaVisual.editorCollapse(heading,sliders,actions,overlay,editorToolbar);",'''        controls.tools(sliders,()->{finishControlLayout(true);chooseTouchCommands(null);},id->{
             if(!keyViews.containsKey(id)){Toast.makeText(this,"Selecione um botão de comando.",Toast.LENGTH_SHORT).show();return;}
@@ -120,14 +169,14 @@ def modern_menu(src):
     src=replace(src,'        drawerItem("Controles  ›",','''        drawerItem("Ativar teclado",android.R.drawable.ic_menu_edit,()->{closeDrawer();showKeyboardSettings();});
         drawerItem("Controles  ›",''')
     src=panel_section(src,'        ForjaVisual.gameMenu(', '    private void requestSlots(', """
-        ForjaPanels.menu(drawer,gameControlsVisible(),this::closeDrawer,
+        ForjaPanels.menu(drawer,gameControlsVisible(),gameMuted,this::closeDrawer,
             ()->{closeDrawer();requestSlots("quick_save",7,"-","");},
             ()->{slotsOpen=true;slotsMode="save";requestSlots("list",0,"-","");},
             ()->{setGameControls(!gameControlsVisible());closeDrawer();},()->{closeDrawer();captureScene();},
             ()->{closeDrawer();RpgModernPerformance.editGame(this,currentGame);},
             ()->{quickLoadPending=true;slotsOpen=true;slotsMode="load";requestSlots("list",0,"-","");},
             this::editControlLayout,this::renderGameSettingsMenu,this::renderSettingsMenu,
-            ()->{closeDrawer();RpgModernPerformance.editGeneral(this);},
+            ()->{closeDrawer();RpgModernPerformance.editGeneral(this);},this::toggleSound,
             ()->{closeDrawer();ForjaPanels.translation(this);},()->{closeDrawer();showKeyboard();},
             ()->{closeDrawer();ForjaPanels.restart(this,()->{
                 setResult(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);finish();
@@ -203,6 +252,7 @@ def stage_classic_java(out):
     (java/"RpgLabLaunch.java").write_text(src,encoding="utf-8")
     native=out/"rpgm-java/com/hatkid/mkxpz";native.mkdir(parents=True)
     src=(LEGACY/"runtime/rpgm/ForjaPrivateActivity.java").read_text(encoding="utf-8")
+    src=replace(src,'    public static native void nativeRequestQuit();','    static native float forjaSetGain(float target);\n    public static native void nativeRequestQuit();')
     src=replace(src,'captureFolder=new File(prepared.getString("captures"));','String capturePath=prepared.getString("captures");captureFolder=capturePath.isEmpty()?null:new File(capturePath);')
     # Android may load uncompressed libraries directly from the APK, rather
     # than extracting a file to nativeLibraryDir. SDL's existing loader and the
@@ -336,6 +386,7 @@ def stage(out,rgss):
     assets=out/"assets"
     for name in ("forja-modern-save.js","forja-modern-media.js","forja-modern-performance.js","forja-desktop.js"):
         shutil.copy2(LEGACY/"app/src/main/assets"/name,assets/name)
+    shutil.copy2(HERE/"forja-game-audio.js",assets/"forja-game-audio.js")
     with zipfile.ZipFile(assets/"forja-art/Forja_Botoes.zip") as art:
         (assets/"forja-oval.png").write_bytes(art.read("14_forja/forja.png"))
     manifest=ET.parse(out/"AndroidManifest.xml");app=manifest.getroot().find("application")

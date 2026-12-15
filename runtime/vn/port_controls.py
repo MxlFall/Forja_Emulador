@@ -91,7 +91,7 @@ def controls(generation):
     src=replace(src,'screen forja_runtime_settings(scope):', '''screen forja_runtime_settings(scope):
     on "show" action Function(_forja_settings_visible, True, _update_screens=False)
     on "hide" action Function(_forja_settings_visible, False, _update_screens=False)''')
-    src=replace(src,'"slots":slots, "interfaceHidden"', '"slots":slots, "quickReceipt":_forja_quick_receipt[0], "interfaceHidden"')
+    src=replace(src,'"slots":slots, "interfaceHidden"', '"slots":slots, "muted":getattr(renpy.game.interface, "forja_muted", False), "quickReceipt":_forja_quick_receipt[0], "interfaceHidden"')
     src=replace(src,'                    save_action()\n                    _forja_write_state(True)', '''                    save_action()
                     if _forja_os.path.isfile(_forja_slot_path(_forja_slot_name(7))):
                         _forja_quick_receipt[0] += 1
@@ -99,7 +99,11 @@ def controls(generation):
     # FileSave completes synchronously. Avoid inflating all seven screenshots
     # four more times after every save on the game's thread.
     src=src.replace('_forja_refresh_slots[0] = 4','_forja_refresh_slots[0] = 0')
-    src=replace(src,'                if command == "capture":','''                if command == "fps_toggle":
+    src=replace(src,'                if command == "capture":','''                if command in ("mute", "unmute"):
+                    renpy.game.interface.forja_muted = command == "mute"
+                    _forja_write_state()
+                    return
+                if command == "fps_toggle":
                     if renpy.get_screen("forja_fps"):
                         return Hide("forja_fps")()
                     return Show("forja_fps")()
@@ -282,15 +286,19 @@ def stage_java(java):
                 quickUntil=android.os.SystemClock.uptimeMillis()+5000;
             }
             String name=String.format(Locale.ROOT,"%020d-%08d",''')
+    edge=replace(edge,'if(waiting==null||waiting.length>=24){if(command.startsWith("save:")','if(waiting==null||waiting.length>=24){if(command.endsWith("mute")||command.startsWith("save:")')
     edge=replace(edge,'new File(bridge,name+".cmd")','new File(bridge,name+(quick?"-quick.cmd":".cmd"))')
-    edge=replace(edge,'                        state=new JSONObject(line);lastState=modified;', '''                        state=new JSONObject(line);lastState=modified;
+    edge=replace(edge,'                        state=new JSONObject(line);lastState=modified;', '''                        boolean wasMuted=state.optBoolean("muted");
+                        state=new JSONObject(line);lastState=modified;
+                        if(opened&&mode.isEmpty()&&menuPage.isEmpty()&&wasMuted!=state.optBoolean("muted"))renderMenu();
                         if(quickUntil>0&&state.optInt("quickReceipt",0)!=quickReceipt){
                             quickUntil=0;
                             Toast.makeText(host,"Slot rápido salvo.",Toast.LENGTH_SHORT).show();
                         }''')
     edge=panel_section(edge,'        ForjaVisual.gameMenu(', '    private final class IconButton', """
         Runnable close=()->{opened=false;updateVisibility();};
-        ForjaPanels.menu(menu,visible,close,
+        boolean muted=state.optBoolean("muted");
+        ForjaPanels.menu(menu,visible,muted,close,
             ()->closeAndSend("quick_save"),
             ()->{mode="save";slotPanelBusy=false;send("slots");renderMenu();},
             ()->{visible=!visible;close.run();},()->closeAndSend("capture"),
@@ -298,7 +306,7 @@ def stage_java(java):
             ()->{close.run();quickLoad();},()->{close.run();controlEditor.edit();},
             ()->{menuPage="game_settings";renderMenu();},
             ()->{menuPage="system_settings";renderMenu();},
-            ()->closeAndSend("config_general"),
+            ()->closeAndSend("config_general"),()->closeAndSend(muted?"unmute":"mute"),
             ()->{close.run();ForjaPanels.translation(host);},()->gameKeyboard(),
             ()->closeAndSend("restart_game"),()->closeAndSend("quit"));
     }

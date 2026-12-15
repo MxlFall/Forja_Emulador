@@ -90,9 +90,9 @@ final class PanelTest {
         editor(c);
         Class<?> panels=context.getClassLoader().loadClass("com.mxlfall.forja.ForjaPanels");
         LinearLayout menu=new LinearLayout(c);
-        Object[] args=new Object[17];args[0]=menu;args[1]=true;
+        Object[] args=new Object[19];args[0]=menu;args[1]=true;args[2]=false;
         int[] clicked={-1};
-        for(int i=0;i<15;i++){int id=i;args[i+2]=(Runnable)()->clicked[0]=id;}
+        for(int i=0;i<16;i++){int id=i;args[i+3]=(Runnable)()->clicked[0]=id;}
         for(Method method:panels.getMethods())if(method.getName().equals("menu"))method.invoke(null,args);
         check(menu.getChildCount()==5,"Missing header or row");
         render(menu,540,"menu");
@@ -105,18 +105,24 @@ final class PanelTest {
         header.getChildAt(1).performClick();check(clicked[0]==0,"Close action");
         String[] labels={"Continuar","Salvar slot rápido","Salvar/Carregar Slot","Ocultar controle",
             "Captura de tela","Velocidade","Carregar rápido","Editar layout","Configurações do jogo","Configurações do console",
-            "Configurações gerais","Tradução","Teclado","Reiniciar","Sair"};
+            "Configurações gerais","Silenciar","Tradução","Teclado","Reiniciar","Sair"};
         int row=1,n=0;
-        for(int count:new int[]{4,4,3,4}){
+        while(row<=4){
             ViewGroup group=(ViewGroup)menu.getChildAt(row++);
             check(group.getChildCount()==4,"Wrong menu row");
-            if(count==3)check(group.getChildAt(3) instanceof Space,"Unreserved column");
             check(group.getChildAt(0).getWidth()==((ViewGroup)menu.getChildAt(1)).getChildAt(0).getWidth(),"Column alignment");
-            for(int i=0;i<count;i++,n++){
+            for(int i=0;i<4;i++,n++){
                 View item=group.getChildAt(i);item.performClick();
                 check(clicked[0]==n&&labels[n].equals(item.getContentDescription()),"Menu action "+n);
             }
         }
+        for(String sound:new String[]{"mute","sound"})
+            check(c.getResources().getIdentifier("forja_ui_"+sound,"drawable",c.getPackageName())!=0,"Missing sound icon");
+        args[2]=true;
+        for(Method method:panels.getMethods())if(method.getName().equals("menu"))method.invoke(null,args);
+        View audio=((ViewGroup)menu.getChildAt(3)).getChildAt(3);
+        audio.performClick();
+        check(clicked[0]==11&&"Ativar som".equals(audio.getContentDescription()),"Unmute action");
         Class<?> factory=context.getClassLoader().loadClass(panels.getName()+"$Factory");
         Method slots=panels.getMethod("slots",Context.class,boolean.class,Runnable.class,Runnable.class,Runnable.class,factory);
         Method card=panels.getMethod("card",ImageView.class,int.class,String.class,String.class,boolean.class);
