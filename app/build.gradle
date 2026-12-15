@@ -66,7 +66,7 @@ android {
         } else {
             // The same verified runtime payload is used for internal and personal builds.
             [debug, personal].each { variant ->
-                variant.manifest.srcFile(new File(vnGenerated,'AndroidManifest.xml'))
+                variant.manifest.srcFile(new File(vnGenerated,variant.name == 'debug' ? 'AndroidManifest-debug.xml' : 'AndroidManifest.xml'))
                 variant.java.srcDir(new File(vnGenerated,'rpgm-java'))
                 variant.assets.srcDir(new File(vnGenerated,'assets'))
                 variant.jniLibs.srcDir(new File(vnGenerated,'jni'))

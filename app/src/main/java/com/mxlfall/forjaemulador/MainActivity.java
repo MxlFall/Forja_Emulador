@@ -31,7 +31,7 @@ import java.util.Collections;
 import java.util.Locale;
 
 /** Hosts the original Hatchable interface from APK assets and launches internal game activities. */
-public final class MainActivity extends Activity {
+public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/index.html";
     private static final int PICK_FILES = 40;

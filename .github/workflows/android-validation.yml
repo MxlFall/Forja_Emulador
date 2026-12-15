@@ -242,14 +242,23 @@ jobs:
           "$adb" install -t app/build/outputs/apk/debug/app-debug.apk
           "$adb" install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           "$adb" logcat -c
-          set +e
-          timeout 420 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
-          test_status=${PIPESTATUS[0]}
-          set -e
-          # Only synthetic fixtures are present in this isolated CI emulator.
-          "$adb" logcat -d -v threadtime -t 1600 > "$RUNNER_TEMP/forja-runtime-logcat.txt" || true
-          cat "$RUNNER_TEMP/forja-runtime-logcat.txt"
-          test "$test_status" -eq 0
+          timeout 240 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
+          # Run the actual launcher in a normal app process, outside instrumentation.
+          pkg=com.mxlfall.forjaemulador
+          "$adb" shell am force-stop "$pkg"
+          "$adb" shell input keyevent 82
+          "$adb" shell am start -W -n "$pkg/.RuntimeSmokeActivity"
+          deadline=$((SECONDS+280))
+          result=""
+          while (( SECONDS < deadline )); do
+            result="$("$adb" shell run-as "$pkg" cat files/runtime-smoke-result.txt 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$result" == PASS* || "$result" == FAIL* ]]; then break; fi
+            sleep 3
+          done
+          printf '%s\n' "$result" | tee "$RUNNER_TEMP/forja-runtime-smoke.txt"
+          "$adb" logcat -d -v threadtime > "$RUNNER_TEMP/forja-runtime-logcat.txt" || true
+          grep -E 'ForjaVN|ForjaModern|Python|python|AndroidRuntime|com.mxlfall.forjaemulador|SDL|Fatal signal' "$RUNNER_TEMP/forja-runtime-logcat.txt" | tail -n 500 || true
+          [[ "$result" == PASS* ]]
           tr -d '\r' < "$RUNNER_TEMP/forja-block7.txt" > "$RUNNER_TEMP/forja-block7-normalized.txt"
           grep -Fxq 'INSTRUMENTATION_RESULT: forja_block7=PASS' "$RUNNER_TEMP/forja-block7-normalized.txt"
           grep -Fxq 'INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/forja-block7-normalized.txt"
@@ -264,5 +273,6 @@ jobs:
             app/build/generated/dependency-audit.json
             ${{ runner.temp }}/forja-block7.txt
             ${{ runner.temp }}/forja-runtime-logcat.txt
+            ${{ runner.temp }}/forja-runtime-smoke.txt
           retention-days: 7
           if-no-files-found: error
