@@ -101,8 +101,8 @@ def collectNotices = tasks.register('collectDependencyNotices') {
         delete(out)
         out.mkdirs()
         def inventory = []
-        moduleArtifacts(configurations.debugRuntimeClasspath).sort { a,b -> a.key <=> b.key }.each { key, entry ->
-            def artifact = entry.artifact
+        moduleArtifacts(configurations.debugRuntimeClasspath).sort { a,b -> a.key <=> b.key }.each { moduleKey, artifactRecord ->
+            def artifact = artifactRecord.artifact
             def id = artifact.moduleVersion.id
             def folder = new File(out, "${id.group}/${id.name}/${id.version}")
             folder.mkdirs()

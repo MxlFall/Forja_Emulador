@@ -254,3 +254,5 @@ Revisar primeiro as funções existentes na branch forja-rebuild do Forja antigo
 - Revisão documental das licenças offline: artefato 16821573004 verificado; 57 coordenadas distintas, 51 Apache 2.0 declaradas, 5 termos Google, 1 sem declaração. Compilação isolada e consulta OSV aprovadas; textos e termos completos não puderam ser consultados com web indisponível. Registro em docs/translation-license-review.md. Nenhuma alteração no lock ou inclusão de dependências de produção; aprovação de distribuição pendente.
 
 - Bloco 6.5: integração offline, 57 hashes adicionais, testes JVM separados, avisos de privacidade/atribuição e verificação DEX reunidos. CI 49418660667 e 49418334212 verdes antes da integração. Validação integrada pendente, distribuição bloqueada até revisão de avisos e validação geral. Sem APK público ou teste físico neste envio.
+
+- CI integrada 49424214973: falha no parser Groovy (app/build.gradle linha 112, parâmetro entry duplicado em closures aninhadas); compileSdk reportado como efeito da falha de configuração. Renomeado parâmetro externo, sem mudança de motores, dependências ou exigências de licença. Nova validação pendente.
