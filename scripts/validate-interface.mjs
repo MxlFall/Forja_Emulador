@@ -567,6 +567,18 @@ for(const [label,mode] of [['Teclado do aparelho','android'],['Teclado Forja aut
   assert.equal(vnDefaults104({id:'g'}, {...prefs,'game:g|Controles de PC|Usar teclado Forja sempre':false},{},{},{})['keyboard.mode'],mode);
 }
 console.log('VN launcher control defaults and three keyboard modes validated');
+{
+  const shortcut=source.slice(source.indexOf('const settings117=settings;'),source.indexOf('function translationRequest(g,action,prefs)'));
+  for(const [scope4,pc,expected] of [['global',false,1],['game',true,1],['console',true,1],['console',false,0]]){
+    const html=vm.runInNewContext(shortcut+';settings()',{
+      settings:()=>'<main class="prefs"><div class="group-title">Personalização</div></main>',
+      scope4,page:'Controles',isPC10:()=>pc,prefValue4:()=>'Teclado do aparelho',
+      group:(title,rows)=>rows,item:(name,icon,value,action)=>[name,value,action].join(' '),I:()=>''
+    });
+    assert.equal((html.match(/Ativar teclado Teclado do aparelho page:Controles de PC/g)||[]).length,expected);
+    if(expected)assert.ok(html.indexOf('Ativar teclado')<html.indexOf('Personalização'));
+  }
+}
 
 const vnMapsStart105=source.indexOf('// BEGIN VN launcher mapping projection'),vnMapsEnd105=source.indexOf('// END VN launcher mapping projection',vnMapsStart105);
 assert.ok(vnMapsStart105>=0&&vnMapsEnd105>vnMapsStart105);

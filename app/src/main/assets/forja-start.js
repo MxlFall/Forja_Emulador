@@ -355,7 +355,7 @@ settingsData['Configurações'][2][1].unshift(P('Biblioteca e importação','fol
 settingsData['Aparência'][0][1].push(C('Cor de destaque','grid',['Padrão','Azul','Dourado','Verde','Vermelho']),T('Seguir tema do sistema','phone'));
 settingsData['Sistema'][0][1].push(R('Fechar após inatividade (min; 0 = nunca)','history',0,0,120),T('Funções experimentais','chip'));
 const settingsBefore10=settings;
-settings=function(){if(page==='Motor e compatibilidade')settingsData[page]=engineRows10();let html=settingsBefore10();let pc=isPC10()&&(scope4==='console'||scope4==='game');if(page==='Controles'&&pc)html=html.replace('<main class="prefs">','<main class="prefs">').replace('</main>',group('Entrada de PC',item('Controles de PC','key','Teclado, mouse, diálogos e interface','page:Controles de PC',I('chev')))+'</main>');if((page==='Configurações do jogo'||page==='Configurações do núcleo')&&pc)html=html.replace('</main>',group('Motor específico',item('Motor e compatibilidade','chip',engine10(),'page:Motor e compatibilidade',I('chev'))+item('Tradução','globe','Exportar e importar textos','translationPC')+item('Recursos do jogo','folder','','page:Recursos do jogo')+item('Diagnóstico','info','','diagnosticsPC'))+'</main>');return html};
+settings=function(){if(page==='Motor e compatibilidade')settingsData[page]=engineRows10();let html=settingsBefore10();let pc=isPC10()&&(scope4==='console'||scope4==='game');if((page==='Configurações do jogo'||page==='Configurações do núcleo')&&pc)html=html.replace('</main>',group('Motor específico',item('Motor e compatibilidade','chip',engine10(),'page:Motor e compatibilidade',I('chev'))+item('Tradução','globe','Exportar e importar textos','translationPC')+item('Recursos do jogo','folder','','page:Recursos do jogo')+item('Diagnóstico','info','','diagnosticsPC'))+'</main>');return html};
 function identify10(files,folder=false){let paths=files.map(f=>String(f.webkitRelativePath||f.name).replace(/\\/g,'/')),lower=paths.map(p=>p.toLowerCase()),has=re=>lower.some(p=>re.test(p));let find=re=>paths.find(p=>re.test(p.toLowerCase()))||'';let sys='',engine='',entry='',evidence=[];
 function hit(s,e,re,why){sys=s;engine=e;entry=find(re);evidence.push(why)}
 if(has(/(?:^|\/)game\/[^/]+\.rpyc?$|(?:^|\/)renpy\/|\.rpa$/))hit('vn','Ren’Py (automático)',/\.rpyc?$|\.rpa$/,'Scripts/arquivos Ren’Py');
@@ -3294,7 +3294,11 @@ for(const key of Object.keys(prefs)){
 const settings117=settings;
 settings=function(){
   let html=settings117();
-  if(page==='Controles'&&scope4==='global'&&!html.includes('page:Controles de PC'))html=html.replace('</main>',group('Entrada de PC',item('Controles de PC','key','Modo do teclado','page:Controles de PC',I('chev')))+'</main>');
+  if(page==='Controles'&&(scope4==='global'||isPC10())&&!html.includes('page:Controles de PC')){
+    const mode=prefValue4('Modo do teclado','Teclado Forja manual','Controles de PC');
+    const entry=group('Entrada de PC',item('Ativar teclado','key',mode,'page:Controles de PC',I('chev')));
+    html=html.replace('<div class="group-title">',entry+'<div class="group-title">');
+  }
   return html;
 };
 function translationRequest(g,action,prefs){
