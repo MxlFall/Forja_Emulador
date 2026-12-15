@@ -25,11 +25,26 @@ public final class Block7Instrumentation extends Instrumentation {
         try{operation.run();}catch(IOException expected){rejected=true;}
         check(rejected,message);
     }
-    @Override public void onCreate(Bundle arguments){super.onCreate(arguments);start();}
+    private boolean storageOnly;
+    @Override public void onCreate(Bundle arguments){
+        super.onCreate(arguments);
+        storageOnly=arguments!=null&&"true".equals(arguments.getString("storageOnly"));
+        start();
+    }
     @Override public void onStart(){
         Bundle result=new Bundle();
         try{
             Context context=getTargetContext();
+            if(storageOnly){
+                // Query our own package. Cache is a subset of data, not an extra charge.
+                android.app.usage.StorageStatsManager manager=context.getSystemService(android.app.usage.StorageStatsManager.class);
+                android.app.usage.StorageStats stats=manager.queryStatsForPackage(
+                    context.getApplicationInfo().storageUuid,context.getPackageName(),android.os.Process.myUserHandle());
+                result.putString("storage_bytes","app="+stats.getAppBytes()+" data="+stats.getDataBytes()
+                    +" cache="+stats.getCacheBytes()+" total="+(stats.getAppBytes()+stats.getDataBytes()));
+                finish(Activity.RESULT_OK,result);
+                return;
+            }
             java.util.concurrent.atomic.AtomicReference<String> launch=new java.util.concurrent.atomic.AtomicReference<>(new String("21"));
             ForjaFolders.cancelLaunch(launch,"20");
             check("21".equals(launch.get()),"An old cancellation stopped a newer launch");
