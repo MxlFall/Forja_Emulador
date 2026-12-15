@@ -55,7 +55,7 @@ def stage_classic_java(out):
     # than extracting a file to nativeLibraryDir. SDL's existing loader and the
     # package verifier check the actual library, not its extraction policy.
     src=replace(src,'            if(!new File(getApplicationInfo().nativeLibraryDir,"libmkxp-z.so").isFile())\n                throw new IllegalStateException("Motor RGSS indisponível nesta arquitetura.");\n','')
-    src=replace(src,'    @Override protected void onCreate(Bundle state){','    @Override protected void onCreate(Bundle state){\n        com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"rpgm");')
+    src=replace(src,'    @Override protected void onCreate(Bundle state){','    @Override protected void onCreate(Bundle state){\n        com.mxlfall.forjaemulador.RpgSettings116.applyOrientation(this);\n        com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"rpgm");')
     src=replace(src,'            Log.e("ForjaRGSS","Falha ao preparar jogo",e);','            com.mxlfall.forjaemulador.ForjaDiagnostics116.failure(this,"rpgm",e);\n            Log.e("ForjaRGSS","Falha ao preparar jogo",e);')
     src=replace(src,'            generation=prepared.getInt("rgss");','            generation=prepared.getInt("rgss");\n            com.mxlfall.forjaemulador.ForjaDiagnostics116.record(this,"rpgm","RGSS "+generation+" preparado");')
     (native/"MainActivity.java").write_text(src,encoding="utf-8")
@@ -160,7 +160,7 @@ def stage(out,rgss):
     for name in classes:shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
     shutil.copy2(HERE/"RpgRuntimePaths113.java",java/"RpgRuntimePaths113.java")
     src=(JAVA/"RpgModernActivity.java").read_text(encoding="utf-8")
-    src=replace(src,'        super.onCreate(state);','        super.onCreate(state);\n        com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"rpgm");')
+    src=replace(src,'        super.onCreate(state);','        com.mxlfall.forjaemulador.RpgSettings116.applyOrientation(this);\n        super.onCreate(state);\n        com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"rpgm");')
     src=replace(src,'        universalControls=state.universalActive;\n        Map<String,String> values=state.inherited(system,gameId);','        boolean launcherUniversal=getIntent().getBooleanExtra("forja_universal112",false);\n        universalControls=state.universalActive||launcherUniversal;\n        Map<String,String> values=com.mxlfall.forjaemulador.RpgSettings116.controls(this,state.inherited(system,gameId),state.universalActive);')
     src=replace(src,'int renderLimit=RpgModernPerformance.limit(this,home);','int renderLimit=com.mxlfall.forjaemulador.RpgSettings116.modern(this,RpgModernPerformance.limit(this,home));')
     src=replace(src,'        if(diagnosticFile==null)return;','        com.mxlfall.forjaemulador.ForjaDiagnostics116.record(this,"rpgm",message);\n        if(diagnosticFile==null)return;')
@@ -187,7 +187,7 @@ def stage(out,rgss):
         (assets/"forja-oval.png").write_bytes(art.read("14_forja/forja.png"))
     manifest=ET.parse(out/"AndroidManifest.xml");app=manifest.getroot().find("application")
     ET.SubElement(app,"activity",{NS+"name":"com.mxlfall.forja.RpgModernActivity",NS+"exported":"false",NS+"process":":modern",
-        NS+"excludeFromRecents":"true",NS+"configChanges":"orientation|screenSize|keyboardHidden|keyboard|uiMode|screenLayout|smallestScreenSize",
+        NS+"screenOrientation":"sensorLandscape",NS+"excludeFromRecents":"true",NS+"configChanges":"orientation|screenSize|keyboardHidden|keyboard|uiMode|screenLayout|smallestScreenSize",
         NS+"theme":"@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"})
     if rgss:
         stage_classic_java(out)
@@ -222,7 +222,7 @@ def stage(out,rgss):
         shutil.copytree(rgss/"metadata",license_dir/"metadata")
         if (assets/"forja-rpg-buttons/forja-oval.png").read_bytes()!=(assets/"forja-oval.png").read_bytes():raise RuntimeError("RGSS approved button differs")
         ET.SubElement(app,"activity",{NS+"name":"com.hatkid.mkxpz.MainActivity",NS+"exported":"false",NS+"process":":rgss",
-            NS+"excludeFromRecents":"true",NS+"configChanges":"orientation|screenSize|keyboardHidden|keyboard|uiMode|screenLayout|smallestScreenSize",
+            NS+"screenOrientation":"sensorLandscape",NS+"excludeFromRecents":"true",NS+"configChanges":"orientation|screenSize|keyboardHidden|keyboard|uiMode|screenLayout|smallestScreenSize",
             NS+"theme":"@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"})
     manifest.write(out/"AndroidManifest.xml",encoding="utf-8",xml_declaration=True)
     # Generate the debug manifest only after all VN/RPG activities and permissions

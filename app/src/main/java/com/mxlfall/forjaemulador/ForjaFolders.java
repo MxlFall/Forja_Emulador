@@ -994,7 +994,7 @@ public final class ForjaFolders {
                 activity.runOnUiThread(()->{
                     if(!rpgPending113.compareAndSet(request,null)||closed){releaseVnWorkspace103(cleanup);return;}
                     try{
-                        ((MainActivity)activity).openRpg113(selected,cleanup,kind,source,name,capture,controls,show,universal,performance);
+                        ((MainActivity)activity).openRpg113(selected,cleanup,kind,source,name,capture,controls,show,universal,performance,data.optBoolean("portrait",false));
                         rpgResult113(request,true,"");
                     }catch(Exception ex){releaseVnWorkspace103(cleanup);ForjaDiagnostics116.failure(activity,"rpgm",ex);rpgResult113(request,false,"Não foi possível abrir o RPG Maker. Consulte o diagnóstico.");}
                 });
@@ -2139,7 +2139,7 @@ public final class ForjaFolders {
                 final java.io.File chosen=game,cleanup=workspace;final String title=data.getString("name");
                 pending=true;
                 activity.runOnUiThread(()->{try{
-                    ((MainActivity)activity).openRpg117(chosen,cleanup,"classic",uri,title,null,"{}",false,false,"{}",true);
+                    ((MainActivity)activity).openRpg117(chosen,cleanup,"classic",uri,title,null,"{}",false,false,"{}",false,true);
                 }catch(Exception e){releaseVnWorkspace103(cleanup);translationBusy117.set(false);translationMessage117("Não foi possível iniciar a extração RPG Maker.");}});
             }else if("toggle".equals(action)){
                 boolean enabled=ForjaTranslations.enabled(dir);if(!enabled&&ForjaTranslations.patch(dir).length()==0)throw new java.io.IOException("Importe ou edite uma tradução primeiro.");

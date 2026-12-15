@@ -2903,9 +2903,9 @@ function keyboardPreference117(store,chain){
   }
   return 'manual';
 }
-function vnPortrait(g,prefs){
+function gamePortrait(g,prefs){
   const key='|Vídeo|Orientação da tela';
-  return (prefs['game:'+g.id+key]??prefs['console:vn'+key]??prefs['global'+key])==='Retrato';
+  return (prefs['game:'+g.id+key]??prefs['console:'+g.system+key]??prefs['global'+key])==='Retrato';
 }
 function vnControlDefaults104(g,prefs,configs,styles,layouts,system='vn'){
   const chain=['game:'+g.id,'console:'+system,'global'],get=(page,name,fallback)=>{
@@ -3113,7 +3113,7 @@ if(window.ForjaFolders){
     data.showControls=!controlPref('Sem controles ativos por padrão',true);
     data.keyboardMode=keyboardPreference117(prefs,['game:'+g.id,'console:vn','global']);
     data.controlDefaults={...vnControlDefaults104(g,prefs,V4.configs,V4.controlStyles,layouts),...vnMappings105(g,mappings,V4.combos,F11.universal)};
-    data.portrait=vnPortrait(g,prefs);
+    data.portrait=gamePortrait(g,prefs);
     data.performance=vnRuntimePerformance112(g,prefs);
     data.performanceGeneral=vnRuntimePerformance112({id:''},prefs);
     data.universal112=F11.universal?.active===true;
@@ -3165,6 +3165,7 @@ if(window.ForjaFolders){
     data.showControls=!pref('Sem controles ativos por padrão',true);
     data.controlDefaults={...vnControlDefaults104(g,prefs,V4.configs,V4.controlStyles,layouts,'rpgm'),...vnMappings105(g,mappings,V4.combos,F11.universal,'rpgm')};
     data.universal112=F11.universal?.active===true;
+    data.portrait=gamePortrait(g,prefs);
     data.performance=rpgPerformance116(g,prefs);
     const request=String(Date.now())+String(++rpgSeq113);
     rpgPending113={request,id:g.id,uri:g.sourceUri53};
