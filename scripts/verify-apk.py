@@ -20,7 +20,9 @@ def main():
     signing.add_argument("--release", action="store_true")
     signing.add_argument("--personal", action="store_true")
     parser.add_argument("--require-runtimes", action="store_true")
+    parser.add_argument("--arm-only", action="store_true", help="Require both ARM ABIs and reject other native code")
     args = parser.parse_args()
+    required_abis = ("arm64-v8a", "armeabi-v7a") if args.arm_only else ("arm64-v8a", "armeabi-v7a", "x86_64")
     ref = json.loads((ROOT / "scripts/hatchable-v50-reference.json").read_text())
     lock = json.loads((ROOT / "docs/dependency-lock.json").read_text())
     sdk = Path(os.environ["ANDROID_HOME"]) / "build-tools/35.0.0"
@@ -46,11 +48,14 @@ def main():
         print("APK bytes:", total)
         for group, size in sorted(sizes.items(), key=lambda row: -row[1]):
             print(f"{group}: {size} bytes ({size / 1048576:.2f} MiB)")
-        for abi in ("arm64-v8a","armeabi-v7a","x86_64"):
+        if args.arm_only:
+            included = {n.split("/")[1] for n in apk.namelist() if n.startswith("lib/") and not n.endswith("/")}
+            require(included == set(required_abis), "Arquiteturas inesperadas no APK ARM")
+        for abi in required_abis:
             require(apk.getinfo(f"lib/{abi}/libforja_rar5.so").file_size > 0, "Biblioteca nativa ausente")
         if args.personal or args.require_runtimes or os.environ.get("FORJA_VN_GENERATED"):
             require(not args.release, "Payload integrado não aprovado para distribuição pública")
-            for abi in ("arm64-v8a","armeabi-v7a","x86_64"):
+            for abi in required_abis:
                 for name in ("librenpython.so","librenpython7.so"):
                     require(apk.getinfo(f"lib/{abi}/{name}").file_size > 0,"Motor VN ausente: "+abi+"/"+name)
             for name in ("private.mp3","forja7/private.mp3","forja7/common.zip","forja8/common.zip","licenses/renpy/RenPy-7.8.7-license.rst","licenses/renpy/RenPy-8.5.0-license.rst"):
@@ -79,7 +84,7 @@ def main():
             require(not any(n.startswith("assets/forja-smoke/") for n in apk.namelist()),"Fixture RGSS não permitida")
             rgss=json.loads(apk.read("assets/licenses/rgss/payload-manifest.json"))
             require(rgss["abis"]==["arm64-v8a","armeabi-v7a","x86_64"],"ABIs RGSS não verificadas")
-            for abi in rgss["abis"]:
+            for abi in required_abis:
                 for name in ("libmkxp-z.so","libSDL2.so","libruby.so","libSDL2_image.so","libSDL2_ttf.so","libSDL2_sound.so","libopenal.so"):
                     with apk.open("lib/"+abi+"/"+name) as f:require(f.read(4)==b"\x7fELF","RGSS não ELF: "+abi+"/"+name)
             require(apk.read("assets/forja-rpg-buttons/forja-oval.png")==apk.read("assets/forja-oval.png"),"Arte RGSS divergente")
