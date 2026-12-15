@@ -16,6 +16,7 @@ on:
       - 'runtime/vn/prepare-runtimes.py'
       - 'runtime/vn/stage-integrated.py'
       - 'runtime/vn/port_controls.py'
+      - 'runtime/vn/ForjaPanels.java'
       - 'runtime/vn/licenses/**'
       - '.github/workflows/android-validation.yml'
   workflow_dispatch:
@@ -249,6 +250,9 @@ jobs:
           timeout 240 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
           # Run the actual launcher in a normal app process, outside instrumentation.
           pkg=com.mxlfall.forjaemulador
+          for panel in menu slots; do
+            "$adb" exec-out run-as "$pkg" cat "files/forja-panel-$panel.png" > "$RUNNER_TEMP/forja-panel-$panel.png"
+          done
           "$adb" shell am force-stop "$pkg"
           "$adb" shell input keyevent 82
           # Reproduce a phone locked in portrait on this disposable emulator.
@@ -306,5 +310,6 @@ jobs:
             ${{ runner.temp }}/forja-runtime-logcat.txt
             ${{ runner.temp }}/forja-runtime-smoke.txt
             ${{ runner.temp }}/forja-vn-*.png
+            ${{ runner.temp }}/forja-panel-*.png
           retention-days: 7
           if-no-files-found: error

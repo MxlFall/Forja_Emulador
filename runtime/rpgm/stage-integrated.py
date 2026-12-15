@@ -17,11 +17,132 @@ def replace(source,old,new):
 def cut(source,start,end):
     i=source.index(start);j=source.index(end,i)
     return source[:i]+source[j:]
+def panel_section(src,begin,end,value):
+    i=src.index(begin)
+    return src[:i]+value+src[src.index(end,i):]
+
+def classic_slots(src):
+    src=panel_section(src,'        drawer.removeAllViews();note("Cópias de saves RGSS");','                ImageView preview=',"""
+        drawer.removeAllViews();
+        if(drawer.getParent() instanceof ScrollView)((ScrollView)drawer.getParent()).scrollTo(0,0);
+        if(slots!=null){
+            drawer.addView(ForjaPanels.slots(host,"save".equals(mode),
+                ()->{mode="save";render();},()->{mode="load";render();},back,(number,saving)->{
+                RpgClassicSlots.Slot s=slots[number-1];
+""")
+    src=panel_section(src,'                cell.addView(preview,','    private void confirm(', """
+                String stamp=s.occupied()?new java.text.SimpleDateFormat("dd/MM/yy HH:mm",Locale.ROOT).format(new Date(s.time)):"";
+                LinearLayout info=ForjaPanels.card(preview,number,s.name,stamp,s.occupied());
+                boolean enabled=saving||s.occupied();
+                info.setAlpha(enabled?1f:.55f);
+                if(enabled){
+                    info.setFocusable(true);
+                    info.setOnClickListener(v->{
+                        if(busy||closed)return;
+                        if(!saving)confirm("load",s);
+                        else if(number==RpgClassicSlots.QUICK||!s.occupied())saveWithPreview(s);
+                        else confirm("save",s);
+                    });
+                }
+                return ForjaPanels.cell(info,number,s.occupied(),()->{if(!busy&&!closed)extras(s);});
+            }),new LinearLayout.LayoutParams(-1,-2));
+        }
+        note("Cópias dos saves gravados no jogo. Carregar cria uma recuperação separada.");
+    }
+""")
+    src=replace(src,'item("Excluir",','item("Apagar",')
+    src=replace(src,'    private void task(Work work){','''    private void task(Work work){task(false,work);}
+    private void task(boolean recovery,Work work){''')
+    src=replace(src,'            task(()->{\n            if(action.equals("delete"))',
+                '            task(action.equals("load"),()->{\n            if(action.equals("delete"))')
+    src=replace(src,'                busy=false;if(list!=null)slots=list;', '''                busy=false;if(list!=null)slots=list;
+                if(list!=null&&result!=null&&!recovery){
+                    initialAction="";render();Toast.makeText(host,result,Toast.LENGTH_SHORT).show();return;
+                }''')
+    return src
+
+def classic_menu(src):
+    src=replace(src,'import com.mxlfall.forja.ForjaEngineOverlay;', 'import com.mxlfall.forja.ForjaEngineOverlay;\nimport com.mxlfall.forja.ForjaPanels;')
+    src=replace(src,'drawerScroll=new ScrollView(a);','drawerScroll=ForjaPanels.scroll(a);')
+    src=replace(src,'drawerScroll.setFillViewport(true);','drawerScroll.setFillViewport(false);')
+    src=replace(src,'        item("Controles  ›",','''        item("Ativar teclado",android.R.drawable.ic_menu_edit,()->{releaseAll();closeDrawer();editor.showKeyboardSettings();});
+        item("Controles  ›",''')
+    src=panel_section(src,'        com.mxlfall.forja.ForjaVisual.gameMenu(', '        drawerScroll.scrollTo(0,0);', """
+        ForjaPanels.menu(drawer,controlVisible,this::closeDrawer,
+            ()->openSlotPanel("quick_save"),()->openSlotPanel(""),
+            ()->{controlVisible=!controlVisible;closeDrawer();},()->{closeDrawer();capture();},
+            ()->{closeDrawer();com.mxlfall.forja.RpgClassicPerformance.editGame(activity,
+                activity.getIntent().getStringExtra("forja_rgss_title"),activity.getIntent().getStringExtra("forja_rgss_uri"));},
+            this::renderGameSettings,this::renderSettings,
+            ()->{closeDrawer();com.mxlfall.forja.RpgClassicPerformance.editGeneral(activity);},
+            ()->{closeDrawer();ForjaPanels.translation(activity);},()->{closeDrawer();showKeyboard(false);},
+            ()->{closeDrawer();ForjaPanels.restart(activity,()->{
+                activity.setResult(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);
+                MainActivity.nativeRequestQuit();
+            });},this::confirmQuit);
+""")
+    return src
+
+def modern_menu(src):
+    src=replace(src,'ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);',
+                'ScrollView scroll=ForjaPanels.scroll(this);scroll.setFillViewport(false);')
+    src=replace(src,'        drawerItem("Controles  ›",','''        drawerItem("Ativar teclado",android.R.drawable.ic_menu_edit,()->{closeDrawer();showKeyboardSettings();});
+        drawerItem("Controles  ›",''')
+    src=panel_section(src,'        ForjaVisual.gameMenu(', '    private void requestSlots(', """
+        ForjaPanels.menu(drawer,gameControlsVisible(),this::closeDrawer,
+            ()->{closeDrawer();requestSlots("quick_save",7,"-","");},
+            ()->{slotsOpen=true;slotsMode="save";requestSlots("list",0,"-","");},
+            ()->{setGameControls(!gameControlsVisible());closeDrawer();},()->{closeDrawer();captureScene();},
+            ()->{closeDrawer();RpgModernPerformance.editGame(this,currentGame);},
+            this::renderGameSettingsMenu,this::renderSettingsMenu,
+            ()->{closeDrawer();RpgModernPerformance.editGeneral(this);},
+            ()->{closeDrawer();ForjaPanels.translation(this);},()->{closeDrawer();showKeyboard();},
+            ()->{closeDrawer();ForjaPanels.restart(this,()->{
+                setResult(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);finish();
+            });},this::quit);
+    }
+""")
+    src=replace(src,'        LinearLayout card=column();card.setGravity(Gravity.CENTER_HORIZONTAL);card.setPadding(dp(2),dp(4),dp(2),dp(4));card.setBackgroundColor(0xff292929);','')
+    src=panel_section(src,'        card.addView(image,new LinearLayout.LayoutParams(-1,ForjaVisual.slotThumbHeight', '    private void confirmNativeSlot(', """
+        long time=slot.optLong("time",0);
+        String date=time>0?new java.text.SimpleDateFormat("dd/MM/yy HH:mm",Locale.ROOT).format(new Date(time)):"Data indisponível";
+        return ForjaPanels.card(image,slot.optInt("id"),slot.optString("name",""),date,slot.optBoolean("occupied"));
+    }
+    private void renderNativeSlots(){
+        beginDrawerPage("slots","");drawer.removeAllViews();
+        drawer.addView(ForjaPanels.slots(this,"save".equals(slotsMode),
+            ()->{slotsMode="save";renderNativeSlots();},()->{slotsMode="load";renderNativeSlots();},
+            ()->{slotsOpen=false;renderHomeMenu();},(number,saving)->{
+                for(int i=0;i<nativeSlots.length();i++){
+                    org.json.JSONObject slot=nativeSlots.optJSONObject(i);
+                    if(slot==null||slot.optInt("id")!=number)continue;
+                    boolean filled=slot.optBoolean("occupied"),enabled=saving||filled;
+                    LinearLayout info=slotCard(slot);
+                    info.setAlpha(enabled?1f:.55f);
+                    if(enabled){
+                        info.setFocusable(true);
+                        info.setOnClickListener(v->{
+                            if(saving&&number==7)requestSlots("quick_save",number,"-","");
+                            else if(filled)confirmNativeSlot(saving?"save":"load",slot);
+                            else if(saving)requestSlots("save",number,"-","");
+                        });
+                    }
+                    return ForjaPanels.cell(info,number,filled,()->nativeSlotExtras(slot));
+                }
+                return ForjaVisual.text(this,"Slot "+number+" indisponível",12,ForjaVisual.MUTED);
+            }),new LinearLayout.LayoutParams(-1,-2));
+    }
+""")
+    src=replace(src,'drawerItem("Excluir",()->confirmNativeSlot','drawerItem("Apagar",()->confirmNativeSlot')
+    return src
+
 def stage_classic_java(out):
     java=out/"rpgm-java/com/mxlfall/forja"
     java.mkdir(parents=True,exist_ok=True)
     for name in ("RpgClassicPerformance","RpgClassicSlots","RpgClassicSlotsPanel","RpgSaveCopies","RpgControlSettings","RpgControlSettingsStore","RpgLaunchPlan"):
         shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
+    path=java/"RpgClassicSlotsPanel.java"
+    path.write_text(classic_slots(path.read_text(encoding="utf-8")),encoding="utf-8")
     path=java/"RpgClassicPerformance.java"
     src=path.read_text(encoding="utf-8")
     src=replace(src,'        int mode=index(settings);','        settings=com.mxlfall.forjaemulador.RpgSettings116.classic(settings,c);\n        int mode=index(settings);')
@@ -60,7 +181,7 @@ def stage_classic_java(out):
     src=replace(src,'            generation=prepared.getInt("rgss");','            generation=prepared.getInt("rgss");\n            com.mxlfall.forjaemulador.ForjaDiagnostics116.record(this,"rpgm","RGSS "+generation+" preparado");')
     (native/"MainActivity.java").write_text(src,encoding="utf-8")
     src=(LEGACY/"runtime/rpgm/ForjaRpgSharedControls.java").read_text(encoding="utf-8")
-    src=replace(src,'()->{closeDrawer();showKeyboard(false);},null,this::confirmQuit','()->{closeDrawer();showKeyboard(false);},this::confirmQuit')
+    src=classic_menu(src)
     src=replace(src,'if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Capture directory");','if(dir==null||!dir.isDirectory()||!dir.canWrite())throw new IOException("Capture directory");')
     src=replace(src,'        drawerPage="game";closePanel();drawer.removeAllViews();','        drawerPage="game";closePanel();drawer.removeAllViews();\n        item("Copiar diagnóstico",android.R.drawable.ic_menu_info_details,()->{closeDrawer();com.mxlfall.forjaemulador.ForjaDiagnostics116.show(activity,"rpgm");});')
     (native/"ForjaRpgSharedControls.java").write_text(src,encoding="utf-8")
@@ -176,7 +297,7 @@ def stage(out,rgss):
     src=replace(src,"            if(bitmap==null){\n                File current=VirtualButtons.current(this);\n                if(current!=null){File f=new File(current,entry);if(f.isFile()&&f.getAbsoluteFile().equals(f.getCanonicalFile()))bitmap=android.graphics.BitmapFactory.decodeFile(f.getPath());}\n            }\n",'')
     if 'VirtualButtons.' in src:raise RuntimeError('Unexpected legacy button loader reference')
     src=replace(src,'        setGameControls(false);\n','        setGameControls(getIntent().getBooleanExtra("forja_show_controls",false));\n') if src.count('        setGameControls(false);\n')==1 else replace(src,'        setGameControls(false);','        setGameControls(getIntent().getBooleanExtra("forja_show_controls",false));')
-    src=replace(src,'()->{closeDrawer();showKeyboard();},null,this::quit','()->{closeDrawer();showKeyboard();},this::quit')
+    src=modern_menu(src)
     src=replace(src,'        super.onDestroy();','        RenPyGames.closeLease();\n        super.onDestroy();')
     shutil.copy2(HERE.parent/"translation/RpgModernTranslations.java",java/"RpgModernTranslations.java")
     (java/"RpgModernActivity.java").write_text(src,encoding="utf-8")

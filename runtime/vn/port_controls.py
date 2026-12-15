@@ -77,7 +77,20 @@ def controls(generation):
     cat=replace(cat,"add(text)","add(text, filename)")
     cat=replace(cat,'"source":entries[k]', '"source":entries[k],"files":sorted(origins[k])')
     src=src[:begin]+cat+src[end:]
+    # Android UI lives outside Ren'Py. Refresh the game-only screenshot before
+    # FileSave, just as the engine's own save menu does when it opens.
+    for indent in (20,24):
+        mark="\n"+" "*indent+"save_action()"
+        prefix="\n"+" "*indent
+        src=replace(src,mark,prefix+"try:"+prefix+"    renpy.take_screenshot()"+
+                    prefix+"except Exception:"+prefix+"    pass"+mark)
+    # Python 2 (Ren'Py 7) has no ZipExtFile context manager on some builds.
+    src=replace(src,'                    with archive.open(info) as image:', '                    from contextlib import closing\n                    with closing(archive.open(info)) as image:')
     return src
+
+def panel_section(src,begin,end,value):
+    i=src.index(begin)
+    return src[:i]+value+src[src.index(end,i):]
 
 def stage_java(java):
     legacy=LEGACY/"app/src/main/java/com/mxlfall/forja"
@@ -90,6 +103,7 @@ def stage_java(java):
     diagnostics.parent.mkdir(parents=True,exist_ok=True)
     if diagnostics.exists(): raise RuntimeError("Duplicate shared diagnostics")
     shutil.copy2(HERE/"shared-java/com/mxlfall/forjaemulador/ForjaDiagnostics116.java",diagnostics)
+    shutil.copy2(HERE/"ForjaPanels.java",target/"ForjaPanels.java")
     for name in SHARED:
         dest=target/(name+".java")
         if dest.exists(): raise RuntimeError("Duplicate control class "+name)
@@ -165,13 +179,67 @@ def stage_java(java):
             src=replace(src,'if(engine!=ForjaProfileRules.CommandEngine.RENPY){labels.add("Editar sequência / combo misto");','{labels.add("Editar sequência / combo misto");')
             src=replace(src,'engine==ForjaProfileRules.CommandEngine.RENPY?"Editar comando individual":"Editar comandos simultâneos"','"Editar comandos simultâneos"')
         if name=="ForjaVisual":
-            src=replace(src,'"Teclado","Tradução","Sair"','"Teclado","Sair"')
-            src=replace(src,'"key","globe","close"','"key","close"')
+            src=panel_section(src,"    public static int menuColumns","    public static View modalShade", """
+    public static int menuWidth(Context c,int available,boolean home){
+        return Math.max(1,Math.min(dp(c,home?540:510),(int)(available*.94f)));
+    }
+    public static int menuHeight(Context c,int available,boolean home){
+        return Math.max(1,Math.min(dp(c,home?340:510),(int)(available*.94f)));
+    }
+""")
+            src=panel_section(src,"    public interface SlotCellFactory","    public static void slotThumb(","")
+            src=src[:src.index("    public static void gameMenu(")]+"}\n"
         dest.write_text(src,encoding="utf-8")
     keyboard=(legacy/"ForjaCompactKeyboard.java").read_text(encoding="utf-8")
     java.with_name("ForjaCompactKeyboard.java").write_text(replace(keyboard,"package com.mxlfall.forja;","package org.renpy.android;"),encoding="utf-8")
     edge=(LEGACY/"runtime/android/ForjaEdgeControls.java").read_text(encoding="utf-8")
-    edge=replace(edge,'()->gameKeyboard(),()->closeAndSend("extract_texts"),()->closeAndSend("quit")','()->gameKeyboard(),()->closeAndSend("quit")')
+    edge=replace(edge,'import com.mxlfall.forja.ForjaVisual;', 'import com.mxlfall.forja.ForjaVisual;\nimport com.mxlfall.forja.ForjaPanels;')
+    edge=replace(edge,'drawer=new ScrollView(host)','drawer=ForjaPanels.scroll(host)')
+    edge=panel_section(edge,'        ForjaVisual.gameMenu(', '    private final class IconButton', """
+        Runnable close=()->{opened=false;updateVisibility();};
+        ForjaPanels.menu(menu,visible,close,
+            ()->closeAndSend("quick_save"),
+            ()->{mode="save";slotPanelBusy=false;send("slots");renderMenu();},
+            ()->{visible=!visible;close.run();},()->closeAndSend("capture"),
+            ()->closeAndSend("config_game"),
+            ()->{menuPage="game_settings";renderMenu();},
+            ()->{menuPage="system_settings";renderMenu();},
+            ()->closeAndSend("config_general"),
+            ()->{close.run();ForjaPanels.translation(host);},()->gameKeyboard(),
+            ()->closeAndSend("restart_game"),()->closeAndSend("quit"));
+    }
+""")
+    edge=replace(edge,'        LinearLayout row=column();row.setGravity(Gravity.CENTER_HORIZONTAL);row.setPadding(dp(2),dp(4),dp(2),dp(4));','')
+    edge=panel_section(edge,'        row.addView(thumb,','        row.setEnabled(enabled);',"""
+        LinearLayout row=ForjaPanels.card(thumb,n,filled?s.optString("name"):"",
+            filled?s.optString("time","Salvo"):"",filled);
+        row.setFocusable(enabled);
+""")
+    edge=panel_section(edge,'            menu.addView(title("Salvar / carregar slots"));','        if("controls".equals(menuPage))',"""
+            JSONArray slots=state.optJSONArray("slots");
+            menu.addView(ForjaPanels.slots(host,"save".equals(mode),
+                ()->{mode="save";renderMenu();},()->{mode="load";renderMenu();},
+                ()->{mode="";renderMenu();},(n,saving)->{
+                    JSONObject s=slots==null?null:slots.optJSONObject(n-1);
+                    boolean filled=s!=null&&s.optBoolean("occupied");
+                    Runnable action=()->{
+                        if(s==null||slotPanelBusy)return;
+                        if(saving&&n==7)sendSlot("quick_save");
+                        else if(filled)confirmSlot(saving?"save":"load",n,s);
+                        else if(saving)sendSlot("save:"+n+":"+s.optString("revision","-"));
+                    };
+                    LinearLayout info=slotCard(n,s,s!=null&&(saving||filled),action);
+                    return ForjaPanels.cell(info,n,filled,()->slotExtras(n,s));
+                }),new LinearLayout.LayoutParams(-1,-2));
+            return;
+        }
+""")
+    edge=replace(edge,'        renderedSlots=slotSignature();','        drawer.scrollTo(0,0);renderedSlots=slotSignature();')
+    edge=replace(edge,'item("Excluir",true,','item("Apagar",true,')
+    edge=replace(edge,'            menu.addView(title("Configurações do jogo"));','''            menu.addView(title("Configurações do jogo"));
+            item("Ativar teclado",true,()->{closeKeyboard();opened=false;updateVisibility();controlEditor.showKeyboardSettings();});''')
+    edge=replace(edge,'            postDelayed(this,400);','            postDelayed(this,opened&&!mode.isEmpty()?100:400);')
+    edge=replace(edge,'slotPanelBusy=false;send(cmd);send("slots");renderMenu();','slotPanelBusy=false;send(cmd);renderMenu();removeCallbacks(tick);postDelayed(tick,80);')
     edge=replace(edge,'            boolean exact=false;','            if(bitmap==null)bitmap=controlEditor.buttonImage(path);\n            boolean exact=isForge&&bitmap!=null;')
     edge=replace(edge,'    private final File bridge, artwork;','    private final File bridge, artwork;\n    private final ForjaHeldInput106 heldInput;')
     edge=replace(edge,'super(activity);host=activity;bridge=commands;','super(activity);host=activity;bridge=commands;heldInput=new ForjaHeldInput106(bridge);')
@@ -235,7 +303,6 @@ def stage_java(java):
     private final java.util.Map<String,String> performanceSent112=new java.util.HashMap<>();
     private final java.util.Map<String,Long> performanceStamp112=new java.util.HashMap<>();
     private void send(String command){''')
-    edge=replace(edge,'null,()->closeAndSend("hide_interface"),()->closeAndSend("capture"),null,','()->closeAndSend("restart_game"),()->closeAndSend("hide_interface"),()->closeAndSend("capture"),null,')
     edge=replace(edge,'@Override protected void onDetachedFromWindow(){removeCallbacks(tick);releaseInput();super.onDetachedFromWindow();}','@Override protected void onDetachedFromWindow(){collectPerformance112();removeCallbacks(tick);releaseInput();super.onDetachedFromWindow();}')
     # Keep the capture control connected to the authorized destination.
     edge=replace(edge,'camera=new IconButton("Captura de tela","02_funcoes/captura_de_tela.png",true,"capture");','camera=new IconButton("Captura de tela","02_funcoes/captura_de_tela.png",true,"capture");')

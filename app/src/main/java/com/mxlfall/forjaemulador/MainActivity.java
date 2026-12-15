@@ -41,6 +41,25 @@ public class MainActivity extends Activity {
     private volatile boolean vnRunning102;
     static final int RPG_REQUEST113=46;
     private volatile boolean rpgRunning113;
+    public static final int RESULT_RESTART_RPG=RESULT_FIRST_USER+17;
+    private Intent rpgSession;
+    private boolean restartRpg;
+    private final Runnable reopenRpg=()->{
+        if(!restartRpg||isFinishing()||isDestroyed()||rpgSession==null)return;
+        restartRpg=false;
+        try{startActivityForResult(new Intent(rpgSession),RPG_REQUEST113);}
+        catch(RuntimeException error){
+            ForjaDiagnostics116.failure(this,"rpgm",error);
+            finishRpgSession();
+            android.widget.Toast.makeText(this,"Não foi possível reiniciar o jogo.",android.widget.Toast.LENGTH_LONG).show();
+        }
+    };
+    private void finishRpgSession(){
+        rpgRunning113=false;rpgSession=null;restartRpg=false;
+        java.io.File workspace=rpgWorkspace113;rpgWorkspace113=null;
+        if(folders!=null)folders.releaseVnWorkspace103(workspace);
+        finishTranslationExtraction117();
+    }
     private java.io.File rpgWorkspace113;
     boolean vnSessionActive110(){return vnRunning102||rpgRunning113;}
     private java.io.File vnWorkspace103;
@@ -60,6 +79,8 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         if(state!=null&&state.getBoolean("rpg.running113",false)){
+            rpgSession=state.getParcelable("rpg.session");
+            restartRpg=rpgSession!=null&&state.getBoolean("rpg.restart",false);
             rpgRunning113=true;String path=state.getString("rpg.workspace113");if(path!=null)rpgWorkspace113=new java.io.File(path);
         }
         if(state!=null&&state.getBoolean("vn.running109",false)){
@@ -312,6 +333,7 @@ public class MainActivity extends Activity {
         if(isFinishing()||isDestroyed()||!activityResumed||vnSessionActive110()||!hasRpgActivity113(kind))throw new IOException("Motor RPG Maker indisponível");
         Intent intent=new Intent().setComponent(rpgComponent113(kind));
         intent.putExtra("forja_uri",uri).putExtra("forja_name",name).putExtra("forja_rgss_uri",uri).putExtra("forja_rgss_title",name);
+        intent.putExtra("forja_translation_dir",ForjaTranslations.directory(this,"rpgm",uri).getPath());
         intent.putExtra("forja_game_dir",game.getCanonicalPath()).putExtra("forja_capture_dir",capture);
         if(workspace!=null)intent.putExtra("forja_workspace_id109",workspace.getName());
         intent.putExtra("forja_control_defaults",controls).putExtra("forja_show_controls",show).putExtra("forja_universal112",universal);
@@ -322,7 +344,7 @@ public class MainActivity extends Activity {
             translationStarted117=System.currentTimeMillis();intent.putExtra("forja_extract_only",true);
         }
         ForjaDiagnostics116.begin(this,"rpgm",kind);
-        rpgRunning113=true;rpgWorkspace113=workspace;
+        rpgRunning113=true;rpgWorkspace113=workspace;rpgSession=extractOnly?null:new Intent(intent);
         try{startActivityForResult(intent,RPG_REQUEST113);}
         catch(RuntimeException ex){translationExtraction117=null;ForjaDiagnostics116.failure(this,"rpgm",ex);rpgRunning113=false;rpgWorkspace113=null;throw ex;}
     }
@@ -333,7 +355,16 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if(request==RPG_REQUEST113){ForjaDiagnostics116.record(this,"rpgm","Retorno do motor: "+result);rpgRunning113=false;java.io.File workspace=rpgWorkspace113;rpgWorkspace113=null;if(folders!=null)folders.releaseVnWorkspace103(workspace);finishTranslationExtraction117();return;}
+        if(request==RPG_REQUEST113){
+            ForjaDiagnostics116.record(this,"rpgm","Retorno do motor: "+result);
+            // Keep the verified workspace leased until the final exit. Never
+            // replay an intent supplied by the game or interrupt a running VM.
+            if(result==RESULT_RESTART_RPG&&rpgSession!=null){
+                restartRpg=true;
+                if(activityResumed)getWindow().getDecorView().postDelayed(reopenRpg,1200);
+            }else finishRpgSession();
+            return;
+        }
         if(request==VN_REQUEST102){
             ForjaDiagnostics116.record(this,"vn","Retorno do motor: "+result);
             vnRunning102=false;java.io.File workspace=vnWorkspace103;vnWorkspace103=null;
@@ -358,6 +389,10 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         activityResumed=true;
+        if(restartRpg){
+            getWindow().getDecorView().removeCallbacks(reopenRpg);
+            getWindow().getDecorView().postDelayed(reopenRpg,1200);
+        }
         if(web!=null)web.onResume();
         syncGamepadFocus();
         applyGameImmersion();
@@ -368,7 +403,7 @@ public class MainActivity extends Activity {
         if(activityResumed&&hasWindowFocus())gamepads.resume();else gamepads.pause();
     }
     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);syncGamepadFocus();applyGameImmersion();}
-    @Override protected void onPause(){activityResumed=false;syncGamepadFocus();applyGameImmersion();if(web!=null)web.onPause();super.onPause();}
+    @Override protected void onPause(){activityResumed=false;getWindow().getDecorView().removeCallbacks(reopenRpg);syncGamepadFocus();applyGameImmersion();if(web!=null)web.onPause();super.onPause();}
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){return gamepads!=null&&gamepads.key(event)||super.dispatchKeyEvent(event);}
     @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){return gamepads!=null&&gamepads.motion(event)||super.dispatchGenericMotionEvent(event);}
     @Override public void onBackPressed() {
@@ -381,6 +416,7 @@ public class MainActivity extends Activity {
         if(web!=null)web.saveState(state);
         state.putBoolean("vn.running109",vnRunning102);
         state.putBoolean("rpg.running113",rpgRunning113);
+        if(rpgRunning113&&rpgSession!=null){state.putParcelable("rpg.session",rpgSession);state.putBoolean("rpg.restart",restartRpg);}
         if(rpgRunning113&&rpgWorkspace113!=null)state.putString("rpg.workspace113",rpgWorkspace113.getPath());
         if(vnRunning102&&vnGameId107!=null){
             state.putString("vn.game109",vnGameId107);

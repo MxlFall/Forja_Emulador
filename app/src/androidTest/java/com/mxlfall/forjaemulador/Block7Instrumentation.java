@@ -52,6 +52,11 @@ public final class Block7Instrumentation extends Instrumentation {
             check(launch.get()==null,"WebView launch cancellation by value");
             runtimes(context);
             buttonArt(context);
+            java.util.concurrent.atomic.AtomicReference<Throwable> panelFailure=new java.util.concurrent.atomic.AtomicReference<>();
+            runOnMainSync(()->{
+                try{PanelTest.run(context);}catch(Throwable failure){panelFailure.set(failure);}
+            });
+            if(panelFailure.get()!=null)throw new AssertionError(panelFailure.get());
             File root=Files.createTempDirectory(context.getCacheDir().toPath(),"block7-").toFile().getCanonicalFile();
             try{
                 File rpg=new File(root,"rpg"),data=new File(rpg,"www/data");
@@ -90,8 +95,11 @@ public final class Block7Instrumentation extends Instrumentation {
         }
     }
     static void buttonArt(Context context)throws Exception{
-        Class<?> visual=Class.forName("com.mxlfall.forja.ForjaVisual",true,context.getClassLoader());
-        String[] menu=(String[])visual.getField("MENU_ICONS").get(null);
+        Class<?> visual=Class.forName("com.mxlfall.forja.ForjaPanels",true,context.getClassLoader());
+        java.lang.reflect.Field icons=visual.getDeclaredField("ICONS");
+        icons.setAccessible(true);
+        String[] menu=(String[])icons.get(null);
+        check(menu.length==13,"Incomplete game menu");
         for(String key:menu){
             int resource=context.getResources().getIdentifier("forja_ui_"+key,"drawable",context.getPackageName());
             check(resource!=0&&context.getDrawable(resource)!=null,"Missing game menu icon: "+key);
