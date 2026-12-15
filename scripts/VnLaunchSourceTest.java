@@ -14,7 +14,7 @@ public final class VnLaunchSourceTest {
     static void managedLibrary(File root,File outside)throws Exception{
         File library=new File(root,"Documents/.Forja");
         File console=new File(library,"PC/Visual Novel");
-        for(String name:new String[]{"Meu Jogo","Coleção/Outro","- Dados dos Jogos/Cópia",".privado"}){
+        for(String name:new String[]{"Meu Jogo","Coleção/Outro","Coleção/Temporada/Episódio/VN","- Dados dos Jogos/Cópia",".privado"}){
             File title=new File(console,name);
             put(title,"game/script.rpy","label start:\n    return\n");
             put(title,"game/options.rpy","define config.name = 'Exemplo'");
@@ -40,7 +40,21 @@ public final class VnLaunchSourceTest {
             check(LocalGameDiscovery121.pcForSelection(g.entry,library).root.equals(g.root),"manual and automatic game identity");
             titles.add(g.system+":"+g.root.getName());
         }
-        check(found.size()==4&&titles.equals(java.util.Set.of("vn:Meu Jogo","vn:Outro","vn:Outro jogo","rpgm:Jogo MV")),"managed discovery: "+titles);
+        check(found.size()==5&&titles.equals(java.util.Set.of("vn:Meu Jogo","vn:Outro","vn:VN","vn:Outro jogo","rpgm:Jogo MV")),"managed discovery: "+titles);
+        File second=new File(root,".forja");
+        File direct=new File(second,"pc/visual novel");
+        put(direct,"game/script.rpy","label start:\n    return\n");
+        put(direct,"game/options.rpy","define config.name = 'Direto'");
+        put(direct,"game/screens.rpy","screen test():\n    pass");
+        put(root,"Download/.Forja/PC/Visual Novel/Ignorar/game/script.rpy","label start:");
+        check(LocalGameDiscovery121.defaultLibraries(root).equals(java.util.List.of(library,second)),"only the two conventional libraries");
+        found.clear();
+        for(File folder:LocalGameDiscovery121.pcFolders(second,"vn"))
+            LocalGameDiscovery121.discoverPc(folder,"vn",0,128,()->false,found);
+        check(found.size()==1&&found.get(0).root.equals(direct),"direct game inside console folder");
+        File linked=Files.createTempDirectory(root.toPath(),"linked").toFile();
+        Files.createSymbolicLink(new File(linked,".Forja").toPath(),library.toPath());
+        check(LocalGameDiscovery121.defaultLibraries(linked).isEmpty(),"no symlink library");
         found.clear();
         LocalGameDiscovery121.discoverPc(console,"vn",0,128,()->true,found);
         check(found.isEmpty(),"cancelled scan");
