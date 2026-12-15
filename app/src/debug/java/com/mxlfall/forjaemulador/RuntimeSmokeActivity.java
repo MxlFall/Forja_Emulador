@@ -67,7 +67,7 @@ public final class RuntimeSmokeActivity extends MainActivity {
         String uri="content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+version;
         VnLaunchSource.Plan plan=VnLaunchSource.plan(game,new File(getFilesDir(),"vn-data"),"saf53:vn:"+uri,version);
         logs=new File(plan.saves.getParentFile(),"logs");
-        openVn102(plan,false,"manual","{}","","saf53:vn:"+uri,"{}","{}",false);
+        openVn102(plan,false,"manual","{}","","saf53:vn:"+uri,"{}","{}",false,false);
     }
     private void startMv()throws Exception{
         File mv=new File(root,"mv"),js=new File(mv,"js"),data=new File(mv,"data");

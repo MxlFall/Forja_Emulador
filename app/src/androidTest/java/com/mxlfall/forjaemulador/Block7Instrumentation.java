@@ -87,6 +87,8 @@ public final class Block7Instrumentation extends Instrumentation {
         };
         for(String[] engine:engines){
             ActivityInfo info=c.getPackageManager().getActivityInfo(new ComponentName(c.getPackageName(),engine[0]),0);
+            if(engine[1].startsWith(":renpy"))
+                check(info.screenOrientation==ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,"VN orientation: "+engine[0]);
             check(!info.exported&&info.enabled&&info.processName.equals(c.getPackageName()+engine[1]),"Runtime missing or exposed: "+engine[0]);
         }
         Class.forName("com.mxlfall.forjaemulador.ForjaTranslationCenter",false,c.getClassLoader());

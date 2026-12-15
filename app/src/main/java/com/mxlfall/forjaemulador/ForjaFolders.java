@@ -789,7 +789,7 @@ public final class ForjaFolders {
                 activity.runOnUiThread(()->{
                     if(!vnPending102.compareAndSet(request,null)||closed){releaseVnWorkspace103(plan.workspace);return;}
                     try{
-                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir,data.optString("gameId"),performance,generalPerformance,universal);
+                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir,data.optString("gameId"),performance,generalPerformance,universal,data.optBoolean("portrait",false));
                         if(!importMessage.isEmpty())ForjaDiagnostics116.record(activity,"vn",importMessage);
                         vnResult102(request,true,"",plan.engine);
                     }catch(Exception ex){releaseVnWorkspace103(plan.workspace);ForjaDiagnostics116.record(activity,"vn","Falha ao abrir o motor: "+ex.getClass().getSimpleName());vnResult102(request,false,"Não foi possível abrir o motor VN. Consulte o diagnóstico.","");}
@@ -2107,7 +2107,7 @@ public final class ForjaFolders {
                     VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed);
                     pending=true;
                     activity.runOnUiThread(()->{try{
-                        ((MainActivity)activity).openVn117(plan,false,"android","{}",null,id,"{}","{}",false,true);
+                        ((MainActivity)activity).openVn117(plan,false,"android","{}",null,id,"{}","{}",false,false,true);
                     }catch(Exception e){releaseVnWorkspace103(plan.workspace);translationBusy117.set(false);translationMessage117("Não foi possível iniciar a extração VN.");}});
                     return;
                 }

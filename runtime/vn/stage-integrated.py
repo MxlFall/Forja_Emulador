@@ -198,6 +198,14 @@ def stage_private_version(module, payload, expected):
 def patch_activity(path):
     source = path.read_text(encoding="utf-8")
     source = local_assets_only(source, path.with_name("Constants.java").read_text(encoding="utf-8"))
+    # Only an explicit portrait preference overrides the VN manifest default.
+    source = replace(source, 'super.onCreate(savedInstanceState);', '''
+        if (getIntent().getBooleanExtra("forja_portrait", false) && !isInMultiWindowMode() &&
+                (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_TYPE_MASK)
+                    != android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) {
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT);
+        }
+        super.onCreate(savedInstanceState);''')
     source = replace(source, 'unpackData("private", getFilesDir());', PRIVATE)
     # Never record a successful version after a failed extraction.
     source = replace(source, 'toastError("Could not extract " + resource + " data.");',
@@ -285,8 +293,8 @@ def main():
     # Debug-only overlay, no launcher filter and no exported game activity.
     (args.output/"AndroidManifest.xml").write_text('''<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-      <activity android:name="org.renpy.android.PythonSDLActivity" android:exported="false" android:process=":renpy8" android:excludeFromRecents="true" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"/>
-      <activity android:name="org.renpy.android.ForjaLegacyActivity" android:exported="false" android:process=":renpy7" android:excludeFromRecents="true" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"/>
+      <activity android:name="org.renpy.android.PythonSDLActivity" android:exported="false" android:process=":renpy8" android:screenOrientation="sensorLandscape" android:excludeFromRecents="true" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"/>
+      <activity android:name="org.renpy.android.ForjaLegacyActivity" android:exported="false" android:process=":renpy7" android:screenOrientation="sensorLandscape" android:excludeFromRecents="true" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"/>
     </application>
 </manifest>''',encoding="utf-8")
     print("Generated debug-only dual runtime library and assets")
