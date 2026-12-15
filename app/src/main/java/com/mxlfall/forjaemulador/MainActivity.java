@@ -403,7 +403,7 @@ public class MainActivity extends Activity {
         if(activityResumed&&hasWindowFocus())gamepads.resume();else gamepads.pause();
     }
     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);syncGamepadFocus();applyGameImmersion();}
-    @Override protected void onPause(){activityResumed=false;getWindow().getDecorView().removeCallbacks(reopenRpg);syncGamepadFocus();applyGameImmersion();if(web!=null)web.onPause();super.onPause();}
+    @Override protected void onPause(){activityResumed=false;syncGamepadFocus();getWindow().getDecorView().removeCallbacks(reopenRpg);applyGameImmersion();if(web!=null)web.onPause();super.onPause();}
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){return gamepads!=null&&gamepads.key(event)||super.dispatchKeyEvent(event);}
     @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){return gamepads!=null&&gamepads.motion(event)||super.dispatchGenericMotionEvent(event);}
     @Override public void onBackPressed() {
