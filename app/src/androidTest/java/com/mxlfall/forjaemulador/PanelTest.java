@@ -21,6 +21,23 @@ final class PanelTest {
         }
         throw new NoSuchMethodException(method);
     }
+    private static void place(ViewGroup layout,int width){
+        // Detached instrumentation views have no ViewRoot to service requestLayout.
+        layout.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(width/2,View.MeasureSpec.EXACTLY));
+        layout.layout(0,0,width,width/2);
+    }
+    private static void drag(ViewGroup layout,View button,int targetX,int width){
+        long start=android.os.SystemClock.uptimeMillis();
+        float x=button.getLeft()+button.getWidth()/2f,y=button.getTop()+button.getHeight()/2f;
+        for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP}){
+            MotionEvent e=MotionEvent.obtain(start,android.os.SystemClock.uptimeMillis(),action,
+                action==MotionEvent.ACTION_DOWN?x:targetX,y,0);
+            try{check(layout.dispatchTouchEvent(e),"Editor missed touch "+action);}
+            finally{e.recycle();}
+            if(action==MotionEvent.ACTION_MOVE)place(layout,width);
+        }
+    }
     @SuppressWarnings("unchecked")
     private static void editor(Context c)throws Exception{
         Class<?> type=c.getClassLoader().loadClass("com.mxlfall.forja.ForjaControlLayout");
@@ -32,16 +49,18 @@ final class PanelTest {
         call(layout,"add","right","B",b,36,36,false,70,10);
         call(layout,"begin",(Object)null);
         int width=Math.round(c.getResources().getDisplayMetrics().density*640);
-        layout.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(width/2,View.MeasureSpec.EXACTLY));
-        layout.layout(0,0,width,width/2);
+        place(layout,width);
         int spacing=b.getLeft()-a.getLeft();
+        check(spacing>0&&a.getWidth()>0&&b.getWidth()>0,"Invalid initial control geometry");
         Field items=type.getDeclaredField("items"),selection=type.getDeclaredField("selection");
         items.setAccessible(true);selection.setAccessible(true);
         ((Set<Object>)selection.get(layout)).add(((Map<?,?>)items.get(layout)).get(b));
-        call(layout,"startDrag",0f,0f);call(layout,"drag",2f*width,0f);
-        layout.layout(0,0,width,width/2);
-        check(b.getRight()==width&&a.getLeft()>0&&spacing==b.getLeft()-a.getLeft(),"Group drag lost spacing");
+        drag(layout,a,width-1,width);
+        check(b.getRight()==width&&a.getLeft()>0&&spacing==b.getLeft()-a.getLeft(),
+            "Right edge: "+a.getLeft()+" "+b.getLeft()+" "+b.getRight()+" expected "+spacing+" and "+width);
+        drag(layout,b,0,width);
+        check(a.getLeft()==0&&spacing==b.getLeft()-a.getLeft(),
+            "Left edge: "+a.getLeft()+" "+b.getLeft()+" expected "+spacing);
         call(layout,"sliderStart");call(layout,"opacity",60);
         check(a.getAlpha()==.6f&&b.getAlpha()==.6f,"Group opacity");
         call(layout,"history",true);check(b.getAlpha()==1f,"Undo");
