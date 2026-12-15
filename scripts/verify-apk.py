@@ -47,6 +47,12 @@ def main():
                 require(apk.getinfo("assets/"+name).file_size > 0,"Recurso VN ausente: "+name)
             report=json.loads(apk.read("assets/forja-vn-runtime.json"))
             require(report["shared_jni"]["compatible"],"JNI VN não validado")
+            with apk.open("assets/private.mp3") as private:
+                version = hashlib.file_digest(private, "sha256").hexdigest()
+            require(version == report["engines"]["8"]["assets"]["private.mp3"], "Bootstrap Ren'Py 8 alterado")
+            resources = subprocess.check_output([str(sdk/"aapt2"), "dump", "resources", str(args.apk)], text=True)
+            require(re.search(r'string/private_version\s+\(\) "' + version + '"', resources),
+                    "Versão do bootstrap Ren'Py 8 ausente ou divergente no APK")
             import io
             for generation in ("7","8"):
                 common=apk.read("assets/forja"+generation+"/common.zip")
