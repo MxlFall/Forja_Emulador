@@ -36,6 +36,16 @@ def main():
         require(re.fullmatch(r"[0-9a-f]{64}", expected) and fingerprints[0].lower() == expected, "Certificado diferente da chave permanente aprovada")
         require("application-debuggable" not in badging, "APK release depurável")
     with zipfile.ZipFile(args.apk) as apk:
+        sizes = {}
+        for item in apk.infolist():
+            parts = item.filename.split("/")
+            group = "/".join(parts[:2]) if parts[0] == "lib" else parts[0] if len(parts)>1 else "other"
+            sizes[group] = sizes.get(group, 0) + item.compress_size
+        total = args.apk.stat().st_size
+        sizes["packaging"] = total - sum(sizes.values())
+        print("APK bytes:", total)
+        for group, size in sorted(sizes.items(), key=lambda row: -row[1]):
+            print(f"{group}: {size} bytes ({size / 1048576:.2f} MiB)")
         for abi in ("arm64-v8a","armeabi-v7a","x86_64"):
             require(apk.getinfo(f"lib/{abi}/libforja_rar5.so").file_size > 0, "Biblioteca nativa ausente")
         if args.personal or args.require_runtimes or os.environ.get("FORJA_VN_GENERATED"):
