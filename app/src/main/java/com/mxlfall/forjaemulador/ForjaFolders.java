@@ -2117,7 +2117,9 @@ public final class ForjaFolders {
     private void translationMessage117(String m){activity.runOnUiThread(()->{if(!closed&&!activity.isFinishing())new android.app.AlertDialog.Builder(activity).setTitle("Tradução").setMessage(m).setPositiveButton("Fechar",null).show();});}
     @JavascriptInterface public void translation117(String json,String action){
         if(closed||json==null||json.length()>16000||!java.util.Arrays.asList("extract","export","missing","prompt","import","manage","toggle","offline").contains(action))return;
-        if(!translationBusy117.compareAndSet(false,true))return;
+        if(!translationBusy117.compareAndSet(false,true)){
+            activity.runOnUiThread(()->{if(!closed)android.widget.Toast.makeText(activity,"Aguarde a tradução em andamento.",android.widget.Toast.LENGTH_SHORT).show();});return;
+        }
         worker.execute(()->{boolean pending=false;try{
             if(vnPending102.get()!=null||rpgPending113.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Feche o jogo antes de editar a tradução.");
             JSONObject data=new JSONObject(json);String sys=data.getString("system"),uri=data.getString("uri"),id=data.getString("gameId");

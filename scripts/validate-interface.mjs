@@ -134,7 +134,7 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   let saved=0,now=1000000;
   const bridge={scanGames:(config,request)=>requests.push({config:JSON.parse(config),request})};
   const ctx=vm.createContext({
-    systems,games:records,window:{ForjaFolders:bridge},document:{hidden:false},Date:{now:()=>now},
+    systems,games:records,prefs:{},window:{ForjaFolders:bridge},document:{hidden:false},Date:{now:()=>now},
     page:'home',modal:null,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,
     nativeDataRequest55:'',extractRequest61:'',copyRequest62:'',recoverRequest65:'',storageRequest89:'',
     generalBusy78:false,generalRequest67:'',safeName21:s=>s,save:()=>saved++,toast:()=>{},render:()=>{},
@@ -156,6 +156,12 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   ctx.window.ForjaNativeScanResult(requests[1].request,data);
   assert.equal(records.length,1);assert.equal(records[0].name,'Título escolhido');assert.ok(records[0].favorite);
   assert.equal(saved,1);
+  const remove=vm.runInContext(source.slice(source.indexOf('// BEGIN local removal preferences'),source.indexOf('// END local removal preferences'))+';rememberRemovedGames',ctx);
+  remove(new Set([records[0].id]));records.length=0;
+  now+=300001;schedule();timers.shift()();
+  ctx.window.ForjaNativeScanResult(requests.at(-1).request,data);
+  assert.equal(records.length,0,'A busca automática não deve desfazer a remoção manual');
+  assert.equal(planSync(records,[{...game,entryUri53:'content://test/script'}],false).added.length,1);
   ctx.document.hidden=true;schedule();assert.equal(timers.length,0);
   ctx.document.hidden=false;ctx.modal={};schedule();assert.equal(timers.length,0);
   console.log('Busca automática .Forja: disparo, reconhecimento, duplicatas, preservação e pausa.');
@@ -509,6 +515,13 @@ assert.ok(vnPayload102({...vnArchive103,size:11},'Ren’Py 7').error);
 assert.ok(vnPayload102({...vnArchive103,extractedUri64:'wrong'},'Ren’Py 7').error);
 console.log('VN launch request validated');
 
+const trRequest=vm.runInNewContext(source.slice(source.indexOf("function translationRequest("),source.indexOf("if(window.ForjaFolders&&typeof window.ForjaFolders.translation117"))+";translationRequest",{vnPayload102,preferredVnEngine:preferred});
+const noExtraction={...vnGame102,archiveMember60:'game/script.rpy'};
+assert.equal(trRequest(noExtraction,'extract',{}).extract,true);
+for(const action of ['export','toggle','import','manage','missing','offline','prompt']){
+  assert.equal(trRequest(noExtraction,action,{}).gameId,noExtraction.id);
+  assert.ok(trRequest({...noExtraction,id:'wrong'},action,{}).error);
+}
 const vnDefaultsStart104=source.indexOf('// BEGIN VN launcher control defaults'),vnDefaultsEnd104=source.indexOf('// END VN launcher control defaults',vnDefaultsStart104);
 assert.ok(vnDefaultsStart104>=0&&vnDefaultsEnd104>vnDefaultsStart104);
 const vnDefaults104=vm.runInNewContext(source.slice(vnDefaultsStart104,vnDefaultsEnd104)+';vnControlDefaults104');
