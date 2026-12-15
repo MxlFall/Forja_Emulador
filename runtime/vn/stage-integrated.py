@@ -252,6 +252,14 @@ def patch_activity(path):
         raise RuntimeError("Missing activity terminator")
     path.write_text(port_controls.patch_activity(source[:i] + COMMON + source[i:]), encoding="utf-8")
     port_controls.stage_java(path)
+    # Keep SDL text events and focus. Only suppress the Android IME when
+    # the Forja keyboard owns input, before the first frame of the IME.
+    sdl=path.parents[3]/"org/libsdl/app/SDLActivity.java"
+    sdl.write_text(replace(sdl.read_text(encoding="utf-8"),'            imm.showSoftInput(mTextEdit, 0);',
+        '''            if(mSingleton instanceof org.renpy.android.PythonSDLActivity &&
+                    ((org.renpy.android.PythonSDLActivity)mSingleton).forjaOwnsKeyboard())
+                imm.hideSoftInputFromWindow(mTextEdit.getWindowToken(),0);
+            else imm.showSoftInput(mTextEdit, 0);'''),encoding="utf-8")
     path.with_name("ForjaLegacyActivity.java").write_text(
         'package org.renpy.android;\npublic class ForjaLegacyActivity extends PythonSDLActivity {\n'
         '    @Override protected String[] getLibraries() { return new String[]{"renpython7"}; }\n}\n', encoding="utf-8")

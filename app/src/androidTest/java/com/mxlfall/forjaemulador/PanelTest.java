@@ -34,9 +34,9 @@ final class PanelTest {
         Context c=new ContextThemeWrapper(context.createConfigurationContext(config),android.R.style.Theme_Material);
         Class<?> panels=context.getClassLoader().loadClass("com.mxlfall.forja.ForjaPanels");
         LinearLayout menu=new LinearLayout(c);
-        Object[] args=new Object[15];args[0]=menu;args[1]=true;
+        Object[] args=new Object[17];args[0]=menu;args[1]=true;
         int[] clicked={-1};
-        for(int i=0;i<13;i++){int id=i;args[i+2]=(Runnable)()->clicked[0]=id;}
+        for(int i=0;i<15;i++){int id=i;args[i+2]=(Runnable)()->clicked[0]=id;}
         for(Method method:panels.getMethods())if(method.getName().equals("menu"))method.invoke(null,args);
         check(menu.getChildCount()==5,"Missing header or row");
         render(menu,540,"menu");
@@ -48,12 +48,14 @@ final class PanelTest {
         }
         header.getChildAt(1).performClick();check(clicked[0]==0,"Close action");
         String[] labels={"Continuar","Salvar slot rápido","Salvar/Carregar Slot","Ocultar controle",
-            "Captura de tela","Velocidade","Configurações do jogo","Configurações do console",
+            "Captura de tela","Velocidade","Carregar rápido","Editar layout","Configurações do jogo","Configurações do console",
             "Configurações gerais","Tradução","Teclado","Reiniciar","Sair"};
         int row=1,n=0;
-        for(int count:new int[]{4,2,3,4}){
+        for(int count:new int[]{4,4,3,4}){
             ViewGroup group=(ViewGroup)menu.getChildAt(row++);
-            check(group.getChildCount()==count,"Wrong menu row");
+            check(group.getChildCount()==4,"Wrong menu row");
+            if(count==3)check(group.getChildAt(3) instanceof Space,"Unreserved column");
+            check(group.getChildAt(0).getWidth()==((ViewGroup)menu.getChildAt(1)).getChildAt(0).getWidth(),"Column alignment");
             for(int i=0;i<count;i++,n++){
                 View item=group.getChildAt(i);item.performClick();
                 check(clicked[0]==n&&labels[n].equals(item.getContentDescription()),"Menu action "+n);

@@ -84,12 +84,40 @@ def controls(generation):
     # A Ren'Py settings screen lives under the Android overlay. Suspend the
     # launchers until the screen is dismissed by either Save or Cancel.
     src=replace(src,'        _forja_interface_hidden = [False]', '''        _forja_interface_hidden = [False]
+        _forja_quick_receipt = [0]
         def _forja_settings_visible(visible):
             _forja_interface_hidden[0] = visible
             _forja_write_state()''')
     src=replace(src,'screen forja_runtime_settings(scope):', '''screen forja_runtime_settings(scope):
     on "show" action Function(_forja_settings_visible, True, _update_screens=False)
     on "hide" action Function(_forja_settings_visible, False, _update_screens=False)''')
+    src=replace(src,'"slots":slots, "interfaceHidden"', '"slots":slots, "quickReceipt":_forja_quick_receipt[0], "interfaceHidden"')
+    src=replace(src,'                    save_action()\n                    _forja_write_state(True)', '''                    save_action()
+                    if _forja_os.path.isfile(_forja_slot_path(_forja_slot_name(7))):
+                        _forja_quick_receipt[0] += 1
+                    _forja_write_state(True)''')
+    # FileSave completes synchronously. Avoid inflating all seven screenshots
+    # four more times after every save on the game's thread.
+    src=src.replace('_forja_refresh_slots[0] = 4','_forja_refresh_slots[0] = 0')
+    src=replace(src,'                if command == "capture":','''                if command == "fps_toggle":
+                    if renpy.get_screen("forja_fps"):
+                        return Hide("forja_fps")()
+                    return Show("forja_fps")()
+                if command == "capture":''')
+    src=replace(src,'screen forja_edge_bridge():','''init python:
+    def _forja_frame_stats(st, at):
+        frames = renpy.game.interface.frame_times
+        label = "FPS --"
+        if len(frames) > 1 and frames[-1] > frames[0]:
+            interval = (frames[-1] - frames[0]) / (len(frames) - 1)
+            label = "%.1f FPS   %.1f ms" % (1.0 / interval, interval * 1000)
+        return Text(label, size=18, color="#F8D485", outlines=[(2, "#111", 0, 0)]), 1.0
+
+screen forja_fps():
+    zorder 96
+    add DynamicDisplayable(_forja_frame_stats) xalign 0.98 yalign 0.02
+
+screen forja_edge_bridge():''')
     # Android UI lives outside Ren'Py. Refresh the game-only screenshot before
     # FileSave, just as the engine's own save menu does when it opens.
     for indent in (20,24):
@@ -208,6 +236,30 @@ def stage_java(java):
     edge=(LEGACY/"runtime/android/ForjaEdgeControls.java").read_text(encoding="utf-8")
     edge=replace(edge,'import com.mxlfall.forja.ForjaVisual;', 'import com.mxlfall.forja.ForjaVisual;\nimport com.mxlfall.forja.ForjaPanels;')
     edge=replace(edge,'drawer=new ScrollView(host)','drawer=ForjaPanels.scroll(host)')
+    edge=replace(edge,'    private void pollAutomaticKeyboard(){','''    boolean ownsKeyboard(){
+        return keyboard!=null||"auto".equals(controlEditor.keyboardMode());
+    }
+    private void pollAutomaticKeyboard(){''')
+    edge=replace(edge,'    private void send(String command){','''    private long quickUntil;
+    private int quickReceipt;
+    private void send(String command){''')
+    edge=replace(edge,'        if(!ready)return;\n        try{\n            File[] waiting=', '''        if(!ready)return;
+        boolean quick="quick_save".equals(command);
+        if(quick&&android.os.SystemClock.uptimeMillis()<quickUntil)return;
+        try{
+            File[] waiting=''')
+    edge=replace(edge,'            String name=String.format(Locale.ROOT,"%020d-%08d",','''            if(quick){
+                for(File pending:waiting)if(pending.getName().endsWith("-quick.cmd"))return;
+                quickReceipt=state.optInt("quickReceipt",0);
+                quickUntil=android.os.SystemClock.uptimeMillis()+5000;
+            }
+            String name=String.format(Locale.ROOT,"%020d-%08d",''')
+    edge=replace(edge,'new File(bridge,name+".cmd")','new File(bridge,name+(quick?"-quick.cmd":".cmd"))')
+    edge=replace(edge,'                        state=new JSONObject(line);lastState=modified;', '''                        state=new JSONObject(line);lastState=modified;
+                        if(quickUntil>0&&state.optInt("quickReceipt",0)!=quickReceipt){
+                            quickUntil=0;
+                            Toast.makeText(host,"Slot rápido salvo.",Toast.LENGTH_SHORT).show();
+                        }''')
     edge=panel_section(edge,'        ForjaVisual.gameMenu(', '    private final class IconButton', """
         Runnable close=()->{opened=false;updateVisibility();};
         ForjaPanels.menu(menu,visible,close,
@@ -215,6 +267,7 @@ def stage_java(java):
             ()->{mode="save";slotPanelBusy=false;send("slots");renderMenu();},
             ()->{visible=!visible;close.run();},()->closeAndSend("capture"),
             ()->closeAndSend("config_game"),
+            ()->{close.run();quickLoad();},()->{close.run();controlEditor.edit();},
             ()->{menuPage="game_settings";renderMenu();},
             ()->{menuPage="system_settings";renderMenu();},
             ()->closeAndSend("config_general"),
@@ -251,6 +304,8 @@ def stage_java(java):
     edge=replace(edge,'item("Excluir",true,','item("Apagar",true,')
     edge=replace(edge,'            menu.addView(title("Configurações do jogo"));','''            menu.addView(title("Configurações do jogo"));
             item("Ativar teclado",true,()->{closeKeyboard();opened=false;updateVisibility();controlEditor.showKeyboardSettings();});''')
+    edge=replace(edge,'            item("Ativar teclado",true,','''            item("Mostrar/ocultar FPS e tempo de quadro",true,()->closeAndSend("fps_toggle"));
+            item("Ativar teclado",true,''')
     edge=replace(edge,'            postDelayed(this,400);','            postDelayed(this,opened&&!mode.isEmpty()?100:400);')
     edge=replace(edge,'slotPanelBusy=false;send(cmd);send("slots");renderMenu();','slotPanelBusy=false;send(cmd);renderMenu();removeCallbacks(tick);postDelayed(tick,80);')
     edge=replace(edge,'            boolean exact=false;','            if(bitmap==null)bitmap=controlEditor.buttonImage(path);\n            boolean exact=isForge&&bitmap!=null;')
@@ -372,6 +427,9 @@ def add_common(work,output):
 UI=r'''
     private File forjaUiDir;
     private ForjaEdgeControls forjaEdge;
+    public boolean forjaOwnsKeyboard(){
+        return forjaEdge!=null?forjaEdge.ownsKeyboard():"auto".equals(getIntent().getStringExtra("forja_keyboard_mode"));
+    }
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
         if (forjaEdge!=null && hasWindowFocus() && forjaEdge.gamepadKey(event)) return true;
         return super.dispatchKeyEvent(event);

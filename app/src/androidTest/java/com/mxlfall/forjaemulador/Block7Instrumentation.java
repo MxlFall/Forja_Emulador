@@ -99,7 +99,7 @@ public final class Block7Instrumentation extends Instrumentation {
         java.lang.reflect.Field icons=visual.getDeclaredField("ICONS");
         icons.setAccessible(true);
         String[] menu=(String[])icons.get(null);
-        check(menu.length==13,"Incomplete game menu");
+        check(menu.length==15,"Incomplete game menu");
         for(String key:menu){
             int resource=context.getResources().getIdentifier("forja_ui_"+key,"drawable",context.getPackageName());
             check(resource!=0&&context.getDrawable(resource)!=null,"Missing game menu icon: "+key);

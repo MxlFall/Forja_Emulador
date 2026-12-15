@@ -17,9 +17,9 @@ import static com.mxlfall.forja.ForjaVisual.*;
 /** Shared native presentation only. Each engine supplies its own actions and slot identities. */
 public final class ForjaPanels {
     private ForjaPanels(){}
-    private static final int[] ROWS={4,2,3,4};
+    private static final int[] ROWS={4,4,3,4};
     private static final int[] SLOTS={7,1,2,3,4,5,6};
-    private static final String[] ICONS={"play","save","folderopen","eye","screen","flash",
+    private static final String[] ICONS={"play","save","folderopen","eye","screen","flash","download","grid",
         "settings","chip","settings","globe","key","restart","close"};
 
     // The window is a ceiling, not a fixed-height canvas. On smaller displays
@@ -45,14 +45,14 @@ public final class ForjaPanels {
     }
     public static void menu(LinearLayout parent,boolean controlsVisible,Runnable close,
             Runnable quick,Runnable slots,Runnable toggle,Runnable capture,Runnable speed,
-            Runnable game,Runnable console,Runnable general,Runnable translation,
+            Runnable quickLoad,Runnable edit,Runnable game,Runnable console,Runnable general,Runnable translation,
             Runnable keyboard,Runnable restart,Runnable exit){
         Context c=parent.getContext();
         String[] labels={"Continuar","Salvar slot rápido","Salvar/Carregar Slot",
-            controlsVisible?"Ocultar controle":"Mostrar controle","Captura de tela","Velocidade",
+            controlsVisible?"Ocultar controle":"Mostrar controle","Captura de tela","Velocidade","Carregar rápido","Editar layout",
             "Configurações do jogo","Configurações do console","Configurações gerais",
             "Tradução","Teclado","Reiniciar","Sair"};
-        Runnable[] callbacks={close,quick,slots,toggle,capture,speed,game,console,general,translation,keyboard,restart,exit};
+        Runnable[] callbacks={close,quick,slots,toggle,capture,speed,quickLoad,edit,game,console,general,translation,keyboard,restart,exit};
         parent.removeAllViews();parent.setOrientation(LinearLayout.VERTICAL);
         parent.setPadding(dp(c,6),dp(c,4),dp(c,6),dp(c,5));
         LinearLayout header=new LinearLayout(c);
@@ -73,10 +73,16 @@ public final class ForjaPanels {
                 t.setIncludeFontPadding(false);
                 t.setAutoSizeTextTypeUniformWithConfiguration(9,small?12:13,1,TypedValue.COMPLEX_UNIT_SP);
                 cell.addView(t,new LinearLayout.LayoutParams(-1,dp(c,small?28:34)));
+                if(callbacks[n]==null){
+                    row.addView(new Space(c),weight(c,small?49:64));
+                    continue;
+                }
                 cell.setContentDescription(labels[n]);cell.setFocusable(true);
                 Runnable callback=callbacks[n];cell.setOnClickListener(v->callback.run());
                 row.addView(cell,weight(c,small?49:64));
             }
+            // Reserve the unused column without focus or an empty button.
+            if(count<4)row.addView(new Space(c),weight(c,small?49:64));
         }
         if(parent.getParent() instanceof ScrollView)((ScrollView)parent.getParent()).scrollTo(0,0);
     }

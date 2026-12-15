@@ -67,7 +67,7 @@ for engine in ("7", "8"):
                   _forja_slot_revision=lambda name: "current", _forja_slot_occupied=lambda name: True,
                   renpy=SimpleNamespace(game=SimpleNamespace(CONTROL_EXCEPTIONS=(RestartContext,)),
                                         notify=notifications.append))
-        exec(textwrap.dedent(src[end:src.index("screen forja_edge_bridge():", end)]), ns)
+        exec(textwrap.dedent(src[end:src.index("init python:", end)]), ns)
         command = Path(folder, "slot.cmd")
         command.write_text("load:1:stale")
         ns["_forja_poll_bridge"]()

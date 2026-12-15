@@ -73,6 +73,7 @@ def classic_menu(src):
             ()->{controlVisible=!controlVisible;closeDrawer();},()->{closeDrawer();capture();},
             ()->{closeDrawer();com.mxlfall.forja.RpgClassicPerformance.editGame(activity,
                 activity.getIntent().getStringExtra("forja_rgss_title"),activity.getIntent().getStringExtra("forja_rgss_uri"));},
+            ()->openSlotPanel("quick_load"),()->{releaseAll();closeDrawer();editor.edit();},
             this::renderGameSettings,this::renderSettings,
             ()->{closeDrawer();com.mxlfall.forja.RpgClassicPerformance.editGeneral(activity);},
             ()->{closeDrawer();ForjaPanels.translation(activity);},()->{closeDrawer();showKeyboard(false);},
@@ -84,6 +85,26 @@ def classic_menu(src):
     return src
 
 def modern_menu(src):
+    src=replace(src,'    private void refreshKeyboardMode(){','''    private void refreshKeyboardMode(){
+        int imeFlag=android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
+        if("auto".equals(keyboardMode())){
+            getWindow().addFlags(imeFlag);
+            hideAndroidKeyboard();
+        }else getWindow().clearFlags(imeFlag);''')
+    # Leave the render loop, storage callbacks and any existing pause intact.
+    # Only suspend the stock MV/MZ scene update while a drawer is visible.
+    src=replace(src,'    private void refreshControlVisibility(){','''    private boolean pausedForDrawer;
+    private void drawerPause(boolean open){
+        if(web==null||closing||pausedForDrawer==open)return;
+        pausedForDrawer=open;
+        web.evaluateJavascript("(function(open){var s=window.SceneManager;if(!s||typeof s.updateScene!=='function')return;"
+            +"var k='__forjaDrawerPause',p=s[k];if(open){if(p)return;"
+            +"p={original:s.updateScene,active:true};p.hold=function(){if(!p.active)return p.original.apply(this,arguments)};"
+            +"s[k]=p;s.updateScene=p.hold;}else if(p){p.active=false;if(s.updateScene===p.hold)s.updateScene=p.original;delete s[k]}})("
+            +open+")",null);
+    }
+    private void refreshControlVisibility(){''')
+    src=replace(src,'boolean show=gameControlsShown&&!menuOpen;', 'drawerPause(menuOpen);boolean show=gameControlsShown&&!menuOpen;')
     src=replace(src,'        drawerContainer.setVisibility(View.VISIBLE);refreshControlVisibility();renderHomeMenu();',
                 '''        if(keyboard!=null)keyboard.dismiss();
         hideAndroidKeyboard();
@@ -98,7 +119,8 @@ def modern_menu(src):
             ()->{slotsOpen=true;slotsMode="save";requestSlots("list",0,"-","");},
             ()->{setGameControls(!gameControlsVisible());closeDrawer();},()->{closeDrawer();captureScene();},
             ()->{closeDrawer();RpgModernPerformance.editGame(this,currentGame);},
-            this::renderGameSettingsMenu,this::renderSettingsMenu,
+            ()->{quickLoadPending=true;slotsOpen=true;slotsMode="load";requestSlots("list",0,"-","");},
+            this::editControlLayout,this::renderGameSettingsMenu,this::renderSettingsMenu,
             ()->{closeDrawer();RpgModernPerformance.editGeneral(this);},
             ()->{closeDrawer();ForjaPanels.translation(this);},()->{closeDrawer();showKeyboard();},
             ()->{closeDrawer();ForjaPanels.restart(this,()->{
