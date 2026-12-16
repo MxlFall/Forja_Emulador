@@ -100,8 +100,6 @@ img,video{max-width:100%}
   #app>main .category-grid.view-grid.size-medium{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(115px,22dvh,175px)),1fr));max-width:1500px}
   #app>main .category-grid.view-grid.size-small{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(84px,17dvh,125px)),1fr))}
   #app>main .category-grid.view-grid.size-large{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(155px,30dvh,225px)),1fr))}
-  #app>main .category-grid.view-grid .brand-art{padding:5px;gap:4px}
-  #app>main .category-grid.view-grid .brand-art>.icon{width:clamp(20px,7dvh,42px);height:clamp(20px,7dvh,42px)}
   #app>main .game-collection.view-grid.size-medium{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(96px,25dvh,164px)),1fr))}
   #app>main .game-collection.view-grid.size-large{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(140px,33dvh,210px)),1fr))}
   #app>main .game-collection.view-grid.size-small{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(72px,18dvh,112px)),1fr))}
@@ -134,10 +132,6 @@ img,video{max-width:100%}
 .mouse-hover34{outline:2px solid var(--accent,#d4b66c)!important;outline-offset:-2px!important}
 @media(hover:hover) and (pointer:fine){#app button:not(.ctrl):not([disabled]):hover,.shade button:not([disabled]):hover,.forja-key32 button:hover{background-color:color-mix(in srgb,var(--accent) 12%,var(--panel))}#app .ctrl{cursor:pointer}.keyhandle32,.editor-handle13{cursor:grab}.keyhandle32:active,.editor-handle13:active{cursor:grabbing}}
 
-/* Identidade visual dos fabricantes — PNGs originais importados. */
-.brand-art.brand-art36{position:relative;display:flex;align-items:center;justify-content:center;background:var(--bar);padding:clamp(4px,1.5vmin,12px);overflow:hidden}
-.brand-art36 .manufacturer-logo36{width:100%;height:100%;min-height:0;object-fit:contain;object-position:center;pointer-events:none}
-.category-grid.view-list .brand-art36{padding:3px}
 .forja-word18:has(.header-logo36){display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;padding-block:0}
 .header-logo36{width:clamp(22px,6dvh,44px);height:clamp(22px,6dvh,44px);object-fit:contain;flex:none;pointer-events:none}
 @media(orientation:landscape) and (max-height:600px){.header-logo36{width:24px;height:24px}}
@@ -148,8 +142,6 @@ img,video{max-width:100%}
 :root[data-theme="Escuro"] .theme-logo37,:root[data-theme="Cinza"] .theme-logo37{filter:grayscale(1)}
 :root[data-theme="Preto"] .theme-logo37{filter:grayscale(1) brightness(1.38)}
 :root[data-theme="Claro"] .theme-logo37{filter:grayscale(1) brightness(.34)}
-.brand-art36{min-width:0}
-.brand-art36 .manufacturer-logo36{max-width:100%;max-height:100%;object-fit:contain}
 
 /* V38 — biblioteca e visualização compacta */
 .game-collection{--cover-ratio38:3/4;--cover-width38:48px}

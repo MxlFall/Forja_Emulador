@@ -49,7 +49,7 @@ const declaredFunctions=new Set([...source.matchAll(/\bfunction\s+([A-Za-z_$][\w
 const declaredActions=new Set([...source.matchAll(/(?:data-act="|case'|case"|a==='|a===")([A-Za-z][\w-]*)(?=[:'"|])/g)].map(m=>m[1]));
 for(const name of reference.functions)assert.ok(declaredFunctions.has(name),'Função de referência ausente: '+name);
 for(const name of reference.actions)assert.ok(declaredActions.has(name),'Ação de referência ausente: '+name);
-console.log('Hatchable v50: referência de 19 arquivos (ícone substituído com aprovação), 369 funções nomeadas e 295 ações literais presentes. Presença não comprova execução.');
+console.log(`Referência da interface: ${Object.keys(reference.exactAssets).length} arquivos, ${reference.functions.length} funções e ${reference.actions.length} ações verificadas.`);
 for (const match of html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)="([^"]+)"/g)) {
   const url = match[1];
   assert.ok(url.startsWith('/'), 'Referência externa: '+url);
@@ -75,6 +75,28 @@ for(const key of 'add back chip close download eye filter flash folder folderope
 }
 assert.equal(systems.length,43);
 assert.equal(new Set(systems.map(s=>s.brand)).size,14);
+// The catalog retains the same targets and counts without placeholder artwork.
+{
+  const start=source.indexOf('const brandOrder='),end=source.indexOf('function manufacturerScreen()',start);
+  assert.ok(start>=0&&end>start);
+  const ctx={systems,games:[{system:'vn'}],search:'',esc:String,viewClass:()=>'view-grid'};
+  const {brandGrid,catGrid}=vm.runInNewContext(source.slice(start,end)+';({brandGrid,catGrid})',ctx);
+  const brands=brandGrid(),categories=catGrid();
+  assert.doesNotMatch(brands+categories,/<(?:img|svg)|class="(?:brand-)?art"/);
+  for(const brand of new Set(systems.map(s=>s.brand))){
+    assert.ok(brands.includes('data-act="manufacturer:'+brand+'"'));
+    const filtered=catGrid(brand);
+    for(const s of systems){
+      const action='data-act="category:'+s.id+'"';
+      assert.ok(categories.includes(action));
+      assert.equal(filtered.includes(action),s.brand===brand);
+    }
+  }
+  assert.ok(catGrid('PC').includes('1 jogos'));
+  ctx.search='Visual Novel';
+  assert.ok(catGrid().includes('data-act="category:vn"'));
+  assert.ok(!catGrid().includes('data-act="category:ps1"'));
+}
 const mark101=read('assets/logos/forja-wordmark.svg');
 assert.equal(createHash('sha256').update(mark101).digest('hex'),reference.originalDesignWordmarkHash,'Marca própria alterada');
 assert.equal([...mark101.matchAll(/<path\b/g)].length,6,'Caminhos da marca aprovada');
