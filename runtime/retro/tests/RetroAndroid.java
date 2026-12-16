@@ -88,6 +88,24 @@ public final class RetroAndroid {
         waitUntil(()->ui(()->game.isDestroyed()&&web.hasWindowFocus()),"Return");
         require(!session.thread.isAlive()&&session.track==null,"Leaked worker/audio");
     }
+    private void profiles(String sys)throws Exception{
+        ForjaEngineOverlay overlay=(ForjaEngineOverlay)field(game,"overlay");
+        ForjaProfileMenu menu=(ForjaProfileMenu)field(overlay,"profiles");
+        String id=(String)field(overlay,"gameId");
+        ForjaProfileStore store=new ForjaProfileStore(game);
+        String local=store.create("Teste "+sys,sys,Collections.singletonMap("button.v1.a","a,b")).id;
+        String global=store.create("Teste universal",null,Collections.singletonMap("button.v1.a","start")).id;
+        store.select(sys,id,local);store.selectUniversal(global);
+        for(int mask:new int[]{257,8,257,256}){
+            store.setUniversalActive(mask==8);
+            if(mask==256)store.select(sys,id,null);
+            ui(()->{overlay.refreshProfiles();return true;});
+            waitUntil(()->ui(()->!menu.busy()&&key("A").isShown()),"Profile");
+            ui(()->{touch("A",0);require(session.buttons==mask,"Profile "+mask+" got "+session.buttons);
+                touch("A",MotionEvent.ACTION_CANCEL);require(session.buttons==0,"Cancel");return true;});
+        }
+        store.delete(global,true);store.delete(local,true);
+    }
     private void exercise(String sys)throws Exception{
         open(sys);
         boolean snes="snes".equals(sys);
@@ -97,16 +115,41 @@ public final class RetroAndroid {
         Set<Integer> colors=new HashSet<>();
         for(int i=0;i<25;i++){
             Thread.sleep(80);
-            colors.add(worker(()->session.frame.getPixel(0,0)));
+            colors.add(worker(()->session.frame.getPixel(session.frame.getWidth()/2,session.frame.getHeight()/2)));
         }
         long elapsed=SystemClock.elapsedRealtime()-start,frames=session.frames-initial;
         require(colors.size()>2&&frames>5,"Video");
+        require(game.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE,"Orientation");
+        profiles(sys);
+        ui(()->{touch("A",0);test.callActivityOnPause(game);return true;});
+        worker(()->true);
+        long stopped=session.frames;Thread.sleep(120);
+        require(!session.playing&&session.buttons==0&&session.frames==stopped,"Background pause");
+        ui(()->{test.callActivityOnResume(game);return true;});
+        waitUntil(()->session.playing&&session.frames>stopped,"Background resume");
         ui(()->{
             String[] names={"A","B","Start","Select","Esquerda","Cima","Direita","Baixo","X","Y","L","R"};
             int[] masks={256,1,8,4,64,16,128,32,512,2,1024,2048};
             for(int i=0;i<(snes?12:8);i++){
                 touch(names[i],0);require(session.buttons==masks[i],names[i]+" mask "+session.buttons);
                 touch(names[i],1);require(session.buttons==0,"Release");
+            }
+            View up=key("Cima"),right=key("Direita");
+            touch("Cima",0);
+            long now=SystemClock.uptimeMillis();
+            MotionEvent move=MotionEvent.obtain(now,now,MotionEvent.ACTION_MOVE,
+                right.getLeft()-up.getLeft()+right.getWidth()/2f,right.getTop()-up.getTop()+right.getHeight()/2f,0);
+            try{up.dispatchTouchEvent(move);}finally{move.recycle();}
+            require(session.buttons==128,"Slide");
+            touch("Cima",MotionEvent.ACTION_CANCEL);
+            for(int device:InputDevice.getDeviceIds()){
+                InputDevice d=InputDevice.getDevice(device);
+                if(d==null||d.isVirtual())continue;
+                for(int action:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP}){
+                    KeyEvent event=new KeyEvent(now,now,action,KeyEvent.KEYCODE_BUTTON_A,0,0,device,0,0,InputDevice.SOURCE_GAMEPAD);
+                    require(game.dispatchKeyEvent(event)&&session.buttons==(action==0?256:0),"Gamepad A");
+                }
+                break;
             }
             touch("A",0);touch("Direita",0);touch("Cima",0);return true;
         });
@@ -140,16 +183,28 @@ public final class RetroAndroid {
             session.refreshFrame();
             require(!Arrays.equals(saved,RetroNative.get(0)),"Progress");
             slots.load(1);require(Arrays.equals(saved,RetroNative.get(0)),"Load");
-            slots.load(7);
+            byte[] changed=RetroNative.get(0);changed[100]=55;require(RetroNative.put(0,changed),"Change");
+            slots.load(7);require(RetroNative.get(0)[100]!=55,"Quick load");
+            Bitmap thumb=BitmapFactory.decodeFile(slots.current(1).image.getPath());
+            require(thumb!=null&&thumb.getWidth()==160&&thumb.getHeight()>0,"Decode preview");
             RetroSaves wrong=new RetroSaves(slots.root,slots.rom,"invalid");
             try{wrong.load(1);throw new AssertionError("Wrong version");}catch(IOException expected){}
-            slots.delete(1);require(slots.current(1)==null,"Delete");
+            RetroSaves other=new RetroSaves(slots.root,"another ROM",slots.format.substring("state-v1/".length()));
+            try{other.load(1);throw new AssertionError("Wrong game");}catch(IOException expected){}
             RetroNative.reset();session.refreshFrame();session.capture();
             return true;
         });
+        ui(()->{game.rename(1,"Teste");
+            try{game.rename(7,"Inválido");throw new AssertionError("Named quick slot");}catch(IllegalArgumentException expected){}
+            return true;});
         click("Salvar/Carregar Slot");
         waitUntil(()->ui(()->find(game.getWindow().getDecorView(),"Opções do slot 7")!=null),"Slot panel");
-        ui(()->{game.onBackPressed();return true;});
+        ui(()->{
+            ViewGroup cell=(ViewGroup)key("Opções do slot 1").getParent();
+            require(cell.getChildAt(0).getContentDescription().toString().startsWith("Slot 1 • Teste,"),"Slot title");
+            game.onBackPressed();return true;
+        });
+        worker(()->{session.saves.delete(1);require(session.saves.current(1)==null,"Delete");return true;});
         session.speed=50;
         click("Continuar");
         Thread.sleep(1500);

@@ -14,12 +14,12 @@ final class Cartridge105 {
     private Cartridge105(File f,String h,String t){file=f;hash=h;title=t;}
     static boolean accepts(String system,String name){
         String n=name.toLowerCase(Locale.ROOT);
-        return "nes".equals(system)?n.endsWith(".nes"):"snes".equals(system)&&(n.endsWith(".sfc")||n.endsWith(".smc"));
+        return "nes".equals(system)?(n.endsWith(".nes")||n.endsWith(".fds")||n.endsWith(".unf")||n.endsWith(".unif")):"snes".equals(system)&&(n.endsWith(".sfc")||n.endsWith(".smc"));
     }
     static Cartridge105 prepare(File cache,InputStream stream,String system,String name)throws Exception{
-        if(!accepts(system,name))throw new Invalid("Use .nes para NES ou .sfc/.smc para SNES.");
+        if(!accepts(system,name))throw new Invalid("Use NES, UNIF, FDS, SFC ou SMC.");
         boolean nes="nes".equals(system);
-        File file=File.createTempFile("cart-",nes?".nes":".sfc",cache);
+        File file=File.createTempFile("cart-",name.substring(name.lastIndexOf('.')).toLowerCase(Locale.ROOT),cache);
         boolean success=false;
         try{
             try(FileOutputStream out=new FileOutputStream(file)){
@@ -49,6 +49,35 @@ final class Cartridge105 {
     static String inspect(File file,boolean nes)throws IOException{
         try(RandomAccessFile in=new RandomAccessFile(file,"r")){
             long len=in.length();
+            if(nes&&file.getName().endsWith(".fds")){
+                boolean header=len>=16&&in.readInt()==0x4644531a;
+                int count=header?in.read():(int)(len/65500);
+                int offset=header?16:0;
+                if(count<1||count>8||len!=offset+65500L*count)throw new Invalid("Tamanho de disco FDS inválido.");
+                for(int i=0;i<count;i++){
+                    in.seek(offset+65500L*i);
+                    byte[] mark=new byte[14];
+                    if(in.read()!=1)throw new Invalid("Lado FDS incompleto.");
+                    in.readFully(mark);
+                    if(!"*NINTENDO-HVC*".equals(new String(mark,StandardCharsets.US_ASCII)))throw new Invalid("Disco FDS inválido.");
+                }
+                return "";
+            }
+            if(nes&&(file.getName().endsWith(".unif")||file.getName().endsWith(".unf"))){
+                if(len<32||len>MAX||in.readInt()!=0x554e4946)throw new Invalid("Cabeçalho UNIF inválido.");
+                in.seek(32);boolean mapper=false,program=false;int chunks=0;
+                while(in.getFilePointer()<len){
+                    if(++chunks>4096||len-in.getFilePointer()<8)throw new Invalid("Índice UNIF inválido.");
+                    int type=in.readInt(),n=Integer.reverseBytes(in.readInt());
+                    long end=in.getFilePointer()+n;
+                    if(n<0||end>len)throw new Invalid("Bloco UNIF incompleto.");
+                    if(type==0x4d415052)mapper=n>=4&&n<=256;
+                    if(type==0x50524730)program=n>=8192;
+                    in.seek(end);
+                }
+                if(!mapper||!program)throw new Invalid("Placa ou programa UNIF ausente.");
+                return "";
+            }
             if(nes){
                 if(len<16||len>MAX||in.readInt()!=0x4e45531a)throw new Invalid("Cabeçalho iNES inválido.");
                 int p=in.read(),c=in.read(),flags=in.read(),type=in.read();

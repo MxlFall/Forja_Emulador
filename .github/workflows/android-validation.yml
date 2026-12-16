@@ -192,6 +192,7 @@ jobs:
           if [[ ! -x "$sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" ]]; then
             "$manager" --sdk_root="$sdk" "ndk;27.2.12479018"
           fi
+          python3 scripts/webview74.py "$RUNNER_TEMP/forja-vn-integrated"
           python3 runtime/retro/build.py "$RUNNER_TEMP/forja-vn-integrated"
           echo "FORJA_VN_GENERATED=$RUNNER_TEMP/forja-vn-integrated" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
@@ -257,6 +258,7 @@ jobs:
           "$adb" shell pm grant com.mxlfall.forjaemulador android.permission.WRITE_EXTERNAL_STORAGE
           "$adb" logcat -c
           timeout 240 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
+          "$adb" logcat -d -s ForjaRetro:I AndroidRuntime:E chromium:E | tail -n 70
           # Run the actual launcher in a normal app process, outside instrumentation.
           pkg=com.mxlfall.forjaemulador
           for panel in menu slots; do

@@ -23,6 +23,12 @@ public final class CartridgeTest {
                 catch(Cartridge105.Invalid expected){}
             }
         }
+        for(String ext:new String[]{"fds","unf","unif"}){
+            byte[] bytes=ext.equals("fds")?com.mxlfall.forja.Formats.disk():com.mxlfall.forja.Formats.unif();
+            Cartridge105.prepare(root,new ByteArrayInputStream(bytes),"nes","probe."+ext);
+            try{Cartridge105.prepare(root,new ByteArrayInputStream(bytes,0,bytes.length-1),"nes","probe."+ext);throw new AssertionError();}
+            catch(Cartridge105.Invalid expected){}
+        }
         for(File file:root.listFiles())file.delete();root.delete();
         System.out.println("Cartridge import: NES 2.0, SNES, copier, invalid and truncated passed");
     }

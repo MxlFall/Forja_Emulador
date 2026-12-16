@@ -81,9 +81,15 @@ def main():
             manifest=subprocess.check_output([str(sdk/"aapt"),"dump","xmltree",str(args.apk),"AndroidManifest.xml"],text=True)
             require("com.mxlfall.forja.RetroActivity" in manifest,"Activity NES/SNES ausente")
             require("versionName='1.0.5'" in badging and "versionCode='6'" in badging,"Versão incorreta")
+            launcher=ROOT/"app/src/main/assets/forja-start.js"
+            if os.environ.get("FORJA_VN_GENERATED"):
+                launcher=Path(os.environ["FORJA_VN_GENERATED"])/"webview74"/launcher.name
+                require(apk.read("assets/forja-start.js")==launcher.read_bytes(),"Script WebView 74 divergente")
             retro="assets/licenses/retro/"
             require(apk.read(retro+"sources.json")== (ROOT/"runtime/retro/sources.json").read_bytes(),"Lock de consoles divergente")
+            require(b"LLVM" in apk.read(retro+"llvm.txt"),"Aviso do runtime C++ ausente")
             for key,row in json.loads(apk.read(retro+"sources.json")).items():
+                require(b"Permission is hereby granted" in apk.read(retro+key+"-libretro.txt"),"Licença da API ausente")
                 for name in row["notices"]:
                     require(apk.getinfo(retro+key+"-"+Path(name).name+".txt").file_size>0,"Aviso de console ausente")
             for abi in required_abis:

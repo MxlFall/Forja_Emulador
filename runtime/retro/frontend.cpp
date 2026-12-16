@@ -121,7 +121,7 @@ size_t bytes(int id){
 }
 }
 #define JNI(name) JNICALL Java_com_mxlfall_forja_RetroNative_##name
-extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jboolean snes,jstring file,jstring dir,jint region,jobject frame){
+extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jboolean snes,jstring file,jstring dir,jint region,jint crop,jint palette,jobject frame){
     if(g)return error(e,"Sessão ocupada");
     g=new Session();
     g->lib=dlopen(snes?"libforja_snes.so":"libforja_nes.so",RTLD_NOW|RTLD_LOCAL);
@@ -137,6 +137,12 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jboolean snes,jstring file,
         g->options["fceumm_region"]=region==1?"NTSC":"PAL";
         g->options["snes9x_region"]=region==1?"ntsc":"pal";
     }
+    if(crop==1||crop==2){
+        g->options["snes9x_overscan"]=crop==1?"disabled":"12_pixels";
+        g->options["fceumm_overscan_v_top"]=crop==1?"0":"12";
+        g->options["fceumm_overscan_v_bottom"]=crop==1?"0":"12";
+    }
+    if(palette==1||palette==2)g->options["fceumm_palette"]=palette==1?"rgb":"pal";
     g->p_retro_set_environment(environment);
     g->p_retro_set_video_refresh(video);
     g->p_retro_set_audio_sample(sample);g->p_retro_set_audio_sample_batch(batch);

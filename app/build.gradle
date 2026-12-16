@@ -216,7 +216,10 @@ def collectNotices = tasks.register('collectDependencyNotices') {
 def preparedAssets = tasks.register('prepareForjaAssets', Sync) {
     dependsOn collectNotices
     from(noticesDir) { into 'licenses/dependencies' }
-    from('src/main/assets')
+    from('src/main/assets') {
+        if (vnGenerated != null) exclude 'forja-start.js'
+    }
+    if (vnGenerated != null) from(new File(vnGenerated,'webview74'))
     from(layout.buildDirectory.file('generated/rar5Jni/libarchive-COPYING.txt')) { into 'licenses' }
     into(layout.buildDirectory.dir('generated/forjaAssets'))
 }

@@ -69,6 +69,21 @@ def compile_lib(name,src,out,tools,target):
             if not re.search(r'\b'+symbol+r'\b',info):raise RuntimeError(symbol)
         print(out, out.stat().st_size, sorted(deps),flush=True)
 
+def api_notices(sources,notices):
+    # The MIT header and the per-file notices in libretro-common are separate
+    # from the emulator licenses. Use only tracked files from the source locks.
+    for key,src in sources.items():
+        sections=[]
+        for name in sorted(output('git','-C',src,'ls-files','-z').rstrip('\0').split('\0')):
+            if ('libretro-common/' not in name and not name.endswith('/libretro.h')) or not name.endswith(('.h','.c','.cpp')):
+                continue
+            block=(src/name).read_text(errors='replace').partition('*/')[0]
+            if 'Permission is hereby granted' in block and block.strip().startswith('/*'):
+                sections.append(name+'\n'+block+'*/\n')
+        if not any('libretro.h\n' in block for block in sections):
+            raise RuntimeError('Missing Libretro API notice')
+        (notices/(key+'-libretro.txt')).write_text('\n'.join(sections))
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('output',type=Path)
@@ -83,6 +98,10 @@ def main():
     notices=out/'assets/licenses/retro'
     notices.mkdir(exist_ok=True,parents=True)
     shutil.copy(LOCK,notices)
+    api_notices(src,notices)
+    if not args.host:
+        llvm=Path(os.environ['ANDROID_HOME'])/'ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64'
+        shutil.copy(llvm/'NOTICE',notices/'llvm.txt')
     for key,row in rows.items():
         for f in row['notices']:
             shutil.copy(src[key]/f,notices/(key+'-'+Path(f).name+'.txt'))

@@ -29,10 +29,10 @@ final class RetroSession {
     volatile boolean playing,finished;
     volatile long frames;
     volatile int volume=100,speed=100,aspect,position;
-    volatile boolean muted,smooth;
+    volatile boolean muted,smooth,light;
     volatile String report="";
     private int rate,playback;
-    private long due,persisted;
+    private long due,persisted,lastDraw;
     private boolean opened,ready,running;
     private final File cart;
     private final String system;
@@ -41,7 +41,16 @@ final class RetroSession {
         cart=new File(a.getIntent().getStringExtra("rom"));
         thread.start();worker=new Handler(thread.getLooper());
     }
-    void start(int region){
+    private File bios(){return new File(host.getFilesDir(),"cartridges/nes/disksys.rom");}
+    boolean hasBios(){return bios().length()==8192;}
+    void importBios(InputStream in)throws Exception{
+        byte[] data=new byte[8192];new DataInputStream(in).readFully(data);
+        if(in.read()!=-1||(data[8192-3]&255)<0xe0)throw new IOException("BIOS FDS inválida");
+        File dest=bios();
+        if(!dest.getParentFile().isDirectory()&&!dest.getParentFile().mkdirs())throw new IOException();
+        RetroSaves.atomic(dest,out->out.write(data));
+    }
+    void start(int region,int crop,int palette){
         worker.post(()->{
             try{
                 String sha=host.getIntent().getStringExtra("sha");
@@ -58,7 +67,7 @@ final class RetroSession {
                 ForjaDiagnostics116.begin(host,system,report);
                 File root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
                 saves=new RetroSaves(root,sha,version+"/"+abi);
-                RetroNative.open(system.equals("snes"),cart.getPath(),root.getPath(),region,pixels);
+                RetroNative.open(system.equals("snes"),cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
                 opened=true;
                 updateAv();saves.battery(true);
                 report+=String.format(Locale.ROOT," %s %.3f FPS %.0f Hz",av[3]==1?"PAL":"NTSC",av[0],av[1]);
@@ -86,10 +95,16 @@ final class RetroSession {
                 .setBufferSizeInBytes((bytes+3)&~3).setTransferMode(AudioTrack.MODE_STREAM).build();
         }
         int target=hz*speed/100;
-        if(playback!=target){
-            if(track.setPlaybackRate(target)!=AudioTrack.SUCCESS)throw new IllegalStateException("Taxa de áudio");
-            playback=target;
+        // Some devices limit AudioTrack to twice the output sample rate.
+        // Avoid stopping the core if a particular rate is unsupported.
+        if(playback==-target)return;
+        if(playback!=target&&track.setPlaybackRate(target)!=AudioTrack.SUCCESS){
+            host.notice("O aparelho não aceita esta taxa de áudio. Áudio pausado nesta velocidade.");
+            playback=-target;
+            if(track.getPlayState()==AudioTrack.PLAYSTATE_PLAYING){track.pause();track.flush();}
+            return;
         }
+        playback=target;
         track.setVolume(muted?0:volume/100f);
         if(track.getPlayState()!=AudioTrack.PLAYSTATE_PLAYING)track.play();
         int offset=0;
@@ -106,7 +121,14 @@ final class RetroSession {
             if(frame==null||frame.getWidth()!=size[0]||frame.getHeight()!=size[1])
                 frame=Bitmap.createBitmap(size[0],size[1],Bitmap.Config.ARGB_8888);
             pixels.rewind();frame.copyPixelsFromBuffer(pixels);
-            if(stream)draw();
+            // Advance every emulated frame. At fast-forward or in the light
+            // preset, limit only presentation, never controller polling or audio.
+            if(stream){
+                long now=System.nanoTime();
+                if((!light&&speed<=100)||now-lastDraw>=(light?30000000L:14500000L)){
+                    draw();lastDraw=now;
+                }
+            }
         }
         if(stream)audio(samples);
         frames++;

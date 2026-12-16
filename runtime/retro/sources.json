@@ -15,7 +15,8 @@
     "revision": "af870e0e46e02c64818d02db221040cc06d4aafc",
     "sha256": "0247be8fea92b610f800960fe41ea7e9b59ca9e6620ba717dc775e4d07f2e41c",
     "notices": [
-      "LICENSE"
+      "LICENSE",
+      "filter/snes_ntsc-license.txt"
     ],
     "license": "Snes9x personal non-commercial"
   }
