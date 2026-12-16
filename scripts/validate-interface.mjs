@@ -198,10 +198,12 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
     page:'home',modal:null,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,
     nativeDataRequest55:'',extractRequest61:'',copyRequest62:'',recoverRequest65:'',storageRequest89:'',
     generalBusy78:false,generalRequest67:'',safeName21:s=>s,save:()=>saved++,toast:()=>{},render:()=>{},
-    setTimeout:fn=>timers.push(fn)
+    setTimeout:fn=>{timers.push(fn);return fn},clearTimeout:fn=>{const i=timers.indexOf(fn);if(i>=0)timers.splice(i,1)}
   });
   vm.runInContext(source.slice(source.indexOf("  let scanRequest53="),source.indexOf('  const beforeRenderNative57=')),ctx);
   const schedule=()=>vm.runInContext('scheduleAuto57()',ctx);
+  schedule();assert.equal(timers.length,0,'A descoberta não deve iniciar sem solicitação');
+  ctx.prefs.automaticDiscovery57=true;
   schedule();schedule();assert.equal(timers.length,1);timers.shift()();
   assert.deepEqual(requests[0].config.map(x=>x.id),['vn','rpgm']);
   assert.ok(requests[0].config.every(x=>x.automatic&&x.brand==='PC'));
