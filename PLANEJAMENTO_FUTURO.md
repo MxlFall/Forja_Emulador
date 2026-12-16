@@ -73,6 +73,15 @@ Base confirmada em NES/SNES/N64: proporção Original (informada pelo núcleo ou
 - [ ] Validar backups, restauração e recuperação após reinstalação, inclusive no SD.
 - [ ] Revisar desempenho da busca em bibliotecas grandes e importação ZIP/RAR4/RAR5/7z (inclusive senha e jogos de até cerca de 3 GB), sem perder cancelamento ou identificação confiável.
 
+
+### Escaneamento não bloqueante — melhoria discutida após teste da 1.0.7
+
+- [ ] Substituir o nome do arquivo/jogo em destaque por barra de progresso e porcentagem geral do escaneamento, com contagem de itens processados quando disponível. Na descoberta inicial, quando o total é desconhecido, mostrar progresso indeterminado; não inventar porcentagens nem indicar 100% antes do término.
+- [ ] Permitir minimizar o progresso e continuar usando a interface, inclusive navegar na biblioteca e abrir jogos já disponíveis, sem cancelar a busca. Manter indicador de progresso acessível na opção **Arquivos** do menu inferior; tocar para consultar detalhes ou cancelar. Exibir conclusão, cancelamento ou erro com clareza.
+- [ ] Avaliar descoberta rápida, inclusão incremental de jogos encontrados, cálculo de identidade SHA-256 em segundo plano e cache de arquivos inalterados, preservando a associação de saves e perfis. Não bloquear a biblioteca enquanto a identificação completa estiver pendente; impedir associações incorretas de dados.
+- [ ] Reduzir concorrência de leitura e consumo de CPU durante jogos, especialmente no Moto E7. Validar em bibliotecas com cerca de mil jogos e VNs grandes; testar armazenamento interno e SD.
+- [ ] O trabalho em segundo plano solicitado é dentro do aplicativo. Execução persistente com o aplicativo fechado é uma possibilidade separada, sujeita às restrições do Android e à autorização do proprietário.
+
 ## 7. Desempenho, compatibilidade e qualidade
 
 - [ ] Avaliar redução do tamanho do APK sem remover componentes necessários ou licenças.
