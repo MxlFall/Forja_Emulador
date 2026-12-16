@@ -1,5 +1,16 @@
 # Forja — Progresso e continuidade
 
+## 1.0.7 · Testes físicos em andamento (16/12/2026)
+
+APK v8: correção de escaneamento e seleção manual aprovada em CI (49863804546); APK pessoal gerado (49868332601).
+
+Relatos do proprietário em aparelho físico:
+- A busca da pasta Forja agora apresenta avanço por arquivo, mas ainda é lenta em VNs grandes. Otimização, barra de progresso e busca não bloqueante registradas em PLANEJAMENTO_FUTURO.md.
+- N64 / GoldenEye 007: sensibilidade do analógico considerada alta e desempenho mediano; utilizado preset Leve. Não há medição de FPS nem diagnóstico de áudio ainda.
+- N64 / South Park: primeiro nível concluído sem dificuldade. Zelda ainda não testado.
+- **Defeito prioritário — Salvar slot rápido pelo menu do jogo:** após salvar, controles deixam de aparecer; é necessário tocar na tela até localizar um botão e recuperar a exibição. Ainda não se sabe se a ocultação é temporária, se ocorre em todos os motores ou se o toque restaura a imagem por invalidar a interface. O fluxo RetroActivity.pauseMenu/operation/resumeGame oculta e deveria restaurar o overlay, sem alterar a preferência Mostrar/Ocultar controle. Investigar causa e testar restauração após salvar, carregar, capturar tela e voltar do menu, preservando controles intencionalmente ocultos e perfis. Confirmar também que o slot foi efetivamente gravado. Nenhuma correção desse defeito aplicada nesta anotação.
+
+
 ## 1.0.6 · Biblioteca, controles e Nintendo 64
 
 Base 9f520dc. A varredura da pasta autorizada reutiliza o reconhecimento local e mantém a inspeção limitada dos pacotes. A busca geral permanece só para jogos descompactados. O seletor manual usa os quatro leitores existentes, área temporária na .Forja e confirmação de destino. Arquivos associados de discos sem conjunto inequívoco exigem organização manual.
