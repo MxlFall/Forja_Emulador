@@ -29,6 +29,11 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     helper=out/"rapt/src/main/java/com/mxlfall/forjaemulador/ForjaDiagnostics116.java"
     assert helper.read_bytes()==(ROOT/"runtime/vn/shared-java/com/mxlfall/forjaemulador/ForjaDiagnostics116.java").read_bytes()
     assert "ForjaDiagnostics116.show" in rapt.with_name("ForjaEdgeControls.java").read_text(encoding="utf-8")
+    shared=helper.parent.parent/"forja"
+    overlay=(shared/"ForjaEngineOverlay.java").read_text(encoding="utf-8")
+    binding=overlay[overlay.index('final String source="native-combo:'):overlay.index('public void clearGamepad()')]
+    assert "comboInput.replace(" in binding and "comboInput.release(" in binding
+    assert "performClick(" not in binding, "Release must not dispatch a second VN action"
     art_hash=vn.stage_art(out)
     assert len(art_hash)==64
     (out/"AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application><activity android:name="org.renpy.android.PythonSDLActivity" android:exported="false"/></application></manifest>',encoding="utf-8")
@@ -49,6 +54,11 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     assets=out/"assets"
     java=out/"rpgm-java/com/mxlfall/forja"
     modern=(java/"RpgModernActivity.java").read_text(encoding="utf-8")
+    for adapter in (modern,classic_controls,rapt.with_name("ForjaEdgeControls.java").read_text(encoding="utf-8")):
+        for tool in ("sound","speed","translate"):
+            assert 'case "'+tool+'":' in adapter
+    for adapter in (modern,overlay):
+        assert ".saveLayout(" in adapter and ".singleCommand(" in adapter
     assert all("RpgSettings116.applyOrientation(this)" in activity for activity in (modern,classic))
     assert "RpgSettings116.controls" in modern and "RpgSettings116.modern" in modern and "ForjaDiagnostics116.show" in modern
     # Freeze original playback code, not just the original asset blobs.

@@ -168,23 +168,47 @@ def stage_java(java):
             src=panel_section(src,"    private void select(Item i){","    void finish(boolean save){","")
             src=src[:src.index("    @Override public boolean onInterceptTouchEvent")]+(HERE/"layout-editor.java.inc").read_text(encoding="utf-8")+"}\n"
             src=replace(src,"    private float deltaX,deltaY;","")
-            src=replace(src,"boolean launcher,enabled=true;","boolean launcher,enabled=true,locked,hidden;int padding;")
+            src=replace(src,"boolean launcher,enabled=true;","boolean launcher,enabled=true,locked,hidden;int padding,group;")
             src=replace(src,"boolean show=item.enabled&&","boolean show=item.enabled&&!item.hidden&&")
             src=replace(src,'        i.x=normalized(number(p+"x",-1));','''        i.locked=number(p+"locked",0)>0;
+        i.group=Math.max(0,(int)number(p+"group",0));
         i.hidden=!"forja".equals(i.id)&&number(p+"hidden",0)>0;
         i.padding=(int)clamp(number(p+"padding",0),0,12);
         i.x=normalized(number(p+"x",-1));''')
-            src=replace(src,"            e.apply();",'''            for(Item i:items.values()){
-                String p=PREFIX+i.id+".";
-                e.putInt(p+"hidden",i.hidden?1:0).putInt(p+"locked",i.locked?1:0).putInt(p+"padding",i.padding);
-            }
-            e.apply();''')
-            src=replace(src,"        editing=false;pointer=-1;","        selection.clear();undo.clear();redo.clear();origins.clear();dragging=false;\n        editing=false;pointer=-1;")
+            src=replace(src,'            values.put(p+"x",Float.toString(i.x));','''            values.put(p+"hidden",i.hidden?"1":"0");
+            values.put(p+"locked",i.locked?"1":"0");
+            values.put(p+"padding",Integer.toString(i.padding));
+            values.put(p+"group",Integer.toString(i.group));
+            values.put(p+"x",Float.toString(i.x));''')
+            src=replace(src,'        requestLayout();invalidate();\n    }\n    Map<String,String> snapshot()', '        refreshVisibility();invalidate();\n    }\n    Map<String,String> snapshot()')
+            src=replace(src,"        editing=false;pointer=-1;","        selection.clear();undo.clear();redo.clear();origins.clear();dragging=false;grid=false;java.util.Arrays.fill(values,null);\n        editing=false;pointer=-1;")
             src=replace(src,"void showGameplay(boolean show){gameplayVisible=show;", "void showGameplay(boolean show){if(show==gameplayVisible)return;gameplayVisible=show;")
             src=replace(src,"void showLaunchers(boolean show){launchersVisible=show;", "void showLaunchers(boolean show){if(show==launchersVisible)return;launchersVisible=show;")
+        if name=="ForjaProfileMenu":
+            src=replace(src,'    void show(){',"""    void saveLayout(Runnable finish){
+        if(busy||!alive())return;
+        nameDialog("Salvar como perfil • "+system,"",name->{
+            Map<String,String> values=new LinkedHashMap<>(host.capture());
+            finish.run();
+            perform(()->store.create(name,system,values),true);
+        },()->{});
+    }
+    void show(){""")
         if name=="ForjaEngineOverlay":
+            # The held binding already dispatched DOWN and UP. A click here
+            # also ran the original VN action (e.g. a second OK or Menu).
+            src=replace(src,'                if(action!=android.view.MotionEvent.ACTION_CANCEL)v.performClick();','')
+
             src=src.replace("public void onStartTrackingTouch(SeekBar s){}","public void onStartTrackingTouch(SeekBar s){layout.sliderStart();}")
-            src=replace(src,"        ForjaVisual.editorCollapse(heading,sliders,actions,this,toolbar);",'''        layout.tools(sliders,()->{finish(true);chooseTouchCombo(null);},id->{
+            src=replace(src,"        ForjaVisual.editorCollapse(heading,sliders,actions,this,toolbar);",'''        layout.tools(sliders,()->profiles.saveLayout(()->finish(true)),
+            ()->{finish(true);showButtonVisibility();},
+            ()->{
+                if(ForjaProfileRules.extraTouchCommands(commandEngine,extraDefinitions()).size()>=ForjaProfileRules.MAX_EXTRA_BUTTONS){
+                    Toast.makeText(activity,"Limite de 12 botões extras.",Toast.LENGTH_SHORT).show();return;
+                }
+                ForjaControlPreviews.singleCommand(activity,art,commandEngine,id->{finish(true);saveCombo(null,id);});
+            },
+            ()->{finish(true);chooseTouchCombo(null);},id->{
             String binding=snapshotDefinition(id);
             if(!comboButtons.contains(id)||ForjaProfileRules.normalizeTouchBinding(commandEngine,binding)==null){
                 Toast.makeText(activity,"Selecione um botão de comando.",Toast.LENGTH_SHORT).show();return;
@@ -232,11 +256,23 @@ def stage_java(java):
             src=replace(src,'prefs.edit().putInt("joystick.model",i+1).apply();applyJoystick();','prefs.edit().putInt("joystick.model",i+1).apply();returnLauncherEdit107("joystick.model",Integer.toString(i+1));applyJoystick();')
             src=replace(src,'prefs.edit().putString(ForjaControlPreviews.COLOR_KEY,i==1?"gold":"white").apply();','prefs.edit().putString(ForjaControlPreviews.COLOR_KEY,i==1?"gold":"white").apply();\n            returnLauncherEdit107("controls.color",i==1?"gold":"white");')
         if name=="ForjaProfileRules":
+            src=replace(src,'"keyboard","quit"};', '"keyboard","quit","sound","translate","speed"};')
+            src=replace(src,'"Teclado Forja","Sair do jogo"};', '"Teclado Forja","Sair do jogo","Silenciar / ativar som","Tradução","Velocidade"};')
+            src=replace(src,'"14_forja/sair.png"};', '"14_forja/sair.png","03_comandos/reativar_audio.png","13_vn_rpgm/traducao.png","03_comandos/velocidade_normal.png"};')
+
             # The new held-event bridge supports real groups, using the shared timed executor.
             src=replace(src,'if(engine==CommandEngine.RENPY||codes==null||codes.length!=commandIds(engine).length)return null;','if(codes==null||codes.length!=commandIds(engine).length)return null;')
             src=replace(src,'if(timedComboValue(value))return engine!=CommandEngine.RENPY&&parseTimedCombo(engine,value)!=null?value:null;','if(timedComboValue(value))return parseTimedCombo(engine,value)!=null?value:null;')
             src=replace(src,'return engine==CommandEngine.RENPY&&normalized!=null&&normalized.indexOf(\',\')>=0?null:normalized;','return normalized;')
         if name=="ForjaControlPreviews":
+            src=replace(src,'    static Bitmap view(View v){',"""    static void singleCommand(Context c,ForjaButtonArt art,ForjaProfileRules.CommandEngine engine,
+            java.util.function.Consumer<String> choose){
+        String[] ids=ForjaProfileRules.commandIds(engine);
+        ForjaVisual.dialog(c).setTitle("Comando do jogo")
+            .setAdapter(rows(c,ForjaProfileRules.commandLabels(engine),i->command(c,art,i,engine)),
+                (d,n)->choose.accept(ids[n])).setNegativeButton("Cancelar",null).show();
+    }
+    static Bitmap view(View v){""")
             src=replace(src,'engine==ForjaProfileRules.CommandEngine.RENPY?null:ForjaProfileRules.parseTimedCombo(engine,value)','ForjaProfileRules.parseTimedCombo(engine,value)')
             src=replace(src,'        if(engine==ForjaProfileRules.CommandEngine.RENPY)return;','')
         if name=="ForjaGamepad":
@@ -267,6 +303,11 @@ def stage_java(java):
     java.with_name("ForjaCompactKeyboard.java").write_text(replace(keyboard,"package com.mxlfall.forja;","package org.renpy.android;"),encoding="utf-8")
     edge=(LEGACY/"runtime/android/ForjaEdgeControls.java").read_text(encoding="utf-8")
     edge=replace(edge,'import com.mxlfall.forja.ForjaVisual;', 'import com.mxlfall.forja.ForjaVisual;\nimport com.mxlfall.forja.ForjaPanels;')
+    edge=replace(edge,'            image=bitmap;', '            image=bitmap;if(bitmap!=null)setTag(bitmap);')
+    edge=replace(edge,'            case "quit":closeAndSend("quit");break;',"""            case "sound":closeAndSend(state.optBoolean("muted")?"unmute":"mute");break;
+            case "translate":ForjaPanels.translation(host);break;
+            case "speed":closeAndSend("config_game");break;
+            case "quit":closeAndSend("quit");break;""")
     edge=replace(edge,'drawer=new ScrollView(host)','drawer=ForjaPanels.scroll(host)')
     edge=replace(edge,'    private void pollAutomaticKeyboard(){','''    boolean ownsKeyboard(){
         return keyboard!=null||"auto".equals(controlEditor.keyboardMode());

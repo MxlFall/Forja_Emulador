@@ -62,6 +62,11 @@ def classic_slots(src):
     return src
 
 def classic_menu(src):
+    src=replace(src,'            case "quit":drawerScroll',"""            case "sound":toggleSound();break;
+            case "translate":ForjaPanels.translation(activity);break;
+            case "speed":com.mxlfall.forja.RpgClassicPerformance.editGame(activity,
+                activity.getIntent().getStringExtra("forja_rgss_title"),activity.getIntent().getStringExtra("forja_rgss_uri"));break;
+            case "quit":drawerScroll""")
     src=replace(src,'import com.mxlfall.forja.ForjaEngineOverlay;', 'import com.mxlfall.forja.ForjaEngineOverlay;\nimport com.mxlfall.forja.ForjaPanels;')
     src=replace(src,'    private boolean controlVisible=true;','''    private boolean controlVisible=true;
     private float savedGain=-1f;
@@ -96,6 +101,10 @@ def classic_menu(src):
     return src
 
 def modern_menu(src):
+    src=replace(src,'            case "quit":quit();',"""            case "sound":toggleSound();break;
+            case "translate":ForjaPanels.translation(this);break;
+            case "speed":RpgModernPerformance.editGame(this,currentGame);break;
+            case "quit":quit();""")
     src=replace(src,'    private void stopNativeVideo(){','''    private boolean gameMuted,soundPending;
     private android.media.MediaPlayer videoAudio;
     private float videoVolume;
@@ -135,7 +144,11 @@ def modern_menu(src):
                 }
                 @Override public void onReceivedError(''')
     src=src.replace("public void onStartTrackingTouch(SeekBar v){}","public void onStartTrackingTouch(SeekBar v){controls.sliderStart();}")
-    src=replace(src,"        ForjaVisual.editorCollapse(heading,sliders,actions,overlay,editorToolbar);",'''        controls.tools(sliders,()->{finishControlLayout(true);chooseTouchCommands(null);},id->{
+    src=replace(src,"        ForjaVisual.editorCollapse(heading,sliders,actions,overlay,editorToolbar);",'''        controls.tools(sliders,()->profileMenu.saveLayout(()->finishControlLayout(true)),
+            ()->{finishControlLayout(true);chooseToolButtons();},
+            ()->{if(canAddExtra())ForjaControlPreviews.singleCommand(this,buttonArt,ForjaProfileRules.CommandEngine.RPG_MODERN,
+                command->{finishControlLayout(true);saveTouchDefinition(newExtraId(),command);});},
+            ()->{finishControlLayout(true);chooseTouchCommands(null);},id->{
             if(!keyViews.containsKey(id)){Toast.makeText(this,"Selecione um botão de comando.",Toast.LENGTH_SHORT).show();return;}
             finishControlLayout(true);duplicateTouchButton(id);
         });

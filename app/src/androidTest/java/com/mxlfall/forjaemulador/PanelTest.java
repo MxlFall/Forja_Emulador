@@ -55,6 +55,14 @@ final class PanelTest {
         Field items=type.getDeclaredField("items"),selection=type.getDeclaredField("selection");
         items.setAccessible(true);selection.setAccessible(true);
         ((Set<Object>)selection.get(layout)).add(((Map<?,?>)items.get(layout)).get(b));
+        call(layout,"adjust",2,0,true);call(layout,"adjust",3,-10,true);place(layout,width);
+        check((int)call(layout,"numberAt",2)==0&&(int)call(layout,"numberAt",3)==-10,"Center and negative coordinate");
+        check(b.getLeft()-a.getLeft()==spacing,"Numerical group movement");
+        call(layout,"adjust",2,1,true);place(layout,width);
+        check((int)call(layout,"numberAt",2)==1,"One pixel step");
+        call(layout,"adjust",0,101,true);call(layout,"adjust",1,49,true);
+        check((int)call(layout,"numberAt",0)==101&&(int)call(layout,"numberAt",1)==49,"Exact percentages");
+        call(layout,"adjust",0,100,true);call(layout,"adjust",1,100,true);place(layout,width);
         drag(layout,a,width-1,width);
         check(b.getRight()==width&&a.getLeft()>0&&spacing==b.getLeft()-a.getLeft(),
             "Right edge: "+a.getLeft()+" "+b.getLeft()+" "+b.getRight()+" expected "+spacing+" and "+width);
