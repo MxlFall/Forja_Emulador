@@ -293,6 +293,7 @@ public class MainActivity extends Activity {
         if(gameId!=null&&gameId.startsWith("saf53:vn:")){
             String uri=gameId.substring("saf53:vn:".length());
             intent.putExtra("forja_source_uri",uri);
+            intent.putExtra("forja_content",getPreferences(0).getString("game."+GameTree106.key(gameId),GameTree106.key(gameId)));
             java.io.File translation=ForjaTranslations.directory(this,"vn",uri);
             intent.putExtra("forja_translation_dir",translation.getPath());
             if(extractOnly){
@@ -332,6 +333,8 @@ public class MainActivity extends Activity {
     void openRpg117(java.io.File game,java.io.File workspace,String kind,String uri,String name,String capture,String controls,boolean show,boolean universal,String performance,boolean portrait,boolean extractOnly)throws IOException{
         if(isFinishing()||isDestroyed()||!activityResumed||vnSessionActive110()||!hasRpgActivity113(kind))throw new IOException("Motor RPG Maker indisponível");
         Intent intent=new Intent().setComponent(rpgComponent113(kind));
+        String id106=GameTree106.key("saf53:rpgm:"+uri);
+        intent.putExtra("forja_content",getPreferences(0).getString("game."+id106,id106));
         intent.putExtra("forja_uri",uri).putExtra("forja_name",name).putExtra("forja_rgss_uri",uri).putExtra("forja_rgss_title",name);
         intent.putExtra("forja_translation_dir",ForjaTranslations.directory(this,"rpgm",uri).getPath());
         intent.putExtra("forja_game_dir",game.getCanonicalPath()).putExtra("forja_capture_dir",capture);
@@ -388,6 +391,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
+        if(folders!=null)folders.returned106();
         activityResumed=true;
         if(restartRpg){
             getWindow().getDecorView().removeCallbacks(reopenRpg);

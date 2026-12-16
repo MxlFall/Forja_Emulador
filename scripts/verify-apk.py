@@ -80,7 +80,7 @@ def main():
             require(hashlib.sha256(apk.read("assets/forja-art/Forja_Botoes.zip")).hexdigest()==report["control_art_sha256"],"Arte VN alterada")
             manifest=subprocess.check_output([str(sdk/"aapt"),"dump","xmltree",str(args.apk),"AndroidManifest.xml"],text=True)
             require("com.mxlfall.forja.RetroActivity" in manifest,"Activity NES/SNES ausente")
-            require("versionName='1.0.5'" in badging and "versionCode='6'" in badging,"Versão incorreta")
+            require("versionName='1.0.6'" in badging and "versionCode='7'" in badging,"Versão incorreta")
             launcher=ROOT/"app/src/main/assets/forja-start.js"
             if os.environ.get("FORJA_VN_GENERATED"):
                 launcher=Path(os.environ["FORJA_VN_GENERATED"])/"webview74"/launcher.name
@@ -91,16 +91,16 @@ def main():
             for key,row in json.loads(apk.read(retro+"sources.json")).items():
                 require(b"Permission is hereby granted" in apk.read(retro+key+"-libretro.txt"),"Licença da API ausente")
                 for name in row["notices"]:
-                    require(apk.getinfo(retro+key+"-"+Path(name).name+".txt").file_size>0,"Aviso de console ausente")
+                    require(apk.getinfo(retro+key+"-"+(name.replace("/","-") if key=="n64" else Path(name).name)+".txt").file_size>0,"Aviso de console ausente")
             for abi in required_abis:
                 added=0
-                for core in ("nes","snes","retro"):
+                for core in ("nes","snes","retro","n64"):
                     entry=f"lib/{abi}/libforja_{core}.so"
                     data=apk.read(entry)
                     require(data[:4]==b"\x7fELF" and (b"retro_run" if core!="retro" else b"Java_com_mxlfall_forja_RetroNative_run") in data,"Símbolos ausentes: "+entry)
                     added+=apk.getinfo(entry).compress_size
-                print("NES+SNES",abi,added,"bytes")
-            require(not any(x.lower().endswith((".sfc",".smc",".nes",".fds",".unf",".unif")) for x in apk.namelist()),"ROM inesperada")
+                print("NES+SNES+N64",abi,added,"bytes")
+            require(not any(x.lower().endswith((".sfc",".smc",".nes",".fds",".unf",".unif",".z64",".v64",".n64")) for x in apk.namelist()),"ROM inesperada")
             require("com.mxlfall.forja.RpgModernActivity" in manifest,"Activity RPG Maker MV/MZ ausente")
             require("com.hatkid.mkxpz.MainActivity" in manifest,"Activity RGSS ausente")
             require("ForjaSmokeActivity" not in manifest and "ForjaDirectSmokeActivity" not in manifest,"Activity de teste RGSS não permitida")
@@ -113,6 +113,8 @@ def main():
             require(apk.read("assets/forja-rpg-buttons/forja-oval.png")==apk.read("assets/forja-oval.png"),"Arte RGSS divergente")
             require(any(n.startswith("assets/licenses/rgss/notices/") for n in apk.namelist()),"Avisos RGSS ausentes")
             require(apk.read("assets/licenses/rgss/source-lock.json")== (ROOT/"runtime/rpgm/legacy-source/tools/rpgm-source-lock.json").read_bytes(),"Lock RGSS divergente")
+            require(apk.read("assets/forja-continue.js")== (ROOT/"runtime/rpgm/continue.js").read_bytes(),"Continuidade MV/MZ divergente")
+            require((ROOT/"runtime/rpgm/continue.rb").read_bytes() in apk.read("assets/forja-rpg-save-router.rb"),"Continuidade RGSS ausente")
             require(apk.read("assets/forja-game-audio.js")== (ROOT/"runtime/rpgm/forja-game-audio.js").read_bytes(),"Controle de áudio MV/MZ divergente")
             for asset in ("forja-modern-save.js","forja-modern-media.js","forja-modern-performance.js","forja-desktop.js"):
                 original=Path("runtime/rpgm/legacy-source/app/src/main/assets")/asset

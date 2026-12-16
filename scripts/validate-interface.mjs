@@ -115,6 +115,18 @@ const planSync=vm.runInNewContext(source.slice(syncStart,syncEnd)+';planNativeLi
 const old={id:'old',system:'n64',entryUri53:'uri:a',sourceUri53:'uri:a',name:'Personalizado',favorite:true,last:123,cover:'capa',size:1,fileCount:1,evidence:[]};
 const changed={...old,id:'new-id',name:'Original',size:2,filename:'a.z64'};
 const fresh={...changed,id:'fresh',entryUri53:'uri:b',sourceUri53:'uri:b'};
+{
+  const original={...old,sha106:'a'.repeat(64),inside106:false,nameEdited:true,versionEdited:true,version:'Manual'};
+  const inside={...fresh,sha106:original.sha106,inside106:true,name:'Title',metadataOrigin:'Metadados internos',version:'2'};
+  const migration=planSync([original],[original,inside],false);
+  assert.equal(migration.added.length,0);
+  assert.equal(migration.updates.length,1);
+  assert.equal(migration.updates[0].patch.id,inside.id);
+  assert.equal(migration.updates[0].patch.name,undefined);
+  assert.equal(migration.updates[0].patch.version,undefined);
+  assert.equal(planSync([original],[{...inside,sha106:'b'.repeat(64)}],false).added.length,1);
+  assert.equal(planSync([inside],[original],false).updates.length,0);
+}
 const plan=planSync([old],[changed,fresh,fresh],false);
 assert.equal(plan.added.length,1);
 assert.equal(plan.updates.length,1);
@@ -250,7 +262,7 @@ const zip60={archive:true,uri:'content://package',name:'Game.zip',archiveSize:12
 const n64zip60={id:'n64',ext:['n64','v64','z64']};
 const found60=archive60(zip60,n64zip60);
 assert.equal(found60.length,1);assert.equal(found60[0].entryUri53,zip60.uri);assert.equal(found60[0].archiveMember60,'game.z64');assert.equal(found60[0].size,12);assert.equal(found60[0].unpackedSize60,42);
-assert.equal(archive60({...zip60,files:[...zip60.files,{name:'two.z64',path:'two.z64'}]},n64zip60).length,0);
+assert.equal(archive60({...zip60,files:[...zip60.files,{name:'two.z64',path:'two.z64'}]},n64zip60).length,2);
 assert.equal(archive60({...zip60,files:[{name:'other.txt',path:'other.txt'}]},n64zip60).length,0);
 const disc60=archive60({...zip60,files:[{name:'a.cue',path:'a.cue'},{name:'a.bin',path:'a.bin'}]},{id:'ps1',ext:['cue','bin']});
 assert.equal(disc60.length,1);assert.equal(disc60[0].archiveMember60,'a.cue');
@@ -621,7 +633,7 @@ console.log('VN launcher mapping projection validated');
   const start=source.indexOf('function cartridge105(');
   const project=vm.runInNewContext(source.slice(start,source.indexOf('if(window.ForjaFolders)',start))+';cartridge105',
     {vnPayload102,vnControlDefaults104:vnDefaults104,vnMappings105:vnMaps105});
-  for(const [id,ext] of [['nes','nes'],['snes','sfc']]){
+  for(const [id,ext] of [['nes','nes'],['snes','sfc'],['n64','z64']]){
     const files=['left','right'].map(folder=>({name:'game.'+ext,path:folder+'/game.'+ext,size:65536}));
     const records=archive60({...zip60,files},{id,ext:[ext]});
     assert.equal(records.length,2);
@@ -647,7 +659,7 @@ console.log('VN launcher mapping projection validated');
     const individual=project(copy,{},{},{},layouts,mappings,combos,{active:false});
     assert.equal(individual.controls['pad.v1.standard:key:97'],'a,up');
   }
-  console.log('NES/SNES • seleção de ROM, identidade, cópia, perfil universal, controles e combos OK');
+  console.log('NES/SNES/N64 • seleção de ROM, identidade, cópia, perfil universal, controles e combos OK');
 }
 
 const vnEditStart107=source.indexOf('// BEGIN VN return control edits'),vnEditEnd107=source.indexOf('// END VN return control edits',vnEditStart107);

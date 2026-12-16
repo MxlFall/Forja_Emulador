@@ -19,5 +19,22 @@
       "filter/snes_ntsc-license.txt"
     ],
     "license": "Snes9x personal non-commercial"
+  },
+  "n64": {
+    "repo": "mupen64plus-libretro-nx",
+    "revision": "8623e490a8773fcb6c10f424cebbdb0ac44e88ea",
+    "sha256": "c6457430d46c4696bc39868016b12bb66847da4ae7bd233b51028477c57127c0",
+    "notices": [
+      "LICENSE",
+      "mupen64plus-core/LICENSES",
+      "mupen64plus-rsp-hle/LICENSES",
+      "GLideN64/LICENSE",
+      "GLideN64/licenses/GLSL-FXAA/LICENSE.md",
+      "GLideN64/licenses/GlideHQ/gpl-2.0.txt",
+      "GLideN64/licenses/Glow/LICENSE",
+      "GLideN64/licenses/gles2n64/LICENSE",
+      "GLideN64/licenses/readerwriterqueue/LICENSE.md"
+    ],
+    "license": "GPL-2.0, see component notices"
   }
 }

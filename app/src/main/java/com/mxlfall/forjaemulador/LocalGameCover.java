@@ -30,8 +30,8 @@ final class LocalGameCover {
         }
         return "";
     }
-    private static String thumbnail(File file){
-        if(!file.isFile()||file.length()>6*1024*1024||!PcGameValidator.safe(file))return "";
+    static String thumbnail(File file){
+        if(!file.isFile()||file.length()>20*1024*1024||!PcGameValidator.safe(file))return "";
         Bitmap bitmap=null;
         try(FileInputStream input=new FileInputStream(file)){
             BitmapFactory.Options options=new BitmapFactory.Options();

@@ -26,7 +26,7 @@ public final class RetroAndroid {
     }
     private <T> T ui(Callable<T> task)throws Exception{
         FutureTask<T> result=new FutureTask<>(task);test.runOnMainSync(result);
-        return result.get(10,TimeUnit.SECONDS);
+        return result.get(30,TimeUnit.SECONDS);
     }
     private String js(String code)throws Exception{
         ArrayBlockingQueue<String> queue=new ArrayBlockingQueue<>(1);
@@ -35,7 +35,7 @@ public final class RetroAndroid {
         require(result!=null,"JS timeout");return result;
     }
     private void waitUntil(Callable<Boolean> ready,String message)throws Exception{
-        long deadline=SystemClock.elapsedRealtime()+20000;
+        long deadline=SystemClock.elapsedRealtime()+45000;
         while(!ready.call()){
             if(SystemClock.elapsedRealtime()>deadline)throw new AssertionError(message+" "+js("navigator.userAgent+' '+document.body.innerText.slice(0,240)"));
             Thread.sleep(100);
@@ -67,7 +67,7 @@ public final class RetroAndroid {
         try{require(v.dispatchTouchEvent(e),"Touch "+name);}finally{e.recycle();}
     }
     private <T> T worker(Callable<T> task)throws Exception{
-        FutureTask<T> result=new FutureTask<>(task);session.worker.post(result);return result.get(10,TimeUnit.SECONDS);
+        FutureTask<T> result=new FutureTask<>(task);session.worker.post(result);return result.get(30,TimeUnit.SECONDS);
     }
     private void open(String sys)throws Exception{
         Instrumentation.ActivityMonitor monitor=test.addMonitor(RetroActivity.class.getName(),null,false);
@@ -106,6 +106,75 @@ public final class RetroAndroid {
         }
         store.delete(global,true);store.delete(local,true);
     }
+    private void stick(int action,float x,float y){
+        View v=key("Forja Joystick");
+        require(v.isShown()&&v.getWidth()>0,"Joystick visibility");
+        long now=SystemClock.uptimeMillis();
+        MotionEvent e=MotionEvent.obtain(now,now,action,v.getWidth()*x,v.getHeight()*y,0);
+        try{require(v.dispatchTouchEvent(e),"Stick touch");}finally{e.recycle();}
+    }
+    private void digital()throws Exception{
+        ForjaEngineOverlay overlay=(ForjaEngineOverlay)field(game,"overlay");
+        ui(()->{overlay.directionChoice(1,3,2);return true;});
+        waitUntil(()->ui(()->key("Forja Joystick").getWidth()>0&&key("Forja Joystick").isShown()&&!key("Cima").isShown()),"Digital replacement");
+        ui(()->{
+            stick(0,.5f,.5f);require(session.buttons==0,"Dead zone");
+            stick(2,.96f,.04f);require(session.buttons==144,"Diagonal "+session.buttons);
+            stick(3,.5f,.5f);require(session.buttons==0,"Cancel stick");
+            overlay.directionChoice(2,4,3);return true;
+        });
+        waitUntil(()->ui(()->key("Cima").isShown()&&key("Forja Joystick").isShown()),"Dual");
+        ui(()->{
+            stick(0,.95f,.5f);touch("Cima",0);require(session.buttons==144,"Two sources");
+            stick(1,.95f,.5f);require(session.buttons==16,"Release one owner");
+            touch("Cima",1);overlay.directionChoice(0,1,0);return true;
+        });
+        waitUntil(()->ui(()->!key("Forja Joystick").isShown()),"Restore D-pad");
+    }
+    private void n64()throws Exception{
+        open("n64");
+        require(session.saves.root.getPath().contains("/n64/"),"N64 isolation");
+        long start=SystemClock.elapsedRealtime(),initial=session.frames;
+        Set<Integer> colors=new HashSet<>();
+        for(int i=0;i<40&&colors.size()<2;i++){
+            Thread.sleep(80);
+            colors.add(worker(()->session.frame.getPixel(session.frame.getWidth()/2,session.frame.getHeight()/2)));
+        }
+        require(colors.size()>1,"N64 VI");
+        android.util.Log.i("ForjaRetro","n64 sampled frames="+(session.frames-initial)+" elapsedMs="+(SystemClock.elapsedRealtime()-start)+" PSS KiB="+Debug.getPss()+" audioHz="+session.track.getSampleRate()+" "+session.report);
+        ui(()->{
+            String[] names={"A","B","Start","Z","Esquerda","Cima","Direita","Baixo","L","R","C cima","C baixo","C esquerda","C direita"};
+            int[] masks={1,2,8,4096,64,16,128,32,4,8192,512,256,1024,2048};
+            for(int i=0;i<names.length;i++){
+                touch(names[i],0);require(session.buttons==masks[i],"N64 "+names[i]);
+                touch(names[i],1);require(session.buttons==0,"Release "+names[i]);
+            }
+            stick(0,.82f,.5f);touch("A",0);return true;
+        });
+        waitUntil(()->worker(()->(RetroNative.probe(false)&0x8000ff00)<0&&(RetroNative.probe(false)&0xff00)!=0),"N64 SI");
+        click("Forja");
+        worker(()->{
+            require(!session.playing&&session.stick==0&&session.buttons==0,"Pause and release");
+            session.saves.save(1,session.frame);session.capture();
+            require(session.saves.current(1).image.length()>0,"N64 thumbnail");
+            int before=RetroNative.probe(true);
+            for(int i=0;i<9;i++)session.refreshFrame();
+            session.saves.load(1);
+            require(Math.abs(RetroNative.probe(true)-before)<4,"N64 state");
+            require(RetroNative.get(0).length==296960,"Pak and SRAM");
+            return true;
+        });
+        click("Continuar");
+        waitUntil(()->session.playing&&worker(()->RetroNative.probe(false)==0),"N64 release");
+        int end=worker(()->RetroNative.probe(true));
+        File state=new File(session.saves.root,"continue.state");
+        closeGame();require(state.length()>0,"N64 continuity");
+        open("n64");
+        require(worker(()->RetroNative.probe(true))>=end,"N64 restored counter");
+        click("Forja");
+        worker(()->{session.restart();require(!state.exists()&&session.saves.current(1)!=null,"Restart");return true;});
+        closeGame();
+    }
     private void exercise(String sys)throws Exception{
         open(sys);
         boolean snes="snes".equals(sys);
@@ -120,7 +189,7 @@ public final class RetroAndroid {
         long elapsed=SystemClock.elapsedRealtime()-start,frames=session.frames-initial;
         require(colors.size()>2&&frames>5,"Video");
         require(game.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE,"Orientation");
-        profiles(sys);
+        profiles(sys);digital();
         ui(()->{touch("A",0);test.callActivityOnPause(game);return true;});
         worker(()->true);
         long stopped=session.frames;Thread.sleep(120);
@@ -170,7 +239,8 @@ public final class RetroAndroid {
         ui(()->{
             ForjaEngineOverlay overlay=(ForjaEngineOverlay)field(game,"overlay");
             require(overlay.editing(),"Layout");
-            overlay.finish(false);return true;
+            overlay.directionChoice(1,2,2);overlay.finish(false);
+            require(!key("Forja Joystick").isShown(),"Cancel draft");return true;
         });
         click("Forja");click("Salvar slot rápido");
         waitUntil(()->session.playing,"Quick save");
@@ -225,7 +295,11 @@ public final class RetroAndroid {
         Context c=test.getTargetContext();
         File dir=new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),".Forja/Nintendo");
         File nes=new File(dir,"Nintendo NES/forja-test.nes"),snes=new File(dir,"Super Nintendo/forja-test.sfc");
+        File n64=new File(dir,"Nintendo 64/Subfolder/forja-test.v64");n64.getParentFile().mkdirs();
         nes.getParentFile().mkdirs();snes.getParentFile().mkdirs();
+        byte[] image=N64Probe.image();
+        for(int i=0;i<image.length;i+=2){byte b=image[i];image[i]=image[i+1];image[i+1]=b;}
+        Files.write(n64.toPath(),image,StandardOpenOption.CREATE_NEW);
         Files.write(nes.toPath(),Cartridges.nes(),StandardOpenOption.CREATE_NEW);
         Files.write(snes.toPath(),Cartridges.snes(),StandardOpenOption.CREATE_NEW);
         try{
@@ -233,8 +307,8 @@ public final class RetroAndroid {
             web=(WebView)field(main,"web");
             waitUntil(()->"true".equals(js("typeof window.ForjaRetroResult105==='function'&&!!document.querySelector('[data-act]')")),"Launcher initialization");
             action("scanForja121");
-            exercise("nes");exercise("snes");
+            exercise("nes");exercise("snes");n64();
             ui(()->{main.finish();return true;});
-        }finally{nes.delete();snes.delete();}
+        }finally{nes.delete();snes.delete();n64.delete();}
     }
 }

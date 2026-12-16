@@ -7,9 +7,12 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <memory>
+#include <new>
 #include <string>
 #include <vector>
 
+#include "graphics.h"
 namespace {
 #define API \
  FN(retro_api_version) FN(retro_get_system_info) FN(retro_set_environment) \
@@ -23,11 +26,16 @@ struct Session {
 #define FN(name) decltype(&name) p_##name=nullptr;
     API
 #undef FN
+    Graphics graphics;
+    int axis[2]={};
+    bool n64=false;
     void *lib=nullptr;
     bool init=false,loaded=false,stop=false;
     std::string folder,path;
     std::map<std::string,std::string> options;
     std::vector<char> rom;
+    std::unique_ptr<uint8_t[]> state;
+    size_t capacity=0;
     retro_system_av_info av{};
     retro_pixel_format fmt=RETRO_PIXEL_FORMAT_0RGB1555;
     unsigned width=0,height=0,mask=0;
@@ -37,12 +45,22 @@ struct Session {
     ~Session(){
         if(loaded)p_retro_unload_game();
         if(init)p_retro_deinit();
+        graphics.release();
         if(lib)dlclose(lib);
     }
 };
 Session *g=nullptr;
 bool environment(unsigned cmd,void *data){
     switch(cmd){
+        case RETRO_ENVIRONMENT_SET_HW_RENDER:return g->n64&&g->graphics.request(*static_cast<retro_hw_render_callback*>(data));
+        case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:static_cast<retro_log_callback*>(data)->log=coreLog;return true;
+        case RETRO_ENVIRONMENT_GET_JIT_CAPABLE:
+#if defined(__ANDROID__) && (defined(__aarch64__) || defined(__arm__))
+            *static_cast<bool*>(data)=true;
+#else
+            *static_cast<bool*>(data)=false;
+#endif
+            return true;
         case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
         case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
             *static_cast<const char**>(data)=g->folder.c_str();return true;
@@ -78,8 +96,9 @@ bool environment(unsigned cmd,void *data){
 }
 void video(const void *data,unsigned w,unsigned h,size_t pitch){
     if(!data||!g->pixels)return; // duplicate frame
-    if(!w||!h||w>1024||h>512||pitch<w*(g->fmt==RETRO_PIXEL_FORMAT_XRGB8888?4:2)){g->stop=true;return;}
+    if(!w||!h||w>1024||h>512||(data!=RETRO_HW_FRAME_BUFFER_VALID&&pitch<w*(g->fmt==RETRO_PIXEL_FORMAT_XRGB8888?4:2))){g->stop=true;return;}
     g->width=w;g->height=h;
+    if(data==RETRO_HW_FRAME_BUFFER_VALID){if(!g->graphics.read(g->pixels,w,h))g->stop=true;return;}
     for(unsigned y=0;y<h;y++){
         auto src=static_cast<const uint8_t*>(data)+pitch*y;
         auto dst=g->pixels+y*w;
@@ -106,6 +125,7 @@ size_t batch(const int16_t *p,size_t n){
 }
 void sample(int16_t l,int16_t r){int16_t p[]={l,r};batch(p,1);}
 int16_t input(unsigned port,unsigned device,unsigned index,unsigned id){
+    if(!port&&device==RETRO_DEVICE_ANALOG&&!index&&id<2)return g->axis[id];
     if(port||device!=RETRO_DEVICE_JOYPAD||index)return 0;
     return id==RETRO_DEVICE_ID_JOYPAD_MASK?int16_t(g->mask):id<16?((g->mask>>id)&1):0;
 }
@@ -121,10 +141,11 @@ size_t bytes(int id){
 }
 }
 #define JNI(name) JNICALL Java_com_mxlfall_forja_RetroNative_##name
-extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jboolean snes,jstring file,jstring dir,jint region,jint crop,jint palette,jobject frame){
+extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,jstring dir,jint region,jint crop,jint palette,jobject frame){
     if(g)return error(e,"Sessão ocupada");
     g=new Session();
-    g->lib=dlopen(snes?"libforja_snes.so":"libforja_nes.so",RTLD_NOW|RTLD_LOCAL);
+    g->n64=system==2;
+    g->lib=dlopen(g->n64?"libforja_n64.so":system==1?"libforja_snes.so":"libforja_nes.so",RTLD_NOW|RTLD_LOCAL);
     if(!g->lib)return error(e,"Biblioteca do console indisponível");
 #define FN(name) if(!(g->p_##name=reinterpret_cast<decltype(&name)>(dlsym(g->lib,#name))))return error(e,"API incompleta: " #name);
     API
@@ -133,6 +154,16 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jboolean snes,jstring file,
     g->folder=Utf(e,dir).p;g->path=Utf(e,file).p;
     if(e->GetDirectBufferCapacity(frame)<1024*512*4)return error(e,"Buffer inválido");
     g->pixels=static_cast<uint32_t*>(e->GetDirectBufferAddress(frame));
+    if(g->n64){
+        g->options["mupen64plus-ThreadedRenderer"]="False";
+        g->options["mupen64plus-alt-map"]="True";
+        g->options["mupen64plus-pak1"]="memory";
+        g->options["mupen64plus-43screensize"]=crop==2?"640x480":"320x240";
+        g->options["mupen64plus-ForceDisableExtraMem"]=palette?"True":"False";
+#if !defined(__ANDROID__) || !(defined(__aarch64__) || defined(__arm__))
+        g->options["mupen64plus-cpucore"]="cached_interpreter";
+#endif
+    }
     if(region==1||region==2){
         g->options["fceumm_region"]=region==1?"NTSC":"PAL";
         g->options["snes9x_region"]=region==1?"ntsc":"pal";
@@ -153,7 +184,7 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jboolean snes,jstring file,
     if(!info.need_fullpath){
         std::ifstream f(game.path,std::ios::binary|std::ios::ate);
         auto len=f.tellg();
-        if(len<=0||len>16*1024*1024)return error(e,"Tamanho da ROM inválido");
+        if(len<=0||len>(g->n64?64:17)*1024*1024)return error(e,"Tamanho da ROM inválido");
         g->rom.resize(size_t(len));f.seekg(0);
         if(!f.read(g->rom.data(),len))return error(e,"Leitura incompleta");
         game.data=g->rom.data();game.size=g->rom.size();
@@ -162,11 +193,19 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jboolean snes,jstring file,
     g->loaded=true;
     g->p_retro_set_controller_port_device(0,RETRO_DEVICE_JOYPAD);
     g->p_retro_get_system_av_info(&g->av);
+    if(g->n64){
+        std::vector<char>().swap(g->rom); // locked Next copies its input in retro_load_game
+        if(!g->graphics.start(g->av.geometry.base_width,g->av.geometry.base_height))
+            return error(e,"Nintendo 64 requer OpenGL ES 3.0 e framebuffer compatível.");
+    }
 }
 extern "C" JNIEXPORT void JNI(av)(JNIEnv *e,jclass,jdoubleArray out){
     const auto &t=g->av.timing;
     jdouble a[]={t.fps,t.sample_rate,double(g->av.geometry.aspect_ratio),double(g->p_retro_get_region())};
     e->SetDoubleArrayRegion(out,0,4,a);
+}
+extern "C" JNIEXPORT void JNI(axis)(JNIEnv*,jclass,jint x,jint y){
+    if(g){g->axis[0]=x;g->axis[1]=y;}
 }
 extern "C" JNIEXPORT jint JNI(run)(JNIEnv *e,jclass,jint mask,jshortArray audio,jintArray geometry){
     g->mask=mask;g->count=0;
@@ -205,3 +244,34 @@ extern "C" JNIEXPORT jboolean JNI(put)(JNIEnv *e,jclass,jint id,jbyteArray data)
 }
 extern "C" JNIEXPORT void JNI(reset)(JNIEnv*,jclass){g->mask=0;g->p_retro_reset();}
 extern "C" JNIEXPORT void JNI(close)(JNIEnv*,jclass){delete g;g=nullptr;}
+extern "C" JNIEXPORT jint JNI(probe)(JNIEnv*,jclass,jboolean counter){
+    if(!g||!g->n64||!g->p_retro_get_memory_data||!g->p_retro_get_memory_size||g->p_retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM)<0x2088)return 0;
+    auto mem=static_cast<const uint32_t*>(g->p_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM));
+    return mem?mem[0x2080/4+(counter?1:0)]:0;
+}
+
+// N64 snapshots exceed a 16 MiB Dalvik heap by themselves. Only the worker
+// borrows this buffer. Dispose it before returning to the frame loop.
+extern "C" JNIEXPORT jobject JNI(stateBuffer)(JNIEnv *e,jclass,jboolean capture){
+    size_t size=bytes(2);
+    if(!size||size>24*1024*1024||g->state)return nullptr;
+    g->state.reset(new(std::nothrow) uint8_t[size]());
+    if(!g->state)return nullptr;
+    g->capacity=size;
+    if(capture&&!g->p_retro_serialize(g->state.get(),size))return nullptr;
+    return e->NewDirectByteBuffer(g->state.get(),size);
+}
+extern "C" JNIEXPORT void JNI(applyState)(JNIEnv *e,jclass){
+    if(!g||!g->state||bytes(2)!=g->capacity)return error(e,"Estado sem dados.");
+    auto old=std::unique_ptr<uint8_t[]>(new(std::nothrow) uint8_t[g->capacity]());
+    if(!old||!g->p_retro_serialize(old.get(),g->capacity))return error(e,"Falha ao proteger o estado atual.");
+    if(!g->p_retro_unserialize(g->state.get(),g->capacity)){
+        if(!g->p_retro_unserialize(old.get(),g->capacity)){
+            g->stop=true;
+            e->ThrowNew(e->FindClass("java/lang/IllegalStateException"),"Falha ao recuperar o estado.");
+        }else error(e,"Estado rejeitado.");
+    }
+}
+extern "C" JNIEXPORT void JNI(releaseState)(JNIEnv*,jclass){
+    if(g){g->state.reset();g->capacity=0;}
+}

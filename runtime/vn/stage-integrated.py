@@ -66,6 +66,7 @@ ENV = r'''
             nativeSetEnv("FORJA_GAME_DIR",game.getPath());
             nativeSetEnv("FORJA_SAVE_DIR",save.getPath());
             nativeSetEnv("FORJA_SLOT_DIR",slots.getPath());
+            nativeSetEnv("FORJA_CONTENT",getIntent().getStringExtra("forja_content")==null?"":getIntent().getStringExtra("forja_content"));
             nativeSetEnv("FORJA_LOG_DIR",logs.getPath());
             nativeSetEnv("ANDROID_PUBLIC",logs.getPath());
             nativeSetEnv("ANDROID_OLD_PUBLIC",logs.getPath());

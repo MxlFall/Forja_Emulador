@@ -3,6 +3,7 @@ package com.mxlfall.forja;
 import android.graphics.Bitmap;
 import java.io.*;
 import java.nio.file.*;
+import java.nio.ByteBuffer;
 import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.UUID;
@@ -74,12 +75,53 @@ final class RetroSaves {
             return new Pair(root,base);
         }
     }
+    private void writeState(File dest)throws Exception{
+        if(!format.contains("mupen64plus-libretro-nx")){write(dest,format,RetroNative.get(2));return;}
+        try{
+            ByteBuffer buffer=RetroNative.stateBuffer(true);
+            if(buffer==null)throw new IOException("Falha ao capturar o estado");
+            MessageDigest md=MessageDigest.getInstance("SHA-256");md.update(buffer.duplicate());
+            atomic(dest,out->{
+                out.writeUTF(format);out.writeUTF(rom);out.writeInt(buffer.remaining());out.write(md.digest());
+                byte[] chunk=new byte[65536];
+                while(buffer.hasRemaining()){
+                    int n=Math.min(buffer.remaining(),chunk.length);
+                    buffer.get(chunk,0,n);out.write(chunk,0,n);
+                }
+            });
+        }finally{RetroNative.releaseState();}
+    }
+    private void restoreState(File file)throws Exception{
+        if(!format.contains("mupen64plus-libretro-nx")){
+            byte[] data=read(file,format),previous=RetroNative.get(2);
+            if(previous==null)throw new IOException("Motor ainda não está pronto");
+            if(!RetroNative.put(2,data)){
+                if(!RetroNative.put(2,previous))throw new IllegalStateException("Falha ao recuperar estado inicial");
+                throw new IOException("Estado rejeitado");
+            }
+            return;
+        }
+        try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(file)))){
+            if(!format.equals(in.readUTF())||!rom.equals(in.readUTF()))throw new IOException("Jogo ou versão incompatível");
+            int size=in.readInt();
+            ByteBuffer buffer=RetroNative.stateBuffer(false);
+            if(buffer==null||size!=buffer.capacity())throw new IOException("Tamanho incompatível");
+            byte[] expected=new byte[32],chunk=new byte[65536];in.readFully(expected);
+            MessageDigest md=MessageDigest.getInstance("SHA-256");
+            while(buffer.hasRemaining()){
+                int n=Math.min(buffer.remaining(),chunk.length);
+                in.readFully(chunk,0,n);md.update(chunk,0,n);buffer.put(chunk,0,n);
+            }
+            if(in.read()!=-1||!MessageDigest.isEqual(md.digest(),expected))throw new IOException("Estado danificado");
+            RetroNative.applyState();
+        }finally{RetroNative.releaseState();}
+    }
     void save(int slot,Bitmap frame)throws Exception{
         Pair old=current(slot);
         String base="slot-"+slot+"-"+UUID.randomUUID();
         Pair pair=new Pair(root,base);
         try{
-            write(pair.state,format,RetroNative.get(2));
+            writeState(pair.state);
             Bitmap preview=Bitmap.createScaledBitmap(frame,160,Math.max(1,160*frame.getHeight()/frame.getWidth()),true);
             atomic(pair.image,out->{if(!preview.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException();});
             atomic(pointer(slot),out->out.writeUTF(base));
@@ -89,11 +131,18 @@ final class RetroSaves {
     void load(int slot)throws Exception{
         Pair pair=current(slot);
         if(pair==null)throw new IOException("Slot vazio");
-        byte[] data=read(pair.state,format),previous=RetroNative.get(2);
-        if(!RetroNative.put(2,data)){
-            if(previous!=null)RetroNative.put(2,previous);
-            throw new IOException("Estado rejeitado");
-        }
+        restoreState(pair.state);
+    }
+    private File resumeFile(){return new File(root,"continue.state");}
+    void checkpoint()throws Exception{writeState(resumeFile());}
+    void abandon()throws IOException{
+        File f=resumeFile();
+        if(f.exists())Files.move(f.toPath(),new File(root,"previous.state").toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+    }
+    boolean resume()throws Exception{
+        if(!resumeFile().isFile())return false;
+        restoreState(resumeFile());
+        return true;
     }
     void delete(int slot)throws IOException{
         Pair old=current(slot);
