@@ -1,0 +1,101 @@
+# Forja — Planejamento futuro
+
+Atualizado em 16/12/2026 · Base de referência: 1.0.7 (APK v8).
+
+Este arquivo reúne ideias discutidas, melhorias adiadas e possibilidades para versões futuras. Não é uma autorização para implementá-las imediatamente nem uma lista de requisitos ainda ausentes. Antes de iniciar cada grupo, conferir o código atual, os testes e o estado dos motores. Uma função já implementada deve ser revisada, não reescrita desnecessariamente.
+
+O desenvolvimento em andamento permanece em [PROGRESSO.md](PROGRESSO.md).
+
+## 1. Prioridades e sequência
+
+- [ ] Validar a correção de armazenamento da 1.0.7 em aparelho físico: pasta .Forja, busca geral, seleção manual, cancelamento e cartão SD.
+- [ ] Testar os motores existentes (Ren'Py 7/8, RPG Maker, NES, SNES e N64) com jogos de teste; registrar problemas reais.
+- [ ] Validar controles Bluetooth/USB em aparelho físico, inclusive com a ajuda do amigo do proprietário.
+- [ ] Integrar e validar PS1.
+- [ ] Integrar e validar PSP.
+- [ ] Planejar os demais consoles conforme compatibilidade, desempenho e disponibilidade de motores.
+
+As melhorias gerais abaixo ficam para grupos futuros autorizados pelo proprietário. Touch avançado, Martelo e multiplayer avançado ficam após a integração e os testes dos consoles. A ordem interna dos demais grupos não está fechada.
+
+## 2. Tela, vídeo e gráficos
+
+Base confirmada em NES/SNES/N64: proporção Original (informada pelo núcleo ou derivada da resolução), 4:3 e Preenchimento; posição Centro/Topo/Base; filtro Original/Suavizado. Preferências nativas por jogo, console e geral. A interface WebView também oferece Automática, 4:3 e 16:9; isso não comprova que todos os motores aplicam essas opções.
+
+- [ ] Unificar a configuração de proporção entre a interface e os motores compatíveis.
+- [ ] Manter reconhecimento automático da proporção original como padrão.
+- [ ] Adicionar 1:1, 5:4, 16:9, 16:10 e proporção personalizada, conforme o motor.
+- [ ] Criar Editor de tela, inspirado no editor de controles: mover imagem, redimensionar livremente, ajustar tamanho por porcentagem, bloquear/desbloquear proporção e restaurar tamanho/posição originais.
+- [ ] Preservar configurações gerais, por console e por jogo; oferecer opção de herdar padrão.
+- [ ] Oferecer escala inteira de pixels para consoles clássicos quando aplicável.
+- [ ] Avaliar shaders, filtros adicionais, VSync, frameskip e Vulkan/OpenGL conforme capacidade e compatibilidade de cada motor; evitar promessas universais.
+
+## 3. Controles e entrada
+
+### Pulsar ao toque (melhoria combinada e adiada)
+
+- [ ] Configuração geral de intensidade: Desativado (100%), Suave (+5%), Padrão (+7%), Forte (+10%) e Muito forte (+15%).
+- [ ] Aumentar visualmente o controle apenas durante a pressão; voltar ao tamanho original ao soltar ou cancelar.
+- [ ] No direcional, pulsar somente a direção pressionada.
+- [ ] Aplicar aos cinco modelos de direcionais/joysticks e aos demais botões compatíveis.
+- [ ] Não alterar área de toque, posição, tamanho salvo ou mapeamento; evitar deformações e atrasos.
+- [ ] Conferir comportamento nos motores nativos e na interface WebView; reaproveitar as opções existentes.
+
+### Outras melhorias e revisões
+
+- [ ] Revisar substituição de direcional por joystick e vice-versa; preservar os modelos disponíveis.
+- [ ] Aperfeiçoar modo Touch e revisar multitoque, cancelamento e diagonais; limite físico depende do aparelho.
+- [ ] Avaliar botões Turbo com frequência ajustável.
+- [ ] Revisar perfis universais, por console e por jogo; o perfil universal não deve apagar os individuais.
+- [ ] Revisar combos simultâneos e sequenciais (até seis comandos), sem regredir funções existentes.
+- [ ] Validar mapeamento Bluetooth/USB dentro e fora dos jogos, conexão/reconexão e múltiplos controles.
+- [ ] Revisar foco e navegação por controle remoto/controle físico em TVs.
+
+## 4. Multiplayer e conectividade
+
+- [ ] Validar multiplayer local e atribuição independente de jogadores; meta de até quatro controles físicos onde suportado.
+- [ ] Avaliar Multitap conforme o console.
+- [ ] Planejar integração com Martelo, futuro aplicativo de controle remoto.
+- [ ] Avaliar multiplayer por Wi-Fi local.
+- [ ] Estudar Netplay/P2P, salas e convites, conforme suporte dos motores, latência, sincronização e segurança.
+
+## 5. Tradução
+
+- [ ] Aperfeiçoar o editor manual de traduções e a revisão de textos.
+- [ ] Revisar fluxo de exportação/importação, ativar/desativar tradução, progresso e diagnósticos de VN/RPG Maker.
+- [ ] Avaliar tradução offline e, separadamente, tradução de ROMs de consoles; depende do formato e viabilidade técnica.
+
+## 6. Biblioteca e armazenamento
+
+- [ ] Avaliar opção de aplicar a visualização escolhida a toda a biblioteca.
+- [ ] Aperfeiçoar identificação de jogos por metadados e organização de arquivos associados.
+- [ ] Adicionar capas/imagens de fabricantes e consoles conforme os respectivos motores estejam completos.
+- [ ] Revisar cache, arquivos temporários e consumo de armazenamento.
+- [ ] Validar backups, restauração e recuperação após reinstalação, inclusive no SD.
+- [ ] Revisar desempenho da busca em bibliotecas grandes e importação ZIP/RAR4/RAR5/7z (inclusive senha e jogos de até cerca de 3 GB), sem perder cancelamento ou identificação confiável.
+
+## 7. Desempenho, compatibilidade e qualidade
+
+- [ ] Avaliar redução do tamanho do APK sem remover componentes necessários ou licenças.
+- [ ] Otimizar aparelhos mais fracos, especialmente Moto E7 / Android 10.
+- [ ] Revisar diagnóstico copiável, captura de erros nativos e compatibilidade de vídeos nos motores.
+- [ ] Testar celular, tablet e TV, incluindo paisagem, controles externos e armazenamento removível.
+- [ ] Manter predefinições Leve/Padrão/Alta e configurações por jogo, console e geral onde aplicável.
+
+## 8. Consoles de fases posteriores
+
+Além de PS1 e PSP: GB/GBC/GBA, NDS/3DS, plataformas SEGA, Atari, PS2, GameCube e Java ME são possibilidades de etapas posteriores. A lista não implica suporte confirmado nem ordem definitiva. Avaliar requisitos de hardware e licenças antes de integrar.
+
+## 9. Regras para próximas atualizações
+
+- Preservar visual, organização e funções aprovadas do Forja/Hatchable v50.
+- Manter o aplicativo gratuito, sem anúncios ou funções pagas.
+- Agrupar alterações relacionadas em etapas completas; evitar microetapas e commits desnecessários.
+- Não introduzir melhorias não autorizadas durante hotfixes.
+- Priorizar correções e testes reais; aprovação de CI não substitui teste físico.
+- Preservar assinatura permanente, compatibilidade de atualização, dados dos jogos e saves.
+- Atualizar este arquivo quando houver uma ideia nova ou decisão; marcar como concluído somente após verificação apropriada.
+- Não alterar o repositório antigo Forja sem autorização específica.
+
+## Nota de escopo
+
+Registro consolidado das conversas disponíveis e da lista de planejamento discutida. Não representa uma auditoria integral de todos os chats nem de todo o código. Itens de avaliação (por exemplo, shaders, Turbo, P2P e tradução de ROMs) são possibilidades, não compromissos de implementação. Revisar prioridades com o proprietário antes de iniciar cada atualização.
