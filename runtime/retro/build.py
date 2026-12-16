@@ -98,7 +98,7 @@ def verify(name,out,tools):
         if deps-{'libc.so','libdl.so','libm.so','liblog.so','libGLESv3.so','libGLESv2.so','libEGL.so','libandroid.so'}:raise RuntimeError(deps)
         for line in info.splitlines():
             if line.strip().startswith('LOAD ') and int(line.split()[-1],16)<16384:raise RuntimeError(line)
-        required=(['Java_com_mxlfall_forja_RetroNative_'+m for m in ['open','run','axis','av','get','put','close','reset']]
+        required=(['Java_com_mxlfall_forja_RetroNative_'+m for m in ['open','run','axis','stateBuffer','applyState','releaseState','av','get','put','close','reset']]
             if name=='retro' else re.findall(r'FN\((retro_\w+)\)',(ROOT/'frontend.cpp').read_text()))
         for symbol in required:
             if not re.search(r'\b'+symbol+r'\b',info):raise RuntimeError(symbol)

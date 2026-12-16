@@ -51,6 +51,10 @@ public final class ForjaFolders {
     }
     private String active106;
     private final Map<String,GameVault106> linked106=new HashMap<>();
+    private String dataName106(String id,String fallback){
+        GameVault106 linked=linked106.get(id);
+        return linked!=null?linked.home.getName():fallback;
+    }
     private void bind106(String id,String digest){
         activity.getPreferences(0).edit().putString("game."+key(id),digest).apply();
     }
@@ -1148,6 +1152,7 @@ public final class ForjaFolders {
                 final String generalPerformance=vnPerformance108(data.optJSONObject("performanceGeneral")).toString();
                 final boolean universal=data.optBoolean("universal112",false);
                 final String captureDir=vnCaptureDir104();
+                if(data.has("sha106")&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(data.getString("gameId")),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
                 active106=data.optString("gameId");
                 if(!linked106.containsKey(active106)&&data.has("brand"))try{vault106(data).restore();}catch(Exception unavailable){warn106();}
                 VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||request!=vnPending102.get());
@@ -1378,6 +1383,10 @@ public final class ForjaFolders {
                 try(java.io.InputStream in=cartridgeStream(data)){
                     cart=Cartridge105.prepare(activity.getCacheDir(),in,system,member.isEmpty()?data.getString("filename"):member);
                 }
+                if(data.has("sha106")&&!data.getString("sha106").equals(cart.hash)){
+                    cart.file.delete();
+                    throw new Cartridge105.Invalid("ROM alterada. Importe a outra versão separadamente.");
+                }
                 bind106(id,cart.hash);
                 if(data.has("brand")&&activity.getPreferences(0).contains("forjaTree"))try{vault106(data).restore();}catch(Exception unavailable){warn106();}
                 evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(cart.hash)+")");
@@ -1438,6 +1447,7 @@ public final class ForjaFolders {
                 String kind=RpgLaunchSource113.kind(game);
                 if(cancelled.getAsBoolean())throw new java.io.IOException("Preparação cancelada");
                 if(!((MainActivity)activity).hasRpgActivity113(kind))throw new java.io.IOException("Motor RPG Maker indisponível nesta compilação.");
+                if(data.has("sha106")&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(id),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
                 active106=id;
                 if(!linked106.containsKey(id)&&data.has("brand"))try{vault106(data).restore();}catch(Exception unavailable){warn106();}
                 final java.io.File selected=game,cleanup=workspace;
@@ -1500,7 +1510,7 @@ public final class ForjaFolders {
                 String parent=findDirectory(tree,root,validName(query.getString("brand")));
                 parent=findDirectory(tree,parent,validName(query.getString("console")));
                 parent=findDirectory(tree,parent,"- Dados dos Jogos");
-                parent=findDirectory(tree,parent,hex.toString());
+                parent=findDirectory(tree,parent,dataName106(id,hex.toString()));
                 parent=findDirectory(tree,parent,"Confs");
                 if(filename==null||(!filename.isEmpty()&&!validGameVersion77(filename)))throw new SecurityException();
                 ScanLimit limit=new ScanLimit();
@@ -1534,6 +1544,22 @@ public final class ForjaFolders {
                     while((n=in.read(buf))!=-1) {if(bytes.size()+n>512*1024||closed) throw new IllegalArgumentException();bytes.write(buf,0,n);}
                 }
                 JSONObject data=new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
+                String sourceId=data.optString("gameId");
+                GameVault106 linked=linked106.get(id);
+                if(linked!=null&&!sourceId.equals(id)&&linked.alias(sourceId)){
+                    JSONObject c=data.getJSONObject("configuration");
+                    if(!sourceId.equals(c.getString("gameId")))throw new IOException();
+                    for(String scope:new String[]{"preferences","configuration","mappings","controlStyles"}){
+                        JSONObject section=c.getJSONObject(scope),remapped=new JSONObject();
+                        for(Iterator<String> it=section.keys();it.hasNext();){
+                            String name=it.next(),prefix=name.startsWith("layout:")?"layout:game:":"game:";
+                            if(!name.startsWith(prefix+sourceId))throw new IOException();
+                            remapped.put(prefix+id+name.substring(prefix.length()+sourceId.length()),section.get(name));
+                        }
+                        c.put(scope,remapped);
+                    }
+                    c.put("gameId",id);data.put("gameId",id);
+                }
                 if(!"forja-game-config".equals(data.getString("format"))||data.getInt("version")!=1||!id.equals(data.getString("gameId"))||!system.equals(data.getString("system"))) throw new IllegalArgumentException();
                 result.put("data",data);result.put("filename",latest);
             } catch(Exception ex) {try {result.put("error","Nenhuma cópia válida encontrada. Confira a autorização da .Forja e exporte uma configuração antes de restaurar.");}catch(Exception ignored){}}
@@ -1616,7 +1642,7 @@ public final class ForjaFolders {
                 String brand=ensureDirectory(tree,root,brandName);
                 String console=ensureDirectory(tree,brand,consoleName);
                 String games=ensureDirectory(tree,console,"- Dados dos Jogos");
-                String game=ensureDirectory(tree,games,hex.toString());
+                String game=ensureDirectory(tree,games,dataName106(gameId,hex.toString()));
                 String confs=ensureDirectory(tree,game,"Confs");
                 for(String sub:new String[]{"Saves","Slots","Capas"}) ensureDirectory(tree,game,sub);
                 String filename="config-"+System.currentTimeMillis()+"-"+java.util.UUID.randomUUID()+".json";
@@ -1749,16 +1775,29 @@ public final class ForjaFolders {
                     if(done==0||done==total||now-lastUpdate[0]>=250){lastUpdate[0]=now;extractProgress(request,"extract",done,total);}
                 };
                 ZipExtraction.Result extracted=AdditionalArchives86.extractPrivate(tmp,format,stage,data.getString("member"),password,()->extractionCancelled(request),progress86);
-                // Validate the actual PC content, not only names in the archive index.
+                // Bind an extracted member to the same identity as a manual import.
+                File identified=null;
+                String system106=data.getString("system");
                 if("vn".equals(data.getString("system"))){
                     java.io.File gameDir=VnLaunchSource.archiveDirectory(stage,data.getString("member"));
                     String[] metadata=VnLaunchSource.metadata(gameDir);
                     result.put("nativeTitle122",metadata[0]).put("nativeVersion122",metadata[1]);
                     result.put("nativeRenpy123",VnLaunchSource.detect(gameDir));
+                    identified=gameDir;
+                    if(!stage.equals(gameDir)&&gameDir.getName().equalsIgnoreCase("game"))identified=gameDir.getParentFile();
                 }else if("rpgm".equals(data.getString("system"))){
-                    String[] metadata=RpgMetadata.read(RpgLaunchSource113.archive(stage,data.getString("member")));
+                    identified=RpgLaunchSource113.archive(stage,data.getString("member"));
+                    String[] metadata=RpgMetadata.read(identified);
                     result.put("nativeTitle122",metadata[0]).put("nativeVersion122",metadata[1]);
                 }
+                if(Arrays.asList("nes","snes","n64").contains(system106)){
+                    identified=VnLaunchSource.within(stage,data.getString("member"));
+                    if(system106.equals("n64")){
+                        String[] h=Cartridge105.header64(identified);
+                        result.put("nativeTitle122",h[0]).put("region106",h[1]).put("revision106",h[2]);
+                    }else result.put("nativeTitle122",Cartridge105.inspect(identified,"nes".equals(system106)));
+                }
+                if(identified!=null)result.put("sha106",new GameTree106(identified.getCanonicalFile(),()->extractionCancelled(request)).identity(system106));
                 String treeHash83=ZipExtraction.treeDigest83(stage,()->extractionCancelled(request));
                 if(extractionCancelled(request))throw new java.io.IOException();
                 JSONObject owner=new JSONObject();
@@ -1775,6 +1814,7 @@ public final class ForjaFolders {
                         if(manifest.exists()||!pending.renameTo(manifest))throw new java.io.IOException("Manifesto não finalizado");
                     }finally{if(pending.exists())pending.delete();}
                 }catch(Exception ex){if(stage==null)try{ZipExtraction.remove(dest);}catch(RuntimeException ignored){}throw ex;}
+                if(result.has("sha106"))bind106(data.getString("gameId"),result.getString("sha106"));
                 result.put("root",token);result.put("member",data.getString("member"));result.put("bytes",extracted.bytes);result.put("files",extracted.files);result.put("archiveSize",match.size);result.put("archiveModified",match.modified);result.put("storage82",volume82.isEmpty()?"internal":"sd");
                 }
             }catch(Exception ex){
@@ -2227,7 +2267,7 @@ public final class ForjaFolders {
                 String parent=findDirectory(tree,root,validName(data.getString("brand")));
                 parent=findDirectory(tree,parent,validName(data.getString("console")));
                 parent=findDirectory(tree,parent,"- Dados dos Jogos");
-                parent=findDirectory(tree,parent,hex.toString());
+                parent=findDirectory(tree,parent,dataName106(id,hex.toString()));
                 parent=findDirectory(tree,parent,"Capas");
                 java.util.Map<String,ScanEntry> chosen=new java.util.HashMap<>();
                 ScanLimit limit=new ScanLimit();int duplicates=0,skipped=0;
@@ -2582,7 +2622,8 @@ public final class ForjaFolders {
             }
             else if("extract".equals(action)){
                 if(!rpg){
-                    active106=data.optString("gameId");
+                    if(data.has("sha106")&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(data.getString("gameId")),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
+                active106=data.optString("gameId");
                 if(!linked106.containsKey(active106)&&data.has("brand"))try{vault106(data).restore();}catch(Exception unavailable){warn106();}
                 VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed);
                     pending=true;

@@ -1646,7 +1646,10 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(old.inside106&&!g.inside106&&old.id!==g.id)continue;
       const patch={};
       if(old.originalRemoved83&&g.archiveMember60)patch.originalRemoved83=false;
-      if(old.id!==g.id&&g.sha106&&old.sha106===g.sha106)patch.id=g.id;
+      if(old.id!==g.id&&g.sha106&&old.sha106===g.sha106){
+        patch.id=g.id;
+        if(old.archiveMember60&&!g.archiveMember60)for(const k of ['extractedRoot61','extractedEntry61','extractedUri64','extractedStorage82','extractedBytes61','extractedSourceSize64','extractedSourceModified64','archive','archiveMember60','unpackedSize60','archiveModified64'])patch[k]=undefined;
+      }
       else if(['vn','rpgm'].includes(old.system)&&old.sourceUri53!==g.sourceUri53)continue;
       for(const f of fields){
         if(g[f]===undefined&&f.endsWith('106'))continue;
@@ -1806,6 +1809,8 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(group.archive&&!found.length)zipUnrecognized++;
       for(const g of found)candidates.push(g);
     }
+    const conflicts=candidates.filter(g=>g.sha106&&games.some(old=>old.id===g.id&&old.sha106&&old.sha106!==g.sha106));
+    if(conflicts.length)setTimeout(()=>toast('Conteúdo alterado. Mantenha versões diferentes em pastas separadas. Os dados anteriores foram preservados.'),900);
     const plan=planNativeLibrary54(games,candidates,scanPartial53);
     for(const g of candidates)if(g.sha106&&games.some(x=>x.id===g.id&&x.sha106===g.sha106)&&!plan.updates.some(x=>x.record.id===g.id))sync106(g,false);
     scanCandidates53=plan.added;scanUpdates54=plan.updates;
@@ -2188,6 +2193,13 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(!g.versionEdited&&typeof result.nativeVersion122==='string'&&result.nativeVersion122.length<=256&&result.nativeVersion122.trim()&&(!g.version||g.metadataOrigin==='Metadados internos'))g.version=result.nativeVersion122;
       if(g.system==='vn'&&typeof result.nativeRenpy123==='string'&&/^[678]\.\d+\.\d+(?:\.\d+)?$/.test(result.nativeRenpy123))g.detectedRenpy123=result.nativeRenpy123;
     }
+    if(/^[a-f0-9]{64}$/.test(result.sha106||'')){
+      g.sha106=result.sha106;
+      if(['nes','snes','n64'].includes(g.system)){
+        g.region106=result.region106;g.revision106=result.revision106;
+        if(!g.nameEdited&&result.nativeTitle122){g.name=result.nativeTitle122;g.metadataOrigin='Metadados internos'}
+      }
+    }
     g.extractedRoot61=result.root;g.extractedStorage82=result.storage82==='sd'?'sd':'internal';g.extractedEntry61=result.member;g.extractedBytes61=result.bytes;g.extractedUri64=expected.uri;g.extractedSourceSize64=Number(result.archiveSize)||0;g.extractedSourceModified64=Number(result.archiveModified)||0;return true;
   }
   // END extract result binding
@@ -2241,7 +2253,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       dlg10('Extração pública concluída',note10(result.publicPath85)+note10(result.files+' arquivo(s) verificado(s). O compactado original foi preservado. A pasta é independente do aplicativo.'));return
     }
     const g=games.find(x=>x.id===expected?.id);
-    if(expected&&bindExtract61(g,expected,result)){save();if(!modal)render();toast(result.storage82==='sd'?'Compactado extraído na pasta privada do cartão SD.':'Compactado extraído para o armazenamento privado do Forja.')}
+    if(expected&&bindExtract61(g,expected,result)){sync106(g,false);save();if(!modal)render();toast(result.storage82==='sd'?'Compactado extraído na pasta privada do cartão SD.':'Compactado extraído para o armazenamento privado do Forja.')}
     else toast('Extração concluída, mas o registro do jogo mudou.');
   };
   // BEGIN scoped configuration reset
@@ -3481,7 +3493,7 @@ if(window.ForjaFolders){
     if(data.error){dlg10(g.system.toUpperCase(),note10(data.error),data.extract?'<button data-act="dismiss">Cancelar</button><button data-act="nativeExtract61">Extrair compactado</button>':undefined);return}
     const request=String(Date.now())+String(++serial);
     pending={request,id:g.id};modal={type:'gameLoading',request};render();
-    try{window.ForjaFolders.launchRetro105(JSON.stringify({...data,slots,brand:'Nintendo',console:safeName21(systems.find(s=>s.id===g.system).name)}),request)}
+    try{window.ForjaFolders.launchRetro105(JSON.stringify({...data,sha106:g.sha106,slots,brand:'Nintendo',console:safeName21(systems.find(s=>s.id===g.system).name)}),request)}
     catch(e){window.ForjaRetroResult105(request,false,'Motor indisponível nesta instalação.')}
   }
   startGame=function(){

@@ -28,6 +28,14 @@ public class GameTree106Test {
             atomic(asset,new byte[8]);check(!tree.identity("vn").equals(id));
             File next=new GameTree106(src,()->false).copy(target,"Outra",null);
             check(new GameTree106(src,()->false).removeAfterCopy(next)&&!src.exists()&&next.isDirectory());
+            File data=directory(next,"Data"),rgss=child(data,"Map001.rvdata2");
+            atomic(rgss,new byte[]{1});
+            GameTree106 classic=new GameTree106(next,()->false);
+            String previous=classic.identity("rpgm");
+            atomic(child(next,"Save01.rvdata2"),new byte[]{4});
+            check(previous.equals(new GameTree106(next,()->false).identity("rpgm")));
+            atomic(rgss,new byte[]{2});
+            check(!previous.equals(classic.identity("rpgm")));
             try(RandomAccessFile large=new RandomAccessFile(child(base,"large.bin"),"rw")){large.setLength(3221225472L);}
             check(new GameTree106(child(base,"large.bin"),()->false).size==3221225472L);
             Files.createSymbolicLink(child(dest,"alias").toPath(),base.toPath());

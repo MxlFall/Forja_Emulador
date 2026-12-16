@@ -59,7 +59,7 @@ final class GameTree106 {
         MessageDigest md=digest();
         for(File file:items)if(file.isFile()){
             String rel=relative(file);
-            if(rel.matches("(?i)(.*/)?(saves?|cache|logs?)/.*|.*\\.(sav|rvdata2?|rpgsave|rmmzsave|log)|(.*/)?(traceback|log|errors)\\.txt"))continue;
+            if(rel.matches("(?i)(.*/)?(saves?|cache|logs?)/.*|(.*/)?save[0-9]+\\.(rxdata|rvdata2?)|.*\\.(sav|rpgsave|rmmzsave|log)|(.*/)?(traceback|log|errors)\\.txt"))continue;
             md.update(rel.getBytes(UTF_8));md.update((byte)0);md.update(sha(file,stop).getBytes(UTF_8));
         }
         return hex(md.digest());

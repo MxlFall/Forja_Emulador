@@ -7,6 +7,8 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <memory>
+#include <new>
 #include <string>
 #include <vector>
 
@@ -32,6 +34,8 @@ struct Session {
     std::string folder,path;
     std::map<std::string,std::string> options;
     std::vector<char> rom;
+    std::unique_ptr<uint8_t[]> state;
+    size_t capacity=0;
     retro_system_av_info av{};
     retro_pixel_format fmt=RETRO_PIXEL_FORMAT_0RGB1555;
     unsigned width=0,height=0,mask=0;
@@ -244,4 +248,30 @@ extern "C" JNIEXPORT jint JNI(probe)(JNIEnv*,jclass,jboolean counter){
     if(!g||!g->n64||!g->p_retro_get_memory_data||!g->p_retro_get_memory_size||g->p_retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM)<0x2088)return 0;
     auto mem=static_cast<const uint32_t*>(g->p_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM));
     return mem?mem[0x2080/4+(counter?1:0)]:0;
+}
+
+// N64 snapshots exceed a 16 MiB Dalvik heap by themselves. Only the worker
+// borrows this buffer. Dispose it before returning to the frame loop.
+extern "C" JNIEXPORT jobject JNI(stateBuffer)(JNIEnv *e,jclass,jboolean capture){
+    size_t size=bytes(2);
+    if(!size||size>24*1024*1024||g->state)return nullptr;
+    g->state.reset(new(std::nothrow) uint8_t[size]());
+    if(!g->state)return nullptr;
+    g->capacity=size;
+    if(capture&&!g->p_retro_serialize(g->state.get(),size))return nullptr;
+    return e->NewDirectByteBuffer(g->state.get(),size);
+}
+extern "C" JNIEXPORT void JNI(applyState)(JNIEnv *e,jclass){
+    if(!g||!g->state||bytes(2)!=g->capacity)return error(e,"Estado sem dados.");
+    auto old=std::unique_ptr<uint8_t[]>(new(std::nothrow) uint8_t[g->capacity]());
+    if(!old||!g->p_retro_serialize(old.get(),g->capacity))return error(e,"Falha ao proteger o estado atual.");
+    if(!g->p_retro_unserialize(g->state.get(),g->capacity)){
+        if(!g->p_retro_unserialize(old.get(),g->capacity)){
+            g->stop=true;
+            e->ThrowNew(e->FindClass("java/lang/IllegalStateException"),"Falha ao recuperar o estado.");
+        }else error(e,"Estado rejeitado.");
+    }
+}
+extern "C" JNIEXPORT void JNI(releaseState)(JNIEnv*,jclass){
+    if(g){g->state.reset();g->capacity=0;}
 }

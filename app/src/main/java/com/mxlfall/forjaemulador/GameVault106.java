@@ -19,6 +19,7 @@ final class GameVault106 {
     final Map<String,File> roots=new LinkedHashMap<>();
     final List<String> controls=new ArrayList<>();
     final File index;
+    private final Set<String> aliases=new HashSet<>();
     static JSONObject read(File f)throws Exception{
         if(!f.isFile())return new JSONObject();
         if(!LocalGameDiscovery121.safe(f)||f.length()>4194304)throw new IOException("Índice inválido");
@@ -62,9 +63,14 @@ final class GameVault106 {
             aliases.put(key(id),id);
             write(binding,b.put("system",sys).put("sha256",sha).put("owner",owner).put("aliases",aliases));
         }
+        for(Iterator<String> it=aliases.keys();it.hasNext();){
+            String name=it.next(),value=aliases.getString(name);
+            if(value.startsWith("saf53:"+sys+":content://")&&name.equals(key(value)))this.aliases.add(value);
+        }
         index=child(conf,"arquivos.json");
         String uri=id.substring(("saf53:"+sys+":").length());
-        File files=c.getFilesDir();
+        // Android aliases /data/user/0 and /data/data. Resolve the trusted root once.
+        File files=c.getFilesDir().getCanonicalFile();
         if(sys.equals("vn")||sys.equals("rpgm")){
             String digest=key(sys+"\n"+(sys.equals("vn")?id:uri));
             roots.put("pc",new File(files,sys+"-data/"+digest));
@@ -119,7 +125,38 @@ final class GameVault106 {
     static boolean allowed(String scope,String rel){
         if(scope.equals("profiles"))return rel.equals("library.json");
         if(scope.equals("cart"))return rel.matches("cart\\.(sram|rtc)|continue\\.state|slot-[1-7](\\.current|-[0-9a-f-]{36}\\.(state|png))");
-        return !rel.endsWith(".partial")&&!rel.endsWith(".lock")&&!rel.endsWith(".tmp")&&!rel.startsWith(".");
+        return !rel.endsWith("checkpoint.flag")&&!rel.endsWith(".partial")&&!rel.endsWith(".lock")&&!rel.endsWith(".tmp")&&!rel.startsWith(".");
+    }
+    boolean alias(String identity){return aliases.contains(identity);}
+    private String profileKey(String system,String gameId){
+        String uri=gameId.substring(("saf53:"+sys+":").length());
+        String key=system.equals("RPG Maker MV")||system.equals("RPG Maker MZ")?key(uri):
+            UUID.nameUUIDFromBytes((system+"\n"+(sys.equals("vn")||sys.equals("rpgm")?uri:gameId)).getBytes(UTF_8)).toString();
+        return system+"\n"+key;
+    }
+    // Keep the original assignment and never replace another explicit selection.
+    private void aliasProfiles()throws Exception{
+        File folder=roots.get("profiles"),file=child(folder,"library.json");
+        if(aliases.size()<2||!file.isFile())return;
+        try(RandomAccessFile lock=new RandomAccessFile(child(folder,"library.lock"),"rw");
+            java.nio.channels.FileLock held=lock.getChannel().lock()){
+            JSONObject library=read(file),links=library.optJSONObject("links");
+            if(links==null)return;
+            String[] systems=sys.equals("vn")?new String[]{"Visual Novel"}:sys.equals("rpgm")?
+                new String[]{"RPG Maker XP","RPG Maker VX","RPG Maker VX Ace","RPG Maker MV","RPG Maker MZ"}:new String[]{sys};
+            boolean changed=false;
+            for(String system:systems){
+                String target=profileKey(system,id);
+                if(links.has(target))continue;
+                Set<String> from=new HashSet<>();
+                for(String origin:aliases){
+                    String name=profileKey(system,origin);
+                    if(links.has(name))from.add(links.getString(name));
+                }
+                if(from.size()==1&&links.length()<1000){links.put(target,from.iterator().next());changed=true;}
+            }
+            if(changed)write(file,library);
+        }
     }
     void restore()throws Exception{
         JSONObject doc=read(index);
@@ -155,6 +192,7 @@ final class GameVault106 {
                 }
             }finally{if(stage.exists())ZipExtraction.remove(stage);}
         }
+        aliasProfiles();
     }
     void backup()throws Exception{
         JSONArray list=new JSONArray();JSONObject controls=new JSONObject();

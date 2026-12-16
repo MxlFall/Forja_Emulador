@@ -56,6 +56,12 @@ public final class N64Probe {
             RetroNative.open(2,cart.toString(),dir.toString(),0,0,0,screen);
             RetroNative.av(av);System.out.println(Arrays.toString(av));
             int heard=0;Set<Integer> colors=new HashSet<>();
+            int[] masks={1,2,8,4096,64,16,128,32,4,8192,512,256,1024,2048};
+            int[] joybus={0x8000,0x4000,0x1000,0x2000,0x200,0x800,0x100,0x400,0x20,0x10,8,4,2,1};
+            for(int k=0;k<masks.length;k++){
+                for(int j=0;j<8;j++)RetroNative.run(masks[k],sound,dims);
+                if(RetroNative.probe(false)!=(joybus[k]<<16))throw new AssertionError("SI bit "+k);
+            }
             for(int i=0;i<135;i++){
                 RetroNative.axis(i>50?18000:0,0);
                 int samples=RetroNative.run(i>50?1:0,sound,dims);

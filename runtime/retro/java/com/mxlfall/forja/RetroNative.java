@@ -10,6 +10,9 @@ final class RetroNative {
         open(snes?1:0,path,folder,region,crop,palette,frame);
     }
     static native void open(int system,String path,String folder,int region,int crop,int palette,ByteBuffer frame) throws IOException;
+    static native ByteBuffer stateBuffer(boolean capture);
+    static native void releaseState();
+    static native void applyState()throws IOException;
     static native int probe(boolean counter);
     static native void axis(int x,int y);
     static native void av(double[] values);

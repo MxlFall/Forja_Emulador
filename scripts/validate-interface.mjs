@@ -115,6 +115,18 @@ const planSync=vm.runInNewContext(source.slice(syncStart,syncEnd)+';planNativeLi
 const old={id:'old',system:'n64',entryUri53:'uri:a',sourceUri53:'uri:a',name:'Personalizado',favorite:true,last:123,cover:'capa',size:1,fileCount:1,evidence:[]};
 const changed={...old,id:'new-id',name:'Original',size:2,filename:'a.z64'};
 const fresh={...changed,id:'fresh',entryUri53:'uri:b',sourceUri53:'uri:b'};
+{
+  const original={...old,sha106:'a'.repeat(64),inside106:false,nameEdited:true,versionEdited:true,version:'Manual'};
+  const inside={...fresh,sha106:original.sha106,inside106:true,name:'Title',metadataOrigin:'Metadados internos',version:'2'};
+  const migration=planSync([original],[original,inside],false);
+  assert.equal(migration.added.length,0);
+  assert.equal(migration.updates.length,1);
+  assert.equal(migration.updates[0].patch.id,inside.id);
+  assert.equal(migration.updates[0].patch.name,undefined);
+  assert.equal(migration.updates[0].patch.version,undefined);
+  assert.equal(planSync([original],[{...inside,sha106:'b'.repeat(64)}],false).added.length,1);
+  assert.equal(planSync([inside],[original],false).updates.length,0);
+}
 const plan=planSync([old],[changed,fresh,fresh],false);
 assert.equal(plan.added.length,1);
 assert.equal(plan.updates.length,1);

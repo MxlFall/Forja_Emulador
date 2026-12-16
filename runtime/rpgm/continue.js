@@ -3,7 +3,7 @@
     'use strict';
     if (!window.ForjaSaves || window.ForjaContinue106) return;
     const store = window.ForjaSaves, key = 'forja-continue-v1';
-    let next = 0, checked = false, abandoned = false, warned = false;
+    let last = 0, next = 0, checked = false, abandoned = false, warned = false;
     function warn() {
         if (warned) return;
         warned = true;
@@ -34,7 +34,7 @@
                     return;
                 }
             }
-            if (!map || (!force && Date.now() < next) || !window.$gameSystem ||
+            if (!map || Date.now() - last < 2000 || (!force && Date.now() < next) || !window.$gameSystem ||
                 !$gameSystem.isSaveEnabled() || $gameParty.inBattle() || $gameMessage.isBusy() ||
                 $gameMap.isEventRunning() || $gamePlayer.isTransferring()) return;
             next = Date.now() + 120000;
@@ -42,6 +42,7 @@
             const contents = JsonEx.stringify(DataManager.makeSaveContents());
             if (!JSON.parse(contents)) throw Error();
             store.write(key, JSON.stringify({version, contents}));
+            last = Date.now();
         } catch (error) { next = Date.now() + 120000; warn(); }
     }
     window.ForjaContinue106 = function (restart) {

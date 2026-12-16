@@ -294,6 +294,7 @@ def stage_classic_java(out):
     src=replace(src,'    @Override protected void onCreate(Bundle state){' ,'    @Override protected void onCreate(Bundle state){\n        com.mxlfall.forjaemulador.RpgSettings116.applyOrientation(this);\n        com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"rpgm");')
     src=replace(src,'            Log.e("ForjaRGSS","Falha ao preparar jogo",e);','            com.mxlfall.forjaemulador.ForjaDiagnostics116.failure(this,"rpgm",e);\n            Log.e("ForjaRGSS","Falha ao preparar jogo",e);')
     src=replace(src,'            generation=prepared.getInt("rgss");','            generation=prepared.getInt("rgss");\n            com.mxlfall.forjaemulador.ForjaDiagnostics116.record(this,"rpgm","RGSS "+generation+" preparado");')
+    src=replace(src,'    @Override protected void onPause(){','    @Override protected void onPause(){\n        if(!isFinishing())checkpoint106(false);')
     (native/"MainActivity.java").write_text(src,encoding="utf-8")
     src=(LEGACY/"runtime/rpgm/ForjaRpgSharedControls.java").read_text(encoding="utf-8")
     src=classic_menu(src)

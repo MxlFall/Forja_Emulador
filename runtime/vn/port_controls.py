@@ -133,6 +133,7 @@ screen forja_edge_bridge():''')
     src=replace(src,'                    with archive.open(info) as image:', '                    from contextlib import closing\n                    with closing(archive.open(info)) as image:')
     src=replace(src,'        def _forja_poll_bridge(_initialized=[False]):',(HERE/"continue.rpy.inc").read_text(encoding="utf-8")+'        def _forja_poll_bridge(_initialized=[False]):')
     src=replace(src,'            _forja_poll_input()','            _forja_poll_input()\n            _forja_checkpoint()')
+    src=replace(src,'                if command == "restart_game":','                if command == "checkpoint":\n                    return _forja_checkpoint(True)\n                if command == "restart_game":')
     src=replace(src,'                    return Quit(confirm=True)()', '                    _forja_checkpoint(True)\n                    return Quit(confirm=True)()')
     return src
 
@@ -407,7 +408,7 @@ def stage_java(java):
             }
         });''','''        ForjaInputState navigation=new ForjaInputState(heldInput::key);''')
     edge=replace(edge,'public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}}','public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}heldInput.releaseAll();}')
-    edge=replace(edge,'super.onWindowFocusChanged(focused);if(!focused)releaseInput();','super.onWindowFocusChanged(focused);if(!focused){collectPerformance112();releaseInput();}')
+    edge=replace(edge,'super.onWindowFocusChanged(focused);if(!focused)releaseInput();','super.onWindowFocusChanged(focused);if(!focused){collectPerformance112();releaseInput();send("checkpoint");}')
     shutil.copy2(HERE/"ForjaHeldInput106.java",java.with_name("ForjaHeldInput106.java"))
     edge=replace(edge,'''        controlEditor.enableDiscreteBindings(command->{
             if(!quickAvailable()||!visible)return;

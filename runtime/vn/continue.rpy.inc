@@ -19,6 +19,8 @@
                         renpy.load(slot)
                         raise ValueError("load refused")
                 now = time.time()
+                if now - getattr(interface, "forja_written", 0) < 2:
+                    return
                 if getattr(interface, "forja_abandoned", False) or (not force and now < getattr(interface, "forja_next", 0)):
                     return
                 if getattr(renpy.game.context(), "_main_menu", False) or not FileSave(slot, slot=True, confirm=False).get_sensitive():
@@ -31,6 +33,7 @@
                     if z.testzip() or "log" not in z.namelist():
                         raise ValueError("incomplete checkpoint")
                 _forja_os.rename(temp, path)
+                interface.forja_written = now
             except renpy.game.CONTROL_EXCEPTIONS:
                 raise
             except Exception:

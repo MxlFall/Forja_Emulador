@@ -26,7 +26,7 @@ public final class Block7Instrumentation extends Instrumentation {
         check(rejected,message);
     }
     private static void vault106(android.content.Context context)throws Exception{
-        File root=java.nio.file.Files.createTempDirectory(context.getCacheDir().toPath(),"vault-test").toFile();
+        File root=java.nio.file.Files.createTempDirectory(context.getCacheDir().toPath(),"vault-test").toFile().getCanonicalFile();
         try{
             android.content.Context sandbox=new android.content.ContextWrapper(context){
                 @Override public File getFilesDir(){return root;}
