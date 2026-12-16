@@ -1584,7 +1584,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   window.ForjaNativeFolderChanged=function(error){
     nativeFolderError51=error||'';
-    if(!error){for(const g of games)sync106(g,false);if(backupTransfer90)abortBackupTransfer90();extractQueue82=[];scanGroups87=[];scanRetry87=[];scanOnly87=null;resetNative51();generalRequest67='';generalPending67=null;generalVersions76=[];generalAuto78=null;backupAutoWrite78({enabled:false});coverRequest66='';coverExpected66=null;restoreRequest58='';restoreGame58=null;restoreConfig58=null;gameVersions77=[];scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoLast57.clear();autoGlobal57=0;scheduleAuto57();sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
+    if(!error){if(scanRequest53)stopScan107();cursor106=0;ready106.clear();if(backupTransfer90)abortBackupTransfer90();extractQueue82=[];scanGroups87=[];scanRetry87=[];scanOnly87=null;resetNative51();generalRequest67='';generalPending67=null;generalVersions76=[];generalAuto78=null;backupAutoWrite78({enabled:false});coverRequest66='';coverExpected66=null;restoreRequest58='';restoreGame58=null;restoreConfig58=null;gameVersions77=[];scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoLast57.clear();autoGlobal57=0;scheduleAuto57();sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
     if(page==='browser')render();
   };
   currentFolder21=function(){
@@ -1622,6 +1622,28 @@ if(typeof window.ForjaFolders!=='undefined'){
   // Explicit local library scan: keep original documents, preserve existing records.
   let scanRequest53='',scanCandidates53=[],scanPartial53=false,scanUpdates54=[],autoTarget57='';
   let scanGroups87=[],scanRetry87=[],scanOnly87=null,scanMode121='';
+  let scanTimer107=null;
+  function clearScanTimer107(){if(scanTimer107!==null){clearTimeout(scanTimer107);scanTimer107=null}}
+  function stopScan107(message){
+    clearScanTimer107();
+    scanRequest53='';scanMode121='';autoTarget57='';scanOnly87=null;
+    try{window.ForjaFolders.cancel106()}catch(e){}
+    if(modal?.scan106){modal=null;render()}
+    if(message)toast(message);
+  }
+  function armScan107(request){
+    clearScanTimer107();
+    scanTimer107=setTimeout(()=>{
+      scanTimer107=null;
+      if(scanRequest53===request)stopScan107('A leitura não respondeu. Tente novamente ou escolha a pasta manualmente.');
+    },90000);
+  }
+  window.ForjaScanProgress107=function(request,phase,waiting){
+    if(request!==scanRequest53)return;
+    if(waiting)clearScanTimer107();else armScan107(request);
+    const label=document.getElementById('scanPhase107');
+    if(label)label.textContent=String(phase||'Lendo arquivos...');
+  };
   const autoLast57=new Map();
   let autoGlobal57=0,autoTimer57=null;
   // BEGIN native library reconciliation
@@ -1777,6 +1799,8 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   window.ForjaNativeScanResult=function(request,data){
     if(request!==scanRequest53)return;
+    clearScanTimer107();
+    data=data||{error:'Resposta indisponível.'};
     scanRequest53='';
     const mode=scanMode121;scanMode121='';
     const automatic=autoTarget57;autoTarget57='';
@@ -1824,7 +1848,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   function startNativeScan53(mode='forja'){
     // A user request takes priority. Ignore a late result from the automatic check.
-    if(autoTarget57){scanRequest53='';autoTarget57='';}
+    if(autoTarget57)stopScan107();
     if(scanRequest53||extractRequest61||copyRequest62||storageRequest89||generalBusy78||generalRequest67){toast('Aguarde a operação atual.');return}
     const aliases={'Sony':'Sony','Celular antigo':'Celular'};
     const config=systems.map(s=>({id:s.id,brand:aliases[s.brand]||s.brand,folder:s.id==='html5'?'HTML5 - JavaScript':safeName21(s.name),ext:s.ext}));
@@ -1833,10 +1857,11 @@ if(typeof window.ForjaFolders!=='undefined'){
     autoTarget57='';scanRequest53=String(++nativeSerial51);
     scanMode121=mode;modal=null;render();
     try{
-      if(mode==='manual')window.ForjaFolders.chooseGame121(JSON.stringify(config),scanRequest53,page==='category'?category||'':'');
+      armScan107(scanRequest53);
+      if(mode==='manual'){progress106('Escolher jogo');window.ForjaFolders.chooseGame121(JSON.stringify(config),scanRequest53,page==='category'?category||'':'');}
       else if(mode==='general'){progress106('Escaneando armazenamento…');window.ForjaFolders.scanGeneral121(JSON.stringify(config),scanRequest53);}
       else{progress106('Escaneando pasta Forja…');window.ForjaFolders.scanGames(JSON.stringify(config),scanRequest53);}
-    }catch(e){scanRequest53='';scanMode121='';toast('Não foi possível escanear.')}
+    }catch(e){stopScan107('Não foi possível escanear.')}
   }
   // BEGIN automatic category discovery
   function autoDue57(last,global,now){
@@ -1858,7 +1883,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   function autoCategory57(){
     autoTimer57=null;
-    if(!autoPage57()||modal||document.hidden||scanRequest53||sourceRequest56||nativeWriting52||nativeDataRequest55||extractRequest61||copyRequest62||recoverRequest65||storageRequest89||generalBusy78||generalRequest67)return;
+    if(prefs['automaticDiscovery57']!==true||!autoPage57()||modal||document.hidden||scanRequest53||sourceRequest56||nativeWriting52||nativeDataRequest55||extractRequest61||copyRequest62||recoverRequest65||storageRequest89||generalBusy78||generalRequest67)return;
     const now=Date.now();
     const targets=systems.filter(s=>['vn','rpgm'].includes(s.id)&&autoDue57(autoLast57.get(s.id),autoGlobal57,now));
     if(!targets.length)return;
@@ -1866,10 +1891,10 @@ if(typeof window.ForjaFolders!=='undefined'){
     for(const s of targets)autoLast57.set(s.id,now);
     autoGlobal57=now;autoTarget57='pc';
     scanRequest53=String(++nativeSerial51);
-    try{window.ForjaFolders.scanGames(JSON.stringify(config),scanRequest53)}catch(e){scanRequest53='';autoTarget57=''}
+    try{armScan107(scanRequest53);window.ForjaFolders.scanGames(JSON.stringify(config),scanRequest53)}catch(e){stopScan107()}
   }
   function scheduleAuto57(){
-    if(autoTimer57!==null||document.hidden||modal||!autoPage57())return;
+    if(prefs['automaticDiscovery57']!==true||autoTimer57!==null||document.hidden||modal||!autoPage57())return;
     autoTimer57=setTimeout(autoCategory57,1800);
   }
   // Load visible thumbnails one at a time. Custom covers in IndexedDB always win.
@@ -2002,8 +2027,8 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   let cursor106=0;
   function refresh106(){
-    if(document.hidden||!games.length)return;
-    for(let i=0;i<Math.min(8,games.length);i++){
+    if(document.hidden||scanRequest53||!games.length)return;
+    for(let i=0;i<Math.min(2,games.length);i++){
       const g=games[(cursor106++)%games.length];
       sync106(g,ready106.has(g.id));
     }
@@ -2076,13 +2101,14 @@ if(typeof window.ForjaFolders!=='undefined'){
     if((changed||!refresh)&&!modal&&!document.hidden&&!layoutTx14)render();
   };
   function progress106(label){
-    dlg10(label,note10('Aguarde a leitura dos arquivos.'),'<button data-act="stop106">Cancelar</button>');
+    dlg10(label,'<div class="notice" id="scanPhase107">Preparando leitura...</div>','<button data-act="stop106">Cancelar</button>');
     if(modal)modal.scan106=true;
   }
+  const scanBack107=back;back=function(){if(modal?.scan106){stopScan107();return}scanBack107()};
   function outside106(){return games.filter(g=>g.inside106===false&&g.sha106&&!g.demo)}
   let choices106=[];
   function organize106(a){
-    if(a==='stop106'){scanRequest53='';scanMode121='';window.ForjaFolders.cancel106();modal=null;render();return true}
+    if(a==='stop106'||a==='dismiss'&&modal?.scan106){stopScan107();return true}
     if(a==='organize106'){
       choices106=outside106();
       dlg10('Organizar jogos',choices106.map((g,i)=>{
@@ -3066,7 +3092,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       const secret=input.value;input.value='';
       const config=[{id:sys.id,brand:sys.brand==='Celular antigo'?'Celular':sys.brand,folder:sys.id==='html5'?'HTML5 - JavaScript':safeName21(sys.name),onlyUri87:row.uri}];
       autoTarget57='';scanRequest53=String(++nativeSerial51);modal=null;render();
-      try{window.ForjaFolders.scanGamesProtected87(JSON.stringify(config),scanRequest53,secret)}catch(e){scanRequest53='';scanOnly87=null;toast('Não foi possível inspecionar.')}return
+      try{armScan107(scanRequest53);progress106('Inspecionando compactado…');window.ForjaFolders.scanGamesProtected87(JSON.stringify(config),scanRequest53,secret)}catch(e){stopScan107('Não foi possível inspecionar.')}return
     }
     if(a==='nativeScanExtractConfirm82'){extractQueue82=extractionQueue82(scanCandidates53);act('nativeScanImport53');nextExtraction82();return}
     if(a==='nativeScanImport53'||a==='nativeScanExtract82'){
