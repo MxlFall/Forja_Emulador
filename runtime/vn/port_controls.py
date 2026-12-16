@@ -298,6 +298,8 @@ def stage_java(java):
 """)
             src=panel_section(src,"    public interface SlotCellFactory","    public static void slotThumb(","")
             src=src[:src.index("    public static void gameMenu(")]+"}\n"
+        import runpy
+        src=runpy.run_path(str(ROOT/"runtime/retro/controls.py"))["patch"](name,src,replace)
         dest.write_text(src,encoding="utf-8")
     keyboard=(legacy/"ForjaCompactKeyboard.java").read_text(encoding="utf-8")
     java.with_name("ForjaCompactKeyboard.java").write_text(replace(keyboard,"package com.mxlfall.forja;","package org.renpy.android;"),encoding="utf-8")

@@ -86,7 +86,9 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
         assert required in modern,"Lost original runtime capability: "+required
     activities=ET.parse(out/"AndroidManifest.xml").getroot().find("application").findall("activity")
     by_name={a.get(ns+"name"):a for a in activities}
-    assert len(by_name)==2
+    assert len(by_name)==3
+    retro=by_name["com.mxlfall.forja.RetroActivity"]
+    assert retro.get(ns+"exported")=="false" and not retro.findall("intent-filter")
     activity=by_name["com.mxlfall.forja.RpgModernActivity"]
     assert activity.get(ns+"exported")=="false" and activity.get(ns+"process")==":modern"
     assert not activity.findall("intent-filter")

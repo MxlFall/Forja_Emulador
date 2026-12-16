@@ -50,7 +50,7 @@ async function stageRestore80(target,covers){
 try{
 if(typeof window.ForjaFolders!=='undefined')await recoverRestore80();
 const systems=[
-['3DO','Panasonic','3do','Opera','iso,chd,cue'],['Nintendo 3DS','Nintendo','3ds','Citra','3ds,cci,cxi'],['Arcade','Arcade','arcade','FinalBurn Neo, MAME 2003 Plus, MAME 2010','zip,7z'],['Atari 8-bit','Atari','atari','Atari800','atr,xex,atx'],['Atari 2600','Atari','2600','Stella','a26'],['Atari 7800','Atari','7800','ProSystem','a78'],['Atari Lynx','Atari','lynx','Beetle Lynx','lnx'],['ColecoVision','Coleco','coleco','Gearcoleco','col'],['Dreamcast','SEGA','dc','Flycast','gdi,cdi'],['GameCube','Nintendo','gc','Dolphin','gcm,rvz'],['Game Boy','Nintendo','gb','mGBA, VBA','gb'],['Game Boy Advance','Nintendo','gba','mGBA, VBA','gba'],['Game Boy Color','Nintendo','gbc','mGBA, VBA','gbc'],['Nintendo 64','Nintendo','n64','Mupen64Plus, Mupen64Plus-Next','n64,v64,z64'],['Nintendo DS','Nintendo','nds','Nintendo DS, melonDS, melonDS DS','nds'],['Neo Geo','SNK','neo','Geolith, FinalBurn Neo','neo'],['Nintendo NES','Nintendo','nes','NES, Nestopia, FDC','nes,unf,fds'],['Neo Geo Pocket','SNK','ngp','Beetle NGP','ngp,ngc'],['PC Engine','NEC','pce','Beetle PCE, Geargrafx','pce,sgx'],['Pokémon Mini','Nintendo','mini','PokeMini','min'],['PlayStation','Sony','ps1','PlayStation, Beetle PSX, SwanStation','bin,cue,pbp,chd'],['PlayStation 2','Sony','ps2','AetherSX2 (referência)','iso,chd,cso,gz'],['PlayStation Portable','Sony','psp','PPSSPP','iso,cso'],['Sharp X68000','Sharp','x68','PX68k','dim,xdf'],['Sega Saturn','SEGA','saturn','Saturn, Beetle Saturn','cue,chd'],['Sega 32X','SEGA','32x','PicoDrive','32x'],['Sega CD','SEGA','cd','Genesis Plus GX, PicoDrive','cue,chd'],['Game Gear','SEGA','gg','Genesis Plus GX','gg'],['Mega Drive','SEGA','md','Genesis Plus GX, PicoDrive','md,gen,smd'],['Master System','SEGA','ms','Genesis Plus GX','sms'],['Super Nintendo','Nintendo','snes','SNES, BSNES','sfc,smc'],['Wii','Nintendo','wii','Dolphin','wbfs,iso'],['WonderSwan','Bandai','ws','Beetle WonderSwan','ws,wsc'],['Visual Novel','PC','vn','Ren’Py 7, Ren’Py 8','rpy,rpyc,rpa'],['RPG Maker','PC','rpgm','RPG Maker XP, RPG Maker VX, RPG Maker VX Ace, RPG Maker MV, RPG Maker MZ, EasyRPG (referência)','rpgproject,rmmzproject,rvproj,rvproj2,rxproj'],['Construct','PC','construct','Construct 2, Construct 3','c2runtime,c3runtime'],['TyranoBuilder','PC','tyrano','TyranoBuilder','tyrano'],['Twine','PC','twine','Twine','twine'],['HTML5 / JavaScript','PC','html5','HTML5 / JavaScript','html,htm'],['Electron','PC','electron','Electron','asar'],['Adobe Flash','PC','flash','Ruffle (referência)','swf'],['Java ME','Celular antigo','j2me','Java ME (referência)','jar,jad'],['Jogos Android','Android','android','','apk,xapk,apks']
+['3DO','Panasonic','3do','Opera','iso,chd,cue'],['Nintendo 3DS','Nintendo','3ds','Citra','3ds,cci,cxi'],['Arcade','Arcade','arcade','FinalBurn Neo, MAME 2003 Plus, MAME 2010','zip,7z'],['Atari 8-bit','Atari','atari','Atari800','atr,xex,atx'],['Atari 2600','Atari','2600','Stella','a26'],['Atari 7800','Atari','7800','ProSystem','a78'],['Atari Lynx','Atari','lynx','Beetle Lynx','lnx'],['ColecoVision','Coleco','coleco','Gearcoleco','col'],['Dreamcast','SEGA','dc','Flycast','gdi,cdi'],['GameCube','Nintendo','gc','Dolphin','gcm,rvz'],['Game Boy','Nintendo','gb','mGBA, VBA','gb'],['Game Boy Advance','Nintendo','gba','mGBA, VBA','gba'],['Game Boy Color','Nintendo','gbc','mGBA, VBA','gbc'],['Nintendo 64','Nintendo','n64','Mupen64Plus, Mupen64Plus-Next','n64,v64,z64'],['Nintendo DS','Nintendo','nds','Nintendo DS, melonDS, melonDS DS','nds'],['Neo Geo','SNK','neo','Geolith, FinalBurn Neo','neo'],['Nintendo NES','Nintendo','nes','FCEUmm','nes'],['Neo Geo Pocket','SNK','ngp','Beetle NGP','ngp,ngc'],['PC Engine','NEC','pce','Beetle PCE, Geargrafx','pce,sgx'],['Pokémon Mini','Nintendo','mini','PokeMini','min'],['PlayStation','Sony','ps1','PlayStation, Beetle PSX, SwanStation','bin,cue,pbp,chd'],['PlayStation 2','Sony','ps2','AetherSX2 (referência)','iso,chd,cso,gz'],['PlayStation Portable','Sony','psp','PPSSPP','iso,cso'],['Sharp X68000','Sharp','x68','PX68k','dim,xdf'],['Sega Saturn','SEGA','saturn','Saturn, Beetle Saturn','cue,chd'],['Sega 32X','SEGA','32x','PicoDrive','32x'],['Sega CD','SEGA','cd','Genesis Plus GX, PicoDrive','cue,chd'],['Game Gear','SEGA','gg','Genesis Plus GX','gg'],['Mega Drive','SEGA','md','Genesis Plus GX, PicoDrive','md,gen,smd'],['Master System','SEGA','ms','Genesis Plus GX','sms'],['Super Nintendo','Nintendo','snes','Snes9x','sfc,smc'],['Wii','Nintendo','wii','Dolphin','wbfs,iso'],['WonderSwan','Bandai','ws','Beetle WonderSwan','ws,wsc'],['Visual Novel','PC','vn','Ren’Py 7, Ren’Py 8','rpy,rpyc,rpa'],['RPG Maker','PC','rpgm','RPG Maker XP, RPG Maker VX, RPG Maker VX Ace, RPG Maker MV, RPG Maker MZ, EasyRPG (referência)','rpgproject,rmmzproject,rvproj,rvproj2,rxproj'],['Construct','PC','construct','Construct 2, Construct 3','c2runtime,c3runtime'],['TyranoBuilder','PC','tyrano','TyranoBuilder','tyrano'],['Twine','PC','twine','Twine','twine'],['HTML5 / JavaScript','PC','html5','HTML5 / JavaScript','html,htm'],['Electron','PC','electron','Electron','asar'],['Adobe Flash','PC','flash','Ruffle (referência)','swf'],['Java ME','Celular antigo','j2me','Java ME (referência)','jar,jad'],['Jogos Android','Android','android','','apk,xapk,apks']
 ].map(([name,brand,id,cores,ext])=>({name,brand,id,cores:cores.split(', ').filter(Boolean),ext:ext.split(',')}));
 const paths={menu:'M3 6h18M3 12h18M3 18h18',back:'m15 5-7 7 7 7M8 12h13',search:'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',more:'M12 4v1M12 11v1M12 18v1',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M9 2h6l.6 3 2.5 1.5 3-.9 2 4-2.2 2.3v2l2.2 2.3-2 4-3-.9-2.5 1.5L15 22H9l-.6-3-2.5-1.5-3 .9-2-4 2.2-2.3v-2L.9 9.6l2-4 3 .9L8.4 5z',game:'M7 6h10c3 0 4 3 5 8l.5 3c.3 2-2 3-3.5 1.5L16 15H8l-3 3.5C3.5 20 1 19 1.5 17l.5-3c1-5 2-8 5-8zM5 10h6M8 7v6M16 10h.1M19 12h.1',folder:'M3 5h7l2 3h9v12H3z',add:'M12 4v16M4 12h16',library:'M3 4h3v16H3zM9 4h3v16H9zM15 5l4-1 4 15-4 1z',history:'M3 4v6h6M3 10a9 9 0 1 1 0 5M12 7v6l4 2',star:'m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',chev:'m9 5 7 7-7 7',down:'m5 9 7 7 7-7',lock:'M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4',globe:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M2 12h20M12 2c6 6 6 14 0 20-6-6-6-14 0-20',download:'M12 3v13m-5-5 5 5 5-5M4 18v3h16v-3',upload:'M12 17V4m-5 5 5-5 5 5M4 18v3h16v-3',trash:'M4 6h16M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7M14 10v7',sort:'M3 5h18M3 12h13M3 19h7',filter:'M3 4h18l-7 8v7l-4 2v-9z',play:'m8 4 13 8-13 8z',restart:'M3 3v6h6M3 9a9 9 0 1 1 1 9',save:'M4 3h13l4 4v14H3V3zM7 3v7h10V3M7 21v-7h10v7',screen:'M2 4h20v14H2zM8 22h8M12 18v4',audio:'M3 9h4l5-5v16l-5-5H3zM16 8c3 2 3 6 0 8M19 5c5 4 5 10 0 14',info:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 11v6M12 7h.01',close:'m5 5 14 14M19 5 5 19',check:'m4 12 5 5L20 6',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',flash:'m13 2-9 12h7l-1 8 10-13h-8z',phone:'M6 2h12v20H6zM10 18h4',chip:'M5 5h14v14H5zM9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',key:'M3 5h18v14H3zM6 9h2M11 9h2M16 9h2M6 13h2M11 13h2M16 13h2M8 16h8',rotate:'M3 8a9 9 0 1 1 1 11M3 3v5h5',folderopen:'M3 6h7l2 3h9l-3 11H2z'};
 const I=(name)=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(paths[name]||paths.game)+'"/></svg>';
@@ -1616,7 +1616,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   // BEGIN native library reconciliation
   function planNativeLibrary54(records,candidates,partial){
     const byId=new Map(),byEntry=new Map();
-    const entryKey=g=>JSON.stringify([g.system,g.entryUri53]);
+    const entryKey=g=>JSON.stringify([g.system,g.entryUri53,['nes','snes'].includes(g.system)?g.archiveMember60:null]);
     for(const g of records){
       if(!byId.has(g.id))byId.set(g.id,g);
       if(g.entryUri53&&!byEntry.has(entryKey(g)))byEntry.set(entryKey(g),g);
@@ -1706,6 +1706,13 @@ if(typeof window.ForjaFolders!=='undefined'){
     }else{
       let matches=files.filter(f=>sys.ext.includes(ext(f))&&!['zip','rar','7z','tar','gz','xapk','apks'].includes(ext(f)));
       if(matches.some(f=>['cue','gdi'].includes(ext(f))))matches=matches.filter(f=>['cue','gdi'].includes(ext(f)));
+      if(['nes','snes'].includes(sys.id)&&matches.length>1){
+        return matches.map(f=>{
+          const [record]=archiveCandidate60({...group,files:[f]},sys);
+          return {...record,id:record.id+'\n'+f.path,entry:f.path,name:f.path.replace(/\.[^.]+$/,''),fileCount:files.length,
+            unpackedSize60:files.reduce((n,x)=>n+(Number(x.size)||0),0)};
+        });
+      }
       // Do not guess which game to register when a ZIP has multiple ROMs.
       if(matches.length!==1)return [];
       entry=matches[0];
@@ -1744,6 +1751,8 @@ if(typeof window.ForjaFolders!=='undefined'){
     let matches=files.filter(f=>sys.ext.includes(ext(f))&&!['zip','rar','7z','tar','gz','xapk','apks'].includes(ext(f)));
     // A CUE/GDI descriptor takes precedence over its disc tracks.
     if(matches.some(f=>['cue','gdi'].includes(ext(f))))matches=matches.filter(f=>['cue','gdi'].includes(ext(f)));
+    if(['nes','snes'].includes(sys.id))return matches.filter(f=>f.uri).map(f=>({
+      ...build(f,f.name.replace(/\.[^.]+$/,''),f.uri,sys.id==='nes'?'FCEUmm':'Snes9x'),metadataOrigin:'Nome do arquivo (alternativo)'}));
     if(group.dir&&matches.length===1)return [build(matches[0],group.name,group.uri)];
     return matches.map(f=>build(f,f.name.replace(/\.[^.]+$/,''),f.uri));
   }
@@ -2917,7 +2926,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(a==='nativeScanImport53'||a==='nativeScanExtract82'){
       if(a==='nativeScanExtract82'){dlg10('Adicionar e extrair compactados',note10('Extrair automaticamente os novos compactados reconhecidos, um por vez, na memória interna? Os compactados serão preservados. A fila pausa ao sair da biblioteca e para ao cancelar ou em caso de falha.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeScanExtractConfirm82">Adicionar e extrair</button>');return}
       let n=0,u=0;
-      for(const g of scanCandidates53)if(!games.some(old=>old.id===g.id||old.system===g.system&&old.entryUri53===g.entryUri53)){delete prefs['skipAuto.'+g.id];games.push(g);n++}
+      for(const g of scanCandidates53)if(!games.some(old=>old.id===g.id||old.system===g.system&&old.entryUri53===g.entryUri53&&(!['nes','snes'].includes(g.system)||old.archiveMember60===g.archiveMember60))){delete prefs['skipAuto.'+g.id];games.push(g);n++}
       for(const change of scanUpdates54)if(games.includes(change.record)){Object.assign(change.record,change.patch);u++}
       scanCandidates53=[];scanUpdates54=[];save();modal=null;render();toast(n+' adicionado(s) · '+u+' atualizado(s)');return
     }
@@ -3015,6 +3024,7 @@ function vnControlDefaults104(g,prefs,configs,styles,layouts,system='vn'){
     'keyboard.size':get('Controles de PC','Tamanho do teclado','Pequeno')==='Médio'?'medium':'small',
     'joystick.model':String(Math.max(1,Math.min(5,Math.round(Number(get('Aparência dos controles','Modelo de joystick','1'))||1))))};
   const aliases={'Forja':'forja','Menu':'forja','Captura':'capture','Captura de tela':'capture','↑':'up','↓':'down','←':'left','→':'right','OK':'ok','Enter':'ok','Escape':'back','Voltar':'back','Space':'advance','Avançar':'advance','Analógico 1':'stick','Joystick':'stick','Cursor':'stick','Ocultar':'hide','Teclado':'keyboard','Configurações':'settings','Salvar estado':'slots','Salvar rápido':'quick_save','Carregar rápido':'quick_load','Sair':'quit','Mostrar':'controls_show','Ocultar controles':'controls_hide'};
+  if(system==='nes'||system==='snes')Object.assign(aliases,{A:'a',B:'b',Start:'start',Select:'select'},system==='snes'?{X:'x',Y:'y',L:'l',R:'r'}:{});
   if(system==='rpgm')Object.assign(aliases,{'Z':'advance','X':'menu','Shift':'dash','Page Up':'pageup','Page Down':'pagedown','Q':'pageup','W':'pagedown'});
   let layout=null,appearance={};
   for(const scope of chain){
@@ -3047,7 +3057,9 @@ function vnMappings105(g,mappings,combos,universal,system='vn'){
   const keys=[96,97,99,100,102,103,104,105,109,108,106,107,19,20,21,22,110];
   const actions={'Enter':'confirm','OK':'confirm','Escape':'cancel','Voltar':'cancel','Space':'advance','Avançar':'advance','↑':'up','↓':'down','←':'left','→':'right'};
   const tools={'Menu do jogo':'forja.menu','Captura de tela':'forja.capture','Salvar rápido':'forja.quick_save','Carregar rápido':'forja.quick_load','Ocultar controles':'forja.controls_hide'};
+  if(system==='nes'||system==='snes')Object.assign(actions,{A:'a',B:'b',Start:'start',Select:'select'},system==='snes'?{X:'x',Y:'y',L:'l',R:'r'}:{});
   if(system==='rpgm')Object.assign(actions,{'Z':'advance','X':'menu','Shift':'dash','Page Up':'pageup','Page Down':'pagedown','Q':'pageup','W':'pagedown'});
+  if(['nes','snes'].includes(system))for(const name of ['Enter','OK','Escape','Voltar','Space','Avançar'])delete actions[name];
   const out={},selected=new Map();
   function binding(name,player){
     if(player==='Jogador 1'&&universal?.active){
@@ -3085,16 +3097,18 @@ function vnMappings105(g,mappings,combos,universal,system='vn'){
     }
   }
   const defaults={0:'Enter',1:'Escape',12:'↑',13:'↓',14:'←',15:'→'};
+  if(['nes','snes'].includes(system))Object.assign(defaults,{0:'A',1:'B',8:'Select',9:'Start'},system==='snes'?{2:'X',3:'Y',4:'L',5:'R'}:{});
   for(const [index,name] of Object.entries(defaults)){
     if(selected.has(Number(index)))continue;
     if(binding(name,'Jogador 1')!==undefined)selected.set(Number(index),'');
   }
   for(const [index,value] of selected)out['pad.v1.standard:key:'+keys[index]]=value;
   const touch={'Enter':'ok','OK':'ok','Escape':'back','Voltar':'back','Space':'advance','Avançar':'advance','↑':'up','↓':'down','←':'left','→':'right'};
+  if(system==='nes'||system==='snes')Object.assign(touch,{A:'a',B:'b',Start:'start',Select:'select'},system==='snes'?{X:'x',Y:'y',L:'l',R:'r'}:{});
   if(system==='rpgm')Object.assign(touch,{'Z':'advance','X':'menu','Shift':'dash','Page Up':'pageup','Page Down':'pagedown','Q':'pageup','W':'pagedown'});
   for(const [name,id] of Object.entries(touch)){
     const value=command(name);
-    if(value!==actions[name])out['button.v1.'+id]=value||'off';
+    if(actions[name]&&value!==actions[name])out['button.v1.'+id]=value||'off';
   }
   return out;
 }
@@ -3285,6 +3299,61 @@ if(window.ForjaFolders){
   };
 }
 // END RPG Maker Android bridge
+// BEGIN cartridge launch
+function cartridge105(g,prefs,configs,styles,layouts,mappings,combos,universal){
+  const system=g.system,base='saf53:'+system+':'+g.sourceUri53;
+  if(!g.sourceUri53||g.id!==base&&(!g.archiveMember60||g.id!==base+'\n'+g.archiveMember60))
+    return {error:'Localize a ROM pela biblioteca do Forja.'};
+  const payload=vnPayload102({...g,system:'vn',id:'saf53:vn:'+g.sourceUri53},'');
+  if(payload.error)return payload;
+  const controls={...vnControlDefaults104(g,prefs,configs,styles,layouts,system),...vnMappings105(g,mappings,combos,universal,system)};
+  const preset=['game:'+g.id,'console:'+system,'global'].map(k=>prefs[k+'|Desempenho|Predefinição']).find(v=>v!==undefined);
+  return {...payload,system,filename:g.filename,gameId:g.id,controls,universal:!!universal?.active,preset:preset==='Leve'?0:preset==='Alta'?2:1};
+}
+if(window.ForjaFolders){
+  let pending=null,serial=0;
+  const previous=startGame,previousAct=act;
+  const cartridge=g=>g&&!g.demo&&(g.system==='nes'||g.system==='snes');
+  window.ForjaRetroResult105=function(request,ok,message,title){
+    if(!pending||pending.request!==request)return;
+    const g=games.find(x=>x.id===pending.id);
+    pending=null;
+    if(modal?.type==='gameLoading'&&modal.request===request)modal=null;
+    if(ok&&g){
+      g.last=Date.now();g.playCount=(Number(g.playCount)||0)+1;
+      if(title&&!g.nameEdited&&(g.metadataOrigin==='Nome do arquivo (alternativo)'||g.name===String(g.filename).replace(/\.[^.]+$/,''))){
+        g.name=title;g.metadataOrigin='Metadados internos';
+      }
+      save();
+    }
+    render();if(!ok)toast(message);
+  };
+  function launch(g,slots){
+    if(pending)return;
+    const data=cartridge105(g,prefs,V4.configs,V4.controlStyles,layouts,mappings,V4.combos,F11.universal);
+    if(data.error){dlg10(g.system.toUpperCase(),note10(data.error),data.extract?'<button data-act="dismiss">Cancelar</button><button data-act="nativeExtract61">Extrair compactado</button>':undefined);return}
+    const request=String(Date.now())+String(++serial);
+    pending={request,id:g.id};modal={type:'gameLoading',request};render();
+    try{window.ForjaFolders.launchRetro105(JSON.stringify({...data,slots}),request)}
+    catch(e){window.ForjaRetroResult105(request,false,'Motor indisponível nesta instalação.')}
+  }
+  startGame=function(){
+    if(cartridge(selected))return launch(selected,false);
+    if(selected&&!selected.demo&&!['vn','rpgm','android'].includes(selected.system)){
+      dlg10('Console',note10('Este console ainda não possui motor integrado.'));return;
+    }
+    return previous.apply(this,arguments);
+  };
+  act=function(a){
+    if(cartridge(selected)&&a==='loadSlot')return launch(selected,true);
+    if(pending&&(a==='back'||a==='dismiss')){
+      window.ForjaFolders.cancelRetro105(pending.request);pending=null;
+    }
+    return previousAct.apply(this,arguments);
+  };
+}
+// END cartridge launch
+
 for(const key of Object.keys(prefs)){
   if(key.endsWith('|Controles de PC|Usar teclado Forja sempre')||key.endsWith('|Controles de PC|Abrir teclado automaticamente')){
     const scope=key.split('|Controles de PC|')[0],target=scope+'|Controles de PC|Modo do teclado';
