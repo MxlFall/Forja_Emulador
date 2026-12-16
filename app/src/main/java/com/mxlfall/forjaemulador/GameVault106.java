@@ -1,0 +1,209 @@
+package com.mxlfall.forjaemulador;
+
+import android.content.*;
+import java.io.*;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.function.BooleanSupplier;
+import org.json.*;
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static com.mxlfall.forjaemulador.GameTree106.*;
+
+/** A game has one external data directory. Its first owner remains valid when
+ * the source changes URI. Never derive a private destination from a manifest. */
+final class GameVault106 {
+    final File home,conf,covers;
+    final String sys,id,sha,owner;
+    final Context ctx;
+    final BooleanSupplier stop;
+    final Map<String,File> roots=new LinkedHashMap<>();
+    final List<String> controls=new ArrayList<>();
+    final File index;
+    static JSONObject read(File f)throws Exception{
+        if(!f.isFile())return new JSONObject();
+        if(!LocalGameDiscovery121.safe(f)||f.length()>4194304)throw new IOException("Índice inválido");
+        return new JSONObject(new String(Files.readAllBytes(f.toPath()),UTF_8));
+    }
+    static void write(File f,JSONObject o)throws Exception{
+        byte[] b=o.toString().getBytes(UTF_8);
+        if(b.length>4194304)throw new IOException("Índice muito grande");
+        atomic(f,b);
+    }
+    GameVault106(Context c,File console,String system,String gameId,String hash,BooleanSupplier cancel)throws Exception{
+        ctx=c;sys=system;id=gameId;sha=hash;stop=cancel;
+        if(!sys.matches("[a-z0-9]{1,16}")||!id.startsWith("saf53:"+sys+":content://")||!sha.matches("[0-9a-f]{64}"))throw new IOException();
+        File data=directory(console,DATA);
+        String legacy="Jogo-"+key(sys+"\n"+id);
+        File preferred=child(data,legacy),match=null;
+        File[] dirs=data.listFiles();
+        if(dirs==null||dirs.length>6000)throw new IOException();
+        for(File f:dirs){
+            check(stop);
+            if(!f.getName().matches("Jogo-[a-f0-9]{64}")||!LocalGameDiscovery121.safe(f)||!f.isDirectory())continue;
+            File binding=VnLaunchSource.within(f,"Confs/identidade.json");
+            if(!binding.exists())continue;
+            JSONObject b=read(binding);
+            if(sys.equals(b.optString("system"))&&sha.equals(b.optString("sha256"))){
+                if(match!=null&&!match.equals(f))throw new IOException("Identidade ambígua");
+                match=f;
+            }else if(f.equals(preferred))preferred=child(data,"Jogo-"+key(sys+"\n"+id+"\n"+sha));
+        }
+        home=directory(data,(match==null?preferred:match).getName());
+        conf=directory(home,"Confs");covers=directory(home,"Capas");
+        directory(home,"Saves");directory(home,"Slots");
+        File binding=child(conf,"identidade.json");
+        JSONObject b=read(binding);
+        if(b.length()>0&&(!sha.equals(b.optString("sha256"))||!sys.equals(b.optString("system"))))throw new IOException("Conflito de versões");
+        owner=b.optString("owner",id);
+        if(!owner.startsWith("saf53:"+sys+":content://")||owner.length()>8192)throw new IOException();
+        JSONObject aliases=b.optJSONObject("aliases");
+        if(aliases==null)aliases=new JSONObject();
+        if(!aliases.has(key(id))){
+            aliases.put(key(id),id);
+            write(binding,b.put("system",sys).put("sha256",sha).put("owner",owner).put("aliases",aliases));
+        }
+        index=child(conf,"arquivos.json");
+        String uri=id.substring(("saf53:"+sys+":").length());
+        File files=c.getFilesDir();
+        if(sys.equals("vn")||sys.equals("rpgm")){
+            String digest=key(sys+"\n"+(sys.equals("vn")?id:uri));
+            roots.put("pc",new File(files,sys+"-data/"+digest));
+            roots.put("text",new File(files,"translation-data/"+sys+"/"+key(sys+"\n"+uri)));
+            controls.add(key(uri));
+            for(String name:new String[]{"Visual Novel","RPG Maker XP","RPG Maker VX","RPG Maker VX Ace","RPG Maker"})
+                controls.add(UUID.nameUUIDFromBytes((name+"\n"+uri).getBytes(UTF_8)).toString());
+        }else if(Arrays.asList("nes","snes","n64").contains(sys)){
+            roots.put("cart",new File(files,"cartridges/"+sys+"/"+sha));
+            controls.add(UUID.nameUUIDFromBytes((sys+"\n"+id).getBytes(UTF_8)).toString());
+        }
+        roots.put("profiles",new File(files,"control-profiles"));
+    }
+    String bucket(String scope,String rel){
+        if(scope.equals("profiles"))return "Confs";
+        if(scope.equals("text"))return "Traduções";
+        return rel.startsWith("slot-")||rel.startsWith("Slots/")||rel.contains("/Slots/")||rel.equals("continue.state")?"Slots":"Saves";
+    }
+    private void preferences(JSONObject state,boolean restore)throws Exception{
+        for(int i=-1;i<controls.size()*2;i++){
+            String prefix=sys+"."+sha+".";
+            String name=i<0?"forja-console-v1":(i%2==0?"forja-touch-v1-":"forja-pad-v1-")+controls.get(i/2);
+            SharedPreferences p=ctx.getSharedPreferences(name,Context.MODE_PRIVATE);
+            String index=String.valueOf(i);
+            if(restore){
+                JSONObject values=state.optJSONObject(index);
+                if(values==null)continue;
+                SharedPreferences.Editor edit=p.edit();
+                for(Iterator<String> it=values.keys();it.hasNext();){
+                    String k=it.next();
+                    if(p.contains(k)||(i<0&&!k.startsWith(prefix))||k.length()>300)continue;
+                    JSONArray pair=values.getJSONArray(k);
+                    switch(pair.getString(0)){
+                        case "Integer":edit.putInt(k,pair.getInt(1));break;
+                        case "Boolean":edit.putBoolean(k,pair.getBoolean(1));break;
+                        case "Float":edit.putFloat(k,(float)pair.getDouble(1));break;
+                        case "String":edit.putString(k,pair.getString(1));break;
+                    }
+                }
+                edit.apply();
+            }else{
+                JSONObject obj=new JSONObject();
+                for(Map.Entry<String,?> e:p.getAll().entrySet()){
+                    if(i<0&&!e.getKey().startsWith(prefix))continue;
+                    Object v=e.getValue();
+                    if(v!=null&&!(v instanceof Set))obj.put(e.getKey(),new JSONArray().put(v.getClass().getSimpleName()).put(v));
+                }
+                if(obj.length()>0)state.put(index,obj);
+            }
+        }
+    }
+    static boolean allowed(String scope,String rel){
+        if(scope.equals("profiles"))return rel.equals("library.json");
+        if(scope.equals("cart"))return rel.matches("cart\\.(sram|rtc)|continue\\.state|slot-[1-7](\\.current|-[0-9a-f-]{36}\\.(state|png))");
+        return !rel.endsWith(".partial")&&!rel.endsWith(".lock")&&!rel.endsWith(".tmp")&&!rel.startsWith(".");
+    }
+    void restore()throws Exception{
+        JSONObject doc=read(index);
+        if(!sha.equals(doc.optString("sha256")))return;
+        JSONObject settings=doc.optJSONObject("controls");
+        if(settings!=null)preferences(settings,true);
+        JSONArray list=doc.getJSONArray("files");
+        // Restore only into an absent data set. Never mix generations of slots.
+        for(Map.Entry<String,File> root:roots.entrySet()){
+            File target=root.getValue();String scope=root.getKey();
+            if(scope.equals("profiles")?new File(target,"library.json").exists():target.exists()&&target.list()!=null&&target.list().length>0)continue;
+            if(!target.getParentFile().isDirectory()&&!target.getParentFile().mkdirs())throw new IOException();
+            File stage=child(target.getParentFile(),".restore-"+UUID.randomUUID());
+            if(!stage.mkdir())throw new IOException();
+            try{
+                for(int i=0;i<list.length();i++){
+                    JSONObject item=list.getJSONObject(i);
+                    if(!scope.equals(item.getString("scope")))continue;
+                    String rel=item.getString("path"),hash=item.getString("hash");
+                    if(!allowed(scope,rel)||!hash.matches("[a-f0-9]{64}"))throw new IOException();
+                    File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");
+                    if(!hash.equals(sha(stored,stop)))throw new IOException("Cópia externa inválida");
+                    File dst=VnLaunchSource.within(stage,rel);
+                    if(!dst.getParentFile().isDirectory()&&!dst.getParentFile().mkdirs())throw new IOException();
+                    copyFile(stored,dst,stop,null,0,0);
+                }
+                if(stage.list()!=null&&stage.list().length>0){
+                    if(scope.equals("profiles")){
+                        directory(target.getParentFile(),target.getName());
+                        publish(child(stage,"library.json"),child(target,"library.json"),false);
+                    }else if(!target.exists())publish(stage,target,false);
+                    else if(target.list()!=null&&target.list().length==0)publish(stage,target,true);
+                }
+            }finally{if(stage.exists())ZipExtraction.remove(stage);}
+        }
+    }
+    void backup()throws Exception{
+        JSONArray list=new JSONArray();JSONObject controls=new JSONObject();
+        preferences(controls,false);
+        for(Map.Entry<String,File> root:roots.entrySet()){
+            if(!root.getValue().isDirectory())continue;
+            GameTree106 tree=new GameTree106(root.getValue(),stop);
+            for(File src:tree.items)if(src.isFile()){
+                String scope=root.getKey(),rel=tree.relative(src);
+                if(!allowed(scope,rel))continue;
+                String hash=sha(src,stop);
+                File dir=directory(home,bucket(scope,rel)),dst=child(dir,hash+".data");
+                if(!dst.exists()){
+                    File stage=child(dir,".forja-"+UUID.randomUUID());
+                    try{
+                        copyFile(src,stage,stop,null,0,0);
+                        if(!hash.equals(sha(stage,stop)))throw new IOException("Dados em uso");
+                        publish(stage,dst,false);
+                    }finally{stage.delete();}
+                }else if(!hash.equals(sha(dst,stop)))throw new IOException("Cópia externa danificada");
+                list.put(new JSONObject().put("scope",scope).put("path",rel).put("hash",hash));
+            }
+        }
+        if(list.length()==0&&controls.length()==0)return;
+        JSONObject next=new JSONObject().put("sha256",sha).put("files",list).put("controls",controls);
+        JSONObject previous=read(index);
+        if(previous.toString().equals(next.toString()))return;
+        File prior=child(conf,"anterior.json");
+        JSONObject old=read(prior);
+        if(previous.length()>0)write(prior,previous);
+        write(index,next);
+        // Only retire blobs owned by our now obsolete generation, after both
+        // newer manifests have been published. Never traverse unknown files.
+        if(sha.equals(old.optString("sha256"))&&old.optJSONArray("files")!=null){
+            Set<String> keep=new HashSet<>();
+            for(JSONObject active:new JSONObject[]{next,previous}){
+                JSONArray files=active.getJSONArray("files");
+                for(int i=0;i<files.length();i++)keep.add(files.getJSONObject(i).getString("hash"));
+            }
+            JSONArray expired=old.optJSONArray("files");
+            for(int i=0;i<expired.length();i++){
+                JSONObject entry=expired.getJSONObject(i);
+                String digest=entry.getString("hash");
+                if(!digest.matches("[a-f0-9]{64}")||keep.contains(digest))continue;
+                String scope=entry.getString("scope"),path=entry.getString("path");
+                if(!roots.containsKey(scope)||!allowed(scope,path))continue;
+                File file=child(directory(home,bucket(scope,path)),digest+".data");
+                if(file.isFile()&&sha(file,stop).equals(digest))file.delete();
+            }
+        }
+    }
+}

@@ -25,7 +25,25 @@ final class RetroSession {
     Bitmap frame;
     AudioTrack track;
     RetroSaves saves;
-    volatile int buttons;
+    volatile int buttons,stick;
+    private int fingers,physical;
+    void axes(boolean touch,float x,float y){
+        int packed=(Math.round(x*32767)<<16)|(Math.round(y*32767)&65535);
+        if(touch)fingers=packed;else physical=packed;
+        stick=fingers!=0?fingers:physical;
+    }
+    volatile boolean allowResume;
+    private long lastCheckpoint,checkpointFrame;
+    private boolean skipUntilPlaying;
+    void restart()throws Exception{
+        saves.abandon();RetroNative.reset();refreshFrame();
+        skipUntilPlaying=true;checkpointFrame=frames;
+    }
+    void checkpoint(){
+        if(!allowResume||!ready||skipUntilPlaying||frames==checkpointFrame)return;
+        try{saves.checkpoint();checkpointFrame=frames;}
+        catch(Exception e){host.notice("Continuidade indisponível. Verifique o espaço livre.");}
+    }
     volatile boolean playing,finished;
     volatile long frames;
     volatile int volume=100,speed=100,aspect,position;
@@ -36,8 +54,9 @@ final class RetroSession {
     private boolean opened,ready,running;
     private final File cart;
     private final String system;
+    private final boolean n64;
     RetroSession(RetroActivity a,SurfaceHolder surface){
-        host=a;holder=surface;system=a.system;
+        host=a;holder=surface;system=a.system;n64="n64".equals(system);
         cart=new File(a.getIntent().getStringExtra("rom"));
         thread.start();worker=new Handler(thread.getLooper());
     }
@@ -66,15 +85,21 @@ final class RetroSession {
                 report=system+" "+version+" "+abi;
                 ForjaDiagnostics116.begin(host,system,report);
                 File root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
-                saves=new RetroSaves(root,sha,version+"/"+abi);
-                RetroNative.open(system.equals("snes"),cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
+                saves=new RetroSaves(root,sha,version+"/"+abi+(n64?"/ram"+palette:""));
+                RetroNative.open(n64?2:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
                 opened=true;
                 updateAv();saves.battery(true);
                 report+=String.format(Locale.ROOT," %s %.3f FPS %.0f Hz",av[3]==1?"PAL":"NTSC",av[0],av[1]);
                 ForjaDiagnostics116.record(host,system,report);
-                for(int i=0;i<12&&frame==null;i++)advance(false);
+                for(int i=0;i<(n64?360:12)&&frame==null;i++)advance(false);
                 if(frame==null)throw new IOException("Sem vídeo");
                 ready=true;
+                try{
+                    if(!host.getIntent().getBooleanExtra("slots",false)&&saves.resume())advance(false);
+                }catch(IOException incompatible){
+                    host.runOnUiThread(host::resumeFailed);return;
+                }
+                allowResume=true;lastCheckpoint=System.nanoTime();checkpointFrame=frames;
                 host.runOnUiThread(host::onReady);
             }catch(Exception|LinkageError failure){fail(failure);}
         });
@@ -115,6 +140,7 @@ final class RetroSession {
         }
     }
     private void advance(boolean stream)throws IOException{
+        if(n64){int v=stick;RetroNative.axis(v>>16,(short)v);}
         int samples=RetroNative.run(buttons,audio,size);
         updateAv();
         if(size[0]>0&&size[1]>0){
@@ -153,9 +179,10 @@ final class RetroSession {
         public void run(){
             if(finished||!playing||!ready){running=false;return;}
             try{
-                advance(true);
+                advance(true);skipUntilPlaying=false;
                 long now=System.nanoTime();
                 if(now-persisted>30000000000L){flush();persisted=now;}
+                if(now-lastCheckpoint>120000000000L){checkpoint();lastCheckpoint=now;}
                 long period=Math.round(1e11/(av[0]*speed));
                 due=due==0||now-due>period*3?now+period:due+period;
                 worker.postDelayed(this,Math.max(0,(due-now)/1000000));
@@ -188,6 +215,7 @@ final class RetroSession {
         if(track!=null){track.release();track=null;}
     }
     private void fail(Throwable failure){
+        allowResume=false;
         ForjaDiagnostics116.record(host,system,"Falha "+failure.getClass().getSimpleName()+" em "+(ready?"execução":opened?"memória/AV":"inicialização"));
         host.runOnUiThread(()->host.failed(failure instanceof IOException?failure.getMessage():"Não foi possível executar este cartucho."));
     }
@@ -196,7 +224,7 @@ final class RetroSession {
         finished=true;playing=false;
         worker.post(()->{
             worker.removeCallbacksAndMessages(null);
-            releaseAudio();flush();ready=false;
+            releaseAudio();checkpoint();flush();ready=false;
             try{RetroNative.close();}catch(LinkageError ignored){}
             cart.delete();thread.quitSafely();
             host.runOnUiThread(host::closed);

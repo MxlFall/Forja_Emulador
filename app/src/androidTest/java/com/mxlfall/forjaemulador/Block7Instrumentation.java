@@ -25,6 +25,36 @@ public final class Block7Instrumentation extends Instrumentation {
         try{operation.run();}catch(IOException expected){rejected=true;}
         check(rejected,message);
     }
+    private static void vault106(android.content.Context context)throws Exception{
+        File root=java.nio.file.Files.createTempDirectory(context.getCacheDir().toPath(),"vault-test").toFile();
+        try{
+            android.content.Context sandbox=new android.content.ContextWrapper(context){
+                @Override public File getFilesDir(){return root;}
+            };
+            File console=GameTree106.directory(root,"Console");
+            String before="saf53:n64:content://test/before",after="saf53:n64:content://test/after";
+            String identity=GameTree106.key("106");
+            GameVault106 v=new GameVault106(sandbox,console,"n64",before,identity,()->false);
+            File saves=v.roots.get("cart");
+            check(saves.mkdirs(),"Synthetic private saves");
+            byte[] data={42,22,89,14};
+            GameTree106.atomic(new File(saves,"cart.sram"),data);
+            GameTree106.atomic(new File(saves,"continue.state"),data);
+            v.backup();
+            ZipExtraction.remove(saves);
+            GameVault106 recovered=new GameVault106(sandbox,console,"n64",after,identity,()->false);
+            check(v.home.equals(recovered.home),"Game alias");
+            recovered.restore();
+            check(java.util.Arrays.equals(data,java.nio.file.Files.readAllBytes(new File(saves,"cart.sram").toPath())),"Recover saves");
+            File state=new File(saves,"continue.state");
+            check(java.util.Arrays.equals(data,java.nio.file.Files.readAllBytes(state.toPath())),"Recover checkpoint");
+            GameTree106.atomic(state,new byte[]{1});recovered.restore();
+            check(state.length()==1,"Preserve conflict");
+            GameVault106 different=new GameVault106(sandbox,console,"n64",before,GameTree106.key("modified"),()->false);
+            check(!v.home.equals(different.home),"Separate versions");
+        }finally{ZipExtraction.remove(root);}
+    }
+
     private boolean storageOnly;
     @Override public void onCreate(Bundle arguments){
         super.onCreate(arguments);
@@ -85,6 +115,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 translation(new File(root,"rpgm"),true);
             }finally{remove(root);}
             diagnostics(context);
+            vault106(context);
             new com.mxlfall.forja.RetroAndroid(this).run();
             result.putString("forja_block7","PASS");
             result.putString("coverage","Launch cancellation, orientation, presplash, runtime isolation, button bitmaps, RPG metadata, local cover preview; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");

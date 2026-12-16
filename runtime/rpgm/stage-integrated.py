@@ -94,10 +94,12 @@ def classic_menu(src):
             ()->{closeDrawer();com.mxlfall.forja.RpgClassicPerformance.editGeneral(activity);},this::toggleSound,
             ()->{closeDrawer();ForjaPanels.translation(activity);},()->{closeDrawer();showKeyboard(false);},
             ()->{closeDrawer();ForjaPanels.restart(activity,()->{
+                if(!activity.checkpoint106(true))return;
                 activity.setResult(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);
                 MainActivity.nativeRequestQuit();
             });},this::confirmQuit);
 """)
+    src=replace(src,'item("Confirmar",()->MainActivity.nativeRequestQuit());','item("Confirmar",()->{activity.checkpoint106(false);activity.getWindow().getDecorView().postDelayed(MainActivity::nativeRequestQuit,400);});')
     return src
 
 def modern_menu(src):
@@ -134,6 +136,11 @@ def modern_menu(src):
         videoAudio=null;''')
     src=replace(src,'mp.setVolume(volume,volume);','videoAudio=mp;videoVolume=volume;applyVideoVolume();')
     src=replace(src,'            int renderLimit=','''            try(InputStream in=getAssets().open("forja-game-audio.js")){
+                ByteArrayOutputStream combined=new ByteArrayOutputStream();
+                combined.write(mediaPatch);combined.write(10);combined.write(readBounded(in,65536));
+                mediaPatch=combined.toByteArray();
+            }
+            try(InputStream in=getAssets().open("forja-continue.js")){
                 ByteArrayOutputStream combined=new ByteArrayOutputStream();
                 combined.write(mediaPatch);combined.write(10);combined.write(readBounded(in,65536));
                 mediaPatch=combined.toByteArray();
@@ -192,7 +199,9 @@ def modern_menu(src):
             ()->{closeDrawer();RpgModernPerformance.editGeneral(this);},this::toggleSound,
             ()->{closeDrawer();ForjaPanels.translation(this);},()->{closeDrawer();showKeyboard();},
             ()->{closeDrawer();ForjaPanels.restart(this,()->{
-                setResult(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);finish();
+                web.evaluateJavascript("window.ForjaContinue106?window.ForjaContinue106(true):true",ok->{
+                    if("true".equals(ok)){setResult(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);finish();}
+                });
             });},this::quit);
     }
 """)
@@ -252,6 +261,11 @@ def stage_classic_java(out):
                 if(!extractOnly&&com.mxlfall.forjaemulador.ForjaTranslations.enabled(dir))com.mxlfall.forjaemulador.ForjaTranslations.writeClassicPatch(dir,patch);
                 String installTranslation="\\nForjaRpgTranslations.install("+rgss+", "+rubyPath(patch)+", "+rubyPath(raw)+", "+extracting+", "+extractOnly+")\\n";
                 out.write(installTranslation.getBytes(StandardCharsets.UTF_8));
+                if(!extracting&&recovery==null){
+                    String identity=i.getStringExtra("forja_content");
+                    if(identity!=null&&identity.matches("[a-f0-9]{64}"))
+                        out.write(("\\nForjaContinue.install(Graphics, "+rubyPath(saves)+", "+rgss+", '"+identity+"')\\n").getBytes(StandardCharsets.UTF_8));
+                }
                 if(!extractOnly&&extracting&&!request.delete())throw new IOException("Não foi possível consumir o pedido de extração.");
             }
         }
@@ -271,7 +285,13 @@ def stage_classic_java(out):
     # than extracting a file to nativeLibraryDir. SDL's existing loader and the
     # package verifier check the actual library, not its extraction policy.
     src=replace(src,'            if(!new File(getApplicationInfo().nativeLibraryDir,"libmkxp-z.so").isFile())\n                throw new IllegalStateException("Motor RGSS indisponível nesta arquitetura.");\n','')
-    src=replace(src,'    @Override protected void onCreate(Bundle state){','    @Override protected void onCreate(Bundle state){\n        com.mxlfall.forjaemulador.RpgSettings116.applyOrientation(this);\n        com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"rpgm");')
+    src=replace(src,'    @Override protected void onCreate(Bundle state){','''    boolean checkpoint106(boolean restart){
+        if(activeSaves==null)return false;
+        File flag=new File(activeSaves,restart?"restart.flag":"checkpoint.flag");
+        try{return flag.isFile()||flag.createNewFile();}catch(java.io.IOException e){return false;}
+    }
+    @Override protected void onCreate(Bundle state){''')
+    src=replace(src,'    @Override protected void onCreate(Bundle state){' ,'    @Override protected void onCreate(Bundle state){\n        com.mxlfall.forjaemulador.RpgSettings116.applyOrientation(this);\n        com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"rpgm");')
     src=replace(src,'            Log.e("ForjaRGSS","Falha ao preparar jogo",e);','            com.mxlfall.forjaemulador.ForjaDiagnostics116.failure(this,"rpgm",e);\n            Log.e("ForjaRGSS","Falha ao preparar jogo",e);')
     src=replace(src,'            generation=prepared.getInt("rgss");','            generation=prepared.getInt("rgss");\n            com.mxlfall.forjaemulador.ForjaDiagnostics116.record(this,"rpgm","RGSS "+generation+" preparado");')
     (native/"MainActivity.java").write_text(src,encoding="utf-8")
@@ -376,7 +396,11 @@ def stage(out,rgss):
     for name in classes:shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
     shutil.copy2(HERE/"RpgRuntimePaths113.java",java/"RpgRuntimePaths113.java")
     src=(JAVA/"RpgModernActivity.java").read_text(encoding="utf-8")
-    src=replace(src,'        super.onCreate(state);','        com.mxlfall.forjaemulador.RpgSettings116.applyOrientation(this);\n        super.onCreate(state);\n        com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"rpgm");')
+    src=replace(src,'    public final class SaveBridge {','''    public final class SaveBridge {
+        @JavascriptInterface public String identity106(){return getIntent().getStringExtra("forja_content");}''')
+    src=replace(src,'drawerItem("Confirmar",()->finish());drawerItem("Cancelar",()->renderHomeMenu());',
+        'drawerItem("Confirmar",()->web.evaluateJavascript("window.ForjaContinue106&&window.ForjaContinue106(false)",ignored->finish()));drawerItem("Cancelar",()->renderHomeMenu());')
+    src=replace(src,'        super.onCreate(state);' ,'        com.mxlfall.forjaemulador.RpgSettings116.applyOrientation(this);\n        super.onCreate(state);\n        com.mxlfall.forjaemulador.ForjaDiagnostics116.install(this,"rpgm");')
     src=replace(src,'        universalControls=state.universalActive;\n        Map<String,String> values=state.inherited(system,gameId);','        boolean launcherUniversal=getIntent().getBooleanExtra("forja_universal112",false);\n        universalControls=state.universalActive||launcherUniversal;\n        Map<String,String> values=com.mxlfall.forjaemulador.RpgSettings116.controls(this,state.inherited(system,gameId),state.universalActive);')
     src=replace(src,'int renderLimit=RpgModernPerformance.limit(this,home);','int renderLimit=com.mxlfall.forjaemulador.RpgSettings116.modern(this,RpgModernPerformance.limit(this,home));')
     src=replace(src,'        if(diagnosticFile==null)return;','        com.mxlfall.forjaemulador.ForjaDiagnostics116.record(this,"rpgm",message);\n        if(diagnosticFile==null)return;')
@@ -399,6 +423,7 @@ def stage(out,rgss):
     assets=out/"assets"
     for name in ("forja-modern-save.js","forja-modern-media.js","forja-modern-performance.js","forja-desktop.js"):
         shutil.copy2(LEGACY/"app/src/main/assets"/name,assets/name)
+    shutil.copy2(HERE/"continue.js",assets/"forja-continue.js")
     shutil.copy2(HERE/"forja-game-audio.js",assets/"forja-game-audio.js")
     with zipfile.ZipFile(assets/"forja-art/Forja_Botoes.zip") as art:
         (assets/"forja-oval.png").write_bytes(art.read("14_forja/forja.png"))
@@ -430,7 +455,7 @@ def stage(out,rgss):
             if target.exists() or "jni/"+rel.as_posix() in occupied:raise RuntimeError("Engine collision: "+str(rel))
             target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(item,target)
         shutil.copytree(rgss/"assets/forja-rpg-buttons",assets/"forja-rpg-buttons")
-        (assets/"forja-rpg-save-router.rb").write_bytes((LEGACY/"runtime/forja_rpg_saves.rb").read_bytes()+b"\n"+(LEGACY/"runtime/rpgm/forja_dialogue_mask_experiment.rb").read_bytes()+b"\n"+(HERE.parent/"translation/rgss-translations.rb").read_bytes())
+        (assets/"forja-rpg-save-router.rb").write_bytes((LEGACY/"runtime/forja_rpg_saves.rb").read_bytes()+b"\n"+(LEGACY/"runtime/rpgm/forja_dialogue_mask_experiment.rb").read_bytes()+b"\n"+(HERE.parent/"translation/rgss-translations.rb").read_bytes()+b"\n"+(HERE/"continue.rb").read_bytes())
         license_dir=assets/"licenses/rgss";license_dir.mkdir(parents=True)
         shutil.copy2(rgss/"LICENSE.mkxp-z",license_dir/"LICENSE.mkxp-z")
         shutil.copy2(LEGACY/"tools/rpgm-source-lock.json",license_dir/"source-lock.json")

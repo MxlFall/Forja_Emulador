@@ -29,6 +29,20 @@ public final class CartridgeTest {
             try{Cartridge105.prepare(root,new ByteArrayInputStream(bytes,0,bytes.length-1),"nes","probe."+ext);throw new AssertionError();}
             catch(Cartridge105.Invalid expected){}
         }
+        byte[] z=com.mxlfall.forja.N64Probe.image();
+        String canonical=null;
+        for(int flip:new int[]{0,1,3}){
+            byte[] copy=new byte[z.length];
+            for(int i=0;i<z.length;i++)copy[i]=z[i^flip];
+            String ext=flip==0?"z64":flip==1?"v64":"n64";
+            Cartridge105 c=Cartridge105.prepare(root,new ByteArrayInputStream(copy),"n64","test."+ext);
+            if(canonical==null)canonical=c.hash;
+            if(!c.hash.equals(canonical)||!c.title.equals("FORJA VI AND SI TEST")||!Arrays.equals(z,Files.readAllBytes(c.file.toPath())))throw new AssertionError("byte order");
+            if(!"NTSC".equals(Cartridge105.header64(c.file)[1]))throw new AssertionError("region");
+            copy[0]^=1;
+            try{Cartridge105.prepare(root,new ByteArrayInputStream(copy),"n64","test."+ext);throw new AssertionError();}
+            catch(Cartridge105.Invalid expected){}
+        }
         for(File file:root.listFiles())file.delete();root.delete();
         System.out.println("Cartridge import: NES 2.0, SNES, copier, invalid and truncated passed");
     }

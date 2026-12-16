@@ -14,15 +14,17 @@ final class Cartridge105 {
     private Cartridge105(File f,String h,String t){file=f;hash=h;title=t;}
     static boolean accepts(String system,String name){
         String n=name.toLowerCase(Locale.ROOT);
+        if("n64".equals(system))return n.endsWith(".n64")||n.endsWith(".z64")||n.endsWith(".v64");
         return "nes".equals(system)?(n.endsWith(".nes")||n.endsWith(".fds")||n.endsWith(".unf")||n.endsWith(".unif")):"snes".equals(system)&&(n.endsWith(".sfc")||n.endsWith(".smc"));
     }
     static Cartridge105 prepare(File cache,InputStream stream,String system,String name)throws Exception{
-        if(!accepts(system,name))throw new Invalid("Use NES, UNIF, FDS, SFC ou SMC.");
-        boolean nes="nes".equals(system);
-        File file=File.createTempFile("cart-",name.substring(name.lastIndexOf('.')).toLowerCase(Locale.ROOT),cache);
+        if(!accepts(system,name))throw new Invalid("Use NES, UNIF, FDS, SFC, SMC, N64, V64 ou Z64.");
+        boolean nes="nes".equals(system),n64="n64".equals(system);
+        File file=File.createTempFile("cart-",n64?".z64":name.substring(name.lastIndexOf('.')).toLowerCase(Locale.ROOT),cache);
         boolean success=false;
         try{
             try(FileOutputStream out=new FileOutputStream(file)){
+                if(n64)normalize64(stream,out);else {
                 byte[] buf=new byte[65536];int total=0,n;
                 while((n=stream.read(buf))!=-1){
                     total+=n;
@@ -30,7 +32,8 @@ final class Cartridge105 {
                     out.write(buf,0,n);
                 }
             }
-            String title=inspect(file,nes);
+            }
+            String title=n64?header64(file)[0]:inspect(file,nes);
             MessageDigest hash=MessageDigest.getInstance("SHA-256");
             try(InputStream in=new FileInputStream(file)){
                 byte[] buf=new byte[65536];int n;
@@ -41,6 +44,41 @@ final class Cartridge105 {
             success=true;
             return new Cartridge105(file,id.toString(),title);
         }finally{if(!success)file.delete();}
+    }
+    static void normalize64(InputStream stream,OutputStream out)throws IOException{
+        byte[] buf=new byte[65536];int total=0,flip=0;
+        while(true){
+            int n=0,len;
+            while(n<buf.length&&(len=stream.read(buf,n,buf.length-n))>0)n+=len;
+            if(n==0)break;
+            if((n&3)!=0||total+n>64*1024*1024)throw new Invalid("Tamanho N64 inválido. Limite de 64 MiB.");
+            if(total==0){
+                int mark=java.nio.ByteBuffer.wrap(buf).getInt();
+                if(mark==0x37804012)flip=1;
+                else if(mark==0x40123780)flip=3;
+                else if(mark!=0x80371240)throw new Invalid("Cabeçalho N64 inválido.");
+            }
+            if(flip!=0)for(int i=0;i<n;i++)if((i^flip)>i){
+                byte b=buf[i];buf[i]=buf[i^flip];buf[i^flip]=b;
+            }
+            out.write(buf,0,n);total+=n;
+        }
+        if(total<65536||(total&511)!=0)throw new Invalid("Imagem N64 incompleta.");
+    }
+    static String[] header64(File file)throws IOException{
+        try(DataInputStream in=new DataInputStream(new FileInputStream(file))){
+            byte[] header=new byte[64];in.readFully(header);
+            int mark=java.nio.ByteBuffer.wrap(header).getInt();
+            int flip=mark==0x80371240?0:mark==0x37804012?1:mark==0x40123780?3:-1;
+            if(flip<0||file.length()<65536||file.length()>64*1024*1024||(file.length()&511)!=0)
+                throw new Invalid("Cabeçalho ou tamanho N64 inválido.");
+            byte[] title=new byte[20];for(int i=0;i<20;i++)title[i]=header[(32+i)^flip];
+            String text=new String(title,StandardCharsets.US_ASCII).trim();
+            char region=(char)(header[62^flip]&255);
+            return new String[]{text.matches("[ -~]{2,20}")?text:"",
+                "DFIPSU XY".replace(" ","").indexOf(region)>=0?"PAL":"ABCEGJKLN".indexOf(region)>=0?"NTSC":"",
+                Integer.toString(header[63^flip]&255)};
+        }
     }
     private static long size(int low,int high,int unit){
         if(high!=15)return (low+256L*high)*unit;

@@ -21,7 +21,7 @@ final class LocalGameDiscovery121 {
     }
     static boolean ignored(File f){
         String n=f.getName().toLowerCase(Locale.ROOT);
-        return n.startsWith(".")&&!n.equals(".forja")||n.equals("- dados")||n.equals("- dados dos jogos")||n.equals("- capturas de tela")||n.equals("capturas de tela")||n.equals("covers")||n.equals("capas");
+        return n.startsWith(".")&&!n.equals(".forja")||n.equals("- dados")||n.equals("- dados dos jogos")||n.equals("- capturas de tela")||n.equals("capturas de tela")||n.equals("covers")||n.equals("capas")||Arrays.asList("saves","slots","confs","backups","traduções","traducoes").contains(n);
     }
     static Game pc(File root)throws IOException{
         if(!safe(root)||!root.isDirectory())return null;

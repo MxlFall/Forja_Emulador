@@ -30,13 +30,14 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private SharedPreferences prefs;
     private String game;
     private ResultReceiver completion;
-    private boolean disk;
+    private boolean disk,n64;
     private static final int BIOS_REQUEST=105;
     // IDs mirror the Libretro joypad constants, encoded as positive bit masks.
     private static final int[] KEYS={256,1,8,4,64,16,128,32,512,2,1024,2048};
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
         system=getIntent().getStringExtra("system");
+        n64="n64".equals(system);
         completion=getIntent().getParcelableExtra("ready");
         prefs=getSharedPreferences("forja-console-v1",0);
         game=system+"."+getIntent().getStringExtra("sha");
@@ -67,6 +68,11 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         setContentView(root);
         apply();
         if(disk&&!session.hasBios())chooseBios();
+        else beginSession();
+    }
+    private void beginSession(){
+        int preset=setting("preset",getIntent().getIntExtra("preset",1));
+        if(n64)session.start(0,setting("resolution",preset==2?2:1),setting("ram4",0));
         else session.start(setting("region",0),setting("crop",0),setting("palette",0));
     }
     private void chooseBios(){
@@ -84,7 +90,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         session.worker.post(()->{
             try(InputStream in=getContentResolver().openInputStream(data.getData())){
                 session.importBios(in);
-                session.start(setting("region",0),setting("crop",0),setting("palette",0));
+                beginSession();
             }catch(Exception invalid){
                 runOnUiThread(()->{if(!ending){notice("BIOS inválida ou ilegível.");chooseBios();}});
             }
@@ -99,19 +105,21 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         });
         root.addView(overlay);
         boolean snes=system.equals("snes");
-        ForjaProfileRules.CommandEngine engine=snes?ForjaProfileRules.CommandEngine.SNES:ForjaProfileRules.CommandEngine.NES;
+        ForjaProfileRules.CommandEngine engine=n64?ForjaProfileRules.CommandEngine.N64:snes?ForjaProfileRules.CommandEngine.SNES:ForjaProfileRules.CommandEngine.NES;
         String[] ids=ForjaProfileRules.commandIds(engine),labels=ForjaProfileRules.commandLabels(engine);
-        int[] codes=Arrays.copyOf(KEYS,ids.length);
+        int[] codes=n64?new int[]{1,2,8,4096,64,16,128,32,4,8192,512,256,1024,2048}:Arrays.copyOf(KEYS,ids.length);
         int[][] xy={{12,54},{54,12},{124,10},{124,10},{10,54},{52,96},{94,54},{52,12},{54,96},{96,54},{16,154},{16,154}};
+        if(n64)xy=new int[][]{{12,16},{60,16},{125,10},{82,158},{10,54},{52,96},{94,54},{52,12},
+            {16,158},{150,158},{58,158},{58,70},{100,114},{16,114}};
         View[] arrows=new View[4];
         for(int i=0;i<ids.length;i++){
             int x=xy[i][0],y=xy[i][1];
-            if(!snes&&i==0)y=30;
-            if(!snes&&i==1){x=66;y=30;}
-            ImageView key=button(ids[i],labels[i],"06_nintendo/"+ForjaProfileRules.CART_ART[i]+".png");
-            boolean bar=i==2||i==3||i>=10;
-            if(i==2||i==3)x=150;
-            overlay.addControl(ids[i],labels[i],key,bar?54:42,bar?26:42,i<3||i==8||i==9||i==11,x,y,100,75);
+            if(!snes&&!n64&&i==0)y=30;
+            if(!snes&&!n64&&i==1){x=66;y=30;}
+            ImageView key=button(ids[i],labels[i],"06_nintendo/"+(n64?ForjaProfileRules.N64_ART:ForjaProfileRules.CART_ART)[i]+".png");
+            boolean bar=i==2||i==3||(n64?i==8||i==9:i>=10);
+            if(!n64&&(i==2||i==3))x=150;
+            overlay.addControl(ids[i],labels[i],key,bar?54:42,bar?26:42,n64?i<3||i>=9:i<3||i==8||i==9||i==11,x,y,100,75);
             if(i>=4&&i<=7)arrows[i-4]=key;
         }
         if(disk){
@@ -130,6 +138,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         overlay.addJoystick(input,64,16,128,32,arrows,100,65);
         overlay.addGamepad(input,codes);
         overlay.enableHeldCombos(input,codes);
+        if(n64)overlay.connectAxes((x,y)->session.axes(true,x,y),(x,y)->session.axes(false,x,y));
         View forja=launcher("forja","Forja","14_forja/forja.png",30,this::menu);
         View capture=launcher("capture","Captura","14_forja/captura_de_tela.png",-30,this::capture);
         overlay.setLauncherActions(forja,capture);
@@ -164,6 +173,13 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         View v=button(id,label,path);
         v.setOnClickListener(k->{if(ready&&!inMenu&&!editing&&!ending)run.run();});
         overlay.addControl(id,label,v,46,26,n%2==0,150+50*(n/4),55+32*((n/2)%2));return v;
+    }
+    void resumeFailed(){
+        if(ending)return;
+        dialog(this).setTitle("Continuidade incompatível ou danificada")
+            .setMessage("O último estado não pôde ser recuperado. Iniciar normalmente e manter os saves e slots?")
+            .setPositiveButton("Iniciar",(d,i)->{session.allowResume=true;onReady();})
+            .setNegativeButton("Voltar",(d,i)->leave()).setOnCancelListener(d->leave()).show();
     }
     void onReady(){
         if(ending)return;
@@ -205,7 +221,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         sync();
     }
     @Override protected void onPause(){
-        resumed=false;sync();manager.abandonAudioFocusRequest(focusRequest);super.onPause();
+        resumed=false;sync();session.worker.post(session::checkpoint);manager.abandonAudioFocusRequest(focusRequest);super.onPause();
     }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         if(disk&&session.playing&&(event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_L1||event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_R1)){
@@ -279,7 +295,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     }
     private void exit(){confirm("Sair do jogo?",this::leave,this::menu);}
     private void restart(){
-        confirm("Reiniciar o jogo?",()->operation(()->{RetroNative.reset();session.refreshFrame();},"Jogo reiniciado",this::resumeGame),this::menu);
+        confirm("Reiniciar o jogo?",()->operation(()->{session.restart();},"Jogo reiniciado",this::resumeGame),this::menu);
     }
     interface Job{void run()throws Exception;}
     private void operation(Job job,String success,Runnable after){
@@ -379,7 +395,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             else edit.putInt(scope+"."+key,values==null?i:values[i]);
             if(key.equals("preset"))edit.remove(scope+".filter");
             edit.apply();apply();
-            if(key.equals("region")||key.equals("crop")||key.equals("palette"))notice("Ajuste aplicado na próxima abertura.");
+            if(key.equals("region")||key.equals("crop")||key.equals("palette")||key.equals("ram4")||key.equals("resolution"))notice("Ajuste aplicado na próxima abertura.");
             back.run();
         }).setOnCancelListener(d->back.run()).show();
     }
@@ -387,8 +403,10 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         pauseMenu();Runnable back=()->settings(scope);
         String[] names={"Predefinição","Proporção","Filtro","Posição","Região ao abrir","Volume","Silenciar",
             "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles"};
+        if(n64){names[15]="Resolução interna ao abrir";names[16]="Memória ao abrir";}
         ArrayList<String> rows=new ArrayList<>(Arrays.asList(names));
-        if(!system.equals("nes"))rows.remove(names[16]);
+        if(n64)rows.remove(names[4]);
+        if(!system.equals("nes")&&!n64)rows.remove(names[16]);
         if(scope.equals(game))rows.remove(names[17]);
         dialog(this).setTitle(scope.equals(game)?"Configurações do jogo":scope.equals(system)?system.toUpperCase(Locale.ROOT):"Configurações gerais")
             .setItems(rows.toArray(new String[0]),(d,index)->{
@@ -402,8 +420,8 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
                     case 5:choice(scope,"volume",names[i],new String[]{"25%","50%","75%","100%"},new int[]{25,50,75,100},back);break;
                     case 6:choice(scope,"mute",names[i],new String[]{"Não","Sim"},null,back);break;
                     case 7:choice(scope,"speed",names[i],new String[]{"50%","75%","100%","125%","150%","200%"},new int[]{50,75,100,125,150,200},back);break;
-                    case 15:choice(scope,"crop",names[i],new String[]{"Padrão do núcleo","Sem corte","Cortar 12 linhas por lado"},null,back);break;
-                    case 16:choice(scope,"palette",names[i],new String[]{"Original","RGB","PAL"},null,back);break;
+                    case 15:if(n64){choice(scope,"resolution",names[i],new String[]{"320 × 240","640 × 480"},new int[]{1,2},back);break;}choice(scope,"crop",names[i],new String[]{"Padrão do núcleo","Sem corte","Cortar 12 linhas por lado"},null,back);break;
+                    case 16:if(n64){choice(scope,"ram4",names[i],new String[]{"8 MB • Expansion Pak","4 MB • sem expansão"},null,back);break;}choice(scope,"palette",names[i],new String[]{"Original","RGB","PAL"},null,back);break;
                     default:
                         // Native dialogs own window focus. Resume only once the last one closes.
                         resumeGame();

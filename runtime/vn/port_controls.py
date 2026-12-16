@@ -39,7 +39,7 @@ def controls(generation):
         if _forja_fps in (15, 20, 30, 60):''')
     # Use the existing runtime settings screen and its atomic JSON writer.
     src=replace(src,'fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG", "{}"))','fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG" if scope == "general" else "FORJA_CONFIG", "{}"))')
-    src=replace(src,'                if command == "advance":','                if command == "restart_game":\n                    return Confirm("Reiniciar o jogo? O progresso não salvo será perdido.", yes=Function(renpy.full_restart))()\n                if command == "advance":')
+    src=replace(src,'                if command == "advance":','                if command == "restart_game":\n                    return Confirm("Reiniciar o jogo? O progresso não salvo será perdido.", yes=Function(_forja_restart))()\n                if command == "advance":')
     # Only expose settings actually applied by this integrated runtime.
     src=replace(src,'for title, key in [("Economizar memória", "lowMemory"), ("Reduzir transições", "reduceTransitions"), ("Mostrar controles ao iniciar", "gamepad")]:',
                 'for title, key in [("Reduzir transições e mostrar texto imediato", "reduceTransitions")]:')
@@ -131,6 +131,9 @@ screen forja_edge_bridge():''')
                     prefix+"except Exception:"+prefix+"    pass"+mark)
     # Python 2 (Ren'Py 7) has no ZipExtFile context manager on some builds.
     src=replace(src,'                    with archive.open(info) as image:', '                    from contextlib import closing\n                    with closing(archive.open(info)) as image:')
+    src=replace(src,'        def _forja_poll_bridge(_initialized=[False]):',(HERE/"continue.rpy.inc").read_text(encoding="utf-8")+'        def _forja_poll_bridge(_initialized=[False]):')
+    src=replace(src,'            _forja_poll_input()','            _forja_poll_input()\n            _forja_checkpoint()')
+    src=replace(src,'                    return Quit(confirm=True)()', '                    _forja_checkpoint(True)\n                    return Quit(confirm=True)()')
     return src
 
 def panel_section(src,begin,end,value):

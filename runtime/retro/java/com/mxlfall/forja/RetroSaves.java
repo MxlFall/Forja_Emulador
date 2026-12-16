@@ -95,6 +95,22 @@ final class RetroSaves {
             throw new IOException("Estado rejeitado");
         }
     }
+    private File resumeFile(){return new File(root,"continue.state");}
+    void checkpoint()throws Exception{write(resumeFile(),format,RetroNative.get(2));}
+    void abandon()throws IOException{
+        File f=resumeFile();
+        if(f.exists())Files.move(f.toPath(),new File(root,"previous.state").toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+    }
+    boolean resume()throws Exception{
+        if(!resumeFile().isFile())return false;
+        byte[] state=read(resumeFile(),format),initial=RetroNative.get(2);
+        if(initial==null)throw new IOException("Motor ainda não está pronto");
+        if(!RetroNative.put(2,state)){
+            if(!RetroNative.put(2,initial))throw new IllegalStateException("Falha ao recuperar estado inicial");
+            throw new IOException("Estado rejeitado");
+        }
+        return true;
+    }
     void delete(int slot)throws IOException{
         Pair old=current(slot);
         if(old!=null){Files.delete(pointer(slot).toPath());old.remove();}

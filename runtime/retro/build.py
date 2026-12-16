@@ -13,6 +13,11 @@ def output(*cmd):
 def digest(src):
     h=hashlib.sha256()
     for name in sorted(output('git','-C',src,'ls-files','-z').rstrip('\0').split('\0')):
+        if name=='mupen64plus-rsp-paraLLEl/lightning/gnulib':
+            # Upstream gitlink, unused (parallel RSP disabled). Do not fetch submodules.
+            if (src/name).exists() and any((src/name).iterdir()):raise ValueError(name)
+            h.update(name.encode()+b'\0'+output('git','-C',src,'rev-parse','HEAD:'+name).encode())
+            continue
         h.update(name.encode()+b'\0'+hashlib.sha256((src/name).read_bytes()).digest())
     return h.hexdigest()
 
@@ -34,7 +39,34 @@ def compile_lib(name,src,out,tools,target):
     flags=['-O2','-DNDEBUG','-fPIC','-fno-strict-aliasing','-ffunction-sections','-fdata-sections']
     link=['-shared','-Wl,--no-undefined,--gc-sections,-z,max-page-size=16384','-Wl,-soname,'+out.name]
     if not host:link+=['-static-libstdc++','-Wl,--exclude-libs,ALL']
+    if name=='n64':
+        with tempfile.TemporaryDirectory() as tmp:
+            work=Path(tmp)/'source'
+            shutil.copytree(src,work,ignore=shutil.ignore_patterns('.git','*.o','*.so'))
+            source=work/'libretro/libretro.c'
+            text=source.read_text()
+            start=text.index('bool retro_unserialize(')
+            end=text.index('\n}',start)
+            segment=text[start:end]
+            if segment.count('return true;')!=1:raise RuntimeError('N64 load contract changed')
+            source.write_text(text[:start]+segment.replace('return true;','return !!retro_savestate_result;')+text[end:])
+            args=['make','-C',work,'-s','-j'+str(min(os.cpu_count() or 2,4)), 'platform=unix','FORCE_GLES3=1',
+                  'GIT_VERSION=8623e49','TARGET=libforja_n64.so']
+            if host:
+                args+=['WITH_DYNAREC=none','EGL_LIB=-l:libEGL.so.1','GL_LIB=-l:libGL.so.1',
+                       'CPPFLAGS=-DNO_ASM -DEGL_EGLEXT_PROTOTYPES',
+                       'CPUOPTS=-O2 -fPIC -fcommon -DNDEBUG -fsigned-char -fno-strict-aliasing -fvisibility=hidden']
+            else:
+                arch={'aarch64-linux-android':'aarch64','armv7a-linux-androideabi':'arm','x86_64-linux-android':'x86_64'}[target]
+                args+=['ANDROID=1','ARCH='+arch,'WITH_DYNAREC='+('none' if arch=='x86_64' else arch),
+                    'CC='+cc,'CXX='+cxx,'GL_LIB=-lGLESv3',
+                    'CPPFLAGS='+('-DNO_ASM ' if arch=='x86_64' else '')+'-DEGL_EGLEXT_PROTOTYPES -I./GLideN64/src/GLideNHQ/inc',
+                    'LDFLAGS=-shared -Wl,--version-script=libretro/link.T -Wl,--no-undefined,-z,max-page-size=16384,-soname,libforja_n64.so -lEGL -llog -ldl -landroid -static-libstdc++']
+            run(*args,'all')
+            shutil.copy(work/'libforja_n64.so',out)
+        return verify(name,out,tools)
     if name=='retro':
+        link+=['-l:libEGL.so.1','-l:libGL.so.1'] if host else ['-lEGL','-lGLESv3']
         files=[str(ROOT/'frontend.cpp')]
         flags+=['-I'+str(src/'src/drivers/libretro/libretro-common/include'),'-fvisibility=hidden','-std=c++17']
         if host:
@@ -56,14 +88,17 @@ def compile_lib(name,src,out,tools,target):
         with ThreadPoolExecutor(max_workers=min(os.cpu_count() or 2,6)) as workers:
             files=list(workers.map(compile_unit,enumerate(files)))
         run(cc if name=='nes' else cxx,*link,*files,'-o',out,'-lm','-ldl')
-    if not host:
+    verify(name,out,tools)
+
+def verify(name,out,tools):
+    if tools:
         run(tools/'llvm-strip','--strip-unneeded',out)
         info=output(tools/'llvm-readelf','-d','-l','--dyn-syms','-W',out)
         deps=set(re.findall(r'NEEDED.*?\[(.*?)\]',info))
-        if deps-{'libc.so','libdl.so','libm.so','liblog.so'}:raise RuntimeError(deps)
+        if deps-{'libc.so','libdl.so','libm.so','liblog.so','libGLESv3.so','libGLESv2.so','libEGL.so','libandroid.so'}:raise RuntimeError(deps)
         for line in info.splitlines():
             if line.strip().startswith('LOAD ') and int(line.split()[-1],16)<16384:raise RuntimeError(line)
-        required=(['Java_com_mxlfall_forja_RetroNative_'+m for m in ['open','run','av','get','put','close','reset']]
+        required=(['Java_com_mxlfall_forja_RetroNative_'+m for m in ['open','run','axis','av','get','put','close','reset']]
             if name=='retro' else re.findall(r'FN\((retro_\w+)\)',(ROOT/'frontend.cpp').read_text()))
         for symbol in required:
             if not re.search(r'\b'+symbol+r'\b',info):raise RuntimeError(symbol)
@@ -104,11 +139,11 @@ def main():
         shutil.copy(llvm/'NOTICE',notices/'llvm.txt')
     for key,row in rows.items():
         for f in row['notices']:
-            shutil.copy(src[key]/f,notices/(key+'-'+Path(f).name+'.txt'))
+            shutil.copy(src[key]/f,notices/(key+'-'+(f.replace('/','-') if key=='n64' else Path(f).name)+'.txt'))
     for abi in (['host'] if args.host else list(ABIS)[:2 if args.arm_only else 3]):
         tools=None if args.host else Path(os.environ['ANDROID_HOME'])/'ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin'
         dest=out/'jni'/abi
         dest.mkdir(parents=True,exist_ok=True)
-        for name in ['retro','nes','snes']:
+        for name in ['retro','nes','snes','n64']:
             compile_lib(name,src.get(name,src['nes']),dest/('libforja_'+name+'.so'),tools,ABIS.get(abi))
 if __name__=='__main__':main()

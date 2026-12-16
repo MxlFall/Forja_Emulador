@@ -1,5 +1,13 @@
 # Forja — Progresso e continuidade
 
+## 1.0.6 · Biblioteca, controles e Nintendo 64
+
+Base 9f520dc. A varredura da pasta autorizada reutiliza o reconhecimento local e mantém a inspeção limitada dos pacotes. A busca geral permanece só para jogos descompactados. O seletor manual usa os quatro leitores existentes, área temporária na .Forja e confirmação de destino. Arquivos associados de discos sem conjunto inequívoco exigem organização manual.
+
+A pasta individual conserva a identificação legada. Confs/identidade.json registra conteúdo e aliases. Confs/arquivos.json aponta para cópias verificadas, com a geração anterior mantida. A recuperação exige a mesma .Forja autorizada e acesso direto de leitura e escrita. Após reinstalação, autorize e escaneie. Havendo conflito, os dados privados existentes têm prioridade. Não há garantia de gravação após encerramento forçado. As capas externas mantêm os originais em Capas.
+
+A continuidade usa um estado separado por jogo. Ren’Py usa a última interação salvável e RPG Maker usa um ponto seguro do mapa. Plugins personalizados podem impedir a captura. Para os cartuchos, consulte runtime/retro/README.md. Verificação em dispositivo físico e SD removível pendente.
+
 Atualização: 16/12/2026.
 
 ## Referências oficiais

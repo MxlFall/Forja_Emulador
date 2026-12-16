@@ -22,7 +22,7 @@ for engine in ("7", "8"):
     src = controls(engine)
     assert "Function(_forja_poll_held" not in src
     with tempfile.TemporaryDirectory() as folder:
-        config = SimpleNamespace(periodic_callbacks=[])
+        config = SimpleNamespace(periodic_callbacks=[],start_callbacks=[])
         ns = dict(_forja_bridge=folder, _forja_os=os, _forja_json=json, config=config)
         start = src.index("        _forja_keys_path = ")
         end = src.index("        def _forja_poll_bridge", start)
@@ -65,7 +65,7 @@ for engine in ("7", "8"):
         ns.update(FileLoad=Load, _forja_slot_name=lambda n: "forja-"+n,
                   _forja_poll_input=lambda: None, _forja_write_state=lambda *args: None,
                   _forja_slot_revision=lambda name: "current", _forja_slot_occupied=lambda name: True,
-                  renpy=SimpleNamespace(game=SimpleNamespace(CONTROL_EXCEPTIONS=(RestartContext,)),
+                  renpy=SimpleNamespace(game=SimpleNamespace(interface=SimpleNamespace(),CONTROL_EXCEPTIONS=(RestartContext,)),
                                         notify=notifications.append))
         exec(textwrap.dedent(src[end:src.index("init python:", end)]), ns)
         command = Path(folder, "slot.cmd")
