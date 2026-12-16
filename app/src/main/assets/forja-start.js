@@ -1623,12 +1623,38 @@ if(typeof window.ForjaFolders!=='undefined'){
   let scanRequest53='',scanCandidates53=[],scanPartial53=false,scanUpdates54=[],autoTarget57='';
   let scanGroups87=[],scanRetry87=[],scanOnly87=null,scanMode121='';
   let scanTimer107=null;
+  let scanMinimized108=false,scanPending108=null;
+  function backgroundScan108(){return !!scanRequest53&&!autoTarget57&&!scanOnly87&&['forja','general'].includes(scanMode121)}
+  function scanBadge108(){
+    return backgroundScan108()?'<span id="scanBadge108" data-act="scanOpen108" title="Consultar escaneamento" style="display:block;color:var(--accent);font-size:10px;line-height:1.2">'+(scanPending108?'Busca concluída':'Escaneando…')+'</span>':'';
+  }
+  const scanBottom108=bottom;
+  bottom=function(){return scanBottom108().replace('Arquivos</button>','Arquivos'+scanBadge108()+'</button>')};
+  function refreshScanBadge108(){
+    const badge=document.getElementById('scanBadge108');
+    if(badge)badge.textContent=scanPending108?'Busca concluída':'Escaneando…';
+  }
+  function minimizeScan108(){
+    if(!backgroundScan108()||!modal?.scan106)return;
+    scanMinimized108=true;modal=null;render();
+  }
+  function openScan108(){
+    if(!backgroundScan108())return;
+    scanMinimized108=false;
+    if(scanPending108){
+      const pending=scanPending108;scanPending108=null;
+      window.ForjaNativeScanResult(pending.request,pending.data);return;
+    }
+    progress106(scanMode121==='general'?'Escaneando armazenamento…':'Escaneando pasta Forja…');
+  }
   function clearScanTimer107(){if(scanTimer107!==null){clearTimeout(scanTimer107);scanTimer107=null}}
   function stopScan107(message){
     clearScanTimer107();
     scanRequest53='';scanMode121='';autoTarget57='';scanOnly87=null;
+    scanMinimized108=false;scanPending108=null;
     try{window.ForjaFolders.cancel106()}catch(e){}
     if(modal?.scan106){modal=null;render()}
+    else if(!modal&&!document.hidden)render();
     if(message)toast(message);
   }
   function armScan107(request){
@@ -1642,7 +1668,8 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(request!==scanRequest53)return;
     if(waiting)clearScanTimer107();else armScan107(request);
     const label=document.getElementById('scanPhase107');
-    if(label)label.textContent=String(phase||'Lendo arquivos...');
+    if(label)label.textContent=backgroundScan108()?'Analisando arquivos…':String(phase||'Lendo arquivos...');
+    refreshScanBadge108();
   };
   const autoLast57=new Map();
   let autoGlobal57=0,autoTimer57=null;
@@ -1801,6 +1828,12 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(request!==scanRequest53)return;
     clearScanTimer107();
     data=data||{error:'Resposta indisponível.'};
+    // A minimized scan must not replace a different dialog or interrupt a game.
+    // Keep its result available from Arquivos until the user opens it.
+    if(backgroundScan108()&&(scanMinimized108||document.hidden||modal&&!modal.scan106)){
+      scanPending108={request,data};refreshScanBadge108();return;
+    }
+    scanMinimized108=false;scanPending108=null;
     scanRequest53='';
     const mode=scanMode121;scanMode121='';
     const automatic=autoTarget57;autoTarget57='';
@@ -1855,7 +1888,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(!config.length)return;
     scanCandidates53=[];scanUpdates54=[];scanGroups87=[];scanRetry87=[];scanOnly87=null;
     autoTarget57='';scanRequest53=String(++nativeSerial51);
-    scanMode121=mode;modal=null;render();
+    scanMode121=mode;scanMinimized108=false;scanPending108=null;modal=null;render();
     try{
       armScan107(scanRequest53);
       if(mode==='manual'){progress106('Escolher jogo');window.ForjaFolders.chooseGame121(JSON.stringify(config),scanRequest53,page==='category'?category||'':'');}
@@ -2101,13 +2134,16 @@ if(typeof window.ForjaFolders!=='undefined'){
     if((changed||!refresh)&&!modal&&!document.hidden&&!layoutTx14)render();
   };
   function progress106(label){
-    dlg10(label,'<div class="notice" id="scanPhase107">Preparando leitura...</div>','<button data-act="stop106">Cancelar</button>');
+    dlg10(label,'<div class="notice" id="scanPhase107">Preparando leitura...</div>'+(backgroundScan108()?'<progress aria-label="Progresso do escaneamento" style="width:100%;accent-color:var(--accent)"></progress>':''),(backgroundScan108()?'<button data-act="scanMinimize108">Minimizar</button>':'')+'<button data-act="stop106">Cancelar</button>');
     if(modal)modal.scan106=true;
   }
-  const scanBack107=back;back=function(){if(modal?.scan106){stopScan107();return}scanBack107()};
+  const scanBack107=back;back=function(){if(modal?.scan106){if(backgroundScan108())minimizeScan108();else stopScan107();return}scanBack107()};
   function outside106(){return games.filter(g=>g.inside106===false&&g.sha106&&!g.demo)}
   let choices106=[];
   function organize106(a){
+    if(a==='scanMinimize108'){minimizeScan108();return true}
+    if(a==='scanOpen108'){openScan108();return true}
+    if(a==='dismiss'&&modal?.scan106&&backgroundScan108()){minimizeScan108();return true}
     if(a==='stop106'||a==='dismiss'&&modal?.scan106){stopScan107();return true}
     if(a==='organize106'){
       choices106=outside106();
