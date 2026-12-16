@@ -250,7 +250,7 @@ public final class Block7Instrumentation extends Instrumentation {
         check(manual.apply()==1&&tb.equals(ForjaTranslations.patch(dir).getString(b)),"Manual edit");
     }
     static void diagnostics(Context c)throws Exception{
-        for(String system:new String[]{"vn","rpgm"}){
+        for(String system:new String[]{"vn","rpgm","nes","snes","n64"}){
             ForjaDiagnostics116.begin(c,system,"fixture");
             ForjaDiagnostics116.record(c,system,"senha=fixture_secret /storage/emulated/0/private_file");
             String report=new String(Files.readAllBytes(new File(c.getFilesDir(),"diagnostic-"+system+".txt").toPath()),StandardCharsets.UTF_8);
