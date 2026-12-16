@@ -1,0 +1,205 @@
+package com.mxlfall.forja;
+
+import android.graphics.*;
+import android.media.*;
+import android.os.*;
+import android.view.*;
+import com.mxlfall.forjaemulador.ForjaDiagnostics116;
+import java.io.*;
+import java.nio.ByteBuffer;
+import java.util.Locale;
+import org.json.JSONObject;
+
+/** Surface presentation, JNI, file IO and stereo playback all run off the UI thread. */
+final class RetroSession {
+    final RetroActivity host;
+    final SurfaceHolder holder;
+    final HandlerThread thread=new HandlerThread("Forja cartridge",android.os.Process.THREAD_PRIORITY_DISPLAY);
+    final Handler worker;
+    final ByteBuffer pixels=ByteBuffer.allocateDirect(1024*512*4);
+    final short[] audio=new short[8192];
+    final double[] av=new double[4];
+    final int[] size=new int[2];
+    final Paint paint=new Paint();
+    final Rect dest=new Rect();
+    Bitmap frame;
+    AudioTrack track;
+    RetroSaves saves;
+    volatile int buttons;
+    volatile boolean playing,finished;
+    volatile long frames;
+    volatile int volume=100,speed=100,aspect,position;
+    volatile boolean muted,smooth,light;
+    volatile String report="";
+    private int rate,playback;
+    private long due,persisted,lastDraw;
+    private boolean opened,ready,running;
+    private final File cart;
+    private final String system;
+    RetroSession(RetroActivity a,SurfaceHolder surface){
+        host=a;holder=surface;system=a.system;
+        cart=new File(a.getIntent().getStringExtra("rom"));
+        thread.start();worker=new Handler(thread.getLooper());
+    }
+    private File bios(){return new File(host.getFilesDir(),"cartridges/nes/disksys.rom");}
+    boolean hasBios(){return bios().length()==8192;}
+    void importBios(InputStream in)throws Exception{
+        byte[] data=new byte[8192];new DataInputStream(in).readFully(data);
+        if(in.read()!=-1||(data[8192-3]&255)<0xe0)throw new IOException("BIOS FDS inválida");
+        File dest=bios();
+        if(!dest.getParentFile().isDirectory()&&!dest.getParentFile().mkdirs())throw new IOException();
+        RetroSaves.atomic(dest,out->out.write(data));
+    }
+    void start(int region,int crop,int palette){
+        worker.post(()->{
+            try{
+                String sha=host.getIntent().getStringExtra("sha");
+                String abi=android.os.Process.is64Bit()?Build.SUPPORTED_64_BIT_ABIS[0]:Build.SUPPORTED_32_BIT_ABIS[0];
+                String version;
+                try(InputStream in=host.getAssets().open("licenses/retro/sources.json")){
+                    java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+                    byte[] buf=new byte[4096];int n;
+                    while((n=in.read(buf))!=-1)bytes.write(buf,0,n);
+                    JSONObject row=new JSONObject(bytes.toString("UTF-8")).getJSONObject(system);
+                    version=row.getString("repo")+"@"+row.getString("revision");
+                }
+                report=system+" "+version+" "+abi;
+                ForjaDiagnostics116.begin(host,system,report);
+                File root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
+                saves=new RetroSaves(root,sha,version+"/"+abi);
+                RetroNative.open(system.equals("snes"),cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
+                opened=true;
+                updateAv();saves.battery(true);
+                report+=String.format(Locale.ROOT," %s %.3f FPS %.0f Hz",av[3]==1?"PAL":"NTSC",av[0],av[1]);
+                ForjaDiagnostics116.record(host,system,report);
+                for(int i=0;i<12&&frame==null;i++)advance(false);
+                if(frame==null)throw new IOException("Sem vídeo");
+                ready=true;
+                host.runOnUiThread(host::onReady);
+            }catch(Exception|LinkageError failure){fail(failure);}
+        });
+    }
+    private void updateAv()throws IOException{
+        RetroNative.av(av);
+        if(!(av[0]>=20&&av[0]<=120&&av[1]>=8000&&av[1]<=96000))throw new IOException("AV inválido");
+    }
+    private void audio(int count){
+        if(count==0)return;
+        int hz=(int)Math.round(av[1]);
+        if(track==null||hz!=rate){
+            releaseAudio();rate=hz;playback=0;
+            int bytes=Math.max(AudioTrack.getMinBufferSize(hz,AudioFormat.CHANNEL_OUT_STEREO,AudioFormat.ENCODING_PCM_16BIT),hz*4/20);
+            track=new AudioTrack.Builder()
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                .setAudioFormat(new AudioFormat.Builder().setSampleRate(hz).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                .setBufferSizeInBytes((bytes+3)&~3).setTransferMode(AudioTrack.MODE_STREAM).build();
+        }
+        int target=hz*speed/100;
+        // Some devices limit AudioTrack to twice the output sample rate.
+        // Avoid stopping the core if a particular rate is unsupported.
+        if(playback==-target)return;
+        if(playback!=target&&track.setPlaybackRate(target)!=AudioTrack.SUCCESS){
+            host.notice("O aparelho não aceita esta taxa de áudio. Áudio pausado nesta velocidade.");
+            playback=-target;
+            if(track.getPlayState()==AudioTrack.PLAYSTATE_PLAYING){track.pause();track.flush();}
+            return;
+        }
+        playback=target;
+        track.setVolume(muted?0:volume/100f);
+        if(track.getPlayState()!=AudioTrack.PLAYSTATE_PLAYING)track.play();
+        int offset=0;
+        while(offset<count&&playing){
+            int n=track.write(audio,offset,count-offset,AudioTrack.WRITE_BLOCKING);
+            if(n<=0)break;
+            offset+=n;
+        }
+    }
+    private void advance(boolean stream)throws IOException{
+        int samples=RetroNative.run(buttons,audio,size);
+        updateAv();
+        if(size[0]>0&&size[1]>0){
+            if(frame==null||frame.getWidth()!=size[0]||frame.getHeight()!=size[1])
+                frame=Bitmap.createBitmap(size[0],size[1],Bitmap.Config.ARGB_8888);
+            pixels.rewind();frame.copyPixelsFromBuffer(pixels);
+            // Advance every emulated frame. At fast-forward or in the light
+            // preset, limit only presentation, never controller polling or audio.
+            if(stream){
+                long now=System.nanoTime();
+                if((!light&&speed<=100)||now-lastDraw>=(light?30000000L:14500000L)){
+                    draw();lastDraw=now;
+                }
+            }
+        }
+        if(stream)audio(samples);
+        frames++;
+    }
+    void draw(){
+        if(frame==null||!holder.getSurface().isValid())return;
+        Canvas canvas;
+        try{canvas=holder.lockHardwareCanvas();}catch(IllegalStateException|IllegalArgumentException lost){return;}
+        if(canvas==null)return;
+        try{
+            int w=canvas.getWidth(),h=canvas.getHeight();
+            double ratio=aspect==1?4d/3:av[2]>0?av[2]:(double)size[0]/size[1];
+            int dw=aspect==2?w:Math.min(w,(int)Math.round(h*ratio));
+            int dh=aspect==2?h:Math.min(h,(int)Math.round(w/ratio));
+            int x=(w-dw)/2,y=position==1?0:position==2?h-dh:(h-dh)/2;
+            dest.set(x,y,x+dw,y+dh);
+            paint.setFilterBitmap(smooth);
+            canvas.drawColor(Color.BLACK);canvas.drawBitmap(frame,null,dest,paint);
+        }finally{holder.unlockCanvasAndPost(canvas);}
+    }
+    private final Runnable tick=new Runnable(){
+        public void run(){
+            if(finished||!playing||!ready){running=false;return;}
+            try{
+                advance(true);
+                long now=System.nanoTime();
+                if(now-persisted>30000000000L){flush();persisted=now;}
+                long period=Math.round(1e11/(av[0]*speed));
+                due=due==0||now-due>period*3?now+period:due+period;
+                worker.postDelayed(this,Math.max(0,(due-now)/1000000));
+            }catch(Exception failure){fail(failure);}
+        }
+    };
+    void setPlaying(boolean value){
+        if(finished||playing==value)return;
+        playing=value;
+        worker.post(()->{
+            if(!value){
+                worker.removeCallbacks(tick);running=false;due=0;
+                if(track!=null){track.pause();track.flush();}
+                flush();
+            }else if(ready&&!running&&!finished){running=true;worker.post(tick);}
+        });
+    }
+    void refreshFrame()throws IOException{buttons=0;advance(false);draw();}
+    void capture()throws Exception{
+        String path=host.getIntent().getStringExtra("capture");
+        File dir=path==null||path.isEmpty()?new File(host.getExternalFilesDir(null),"- Capturas de Tela"):new File(path);
+        if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException();
+        File image=new File(dir,system+"-"+System.currentTimeMillis()+".png");
+        RetroSaves.atomic(image,out->{if(!frame.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException();});
+    }
+    private void flush(){
+        if(ready)try{saves.battery(false);}catch(Exception e){host.notice("Não foi possível gravar a memória do cartucho.");}
+    }
+    private void releaseAudio(){
+        if(track!=null){track.release();track=null;}
+    }
+    private void fail(Throwable failure){
+        ForjaDiagnostics116.record(host,system,"Falha "+failure.getClass().getSimpleName()+" em "+(ready?"execução":opened?"memória/AV":"inicialização"));
+        host.runOnUiThread(()->host.failed(failure instanceof IOException?failure.getMessage():"Não foi possível executar este cartucho."));
+    }
+    void close(){
+        if(finished)return;
+        finished=true;playing=false;
+        worker.post(()->{
+            worker.removeCallbacksAndMessages(null);
+            releaseAudio();flush();ready=false;
+            try{RetroNative.close();}catch(LinkageError ignored){}
+            cart.delete();thread.quitSafely();
+            host.runOnUiThread(host::closed);
+        });
+    }
+}

@@ -1,0 +1,35 @@
+package com.mxlfall.forjaemulador;
+import com.mxlfall.forja.Cartridges;
+import java.io.*;
+import java.nio.file.Files;
+import java.util.*;
+
+public final class CartridgeTest {
+    public static void main(String[] args)throws Exception{
+        File root=Files.createTempDirectory("cart").toFile();
+        for(String sys:new String[]{"nes","snes"}){
+            boolean snes=sys.equals("snes");String name=snes?"test.sfc":"test.nes";
+            byte[] bytes=snes?Cartridges.snes():Cartridges.nes();
+            if(snes){
+                byte[] header=new byte[bytes.length+512];
+                System.arraycopy(bytes,0,header,512,bytes.length);
+                Cartridge105 c=Cartridge105.prepare(root,new ByteArrayInputStream(header),sys,"copy.smc");
+                if(!"FORJA INPUT TEST".equals(c.title))throw new AssertionError();
+            }else bytes[7]=8; // NES 2.0
+            Cartridge105 c=Cartridge105.prepare(root,new ByteArrayInputStream(bytes),sys,name);
+            if(c.hash.length()!=64||Cartridge105.accepts(sys,"game.bin"))throw new AssertionError();
+            for(byte[] bad:new byte[][]{new byte[0],new byte[bytes.length],Arrays.copyOf(bytes,bytes.length/2)}){
+                try{Cartridge105.prepare(root,new ByteArrayInputStream(bad),sys,name);throw new AssertionError();}
+                catch(Cartridge105.Invalid expected){}
+            }
+        }
+        for(String ext:new String[]{"fds","unf","unif"}){
+            byte[] bytes=ext.equals("fds")?com.mxlfall.forja.Formats.disk():com.mxlfall.forja.Formats.unif();
+            Cartridge105.prepare(root,new ByteArrayInputStream(bytes),"nes","probe."+ext);
+            try{Cartridge105.prepare(root,new ByteArrayInputStream(bytes,0,bytes.length-1),"nes","probe."+ext);throw new AssertionError();}
+            catch(Cartridge105.Invalid expected){}
+        }
+        for(File file:root.listFiles())file.delete();root.delete();
+        System.out.println("Cartridge import: NES 2.0, SNES, copier, invalid and truncated passed");
+    }
+}

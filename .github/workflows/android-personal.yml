@@ -193,6 +193,11 @@ jobs:
           python3 runtime/vn/prepare-runtimes.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json"
           "$RUNNER_TEMP/forja-brand-venv/bin/python" runtime/vn/stage-integrated.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json" --output "$RUNNER_TEMP/forja-vn-integrated"
           python3 runtime/rpgm/stage-integrated.py "$RUNNER_TEMP/forja-vn-integrated" --rgss "$RUNNER_TEMP/forja-rgss-native"
+          if [[ ! -x "$sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" ]]; then
+            "$manager" --sdk_root="$sdk" "ndk;27.2.12479018"
+          fi
+          python3 scripts/webview74.py "$RUNNER_TEMP/forja-vn-integrated"
+          python3 runtime/retro/build.py "$RUNNER_TEMP/forja-vn-integrated"
           echo "FORJA_VN_GENERATED=$RUNNER_TEMP/forja-vn-integrated" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:

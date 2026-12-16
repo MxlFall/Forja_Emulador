@@ -441,6 +441,9 @@ def stage(out,rgss):
         ET.SubElement(app,"activity",{NS+"name":"com.hatkid.mkxpz.MainActivity",NS+"exported":"false",NS+"process":":rgss",
             NS+"screenOrientation":"sensorLandscape",NS+"excludeFromRecents":"true",NS+"configChanges":"orientation|screenSize|keyboardHidden|keyboard|uiMode|screenLayout|smallestScreenSize",
             NS+"theme":"@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"})
+    ET.SubElement(app,"activity",{NS+"name":"com.mxlfall.forja.RetroActivity",NS+"exported":"false",
+        NS+"screenOrientation":"sensorLandscape",NS+"configChanges":"orientation|screenSize|keyboardHidden|keyboard|uiMode|screenLayout|smallestScreenSize",
+        NS+"theme":"@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"})
     manifest.write(out/"AndroidManifest.xml",encoding="utf-8",xml_declaration=True)
     # Generate the debug manifest only after all VN/RPG activities and permissions
     # have been merged. The personal manifest above stays unchanged.

@@ -79,6 +79,28 @@ def main():
                     require(hashlib.sha256(archive.read("zz_forja_controls.rpy")).hexdigest()==report["controls"][generation]["source_sha256"] and report["controls"][generation]["lint"],"Controles VN não validados")
             require(hashlib.sha256(apk.read("assets/forja-art/Forja_Botoes.zip")).hexdigest()==report["control_art_sha256"],"Arte VN alterada")
             manifest=subprocess.check_output([str(sdk/"aapt"),"dump","xmltree",str(args.apk),"AndroidManifest.xml"],text=True)
+            require("com.mxlfall.forja.RetroActivity" in manifest,"Activity NES/SNES ausente")
+            require("versionName='1.0.5'" in badging and "versionCode='6'" in badging,"Versão incorreta")
+            launcher=ROOT/"app/src/main/assets/forja-start.js"
+            if os.environ.get("FORJA_VN_GENERATED"):
+                launcher=Path(os.environ["FORJA_VN_GENERATED"])/"webview74"/launcher.name
+                require(apk.read("assets/forja-start.js")==launcher.read_bytes(),"Script WebView 74 divergente")
+            retro="assets/licenses/retro/"
+            require(apk.read(retro+"sources.json")== (ROOT/"runtime/retro/sources.json").read_bytes(),"Lock de consoles divergente")
+            require(b"LLVM" in apk.read(retro+"llvm.txt"),"Aviso do runtime C++ ausente")
+            for key,row in json.loads(apk.read(retro+"sources.json")).items():
+                require(b"Permission is hereby granted" in apk.read(retro+key+"-libretro.txt"),"Licença da API ausente")
+                for name in row["notices"]:
+                    require(apk.getinfo(retro+key+"-"+Path(name).name+".txt").file_size>0,"Aviso de console ausente")
+            for abi in required_abis:
+                added=0
+                for core in ("nes","snes","retro"):
+                    entry=f"lib/{abi}/libforja_{core}.so"
+                    data=apk.read(entry)
+                    require(data[:4]==b"\x7fELF" and (b"retro_run" if core!="retro" else b"Java_com_mxlfall_forja_RetroNative_run") in data,"Símbolos ausentes: "+entry)
+                    added+=apk.getinfo(entry).compress_size
+                print("NES+SNES",abi,added,"bytes")
+            require(not any(x.lower().endswith((".sfc",".smc",".nes",".fds",".unf",".unif")) for x in apk.namelist()),"ROM inesperada")
             require("com.mxlfall.forja.RpgModernActivity" in manifest,"Activity RPG Maker MV/MZ ausente")
             require("com.hatkid.mkxpz.MainActivity" in manifest,"Activity RGSS ausente")
             require("ForjaSmokeActivity" not in manifest and "ForjaDirectSmokeActivity" not in manifest,"Activity de teste RGSS não permitida")

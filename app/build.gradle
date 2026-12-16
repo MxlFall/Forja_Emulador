@@ -15,8 +15,8 @@ android {
         applicationId 'com.mxlfall.forjaemulador'
         minSdk 29
         targetSdk 34
-        versionCode 5
-        versionName '1.0.4'
+        versionCode 6
+        versionName '1.0.5'
         // Keep the default universal APK for emulators. Some ARM64 phones
         // ship a 32-bit Android OS, so the phone build must support both.
         if (armOnly) {
@@ -60,6 +60,7 @@ android {
     }
     sourceSets {
         main.java.srcDir(rootProject.file('runtime/translation/candidate'))
+        androidTest.java.srcDir(rootProject.file('runtime/retro/tests'))
         main.assets.srcDirs = [layout.buildDirectory.dir('generated/forjaAssets').get().asFile]
         main.jniLibs.srcDir(layout.buildDirectory.dir('generated/rar5Jni'))
         // Diagnostic helper is compiled into the integrated RAPT AAR, exactly once.
@@ -74,6 +75,7 @@ android {
             [debug, personal].each { variant ->
                 variant.manifest.srcFile(new File(vnGenerated,variant.name == 'debug' ? 'AndroidManifest-debug.xml' : 'AndroidManifest.xml'))
                 variant.java.srcDir(new File(vnGenerated,'rpgm-java'))
+                variant.java.srcDir(rootProject.file('runtime/retro/java'))
                 variant.assets.srcDir(new File(vnGenerated,'assets'))
                 variant.jniLibs.srcDir(new File(vnGenerated,'jni'))
             }
@@ -214,7 +216,10 @@ def collectNotices = tasks.register('collectDependencyNotices') {
 def preparedAssets = tasks.register('prepareForjaAssets', Sync) {
     dependsOn collectNotices
     from(noticesDir) { into 'licenses/dependencies' }
-    from('src/main/assets')
+    from('src/main/assets') {
+        if (vnGenerated != null) exclude 'forja-start.js'
+    }
+    if (vnGenerated != null) from(new File(vnGenerated,'webview74'))
     from(layout.buildDirectory.file('generated/rar5Jni/libarchive-COPYING.txt')) { into 'licenses' }
     into(layout.buildDirectory.dir('generated/forjaAssets'))
 }

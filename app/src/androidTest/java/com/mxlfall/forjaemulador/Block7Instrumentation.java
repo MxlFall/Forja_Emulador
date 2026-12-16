@@ -85,6 +85,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 translation(new File(root,"rpgm"),true);
             }finally{remove(root);}
             diagnostics(context);
+            new com.mxlfall.forja.RetroAndroid(this).run();
             result.putString("forja_block7","PASS");
             result.putString("coverage","Launch cancellation, orientation, presplash, runtime isolation, button bitmaps, RPG metadata, local cover preview; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
             finish(Activity.RESULT_OK,result);

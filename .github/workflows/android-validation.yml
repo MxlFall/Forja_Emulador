@@ -12,6 +12,8 @@ on:
       - 'docs/dependency-notice-sources.json'
       - 'runtime/rar5/**'
       - 'runtime/rpgm/**'
+      - 'runtime/retro/**'
+      - 'runtime/vn/shared-java/**'
       - 'runtime/translation/**'
       - 'runtime/vn/prepare-runtimes.py'
       - 'runtime/vn/stage-integrated.py'
@@ -187,6 +189,11 @@ jobs:
           python3 runtime/vn/prepare-runtimes.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json"
           "$RUNNER_TEMP/forja-brand-venv/bin/python" runtime/vn/stage-integrated.py --work "$RUNNER_TEMP/forja-vn-candidates" --report "$RUNNER_TEMP/forja-vn-report.json" --output "$RUNNER_TEMP/forja-vn-integrated"
           python3 runtime/rpgm/stage-integrated.py "$RUNNER_TEMP/forja-vn-integrated" --rgss "$RUNNER_TEMP/forja-rgss-native"
+          if [[ ! -x "$sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" ]]; then
+            "$manager" --sdk_root="$sdk" "ndk;27.2.12479018"
+          fi
+          python3 scripts/webview74.py "$RUNNER_TEMP/forja-vn-integrated"
+          python3 runtime/retro/build.py "$RUNNER_TEMP/forja-vn-integrated"
           echo "FORJA_VN_GENERATED=$RUNNER_TEMP/forja-vn-integrated" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
@@ -247,8 +254,11 @@ jobs:
           "$adb" install -t app/build/outputs/apk/debug/app-debug.apk
           "$adb" install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           bash scripts/measure-startup.sh | tee "$RUNNER_TEMP/forja-startup.txt"
+          "$adb" shell pm grant com.mxlfall.forjaemulador android.permission.READ_EXTERNAL_STORAGE
+          "$adb" shell pm grant com.mxlfall.forjaemulador android.permission.WRITE_EXTERNAL_STORAGE
           "$adb" logcat -c
           timeout 240 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
+          "$adb" logcat -d -s ForjaRetro:I AndroidRuntime:E chromium:E | tail -n 70
           # Run the actual launcher in a normal app process, outside instrumentation.
           pkg=com.mxlfall.forjaemulador
           for panel in menu slots; do
@@ -280,7 +290,7 @@ jobs:
           done
           printf '%s\n' "$result" | tee "$RUNNER_TEMP/forja-runtime-smoke.txt"
           "$adb" logcat -d -v threadtime > "$RUNNER_TEMP/forja-runtime-logcat.txt" || true
-          grep -E 'ForjaVN|ForjaModern|Python|python|AndroidRuntime|com.mxlfall.forjaemulador|SDL|Fatal signal' "$RUNNER_TEMP/forja-runtime-logcat.txt" | tail -n 500 || true
+          grep -E 'ForjaRetro|ForjaVN|ForjaModern|Python|python|AndroidRuntime|com.mxlfall.forjaemulador|SDL|Fatal signal' "$RUNNER_TEMP/forja-runtime-logcat.txt" | tail -n 500 || true
           [[ "$result" == PASS* ]]
           test -s "$RUNNER_TEMP/forja-vn-7.png"
           test -s "$RUNNER_TEMP/forja-vn-8.png"

@@ -1,6 +1,6 @@
 # Forja — Progresso e continuidade
 
-Atualização: 15/12/2026.
+Atualização: 16/12/2026.
 
 ## Referências oficiais
 - Novo Android: MxlFall/Forja_Emulador (público, branch main).
@@ -286,3 +286,10 @@ Revisar primeiro as funções existentes na branch forja-rebuild do Forja antigo
 - A biblioteca procura jogos na pasta .Forja autorizada e preserva as edições do usuário. A abertura usa a identidade visual atual, mostra o progresso e permite cancelar. Os menus usam ícones locais e o jogo pode abrir em paisagem com a rotação do aparelho bloqueada.
 - A [validação em Android 10](https://github.com/MxlFall/Forja_Emulador/actions/runs/49475401403) testou o código antes do incremento da versão com exemplos sintéticos de Ren’Py 7 e 8 e RPG Maker MV, MZ, XP, VX e VX Ace.
 - No Moto E7, conferir a atualização mantendo a biblioteca e os saves, a descoberta da VN, os ícones de captura e do menu, a orientação ao entrar e sair e a abertura de jogos reais.
+
+### 1.0.5 · NES e Super Nintendo
+
+- Integração pessoal por Libretro com FCEUmm e Snes9x. O arquivo `runtime/retro/sources.json` fixa as revisões, os hashes do conteúdo e os avisos. O fluxo de distribuição pública permanece bloqueado para a variante integrada.
+- Recebe .nes, .unf/.unif, .fds, .sfc e .smc. A seleção de um compactado usa a extração existente da pasta .Forja autorizada. O FDS exige BIOS própria selecionada pelo usuário. Cheats e multitap não fazem parte deste pacote.
+- Validação local com cartuchos sintéticos em NTSC e PAL, estados, áudio, vídeo, comandos e memória. Compilação NDK 27.2 para ARM 32/64 e x86_64. Procedimentos e limites em `runtime/retro/README.md`. A validação no Android físico ainda depende do aparelho.
+- O primeiro ensaio em API 29 detectou que o WebView 74 de fábrica recusava o JavaScript da biblioteca. A preparação agora transpila apenas a cópia do APK e confere seu conteúdo. O ensaio continua exigindo a abertura dos dois consoles a partir da biblioteca e o retorno aos sete motores de PC.

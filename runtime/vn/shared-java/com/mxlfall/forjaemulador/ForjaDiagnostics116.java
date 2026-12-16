@@ -15,7 +15,7 @@ public final class ForjaDiagnostics116 {
     private static boolean installed;
     private ForjaDiagnostics116(){}
     private static File file(Context c,String system){
-        if(!"vn".equals(system)&&!"rpgm".equals(system))throw new IllegalArgumentException();
+        if(!"vn".equals(system)&&!"rpgm".equals(system)&&!"nes".equals(system)&&!"snes".equals(system))throw new IllegalArgumentException();
         return new File(c.getFilesDir(),"diagnostic-"+system+".txt");
     }
     private static String clean(String value){
@@ -106,7 +106,7 @@ public final class ForjaDiagnostics116 {
         record(a,system,"Atividade do motor iniciada");
     }
     public static void show(Activity a,String system){
-        String report="all".equals(system)?"Visual Novel\n"+read(a,"vn")+vnReports(a)+"\nRPG Maker\n"+read(a,"rpgm"):read(a,system)+("vn".equals(system)?vnReports(a):"");
+        String report="all".equals(system)?"Visual Novel\n"+read(a,"vn")+vnReports(a)+"\nRPG Maker\n"+read(a,"rpgm")+"\nNES\n"+read(a,"nes")+"\nSNES\n"+read(a,"snes"):read(a,system)+("vn".equals(system)?vnReports(a):"");
         if(report.trim().isEmpty())report="Nenhum diagnóstico registrado.";
         final String value=report;
         new AlertDialog.Builder(a).setTitle("Diagnóstico — última sessão").setMessage(value+"\n\nRevise o texto antes de compartilhar.")

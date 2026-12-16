@@ -1,0 +1,207 @@
+// One instance, owned exclusively by the activity's emulation thread.
+#include <jni.h>
+#include <libretro.h>
+#include <dlfcn.h>
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <fstream>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace {
+#define API \
+ FN(retro_api_version) FN(retro_get_system_info) FN(retro_set_environment) \
+ FN(retro_set_video_refresh) FN(retro_set_audio_sample) FN(retro_set_audio_sample_batch) \
+ FN(retro_set_input_poll) FN(retro_set_input_state) FN(retro_init) FN(retro_load_game) \
+ FN(retro_get_system_av_info) FN(retro_get_region) FN(retro_set_controller_port_device) \
+ FN(retro_run) FN(retro_reset) FN(retro_serialize_size) FN(retro_serialize) \
+ FN(retro_unserialize) FN(retro_get_memory_data) FN(retro_get_memory_size) \
+ FN(retro_unload_game) FN(retro_deinit)
+struct Session {
+#define FN(name) decltype(&name) p_##name=nullptr;
+    API
+#undef FN
+    void *lib=nullptr;
+    bool init=false,loaded=false,stop=false;
+    std::string folder,path;
+    std::map<std::string,std::string> options;
+    std::vector<char> rom;
+    retro_system_av_info av{};
+    retro_pixel_format fmt=RETRO_PIXEL_FORMAT_0RGB1555;
+    unsigned width=0,height=0,mask=0;
+    uint32_t *pixels=nullptr;
+    int16_t samples[8192];
+    size_t count=0;
+    ~Session(){
+        if(loaded)p_retro_unload_game();
+        if(init)p_retro_deinit();
+        if(lib)dlclose(lib);
+    }
+};
+Session *g=nullptr;
+bool environment(unsigned cmd,void *data){
+    switch(cmd){
+        case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
+        case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
+            *static_cast<const char**>(data)=g->folder.c_str();return true;
+        case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:{
+            auto fmt=*static_cast<retro_pixel_format*>(data);
+            if(fmt!=RETRO_PIXEL_FORMAT_XRGB8888&&fmt!=RETRO_PIXEL_FORMAT_RGB565&&fmt!=RETRO_PIXEL_FORMAT_0RGB1555)return false;
+            g->fmt=fmt;return true;
+        }
+        case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:return true;
+        case RETRO_ENVIRONMENT_GET_CAN_DUPE:*static_cast<bool*>(data)=true;return true;
+        case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
+        case RETRO_ENVIRONMENT_GET_OVERSCAN:*static_cast<bool*>(data)=false;return true;
+        case RETRO_ENVIRONMENT_SET_GEOMETRY:g->av.geometry=*static_cast<retro_game_geometry*>(data);return true;
+        case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:g->av=*static_cast<retro_system_av_info*>(data);return true;
+        // Libretro v0 option negotiation. Both pinned cores supply the default first.
+        case RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION:*static_cast<unsigned*>(data)=0;return true;
+        case RETRO_ENVIRONMENT_SET_VARIABLES:
+            for(auto v=static_cast<retro_variable*>(data);v&&v->key;v++){
+                if(!v->value)continue;
+                std::string spec=v->value;
+                auto i=spec.find("; ");
+                if(i!=spec.npos)g->options.emplace(v->key,spec.substr(i+2,spec.find('|',i)-i-2));
+            }return true;
+        case RETRO_ENVIRONMENT_GET_VARIABLE:{
+            auto v=static_cast<retro_variable*>(data);
+            if(!v||!v->key)return false;
+            auto it=g->options.find(v->key);
+            v->value=it==g->options.end()?nullptr:it->second.c_str();return v->value!=nullptr;
+        }
+        case RETRO_ENVIRONMENT_SHUTDOWN:g->stop=true;return true;
+        default:return false;
+    }
+}
+void video(const void *data,unsigned w,unsigned h,size_t pitch){
+    if(!data||!g->pixels)return; // duplicate frame
+    if(!w||!h||w>1024||h>512||pitch<w*(g->fmt==RETRO_PIXEL_FORMAT_XRGB8888?4:2)){g->stop=true;return;}
+    g->width=w;g->height=h;
+    for(unsigned y=0;y<h;y++){
+        auto src=static_cast<const uint8_t*>(data)+pitch*y;
+        auto dst=g->pixels+y*w;
+        if(g->fmt==RETRO_PIXEL_FORMAT_XRGB8888){
+            for(unsigned x=0;x<w;x++){
+                uint32_t c=reinterpret_cast<const uint32_t*>(src)[x];
+                dst[x]=0xff000000|((c&255)<<16)|(c&0xff00)|((c>>16)&255);
+            }
+        }else{
+            const bool green6=g->fmt==RETRO_PIXEL_FORMAT_RGB565;
+            for(unsigned x=0;x<w;x++){
+                unsigned c=reinterpret_cast<const uint16_t*>(src)[x];
+                unsigned r=((c>>(green6?11:10))&31)*255/31;
+                unsigned green=green6?((c>>5)&63)*255/63:((c>>5)&31)*255/31;
+                dst[x]=0xff000000|r|(green<<8)|(((c&31)*255/31)<<16);
+            }
+        }
+    }
+}
+size_t batch(const int16_t *p,size_t n){
+    auto take=std::min(n,(8192-g->count)/2);
+    if(take)memcpy(g->samples+g->count,p,take*4);
+    g->count+=2*take;return take;
+}
+void sample(int16_t l,int16_t r){int16_t p[]={l,r};batch(p,1);}
+int16_t input(unsigned port,unsigned device,unsigned index,unsigned id){
+    if(port||device!=RETRO_DEVICE_JOYPAD||index)return 0;
+    return id==RETRO_DEVICE_ID_JOYPAD_MASK?int16_t(g->mask):id<16?((g->mask>>id)&1):0;
+}
+struct Utf {
+    JNIEnv *e;jstring s;const char *p;
+    Utf(JNIEnv *e,jstring s):e(e),s(s),p(e->GetStringUTFChars(s,nullptr)){}
+    ~Utf(){if(p)e->ReleaseStringUTFChars(s,p);}
+};
+void error(JNIEnv *e,const char *msg){e->ThrowNew(e->FindClass("java/io/IOException"),msg);}
+size_t bytes(int id){
+    if(!g||!g->loaded||id<0||id>2)return 0;
+    return id==2?g->p_retro_serialize_size():g->p_retro_get_memory_size(id);
+}
+}
+#define JNI(name) JNICALL Java_com_mxlfall_forja_RetroNative_##name
+extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jboolean snes,jstring file,jstring dir,jint region,jint crop,jint palette,jobject frame){
+    if(g)return error(e,"Sessão ocupada");
+    g=new Session();
+    g->lib=dlopen(snes?"libforja_snes.so":"libforja_nes.so",RTLD_NOW|RTLD_LOCAL);
+    if(!g->lib)return error(e,"Biblioteca do console indisponível");
+#define FN(name) if(!(g->p_##name=reinterpret_cast<decltype(&name)>(dlsym(g->lib,#name))))return error(e,"API incompleta: " #name);
+    API
+#undef FN
+    if(g->p_retro_api_version()!=RETRO_API_VERSION)return error(e,"Versão Libretro incompatível");
+    g->folder=Utf(e,dir).p;g->path=Utf(e,file).p;
+    if(e->GetDirectBufferCapacity(frame)<1024*512*4)return error(e,"Buffer inválido");
+    g->pixels=static_cast<uint32_t*>(e->GetDirectBufferAddress(frame));
+    if(region==1||region==2){
+        g->options["fceumm_region"]=region==1?"NTSC":"PAL";
+        g->options["snes9x_region"]=region==1?"ntsc":"pal";
+    }
+    if(crop==1||crop==2){
+        g->options["snes9x_overscan"]=crop==1?"disabled":"12_pixels";
+        g->options["fceumm_overscan_v_top"]=crop==1?"0":"12";
+        g->options["fceumm_overscan_v_bottom"]=crop==1?"0":"12";
+    }
+    if(palette==1||palette==2)g->options["fceumm_palette"]=palette==1?"rgb":"pal";
+    g->p_retro_set_environment(environment);
+    g->p_retro_set_video_refresh(video);
+    g->p_retro_set_audio_sample(sample);g->p_retro_set_audio_sample_batch(batch);
+    g->p_retro_set_input_poll([]{});g->p_retro_set_input_state(input);
+    retro_system_info info{};g->p_retro_get_system_info(&info);
+    g->p_retro_init();g->init=true;
+    retro_game_info game{};game.path=g->path.c_str();
+    if(!info.need_fullpath){
+        std::ifstream f(game.path,std::ios::binary|std::ios::ate);
+        auto len=f.tellg();
+        if(len<=0||len>16*1024*1024)return error(e,"Tamanho da ROM inválido");
+        g->rom.resize(size_t(len));f.seekg(0);
+        if(!f.read(g->rom.data(),len))return error(e,"Leitura incompleta");
+        game.data=g->rom.data();game.size=g->rom.size();
+    }
+    if(!g->p_retro_load_game(&game))return error(e,"ROM ou placa não suportada pelo núcleo");
+    g->loaded=true;
+    g->p_retro_set_controller_port_device(0,RETRO_DEVICE_JOYPAD);
+    g->p_retro_get_system_av_info(&g->av);
+}
+extern "C" JNIEXPORT void JNI(av)(JNIEnv *e,jclass,jdoubleArray out){
+    const auto &t=g->av.timing;
+    jdouble a[]={t.fps,t.sample_rate,double(g->av.geometry.aspect_ratio),double(g->p_retro_get_region())};
+    e->SetDoubleArrayRegion(out,0,4,a);
+}
+extern "C" JNIEXPORT jint JNI(run)(JNIEnv *e,jclass,jint mask,jshortArray audio,jintArray geometry){
+    g->mask=mask;g->count=0;
+    g->p_retro_run();
+    if(g->stop){error(e,"Sessão encerrada pelo núcleo");return 0;}
+    jint size[]={int(g->width),int(g->height)};
+    e->SetIntArrayRegion(geometry,0,2,size);
+    if(g->count)e->SetShortArrayRegion(audio,0,g->count,g->samples);
+    return g->count;
+}
+extern "C" JNIEXPORT jbyteArray JNI(get)(JNIEnv *e,jclass,jint id){
+    size_t n=bytes(id);
+    if(!n)return nullptr;
+    if(n>24*1024*1024){error(e,"Memória acima do limite");return nullptr;}
+    std::vector<uint8_t> buffer;
+    void *p;
+    if(id==2){
+        buffer.resize(n);p=buffer.data();
+        if(!g->p_retro_serialize(p,n)){error(e,"Falha ao salvar estado");return nullptr;}
+    }else p=g->p_retro_get_memory_data(id);
+    if(!p)return nullptr;
+    auto a=e->NewByteArray(n);
+    if(a)e->SetByteArrayRegion(a,0,n,static_cast<const jbyte*>(p));
+    return a;
+}
+extern "C" JNIEXPORT jboolean JNI(put)(JNIEnv *e,jclass,jint id,jbyteArray data){
+    size_t n=bytes(id);
+    if(!data||!n||n>24*1024*1024||size_t(e->GetArrayLength(data))!=n)return false;
+    auto p=e->GetByteArrayElements(data,nullptr);
+    if(!p)return false;
+    bool ok=true;
+    if(id==2)ok=g->p_retro_unserialize(p,n);
+    else if(auto dst=g->p_retro_get_memory_data(id))memcpy(dst,p,n);
+    else ok=false;
+    e->ReleaseByteArrayElements(data,p,JNI_ABORT);return ok;
+}
+extern "C" JNIEXPORT void JNI(reset)(JNIEnv*,jclass){g->mask=0;g->p_retro_reset();}
+extern "C" JNIEXPORT void JNI(close)(JNIEnv*,jclass){delete g;g=nullptr;}

@@ -618,6 +618,15 @@ public final class ForjaFolders {
         for(int i=0;i<config.length()&&!closed;i++){
             JSONObject row=config.getJSONObject(i);
             String system=row.getString("id");
+            if(tree==null&&("nes".equals(system)||"snes".equals(system))){
+                LocalScan121 carts=new LocalScan121(new JSONArray().put(row),groups,roots);
+                for(java.io.File library:libraries){
+                    java.io.File base=new java.io.File(new java.io.File(library,"Nintendo"),validName(row.getString("folder")));
+                    if(base.isDirectory())carts.walk(base,0,false);
+                }
+                limit.partial|=carts.partial;
+                continue;
+            }
             if(!("vn".equals(system)||"rpgm".equals(system))||!row.optString("onlyUri87","").isEmpty())continue;
             LocalScan121 scanner=new LocalScan121(new JSONArray().put(row),groups,roots);
             int remaining=128;
@@ -1004,6 +1013,75 @@ public final class ForjaFolders {
         return folder;
     }
     private final java.util.concurrent.atomic.AtomicReference<String> rpgPending113=new java.util.concurrent.atomic.AtomicReference<>();
+    private final java.util.concurrent.atomic.AtomicReference<String> retroPending=new java.util.concurrent.atomic.AtomicReference<>();
+    private static final String RETRO="com.mxlfall.forja.RetroActivity";
+    @JavascriptInterface public void cancelRetro105(String request){cancelLaunch(retroPending,request);}
+    private void retroResult(String request,boolean ok,String message,String title){
+        if(!closed&&retroPending.compareAndSet(request,null))
+            evaluate("window.ForjaRetroResult105("+JSONObject.quote(request)+","+ok+","+JSONObject.quote(message)+","+JSONObject.quote(title)+")");
+    }
+    private java.io.InputStream cartridgeStream(JSONObject data)throws Exception{
+        String source=data.getString("uri"),token=data.optString("root","");
+        if(!token.isEmpty()){
+            java.io.File manifests=internalExtraction82();ZipExtraction.copyRoot(manifests,token);
+            JSONObject owner=readCopyManifest(new java.io.File(manifests,token+".json"));
+            String member=data.getString("member");
+            for(String key:new String[]{"gameId","system","uri","member"})
+                if(!data.getString(key).equals(owner.getString(key)))throw new SecurityException();
+            if(data.getLong("archiveSize")!=owner.getLong("archiveSize")||data.getLong("archiveModified")!=owner.getLong("archiveModified"))throw new SecurityException();
+            java.io.File root=ZipExtraction.copyRoot(manifestRoot82(owner),token);
+            if(!ZipExtraction.hasEntry(root,member)||!owner.getString("treeHash83").equals(ZipExtraction.treeDigest83(root,()->closed)))throw new SecurityException();
+            return new java.io.FileInputStream(VnLaunchSource.within(root,member));
+        }
+        Uri uri=Uri.parse(source);
+        if(!"content".equals(uri.getScheme()))throw new SecurityException();
+        if(DocumentsContract.isTreeUri(uri)){
+            String saved=activity.getPreferences(0).getString("forjaTree",null);
+            if(saved==null)throw new SecurityException();
+            Uri tree=Uri.parse(saved);
+            if(!canRead(tree)||!DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getDocumentId(uri)).equals(uri))throw new SecurityException();
+            return activity.getContentResolver().openInputStream(uri);
+        }
+        java.io.File local=resolveLocal121(uri,roots121());
+        if(!Cartridge105.accepts(data.getString("system"),local.getName()))throw new SecurityException();
+        return new java.io.FileInputStream(local);
+    }
+    @JavascriptInterface public void launchRetro105(String json,String request){
+        if(closed||request==null||!request.matches("[0-9]{1,40}")||!retroPending.compareAndSet(null,request))return;
+        worker.execute(()->{
+            try{
+                if(json==null||json.length()>64000||activeExtraction.get()!=null||((MainActivity)activity).vnSessionActive110())throw new SecurityException();
+                JSONObject data=new JSONObject(json);
+                String system=data.getString("system"),id=data.getString("gameId"),uri=data.getString("uri");
+                String member=data.optString("member","");
+                String base="saf53:"+system+":"+uri;
+                if(!("nes".equals(system)||"snes".equals(system))||id.length()>8192||
+                    !(id.equals(base)||!member.isEmpty()&&id.equals(base+"\n"+member)))throw new SecurityException();
+                Cartridge105 cart;
+                try(java.io.InputStream in=cartridgeStream(data)){
+                    cart=Cartridge105.prepare(activity.getCacheDir(),in,system,member.isEmpty()?data.getString("filename"):member);
+                }
+                android.content.Intent intent=new android.content.Intent().setClassName(activity,RETRO)
+                    .putExtra("system",system).putExtra("id",id).putExtra("sha",cart.hash)
+                    .putExtra("rom",cart.file.getPath()).putExtra("capture",vnCaptureDir104())
+                    .putExtra("forja_universal112",data.optBoolean("universal"))
+                    .putExtra("forja_control_defaults",data.optString("controls","{}"))
+                    .putExtra("preset",data.optInt("preset",1)).putExtra("slots",data.optBoolean("slots"))
+                    .putExtra("ready",new android.os.ResultReceiver(new android.os.Handler(android.os.Looper.getMainLooper())){
+                        @Override protected void onReceiveResult(int code,android.os.Bundle extras){
+                            retroResult(request,code==1,"Falha ao iniciar "+system.toUpperCase(java.util.Locale.ROOT)+". Consulte o diagnóstico.",cart.title);
+                        }
+                    });
+                activity.runOnUiThread(()->{
+                    if(retroPending.get()!=request||closed||activity.isFinishing()){cart.file.delete();return;}
+                    try{activity.startActivity(intent);}
+                    catch(RuntimeException failure){cart.file.delete();retroResult(request,false,"Motor ausente nesta instalação.","");}
+                });
+            }catch(Exception failure){
+                retroResult(request,false,failure instanceof Cartridge105.Invalid?failure.getMessage():"Confira a autorização e a integridade da ROM ou da cópia extraída.","");
+            }
+        });
+    }
     @JavascriptInterface public boolean rpgRuntimeAvailable113(){return !closed&&(((MainActivity)activity).hasRpgActivity113("modern")||((MainActivity)activity).hasRpgActivity113("classic"));}
     @JavascriptInterface public void cancelRpg113(String request){cancelLaunch(rpgPending113,request);}
     @JavascriptInterface public void launchRpg113(String json,String request){

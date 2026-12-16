@@ -617,6 +617,38 @@ assert.equal(vnMaps105({id:'g'},m105,{'game:g':[{target:'Enter',mode:'Simultâne
 assert.equal(vnMaps105({id:'g'},m105,{'game:g':[{target:'Enter',mode:'Misto',inputs:['↑','Space','Escape'],joins:[true,false],delay:120}]}, {})['button.v1.ok'],'seq.v1:100/120/up,advance;100/120/cancel');
 assert.equal(vnMaps105({id:'g'},m105,{}, {active:true,values:{Enter:['Button 3']}})['pad.v1.standard:key:100'],'confirm');
 console.log('VN launcher mapping projection validated');
+{
+  const start=source.indexOf('function cartridge105(');
+  const project=vm.runInNewContext(source.slice(start,source.indexOf('if(window.ForjaFolders)',start))+';cartridge105',
+    {vnPayload102,vnControlDefaults104:vnDefaults104,vnMappings105:vnMaps105});
+  for(const [id,ext] of [['nes','nes'],['snes','sfc']]){
+    const files=['left','right'].map(folder=>({name:'game.'+ext,path:folder+'/game.'+ext,size:65536}));
+    const records=archive60({...zip60,files},{id,ext:[ext]});
+    assert.equal(records.length,2);
+    const [one,two]=records;
+    assert.notEqual(one.id,two.id);
+    assert.equal(planSync([],records.concat(records),false).added.length,2);
+    assert.equal(planSync([one],[two,one],false).added.length,1);
+    assert.ok(project(one).extract);
+    const copy={...one,extractedEntry61:one.archiveMember60,extractedRoot61:'game-token',extractedUri64:one.sourceUri53,extractedSourceSize64:one.size,extractedSourceModified64:0};
+    assert.ok(project({...copy,id:two.id}).error);
+    assert.ok(project({...copy,extractedEntry61:two.archiveMember60}).error);
+    const layouts={[id]:[['A',75,54],['X',80,23]]};
+    const mappings={['console:'+id+'|Jogador 1|A']:['Button 1']};
+    const combos={['game:'+one.id]:[{target:'A',mode:'Simultâneo',inputs:['A','↑']}]};
+    const payload=project(copy,{},{},{},layouts,mappings,combos,{active:true,values:{A:['Button 3']}});
+    assert.equal(payload.system,id);
+    assert.equal(payload.gameId,one.id);
+    assert.equal(payload.member,files[0].path);
+    assert.equal(payload.controls['layout.v1.a.x'],'0.75');
+    assert.equal(payload.controls['layout.v1.x.y'],id==='snes'?'0.23':undefined);
+    assert.equal(payload.controls['pad.v1.standard:key:100'],'a,up');
+    assert.equal(payload.controls['button.v1.a'],'a,up');
+    const individual=project(copy,{},{},{},layouts,mappings,combos,{active:false});
+    assert.equal(individual.controls['pad.v1.standard:key:97'],'a,up');
+  }
+  console.log('NES/SNES • seleção de ROM, identidade, cópia, perfil universal, controles e combos OK');
+}
 
 const vnEditStart107=source.indexOf('// BEGIN VN return control edits'),vnEditEnd107=source.indexOf('// END VN return control edits',vnEditStart107);
 assert.ok(vnEditStart107>=0&&vnEditEnd107>vnEditStart107);

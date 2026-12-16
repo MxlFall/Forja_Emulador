@@ -1,0 +1,23 @@
+{
+  "nes": {
+    "repo": "libretro-fceumm",
+    "revision": "fb919fb6fa881aaa6279b765d480220579e5c606",
+    "sha256": "f9c6be829d33c2154eebaadd6907b3f5b78370ebf291b9ba4c0c5d22478b1953",
+    "notices": [
+      "Copying",
+      "Authors",
+      "src/ntsc/license.txt"
+    ],
+    "license": "GPL-2.0, see Copying"
+  },
+  "snes": {
+    "repo": "snes9x",
+    "revision": "af870e0e46e02c64818d02db221040cc06d4aafc",
+    "sha256": "0247be8fea92b610f800960fe41ea7e9b59ca9e6620ba717dc775e4d07f2e41c",
+    "notices": [
+      "LICENSE",
+      "filter/snes_ntsc-license.txt"
+    ],
+    "license": "Snes9x personal non-commercial"
+  }
+}

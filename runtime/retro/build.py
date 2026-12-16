@@ -1,0 +1,114 @@
+"""Build isolated personal-use cores from verified source, never from prebuilt artifacts."""
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+import argparse,hashlib,json,os,re,shutil,subprocess,tempfile
+
+ROOT=Path(__file__).resolve().parent
+LOCK=ROOT/'sources.json'
+ABIS={'arm64-v8a':'aarch64-linux-android','armeabi-v7a':'armv7a-linux-androideabi','x86_64':'x86_64-linux-android'}
+def run(*cmd):
+    subprocess.run(cmd,check=True)
+def output(*cmd):
+    return subprocess.check_output(cmd,text=True).strip()
+def digest(src):
+    h=hashlib.sha256()
+    for name in sorted(output('git','-C',src,'ls-files','-z').rstrip('\0').split('\0')):
+        h.update(name.encode()+b'\0'+hashlib.sha256((src/name).read_bytes()).digest())
+    return h.hexdigest()
+
+def checkout(parent,row):
+    src=parent/row['repo']
+    if not src.exists():
+        run('git','init','-q',src)
+        run('git','-C',src,'fetch','-q','--depth=1','https://github.com/libretro/'+row['repo']+'.git',row['revision'])
+        run('git','-C',src,'checkout','-q','--detach','FETCH_HEAD')
+    if output('git','-C',src,'rev-parse','HEAD')!=row['revision'] or digest(src)!=row['sha256']:
+        raise SystemExit('Source lock mismatch: '+row['repo'])
+    if output('git','-C',src,'ls-files','--others','--exclude-standard'):
+        raise SystemExit('Unexpected source files')
+    return src
+
+def compile_lib(name,src,out,tools,target):
+    host=not target
+    cc,cxx=('gcc','g++') if host else (str(tools/(target+'29-clang')),str(tools/(target+'29-clang++')))
+    flags=['-O2','-DNDEBUG','-fPIC','-fno-strict-aliasing','-ffunction-sections','-fdata-sections']
+    link=['-shared','-Wl,--no-undefined,--gc-sections,-z,max-page-size=16384','-Wl,-soname,'+out.name]
+    if not host:link+=['-static-libstdc++','-Wl,--exclude-libs,ALL']
+    if name=='retro':
+        files=[str(ROOT/'frontend.cpp')]
+        flags+=['-I'+str(src/'src/drivers/libretro/libretro-common/include'),'-fvisibility=hidden','-std=c++17']
+        if host:
+            java=Path(os.environ['JAVA_HOME'])/'include'
+            flags+=['-I'+str(java),'-I'+str(java/'linux')]
+    else:
+        opts,paths=output('make','--no-print-directory','-s','-f',ROOT/'sources.mk','CORE='+name,'SRC='+str(src),'list').splitlines()
+        flags+=opts.split()
+        files=paths.split()
+        script=src/('src/drivers/libretro/link.T' if name=='nes' else 'libretro/link.T')
+        link+=['-Wl,--version-script='+str(script)]
+    with tempfile.TemporaryDirectory() as obj:
+        def compile_unit(pair):
+            i,f=pair
+            c=f.endswith('.c')
+            dest=Path(obj)/(str(i)+'.o')
+            run(cc if c else cxx,*flags,*([] if c else ['-std=c++17']),'-c',f,'-o',dest)
+            return dest
+        with ThreadPoolExecutor(max_workers=min(os.cpu_count() or 2,6)) as workers:
+            files=list(workers.map(compile_unit,enumerate(files)))
+        run(cc if name=='nes' else cxx,*link,*files,'-o',out,'-lm','-ldl')
+    if not host:
+        run(tools/'llvm-strip','--strip-unneeded',out)
+        info=output(tools/'llvm-readelf','-d','-l','--dyn-syms','-W',out)
+        deps=set(re.findall(r'NEEDED.*?\[(.*?)\]',info))
+        if deps-{'libc.so','libdl.so','libm.so','liblog.so'}:raise RuntimeError(deps)
+        for line in info.splitlines():
+            if line.strip().startswith('LOAD ') and int(line.split()[-1],16)<16384:raise RuntimeError(line)
+        required=(['Java_com_mxlfall_forja_RetroNative_'+m for m in ['open','run','av','get','put','close','reset']]
+            if name=='retro' else re.findall(r'FN\((retro_\w+)\)',(ROOT/'frontend.cpp').read_text()))
+        for symbol in required:
+            if not re.search(r'\b'+symbol+r'\b',info):raise RuntimeError(symbol)
+        print(out, out.stat().st_size, sorted(deps),flush=True)
+
+def api_notices(sources,notices):
+    # The MIT header and the per-file notices in libretro-common are separate
+    # from the emulator licenses. Use only tracked files from the source locks.
+    for key,src in sources.items():
+        sections=[]
+        for name in sorted(output('git','-C',src,'ls-files','-z').rstrip('\0').split('\0')):
+            if ('libretro-common/' not in name and not name.endswith('/libretro.h')) or not name.endswith(('.h','.c','.cpp')):
+                continue
+            block=(src/name).read_text(errors='replace').partition('*/')[0]
+            if 'Permission is hereby granted' in block and block.strip().startswith('/*'):
+                sections.append(name+'\n'+block+'*/\n')
+        if not any('libretro.h\n' in block for block in sections):
+            raise RuntimeError('Missing Libretro API notice')
+        (notices/(key+'-libretro.txt')).write_text('\n'.join(sections))
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('output',type=Path)
+    p.add_argument('--sources',type=Path)
+    p.add_argument('--host',action='store_true')
+    p.add_argument('--arm-only',action='store_true')
+    args=p.parse_args()
+    out=args.output.resolve()
+    rows=json.loads(LOCK.read_text())
+    parent=args.sources.resolve() if args.sources else out.parent/'retro-src'
+    src={name:checkout(parent,row) for name,row in rows.items()}
+    notices=out/'assets/licenses/retro'
+    notices.mkdir(exist_ok=True,parents=True)
+    shutil.copy(LOCK,notices)
+    api_notices(src,notices)
+    if not args.host:
+        llvm=Path(os.environ['ANDROID_HOME'])/'ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64'
+        shutil.copy(llvm/'NOTICE',notices/'llvm.txt')
+    for key,row in rows.items():
+        for f in row['notices']:
+            shutil.copy(src[key]/f,notices/(key+'-'+Path(f).name+'.txt'))
+    for abi in (['host'] if args.host else list(ABIS)[:2 if args.arm_only else 3]):
+        tools=None if args.host else Path(os.environ['ANDROID_HOME'])/'ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin'
+        dest=out/'jni'/abi
+        dest.mkdir(parents=True,exist_ok=True)
+        for name in ['retro','nes','snes']:
+            compile_lib(name,src.get(name,src['nes']),dest/('libforja_'+name+'.so'),tools,ABIS.get(abi))
+if __name__=='__main__':main()
