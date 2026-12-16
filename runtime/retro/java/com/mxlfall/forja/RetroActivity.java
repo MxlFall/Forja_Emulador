@@ -260,8 +260,16 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         overlay.setVisibility(View.INVISIBLE);
     }
     private void resumeGame(){
-        pauseMenu();inMenu=false;
+        // Do not hide the overlay a second time while returning from a modal.
+        // Restore its logical visibility as well as the Android view.
+        slotPage=false;slotGeneration++;
+        panel.setVisibility(View.GONE);shade.setVisibility(View.GONE);
+        inMenu=false;
+        overlay.setControlsVisible(controls);
+        overlay.setLaunchersVisible(true);
         overlay.setVisibility(View.VISIBLE);
+        overlay.requestLayout();overlay.invalidate();
+        root.invalidate();
         if(!focusGranted)focusGranted=manager.requestAudioFocus(focusRequest)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         sync();
     }
