@@ -2,7 +2,7 @@ name: Validar base Android
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'codex/forja-106']
     paths:
       - 'app/**'
       - '*.gradle'
