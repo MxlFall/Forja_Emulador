@@ -25,7 +25,9 @@ final class RomCatalog108 {
         }
         Map<String,Entry> rows=new HashMap<>();Set<String> ambiguous=new HashSet<>();
         try(BufferedReader reader=new BufferedReader(new InputStreamReader(
-            new ByteArrayInputStream(bytes.toByteArray()),StandardCharsets.UTF_8))){
+            new ByteArrayInputStream(bytes.toByteArray()),StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)))){
             String header=reader.readLine();
             if(!"forja-rom-catalog-v1".equals(header))throw new IOException("Formato de catálogo inválido");
             String line;int count=0;
