@@ -29,6 +29,25 @@ public final class CartridgeTest {
             try{Cartridge105.prepare(root,new ByteArrayInputStream(bytes,0,bytes.length-1),"nes","probe."+ext);throw new AssertionError();}
             catch(Cartridge105.Invalid expected){}
         }
+        // Scan original files, not just prepared lowercase temporary names.
+        for(String ext:new String[]{"FDS","UNF","UNIF"}){
+            byte[] bytes=ext.equals("FDS")?com.mxlfall.forja.Formats.disk():com.mxlfall.forja.Formats.unif();
+            File original=new File(root,"probe."+ext);
+            Files.write(original.toPath(),bytes);
+            Cartridge105.inspect(original,true);
+        }
+        byte[] base=com.mxlfall.forja.Formats.unif();
+        File named=new File(root,"named.UNIF");
+        byte[] title="FORJA UNIF TEST\0".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        ByteArrayOutputStream buffer=new ByteArrayOutputStream();
+        buffer.write(base);
+        DataOutputStream chunks=new DataOutputStream(buffer);
+        chunks.writeInt(0x4e414d45);chunks.writeInt(Integer.reverseBytes(title.length));chunks.write(title);
+        Files.write(named.toPath(),buffer.toByteArray());
+        if(!"FORJA UNIF TEST".equals(Cartridge105.inspect(named,true)))throw new AssertionError("UNIF name");
+        chunks.writeInt(0x4e414d45);chunks.writeInt(Integer.reverseBytes(5));chunks.writeBytes("OTHER");
+        Files.write(named.toPath(),buffer.toByteArray());
+        if(!Cartridge105.inspect(named,true).isEmpty())throw new AssertionError("ambiguous name");
         byte[] z=com.mxlfall.forja.N64Probe.image();
         String canonical=null;
         for(int flip:new int[]{0,1,3}){
