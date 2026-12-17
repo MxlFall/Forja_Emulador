@@ -345,7 +345,7 @@ def stage_java(java):
     edge=panel_section(edge,'        ForjaVisual.gameMenu(', '    private final class IconButton', """
         Runnable close=()->{opened=false;updateVisibility();};
         boolean muted=state.optBoolean("muted");
-        ForjaPanels.menu(menu,visible,muted,close,
+        ForjaPanels.menu(menu,visible,muted,false,close,
             ()->closeAndSend("quick_save"),
             ()->{mode="save";slotPanelBusy=false;send("slots");renderMenu();},
             ()->{visible=!visible;close.run();},()->closeAndSend("capture"),
