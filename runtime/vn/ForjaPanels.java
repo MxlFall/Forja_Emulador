@@ -48,12 +48,19 @@ public final class ForjaPanels {
             Runnable quick,Runnable slots,Runnable toggle,Runnable capture,Runnable speed,
             Runnable quickLoad,Runnable edit,Runnable game,Runnable console,Runnable general,Runnable sound,Runnable translation,
             Runnable keyboard,Runnable restart,Runnable exit){
+        menu(parent,controlsVisible,muted,true,close,quick,slots,toggle,capture,speed,quickLoad,edit,game,console,general,sound,translation,keyboard,restart,exit);
+    }
+    // PC engines expose performance tuning, not a general time multiplier.
+    public static void menu(LinearLayout parent,boolean controlsVisible,boolean muted,boolean actualSpeed,Runnable close,
+            Runnable quick,Runnable slots,Runnable toggle,Runnable capture,Runnable speed,
+            Runnable quickLoad,Runnable edit,Runnable game,Runnable console,Runnable general,Runnable sound,Runnable translation,
+            Runnable keyboard,Runnable restart,Runnable exit){
         Context c=parent.getContext();
         String[] icons=menuIcons(muted);
         // Preserve the approved 4-by-4 menu positions across all engines.
         // Quick load is in the Load tab; layout editing is in game controls settings.
         String[] labels={"Continuar","Salvamento rápido","Salvar & Carregar","Tradução",
-            "Captura de tela",controlsVisible?"Ocultar controle":"Mostrar controle","Teclado","Velocidade",
+            "Captura de tela",controlsVisible?"Ocultar controle":"Mostrar controle","Teclado",actualSpeed?"Velocidade":"Desempenho",
             "Config. jogo","Config. console","Config. geral",muted?"Ativar som":"Silenciar",
             "Reiniciar","Sair","",""};
         Runnable[] callbacks={close,quick,slots,translation,capture,toggle,keyboard,speed,game,console,general,sound,restart,exit,null,null};
@@ -82,6 +89,9 @@ public final class ForjaPanels {
                 t.setAutoSizeTextTypeUniformWithConfiguration(9,small?12:13,1,TypedValue.COMPLEX_UNIT_SP);
                 cell.addView(t,new LinearLayout.LayoutParams(-1,dp(c,small?28:34)));
                 cell.setContentDescription(labels[n]);cell.setFocusable(true);
+                // Read the actionable cell once, not its decorative icon and label.
+                cell.getChildAt(0).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 Runnable callback=callbacks[n];cell.setOnClickListener(v->callback.run());
                 row.addView(cell,weight(c,small?49:64));
             }
