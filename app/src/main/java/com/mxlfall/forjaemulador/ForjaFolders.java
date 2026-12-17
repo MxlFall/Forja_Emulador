@@ -48,6 +48,8 @@ public final class ForjaFolders {
         final android.os.CancellationSignal signal=new android.os.CancellationSignal();
         long lastPulse;
         int done108,total108;
+        android.content.SharedPreferences.Editor cacheWrite108;
+        int cacheWrites108;
         String phase="Preparando leitura...";
         ScanJob107(String request){this.request=request;}
     }
@@ -75,10 +77,13 @@ public final class ForjaFolders {
     private void scanTask107(ScanJob107 job,boolean writes,Runnable action){
         (writes?worker:scanWorker107).execute(()->{
             if(!currentScan107(job))return;
-            if(!writes)android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            if(!writes){
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                if(scanCache108().getAll().size()>4000)scanCache108().edit().clear().apply();
+            }
             scanContext107.set(job);
             try{reportScan107(job,"Lendo armazenamento...",false);action.run();}
-            finally{scanContext107.remove();}
+            finally{try{flushScanCache108(job);}finally{scanContext107.remove();}}
         });
     }
     private boolean stopped106(){
@@ -710,6 +715,50 @@ public final class ForjaFolders {
         }
         throw new SecurityException("Origem PC fora da autorização");
     }
+    // Private cache of verified identities, never keyed by name or size alone.
+    private android.content.SharedPreferences scanCache108(){
+        return activity.getSharedPreferences("forja-scan-cache-108",Activity.MODE_PRIVATE);
+    }
+    private void flushScanCache108(ScanJob107 job){
+        if(job.cacheWrite108!=null){job.cacheWrite108.apply();job.cacheWrite108=null;job.cacheWrites108=0;}
+    }
+    private void cacheIdentity108(String id,String stamp,String sha){
+        if(stamp==null)return;
+        ScanJob107 job=scanContext107.get();
+        if(job==null)return;
+        if(job.cacheWrite108==null)job.cacheWrite108=scanCache108().edit();
+        job.cacheWrite108.putString(key(id),stamp+":"+sha);
+        if(++job.cacheWrites108>=32)flushScanCache108(job);
+    }
+    private String stamp108(GameTree106 tree)throws IOException{
+        java.security.MessageDigest md=GameTree106.digest();
+        for(File file:tree.items){
+            GameTree106.check(this::stopped106);
+            if(!file.isFile())continue;
+            try{
+                android.system.StructStat st=android.system.Os.lstat(file.getPath());
+                if(!android.system.OsConstants.S_ISREG(st.st_mode)||st.st_ino==0||st.st_mtime<=0||st.st_ctime<=0)return null;
+                String row=tree.relative(file)+"\u0000"+st.st_dev+":"+st.st_ino+":"+st.st_size+":"+st.st_mtime+":"+st.st_ctime+"\n";
+                md.update(row.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }catch(android.system.ErrnoException|SecurityException e){return null;}
+        }
+        return GameTree106.hex(md.digest());
+    }
+    private String scanIdentity108(GameTree106 tree,String system,String id)throws IOException{
+        // Begin with cartridges only: their launcher independently verifies SHA-256.
+        // Directory-based VN/RPG identities still use the existing full verification.
+        if(!tree.root.isFile()||!Arrays.asList("nes","snes","n64").contains(system))return tree.identity(system);
+        String stamp=stamp108(tree),cached=scanCache108().getString(key(id),"");
+        String old=activity.getPreferences(0).getString("game."+key(id),"");
+        if(stamp!=null&&cached.matches("[0-9a-f]{64}:[0-9a-f]{64}")&&cached.startsWith(stamp+":")){
+            String sha=cached.substring(65);
+            if(sha.equals(old))return sha;
+        }
+        String sha=tree.identity(system);
+        String after=stamp==null?null:stamp108(tree);
+        if(stamp!=null&&stamp.equals(after))cacheIdentity108(id,stamp,sha);
+        return sha;
+    }
     private JSONObject localGroup121(LocalGameDiscovery121.Game game,java.util.Map<String,java.io.File> roots)throws Exception{
         String uri=localUri121(game.root,roots).toString();
         String entry=localUri121(game.entry,roots).toString();
@@ -734,9 +783,12 @@ public final class ForjaFolders {
                 String[] h=Cartridge105.header64(game.root);title=h[0];
                 info.put("region106",h[1]).put("revision106",h[2]);
             }else if("snes".equals(game.system)||"nes".equals(game.system))title=Cartridge105.inspect(game.root,"nes".equals(game.system));
-            String digest=tree.identity(game.system);
+            String id="saf53:"+game.system+":"+uri;
+            String digest=scanIdentity108(tree,game.system,id);
             info.put("sha106",digest);
-            bind106("saf53:"+game.system+":"+uri,digest);
+            String previous=activity.getPreferences(0).getString("game."+key(id),"");
+            // Keep the native association when reconciliation rejects a new version at the same URI.
+            if(previous.isEmpty())bind106(id,digest);
         }catch(java.io.InterruptedIOException cancelled){throw cancelled;}
         catch(IOException unknown){info.put("incomplete106",true);}
         return info.put("nativeTitle122",title).put("nativeVersion122",version)
@@ -841,6 +893,8 @@ public final class ForjaFolders {
         }
     }
     private void scanCallback121(String request,JSONObject result){
+        ScanJob107 context=scanContext107.get();
+        if(context!=null)flushScanCache108(context);
         synchronized(this){if(scanJob107!=null&&scanJob107.request.equals(request))scanJob107=null;}
         evaluate("window.ForjaNativeScanResult && window.ForjaNativeScanResult("+JSONObject.quote(request)+","+result.toString()+")");
     }
