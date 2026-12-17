@@ -348,7 +348,10 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
                 }catch(IOException e){notice("Índice de slot ilegível.");}
             }
             runOnUiThread(()->{
-                if(ending||slotGeneration!=generation)return;
+                if(ending||slotGeneration!=generation){
+                    for(Bitmap image:images)if(image!=null)image.recycle();
+                    return;
+                }
                 display(ForjaPanels.slots(this,saving,()->slots(true),()->slots(false),this::menu,(id,write)->{
                     boolean used=dates[id]>0;
                     ImageView image=new ImageView(this);
@@ -411,16 +414,17 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private void settings(String scope){
         pauseMenu();Runnable back=()->settings(scope);
         String[] names={"Predefinição","Proporção","Filtro","Posição","Região ao abrir","Volume","Silenciar",
-            "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles","Sensibilidade do analógico","Zona morta do analógico"};
+            "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles","Sensibilidade do analógico","Zona morta do analógico","Editar layout dos controles"};
         if(n64){names[15]="Resolução interna ao abrir";names[16]="Memória ao abrir";}
         ArrayList<String> rows=new ArrayList<>(Arrays.asList(names));
         if(n64)rows.remove(names[4]);else{rows.remove(names[18]);rows.remove(names[19]);}
         if(!system.equals("nes")&&!n64)rows.remove(names[16]);
-        if(scope.equals(game))rows.remove(names[17]);
+        if(scope.equals(game))rows.remove(names[17]);else rows.remove(names[20]);
         dialog(this).setTitle(scope.equals(game)?"Configurações do jogo":scope.equals(system)?system.toUpperCase(Locale.ROOT):"Configurações gerais")
             .setItems(rows.toArray(new String[0]),(d,index)->{
                 int i=Arrays.asList(names).indexOf(rows.get(index));
                 switch(i){
+                    case 20:edit();break;
                     case 0:choice(scope,"preset",names[i],new String[]{"Leve • exibição reduzida","Padrão • pixels originais","Alta • suavização"},null,back);break;
                     case 1:choice(scope,"aspect",names[i],new String[]{"Original","4:3","Preenchimento"},null,back);break;
                     case 2:choice(scope,"filter",names[i],new String[]{"Original","Suavizado"},null,back);break;
