@@ -157,16 +157,20 @@ public final class ForjaFolders {
                 if(!refresh){
                     v.restore();
                     saved=GameVault106.read(child(v.conf,"automatico.json"));
-                    v.backup();
+                    // Reading or recovering an existing backup is not a new save.
+                    // Only initialize the backup here if none exists.
+                    if(!v.index.exists())v.backup();
                 }
                 JSONObject covers=new JSONObject();
                 for(String ratio:new String[]{"1x1","3x4","4x3"}){
-                    File best=null;
-                    for(String ext:new String[]{"png","jpg","jpeg","webp"}){
-                        File candidate=child(v.covers,"capa_"+ratio+"."+ext);
-                        if(candidate.isFile()&&(best==null||candidate.lastModified()>best.lastModified()))best=candidate;
+                    File[] candidates=v.covers.listFiles((dir,name)->name.matches("(?i)capa_"+ratio+"\\.(png|jpe?g|webp)"));
+                    if(candidates==null)throw new IOException("Pasta Capas inacessível");
+                    Arrays.sort(candidates,Comparator.comparingLong(File::lastModified).reversed().thenComparing(File::getName));
+                    for(File candidate:candidates){
+                        if(closed)throw new IOException("Cancelado");
+                        String image=LocalGameCover.thumbnail(candidate);
+                        if(!image.isEmpty()){covers.put(ratio,image);break;}
                     }
-                    if(best!=null)covers.put(ratio,LocalGameCover.thumbnail(best));
                 }
                 evaluate("window.ForjaSync106 && window.ForjaSync106("+JSONObject.quote(v.id)+","+JSONObject.quote(v.sha)+","+covers+","+saved+","+refresh+")");
                 warned106=false;
