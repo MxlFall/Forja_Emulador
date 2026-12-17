@@ -84,7 +84,7 @@ def classic_menu(src):
     src=replace(src,'        item("Controles  ›",','''        item("Ativar teclado",android.R.drawable.ic_menu_edit,()->{releaseAll();closeDrawer();editor.showKeyboardSettings();});
         item("Controles  ›",''')
     src=panel_section(src,'        com.mxlfall.forja.ForjaVisual.gameMenu(', '        drawerScroll.scrollTo(0,0);', """
-        ForjaPanels.menu(drawer,controlVisible,savedGain>=0,this::closeDrawer,
+        ForjaPanels.menu(drawer,controlVisible,savedGain>=0,false,this::closeDrawer,
             ()->openSlotPanel("quick_save"),()->openSlotPanel(""),
             ()->{controlVisible=!controlVisible;closeDrawer();},()->{closeDrawer();capture();},
             ()->{closeDrawer();com.mxlfall.forja.RpgClassicPerformance.editGame(activity,
@@ -189,7 +189,7 @@ def modern_menu(src):
     src=replace(src,'        drawerItem("Controles  ›",','''        drawerItem("Ativar teclado",android.R.drawable.ic_menu_edit,()->{closeDrawer();showKeyboardSettings();});
         drawerItem("Controles  ›",''')
     src=panel_section(src,'        ForjaVisual.gameMenu(', '    private void requestSlots(', """
-        ForjaPanels.menu(drawer,gameControlsVisible(),gameMuted,this::closeDrawer,
+        ForjaPanels.menu(drawer,gameControlsVisible(),gameMuted,false,this::closeDrawer,
             ()->{closeDrawer();requestSlots("quick_save",7,"-","");},
             ()->{slotsOpen=true;slotsMode="save";requestSlots("list",0,"-","");},
             ()->{setGameControls(!gameControlsVisible());closeDrawer();},()->{closeDrawer();captureScene();},
