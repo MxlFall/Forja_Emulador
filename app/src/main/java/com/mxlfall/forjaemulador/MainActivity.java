@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
     public static final int RESULT_RESTART_RPG=RESULT_FIRST_USER+17;
     private Intent rpgSession;
     private boolean restartRpg;
+    private ForjaFolders folders;
     private final Runnable reopenRpg=()->{
         if(!restartRpg||isFinishing()||isDestroyed()||rpgSession==null)return;
         restartRpg=false;
@@ -73,7 +74,6 @@ public class MainActivity extends Activity {
     private int previousInsetsBehavior;
     private int desiredOrientation=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     private WebView web;
-    private ForjaFolders folders;
     private NativeGamepads gamepads;
     private ValueCallback<Uri[]> pendingPicker;
 
