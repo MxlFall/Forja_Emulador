@@ -41,8 +41,8 @@ public final class ForjaPanels {
         int gap=dp(c,2);p.setMargins(gap,gap,gap,gap);return p;
     }
     private static String[] menuIcons(boolean muted){
-        return new String[]{"play","save","folderopen","eye","screen","flash","download","grid",
-            "settings","chip","settings",muted?"sound":"mute","globe","key","restart","close"};
+        return new String[]{"play","save","folderopen","globe","screen","eye","key","flash",
+            "settings","chip","settings",muted?"sound":"mute","restart","close","",""};
     }
     public static void menu(LinearLayout parent,boolean controlsVisible,boolean muted,Runnable close,
             Runnable quick,Runnable slots,Runnable toggle,Runnable capture,Runnable speed,
@@ -50,11 +50,13 @@ public final class ForjaPanels {
             Runnable keyboard,Runnable restart,Runnable exit){
         Context c=parent.getContext();
         String[] icons=menuIcons(muted);
-        String[] labels={"Continuar","Salvar slot rápido","Salvar/Carregar Slot",
-            controlsVisible?"Ocultar controle":"Mostrar controle","Captura de tela","Velocidade","Carregar rápido","Editar layout",
-            "Configurações do jogo","Configurações do console","Configurações gerais",muted?"Ativar som":"Silenciar",
-            "Tradução","Teclado","Reiniciar","Sair"};
-        Runnable[] callbacks={close,quick,slots,toggle,capture,speed,quickLoad,edit,game,console,general,sound,translation,keyboard,restart,exit};
+        // Preserve the approved 4-by-4 menu positions across all engines.
+        // Quick load is in the Load tab; layout editing is in game controls settings.
+        String[] labels={"Continuar","Salvamento rápido","Salvar & Carregar","Tradução",
+            "Captura de tela",controlsVisible?"Ocultar controle":"Mostrar controle","Teclado","Velocidade",
+            "Config. jogo","Config. console","Config. geral",muted?"Ativar som":"Silenciar",
+            "Reiniciar","Sair","",""};
+        Runnable[] callbacks={close,quick,slots,translation,capture,toggle,keyboard,speed,game,console,general,sound,restart,exit,null,null};
         parent.removeAllViews();parent.setOrientation(LinearLayout.VERTICAL);
         parent.setPadding(dp(c,6),dp(c,4),dp(c,6),dp(c,5));
         LinearLayout header=new LinearLayout(c);
@@ -67,6 +69,10 @@ public final class ForjaPanels {
             LinearLayout row=new LinearLayout(c);
             parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
             for(int i=0;i<4;i++,n++){
+                if(callbacks[n]==null){
+                    row.addView(new Space(c),weight(c,small?49:64));
+                    continue;
+                }
                 LinearLayout cell=new LinearLayout(c);cell.setOrientation(LinearLayout.VERTICAL);
                 cell.setGravity(Gravity.CENTER);cell.setBackground(press(c,0xff2b2b2b,5,0xff766340));
                 int iconSize=dp(c,small?18:23);
@@ -75,10 +81,6 @@ public final class ForjaPanels {
                 t.setIncludeFontPadding(false);
                 t.setAutoSizeTextTypeUniformWithConfiguration(9,small?12:13,1,TypedValue.COMPLEX_UNIT_SP);
                 cell.addView(t,new LinearLayout.LayoutParams(-1,dp(c,small?28:34)));
-                if(callbacks[n]==null){
-                    row.addView(new Space(c),weight(c,small?49:64));
-                    continue;
-                }
                 cell.setContentDescription(labels[n]);cell.setFocusable(true);
                 Runnable callback=callbacks[n];cell.setOnClickListener(v->callback.run());
                 row.addView(cell,weight(c,small?49:64));
