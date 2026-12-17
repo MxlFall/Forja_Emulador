@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
         catch(RuntimeException error){
             ForjaDiagnostics116.failure(this,"rpgm",error);
             finishRpgSession();
+            if(folders!=null)folders.returned106();
             android.widget.Toast.makeText(this,"Não foi possível reiniciar o jogo.",android.widget.Toast.LENGTH_LONG).show();
         }
     };
@@ -391,7 +392,8 @@ public class MainActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
-        if(folders!=null)folders.returned106();
+        // A restart is still the same RPG session. Back up only on final return.
+        if(folders!=null&&!vnSessionActive110()&&!restartRpg)folders.returned106();
         activityResumed=true;
         if(restartRpg){
             getWindow().getDecorView().removeCallbacks(reopenRpg);
