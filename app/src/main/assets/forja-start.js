@@ -1367,14 +1367,14 @@ function updateCoverEditor38(g){let section=document.querySelector('.cover-edit3
 const prevImportForm38=importForm10;importForm10=function(c,editing=false){prevImportForm38(c,editing);if(editing&&selected){let a=document.querySelector('.dialog .dialog-actions');a?.insertAdjacentHTML('beforebegin',coverRows38(selected));ensureFocus15()}};
 async function storeCovers38(next){await coverDB38('covers38',true,next);coverRecords38=next;refreshCoverUrls38()}
 async function writeCoverFolder38(g,shape,record){if(window.writeExternal106)return window.writeExternal106(g,shape,record);let h=coverFolderHandles38[g.id];if(!h)return false;try{if(h.queryPermission&&await h.queryPermission({mode:'readwrite'})!=='granted')return false;let f=await h.getFileHandle(coverName38(shape,record.ext),{create:true}),w=await f.createWritable();try{await w.write(record.blob);await w.close()}catch(e){await w.abort().catch(()=>{});throw e}return true}catch(e){console.warn('Pasta Capas:',e);return false}}
-function chooseCover38(shape){let g=games.find(x=>x.id===editGame10);if(!g||!shapes38.some(x=>x[0]===shape))return;let inp=document.createElement('input');inp.type='file';inp.accept='.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';inp.hidden=true;document.body.append(inp);inp.addEventListener('change',async()=>{let f=inp.files?.[0];inp.remove();if(!f)return;try{let r=await validateCover38(f);r.external108=false;let key=coverKey38(g.id,shape);await storeCovers38({...coverRecords38,[key]:r});updateCoverEditor38(g);let written=await writeCoverFolder38(g,shape,r);if(written){await storeCovers38({...coverRecords38,[key]:{...r,external108:true}});if(window.ForjaFolders?.sync106){external106.delete(g.id);sync106(g,ready106.has(g.id));}}updateCoverEditor38(g);toast(written?'Capa salva na pasta Capas':'Capa apenas local. A gravação na .Forja não foi confirmada.')}catch(e){toast(e.message||'Falha ao salvar capa')}});inp.addEventListener('cancel',()=>inp.remove());inp.click()}
+function chooseCover38(shape){let g=games.find(x=>x.id===editGame10);if(!g||!shapes38.some(x=>x[0]===shape))return;let inp=document.createElement('input');inp.type='file';inp.accept='.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';inp.hidden=true;document.body.append(inp);inp.addEventListener('change',async()=>{let f=inp.files?.[0];inp.remove();if(!f)return;try{let r=await validateCover38(f);r.external108=false;let key=coverKey38(g.id,shape);await storeCovers38({...coverRecords38,[key]:r});updateCoverEditor38(g);let written=await writeCoverFolder38(g,shape,r);if(written){await storeCovers38({...coverRecords38,[key]:{...r,external108:true}});if(window.refreshExternal108){external106.delete(g.id);window.refreshExternal108(g);}}updateCoverEditor38(g);toast(written?'Capa salva na pasta Capas':'Capa apenas local. A gravação na .Forja não foi confirmada.')}catch(e){toast(e.message||'Falha ao salvar capa')}});inp.addEventListener('cancel',()=>inp.remove());inp.click()}
 async function removeCover38(shape){let g=games.find(x=>x.id===editGame10);if(!g||!shapes38.some(x=>x[0]===shape))return;try{if(g.sha106&&window.archiveExternal108){
   const ok=await window.archiveExternal108(g,shape);
   if(!ok){toast('Não foi possível arquivar a capa na pasta. Nenhuma remoção local aplicada.');return;}
 }
 let next={...coverRecords38};delete next[coverKey38(g.id,shape)];await storeCovers38(next);
 const external={...external106.get(g.id)};delete external[shape];external106.set(g.id,external);
-if(g.sha106&&window.ForjaFolders?.sync106)sync106(g,ready106.has(g.id));
+if(g.sha106&&window.refreshExternal108)window.refreshExternal108(g);
 updateCoverEditor38(g);toast('Capa personalizada removida; imagens arquivadas preservadas')}catch(e){toast(e.message||'Não foi possível remover')}}
 function coverFileShape38(name){let m=/^capa_(1x1|3x4|4x3)\.(png|jpe?g|webp)$/i.exec(name);return m?m[1].toLowerCase():''}
 async function importCoverFiles38(g,files){let by={},count=0,duplicates=0,next={...coverRecords38};for(let f of files){let sh=coverFileShape38(f.name);if(!sh)continue;let old=by[sh];if(old){duplicates++;if(f.lastModified<=old.lastModified)continue}by[sh]=f}for(let [sh,f] of Object.entries(by)){next[coverKey38(g.id,sh)]=await validateCover38(f);count++}if(count)await storeCovers38(next);updateCoverEditor38(g);toast(count?count+' capa(s) sincronizada(s)'+(duplicates?' · duplicadas: usada a mais recente':''):'Nenhum arquivo com nome de capa reconhecido')}
@@ -2178,6 +2178,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       reader.readAsDataURL(record.blob);
     });
   };
+  window.refreshExternal108=g=>sync106(g,ready106.has(g.id));
   window.archiveExternal108=(g,shape)=>{
     if(!g.sha106||!window.ForjaFolders.archiveCover108)return Promise.resolve(false);
     const id=String(++nativeSerial51);
