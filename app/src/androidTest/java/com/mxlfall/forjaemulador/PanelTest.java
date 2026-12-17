@@ -101,7 +101,7 @@ final class PanelTest {
         Object[] args=new Object[19];args[0]=menu;args[1]=true;args[2]=false;
         int[] clicked={-1};
         for(int i=0;i<16;i++){int id=i;args[i+3]=(Runnable)()->clicked[0]=id;}
-        for(Method method:panels.getMethods())if(method.getName().equals("menu"))method.invoke(null,args);
+        for(Method method:panels.getMethods())if(method.getName().equals("menu")&&method.getParameterCount()==args.length)method.invoke(null,args);
         check(menu.getChildCount()==5,"Missing header or row");
         render(menu,540,"menu");
         ViewGroup header=(ViewGroup)menu.getChildAt(0);
@@ -111,23 +111,36 @@ final class PanelTest {
                 label.getLayout().getHeight()<=label.getHeight() && label.getRight()<=header.getWidth(),"Clipped menu header");
         }
         header.getChildAt(1).performClick();check(clicked[0]==0,"Close action");
-        String[] labels={"Continuar","Salvar slot rápido","Salvar/Carregar Slot","Ocultar controle",
-            "Captura de tela","Velocidade","Carregar rápido","Editar layout","Configurações do jogo","Configurações do console",
-            "Configurações gerais","Silenciar","Tradução","Teclado","Reiniciar","Sair"};
+        String[] labels={"Continuar","Salvamento rápido","Salvar & Carregar","Tradução",
+            "Captura de tela","Ocultar controle","Teclado","Velocidade","Config. jogo","Config. console",
+            "Config. geral","Silenciar","Reiniciar","Sair","",""};
+        int[] actions={0,1,2,12,4,3,13,5,8,9,10,11,14,15,-1,-1};
         int row=1,n=0;
         while(row<=4){
             ViewGroup group=(ViewGroup)menu.getChildAt(row++);
             check(group.getChildCount()==4,"Wrong menu row");
             check(group.getChildAt(0).getWidth()==((ViewGroup)menu.getChildAt(1)).getChildAt(0).getWidth(),"Column alignment");
             for(int i=0;i<4;i++,n++){
-                View item=group.getChildAt(i);item.performClick();
-                check(clicked[0]==n&&labels[n].equals(item.getContentDescription()),"Menu action "+n);
+                View item=group.getChildAt(i);clicked[0]=-1;item.performClick();
+                if(actions[n]<0)check(item instanceof Space&&clicked[0]==-1,"Empty cell became an action");
+                else check(clicked[0]==actions[n]&&labels[n].equals(item.getContentDescription()),"Menu action "+n);
             }
+        }
+        Object[] pc=new Object[20];System.arraycopy(args,0,pc,0,3);pc[3]=false;
+        System.arraycopy(args,3,pc,4,16);
+        for(Method method:panels.getMethods())if(method.getName().equals("menu")&&method.getParameterCount()==pc.length)method.invoke(null,pc);
+        check("Desempenho".equals(((ViewGroup)menu.getChildAt(2)).getChildAt(3).getContentDescription()),"PC performance label");
+        ListAdapter options=(ListAdapter)panels.getMethod("options",Context.class,String[].class,String[].class)
+            .invoke(null,c,new String[]{"Volume","Controles"},new String[]{"sound","key"});
+        for(int i=0;i<options.getCount();i++){
+            ViewGroup option=(ViewGroup)options.getView(i,null,menu);
+            check(option.getChildCount()==2&&option.getChildAt(0) instanceof ImageView&&
+                options.getItem(i).equals(((TextView)option.getChildAt(1)).getText().toString()),"Icon option "+i);
         }
         for(String sound:new String[]{"mute","sound"})
             check(c.getResources().getIdentifier("forja_ui_"+sound,"drawable",c.getPackageName())!=0,"Missing sound icon");
         args[2]=true;
-        for(Method method:panels.getMethods())if(method.getName().equals("menu"))method.invoke(null,args);
+        for(Method method:panels.getMethods())if(method.getName().equals("menu")&&method.getParameterCount()==args.length)method.invoke(null,args);
         View audio=((ViewGroup)menu.getChildAt(3)).getChildAt(3);
         audio.performClick();
         check(clicked[0]==11&&"Ativar som".equals(audio.getContentDescription()),"Unmute action");
