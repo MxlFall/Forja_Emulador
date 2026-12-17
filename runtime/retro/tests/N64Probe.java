@@ -73,6 +73,16 @@ public final class N64Probe {
             if(colors.size()<2||heard==0)throw new AssertionError("N64 VI/AI");
             int pad=RetroNative.probe(false);
             if((pad&0xffff0000)!=0x80000000||(pad&0xff00)==0)throw new AssertionError("analog and A");
+            int countBeforeSkip=RetroNative.probe(true);
+            int center=4*(120*320+160);
+            screen.putInt(center,0x12345678);
+            RetroNative.videoRead(false);
+            for(int i=0;i<12;i++)RetroNative.run(1,sound,dims);
+            if(screen.getInt(center)!=0x12345678||RetroNative.probe(true)<=countBeforeSkip)
+                throw new AssertionError("presentation skip must not stop emulation or read pixels");
+            RetroNative.videoRead(true);
+            for(int i=0;i<12;i++)RetroNative.run(1,sound,dims);
+            if(screen.getInt(center)==0x12345678)throw new AssertionError("video read did not resume");
             int before=RetroNative.probe(true);
             byte[] state=RetroNative.get(2);
             RetroNative.axis(0,0);
