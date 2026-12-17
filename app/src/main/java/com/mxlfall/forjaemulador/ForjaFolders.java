@@ -2103,7 +2103,15 @@ public final class ForjaFolders {
                         result.put("nativeTitle122",h[0]).put("region106",h[1]).put("revision106",h[2]);
                     }else result.put("nativeTitle122",Cartridge105.inspect(identified,"nes".equals(system106)));
                 }
-                if(identified!=null)result.put("sha106",new GameTree106(identified.getCanonicalFile(),()->extractionCancelled(request)).identity(system106));
+                if(identified!=null){
+                    GameTree106 identifiedTree=new GameTree106(identified.getCanonicalFile(),()->extractionCancelled(request));
+                    String digest=identifiedTree.identity(system106);
+                    result.put("sha106",digest).put("gameBytes108",identifiedTree.size);
+                    if(Arrays.asList("nes","snes","n64").contains(system106)){
+                        RomCatalog108.Entry metadata=romCatalog108().find(system106,digest);
+                        if(metadata!=null)result.put("nativeTitle122",metadata.title).put("nativeVersion122",metadata.version).put("catalog108",true);
+                    }
+                }
                 String treeHash83=ZipExtraction.treeDigest83(stage,()->extractionCancelled(request));
                 if(extractionCancelled(request))throw new java.io.IOException();
                 JSONObject owner=new JSONObject();
