@@ -82,19 +82,42 @@ final class VnLaunchSource {
     // Only literal game metadata; never evaluate Ren'Py expressions or deserialize RPYC.
     static String[] metadata(File game)throws IOException{
         String[] values={"",""};
-        File f=within(game,"options.rpy");
-        if(!present(f)||f.length()>512*1024)return values;
-        String text=new String(prefix(f,512*1024),StandardCharsets.UTF_8);
-        for(int i=0;i<values.length;i++){
-            String key=i==0?"name":"version";
-            Pattern p=Pattern.compile("(?m)^\\s*define\\s+config\\."+key+"\\s*=\\s*(?:_\\(\\s*)?([\"'])([^\\r\\n]*?)\\1\\s*\\)?\\s*(?:#.*)?$");
-            Matcher m=p.matcher(text);
-            if(m.find()){
-                String value=m.group(2).trim();
-                // Leave ambiguous or escaped Python expressions unidentified.
-                if(!value.isEmpty()&&value.length()<=256&&value.indexOf('\\')<0&&value.indexOf(m.group(1).charAt(0))<0&&!m.find())values[i]=value;
+        boolean[] ambiguous={false,false};
+        // Prefer conventional scripts, then a bounded set of other top-level
+        // source files. Never execute a script or deserialize compiled RPYC/RPA.
+        LinkedHashSet<File> sources=new LinkedHashSet<>();
+        for(String name:new String[]{"options.rpy","config.rpy","script.rpy"})sources.add(within(game,name));
+        File[] children=game.listFiles();
+        if(children!=null){
+            Arrays.sort(children,Comparator.comparing(File::getName));
+            for(File file:children){
+                if(sources.size()>=16)break;
+                if(file.getName().toLowerCase(Locale.ROOT).endsWith(".rpy")&&file.isFile()&&!Files.isSymbolicLink(file.toPath()))
+                    sources.add(within(game,file.getName()));
             }
         }
+        long remaining=2L*1024*1024;
+        for(File f:sources){
+            if(!present(f)||f.length()>512*1024||f.length()>remaining)continue;
+            byte[] bytes=prefix(f,512*1024+1);
+            if(bytes.length>512*1024||bytes.length>remaining)continue;
+            remaining-=bytes.length;
+            String text=new String(bytes,StandardCharsets.UTF_8);
+            for(int i=0;i<values.length;i++){
+                String key=i==0?"name":"version";
+            Pattern p=Pattern.compile("(?m)^\\s*define\\s+config\\."+key+"\\s*=\\s*(?:_\\(\\s*)?([\"'])([^\\r\\n]*?)\\1\\s*\\)?\\s*(?:#.*)?$");
+                Matcher m=p.matcher(text);
+                while(m.find()){
+                    String value=m.group(2).trim();
+                    if(value.isEmpty()||value.length()>256||value.indexOf('\\')>=0||value.indexOf(m.group(1).charAt(0))>=0||value.indexOf('\ufffd')>=0||value.chars().anyMatch(Character::isISOControl)){
+                        ambiguous[i]=true;continue;
+                    }
+                    if(!values[i].isEmpty()&&!values[i].equals(value))ambiguous[i]=true;
+                    else values[i]=value;
+                }
+            }
+        }
+        for(int i=0;i<values.length;i++)if(ambiguous[i])values[i]="";
         return values;
     }
     private static String hex(byte[] bytes){StringBuilder out=new StringBuilder();for(byte b:bytes)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();}
