@@ -50,6 +50,43 @@ public final class Block7Instrumentation extends Instrumentation {
             check(java.util.Arrays.equals(data,java.nio.file.Files.readAllBytes(state.toPath())),"Recover checkpoint");
             GameTree106.atomic(state,new byte[]{1});recovered.restore();
             check(state.length()==1,"Preserve conflict");
+            // Two generations, then corrupt the current index. Recovery and
+            // subsequent backup must preserve the last good generation.
+            recovered.backup();
+            File prior=GameTree106.child(recovered.conf,"anterior.json");
+            byte[] previousIndex=Files.readAllBytes(prior.toPath());
+            GameTree106.atomic(recovered.index,"{bad".getBytes(StandardCharsets.UTF_8));
+            ZipExtraction.remove(saves);
+            recovered.restore();
+            check(Arrays.equals(data,Files.readAllBytes(new File(saves,"continue.state").toPath())),"Fallback to prior generation");
+            recovered.backup();
+            check(Arrays.equals(previousIndex,Files.readAllBytes(prior.toPath())),"Valid prior must survive corrupt current");
+            check(GameVault106.read(recovered.index).getJSONArray("files").length()==2,"Repaired current index");
+            // Corrupt one blob unique to the current generation. A complete
+            // older generation still restores; no partial mixture is allowed.
+            GameTree106.atomic(new File(saves,"continue.state"),new byte[]{9,8,7});
+            recovered.backup();
+            String brokenHash=GameTree106.key("unused");
+            JSONArray entries=GameVault106.read(recovered.index).getJSONArray("files");
+            for(int i=0;i<entries.length();i++){
+                JSONObject row=entries.getJSONObject(i);
+                if("continue.state".equals(row.getString("path")))brokenHash=row.getString("hash");
+            }
+            File blob=GameTree106.child(GameTree106.child(recovered.home,"Slots"),brokenHash+".data");
+            check(blob.isFile(),"Current generation blob");
+            GameTree106.atomic(blob,new byte[]{0});
+            ZipExtraction.remove(saves);
+            recovered.restore();
+            check(Arrays.equals(data,Files.readAllBytes(new File(saves,"continue.state").toPath())),"Fallback from corrupt blob");
+            recovered.backup();
+            check(GameVault106.read(recovered.index).getJSONArray("files").length()==2,"Republish valid fallback");
+            // Never write a new manifest if every available generation is invalid.
+            GameTree106.atomic(recovered.index,"{bad".getBytes(StandardCharsets.UTF_8));
+            GameTree106.atomic(prior,"{bad".getBytes(StandardCharsets.UTF_8));
+            File protection=GameTree106.child(recovered.conf,"recuperacao.json");
+            if(protection.exists())GameTree106.atomic(protection,"{bad".getBytes(StandardCharsets.UTF_8));
+            rejects(recovered::backup,"All damaged generations must block backup");
+            check(new String(Files.readAllBytes(recovered.index.toPath()),StandardCharsets.UTF_8).equals("{bad"),"Do not overwrite invalid index without a good baseline");
             GameVault106 different=new GameVault106(sandbox,console,"n64",before,GameTree106.key("modified"),()->false);
             check(!v.home.equals(different.home),"Separate versions");
         }finally{ZipExtraction.remove(root);}
