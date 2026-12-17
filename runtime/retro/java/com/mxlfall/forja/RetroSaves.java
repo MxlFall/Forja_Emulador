@@ -71,8 +71,11 @@ final class RetroSaves {
         if(!p.exists())return null;
         try(DataInputStream in=new DataInputStream(new FileInputStream(p))){
             String base=in.readUTF();
-            if(!base.matches("slot-"+slot+"-[a-f0-9-]{36}"))throw new IOException("Índice inválido");
-            return new Pair(root,base);
+            if(!base.matches("slot-"+slot+"-[a-f0-9-]{36}")||in.read()!=-1)throw new IOException("Índice inválido");
+            Pair pair=new Pair(root,base);
+            if(!pair.state.isFile()||!pair.image.isFile()||pair.state.length()==0||pair.image.length()==0)
+                throw new IOException("Slot incompleto");
+            return pair;
         }
     }
     private void writeState(File dest)throws Exception{
@@ -123,7 +126,8 @@ final class RetroSaves {
         try{
             writeState(pair.state);
             Bitmap preview=Bitmap.createScaledBitmap(frame,160,Math.max(1,160*frame.getHeight()/frame.getWidth()),true);
-            atomic(pair.image,out->{if(!preview.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException();});
+            try{atomic(pair.image,out->{if(!preview.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException();});}
+            finally{if(preview!=frame)preview.recycle();}
             atomic(pointer(slot),out->out.writeUTF(base));
         }catch(Exception e){pair.remove();throw e;}
         if(old!=null)old.remove();
