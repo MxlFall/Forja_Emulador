@@ -250,6 +250,37 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   console.log('Busca em segundo plano: porcentagem real, lotes verificados, duplicatas, resultado pendente e 1500 registros fragmentados.');
 }
 
+// Regression: large library synchronization never queues thousands of native jobs.
+{
+  const start=source.indexOf('  const writes106=new Map()'),end=source.indexOf('  function details106',start);
+  assert.ok(start>=0&&end>start);
+  const rows=Array.from({length:1500},(_,i)=>({id:'g'+i,sha106:'sha'})),calls=[],timers=[];
+  const ctx=vm.createContext({games:rows,selected:rows.at(-1),scanRequest53:'',document:{hidden:false},
+    gameSession24:()=>false,payload106:g=>g,setTimeout:fn=>{timers.push(fn);return fn;},
+    window:{ForjaFolders:{sync106:(json,refresh)=>calls.push(JSON.parse(json).id)}}});
+  vm.runInContext(source.slice(start,end),ctx);
+  vm.runInContext("for(const g of games)syncQueue108.set(g.id,{sha:g.sha106,refresh:false});scheduleSync108()",ctx);
+  timers.shift()();
+  assert.equal(calls.length,1);assert.equal(calls[0],'g1499');
+  ctx.window.ForjaSyncFailed108('other','sha');
+  assert.equal(vm.runInContext('!!syncActive108',ctx),true);
+  ctx.window.ForjaSyncFailed108('g1499','sha');
+  timers.shift()();
+  assert.equal(calls.length,2);assert.equal(vm.runInContext('syncQueue108.size',ctx),1498);
+  console.log('Sincronização: fila de 1500 jogos, prioridade, um pedido ativo, respostas obsoletas ignoradas.');
+}
+{
+  const start=source.indexOf('function customCover38'),end=source.indexOf('const oldCover38',start);
+  const ctx=vm.createContext({external106:new Map([['g',{'1x1':'square'}]]),coverUrls38:{},
+    coverKey38:(id,s)=>id+s,coverValid:v=>v==='original',shape38:()=> '4x3'});
+  vm.runInContext(source.slice(start,end),ctx);
+  assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'square');
+  assert.equal(vm.runInContext("bestCover38({id:'g',cover:'original'})",ctx),'original');
+  assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'3x4')",ctx),'original');
+  assert.equal(vm.runInContext("coverSrc38({id:'g'},'4x3')",ctx),'');
+  console.log('Capas: proporções independentes, fallback original, ausência sem uso de outra personalizada.');
+}
+
 const restoreStart58=source.indexOf('// BEGIN individual restore validation'),restoreEnd58=source.indexOf('// END individual restore validation',restoreStart58);
 assert.ok(restoreStart58>=0&&restoreEnd58>restoreStart58);
 const restore58=vm.runInNewContext(source.slice(restoreStart58,restoreEnd58)+';validateRestore58');
