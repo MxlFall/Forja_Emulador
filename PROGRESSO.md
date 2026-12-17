@@ -1,5 +1,19 @@
 # Forja — Progresso e continuidade
 
+## 1.0.8 · Grupo de estabilidade e desempenho (em desenvolvimento)
+
+Branch `forja/update-108`. Não gerar APK pessoal nem integrar novos consoles antes da autorização. A cada nova mensagem do proprietário sobre o Forja, conferir o estado real do GitHub, analisar pendências e continuar o grupo de trabalho, em vez de apenas relatar espera. Agrupar correções relacionadas; não executar builds repetidos sem necessidade.
+
+Alterações em código, aguardando validação completa:
+- N64: evitar transferência de quadros não apresentados no modo Leve; ajustes de sensibilidade e zona morta, herdados por jogo/console/global; diagnóstico da cadência do núcleo, apresentação, áudio e resolução.
+- Retorno ao jogo: restaurar explicitamente a visibilidade do overlay conforme a preferência de controles.
+- Escaneamento: descoberta separada da identificação, cartuchos menores primeiro, lotes verificados na biblioteca, minimização com indicador em Arquivos e porcentagem real da etapa conhecida; prioridade de thread reduzida.
+- Cache inicial: reutiliza SHA-256 de cartuchos NES/SNES/N64 somente com URI, atributos de arquivo e vínculo anterior compatíveis. O lançamento continua recalculando o conteúdo. VN e RPG Maker permanecem com identificação integral por enquanto. Não substitui a verificação de conteúdo, nem garante detectar uma alteração que preserve todos os atributos durante o escaneamento. As gravações de cache são agrupadas. A associação anterior não deve ser sobrescrita por conteúdo diferente na mesma URI.
+- Teste isolado JS de progresso/lotes/duplicatas/resultado pendente passou anteriormente. Testes de integração, compilação Android, desempenho físico e validação do cache ainda pendentes.
+
+Próximos trabalhos: cache seguro de diretórios VN/RPGM, limites de busca em bibliotecas acima de mil jogos, metadados originais, padronização dos menus e revisão conjunta. ClassicBoy é referência funcional apenas, não substituir motores nem layouts do Forja.
+
+
 ## 1.0.7 · Testes físicos em andamento (16/12/2026)
 
 APK v8: correção de escaneamento e seleção manual aprovada em CI (49863804546); APK pessoal gerado (49868332601).
