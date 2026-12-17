@@ -1,0 +1,41 @@
+# Forja — Registro de defeitos e testes de regressão
+
+Atualizado em 17/12/2026. Base física mais recente relatada: APK 1.0.7 (v8). Base em desenvolvimento: `forja/update-108`. Consolidado dos relatos acessíveis do proprietário e do histórico do repositório; **não é garantia de cobertura integral de todos os chats**. Não confundir implementação, teste isolado, CI e confirmação física.
+
+## Defeitos observados
+
+| ID | Relato / contexto | Situação | Critério de encerramento |
+|---|---|---|---|
+| F-01 | Ícone quadrado recortado dentro da área redonda (APK inicial) | Correção histórica a conferir | Ícone adaptativo centralizado em launchers circulares e quadrados |
+| F-02 | Falha de autorização de arquivos, mídia e SD (APK inicial) | Correções históricas; reteste | Autorizar interno/SD, manter permissão ao reabrir, revogar/reautorizar sem travar |
+| F-03 | VN que funcionava no Forja antigo não era encontrada; outra falhava ao preparar (1.0.1, Moto E7) | Revisões históricas; reteste com jogos originais do relato se disponíveis | Reconhecer e abrir VN 7/8 compatível; mensagem específica se inválida |
+| F-04 | Escanear Forja não encontrava jogos descompactados dentro da própria pasta; Escanear geral encontrava (1.0.6) | Correção 1.0.7 parcial; melhorias 1.0.8 | Ambas as buscas encontram o mesmo jogo elegível sem duplicá-lo |
+| F-05 | Busca parada ~5 min; seleção manual presa em “Aguarde a operação atual” (1.0.6, Moto E7) | Hotfix 1.0.7 e melhorias 1.0.8; reteste | Cancelar/terminar libera operações; seleção manual funciona após erro, busca minimizada e conclusão |
+| F-06 | Busca ainda lenta, especialmente em VNs grandes (1.0.7) | Cache/lotes/indicador em implementação; medir | Biblioteca com ~1000 jogos, VN grande, interno e SD; medir primeira busca e repetição; navegar sem bloquear, progresso honesto |
+| F-07 | Nome/versão reais ausentes, título baseado em arquivo/pasta; capas originais não reconhecidas como esperado | Metadados internos revisados; catálogo ROM pendente | Título/versão originais quando disponíveis; fallback honesto, edições manuais preservadas |
+| F-08 | Tamanho de VN/RPGM considerava só arquivo inicial | Revisar cálculo de tamanho total | Comparar soma dos arquivos do jogo e tamanho do pacote quando compactado; não inventar tamanho |
+| F-09 | Capas personalizadas adicionadas na pasta de dados não reconhecidas automaticamente | Correção em código 1.0.8; teste isolado de fallback passou | 1:1, 3:4, 4:3 independentes, original se faltar a personalizada; sincronizar substituições/remoções; formato inválido não apaga original |
+| F-10 | N64: GoldenEye 007 e Zelda lentos/travando mesmo em Leve; South Park permitiu concluir primeiro nível | Otimizações em código; sem FPS físico medido | Medir cadência, áudio e tempo de quadro no mesmo aparelho e jogo antes/depois, sem sacrificar compatibilidade |
+| F-11 | Analógico muito sensível em GoldenEye 007 | Ajustes de sensibilidade/zona morta em código; reteste | Ajustar sem alterar padrão original nem diagonais; preservar herança jogo/console/geral |
+| F-12 | Salvamento rápido pelo menu Forja oculta controles; toques continuam funcionando e podem fazê-los reaparecer | Correção de retorno do overlay em código; **não encerrado** | Testar visíveis e intencionalmente ocultos: salvar rápido, carregar, cancelar, captura, sair do menu, repetir várias vezes; confirmar slot e imagem salvos, sem tocar para redesenhar |
+| F-13 | Possível desaparecimento de saves, slots e configurações internas após limpar dados do APK (VN/RPGM, 1.0.7); outros motores não conferidos | Proteções de backup/restauração em código; causa física ainda desconhecida | Com jogos descartáveis, guardar dados externos verificados, limpar dados, reautorizar e buscar, recuperar saves/slots/miniaturas/configs/perfis/traduções; testar Ren’Py 7/8, RPGM e cartuchos. Nunca limpar dados reais para teste sem backup independente |
+| F-14 | Interface/organização divergente do Hatchable e ferramentas sem integração funcional, relatadas em APKs iniciais | Revisão contínua; escopo exato das ferramentas não confirmado | Conferir cada ação disponível por motor, comparar organização aprovada, omitir ferramentas não suportadas, sem botões decorativos |
+
+## Validação agrupada antes de autorizar novo APK
+
+- [ ] Identidades de jogos: mesma ROM/pasta após mudança de URI, conteúdo diferente na mesma URI, versões distintas e arquivos movidos; não associar saves a outro jogo.
+- [ ] Recuperação: backup atual, anterior e protegido; simular índice/blob danificado, pasta privada parcialmente ocupada, falta de espaço, saída/reinício normal e interrupção; verificar que não sobrescreve originais. Dados nunca copiados podem ser irrecuperáveis.
+- [ ] Escaneamento e importação: testar ZIP/RAR4/RAR5/7z, senha, arquivos grandes, cancelamento, leitura no SD, duplicatas e busca minimizada. O proprietário não havia testado compactados no relato de 16/12; cobertura aqui é preventiva.
+- [ ] Menus e slots: grade aprovada em todos os motores, slot rápido + seis slots, salvar/carregar/renomear/apagar com confirmação quando apropriado; controles, teclado, captura, áudio, reinício e velocidade somente quando realmente suportados.
+- [ ] Controles físicos/virtuais: multitoque, joystick/direcional, perfis, mapeamentos, combos, botão Forja sempre disponível, Bluetooth/USB, paisagem.
+- [ ] Metadados, tamanho e capas: casos com informações ausentes, nomes editados, três proporções, original preservada, imagens inválidas, reinstalação.
+- [ ] Diagnóstico: copiar diagnóstico de falhas e desempenho, distinguir erros do app de falhas do aparelho.
+- [ ] CI conjunta e testes físicos. Não declarar um defeito encerrado apenas por ter commit ou CI verde.
+
+## Observações
+- Toque fantasma relatado no Moto E7 é uma condição do aparelho, não um defeito confirmado do Forja.
+- Desempenho do N64 não tem medições físicas de FPS registradas. Não inventar resultados.
+- Ideias futuras ficam em PLANEJAMENTO_FUTURO.md; esta lista separa relatos concretos de testes preventivos.
+- A cada relato novo, registrar sintoma, versão/aparelho/motor quando conhecidos, ação para reproduzir, evidência, correção e resultado de reteste. Atualizar o registro junto ao conjunto de correções, não a cada microcommit.
+- APK pessoal permanece adiado. Preservar visual, motores, assinatura e dados. Não alterar o Forja antigo.
+
