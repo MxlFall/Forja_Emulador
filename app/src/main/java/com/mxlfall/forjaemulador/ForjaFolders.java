@@ -104,7 +104,7 @@ public final class ForjaFolders {
         warned106=true;
         evaluate("window.ForjaStorage106 && window.ForjaStorage106()");
     }
-    private String active106;
+    private GameVault106 activeVault108;
     private final Map<String,GameVault106> linked106=new HashMap<>();
     private String dataName106(String id,String fallback){
         GameVault106 linked=linked106.get(id);
@@ -136,11 +136,21 @@ public final class ForjaFolders {
         }
         return v;
     }
+    // A cached vault is a location, not proof of a successful restore.
+    // Hold the actual vault for the session independently of library cache eviction.
+    private void prepareVault108(JSONObject data){
+        activeVault108=null;
+        if(!data.has("brand")||!activity.getPreferences(0).contains("forjaTree"))return;
+        try{
+            GameVault106 v=vault106(data);
+            v.restore();
+            activeVault108=v;
+        }catch(Exception unavailable){warn106();}
+    }
     void returned106(){
         if(closed)return;
         worker.execute(()->{
-            String id=active106;active106=null;
-            GameVault106 v=linked106.get(id);
+            GameVault106 v=activeVault108;activeVault108=null;
             if(v!=null)try{
                 if(!LocalGameDiscovery121.within(managed106(),v.home))throw new IOException();
                 v.backup();
@@ -1389,8 +1399,7 @@ public final class ForjaFolders {
                 final String captureDir=vnCaptureDir104();
                 if(data.has("sha106")&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(data.getString("gameId")),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
                 verifyPcIdentity108(data,()->closed||request!=vnPending102.get());
-                active106=data.optString("gameId");
-                if(!linked106.containsKey(active106)&&data.has("brand"))try{vault106(data).restore();}catch(Exception unavailable){warn106();}
+                prepareVault108(data);
                 VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||request!=vnPending102.get());
                 // Original game-local saves are imported on the worker, never
                 // overwritten, and remain separated by the selected engine.
@@ -1624,9 +1633,8 @@ public final class ForjaFolders {
                     throw new Cartridge105.Invalid("ROM alterada. Importe a outra versão separadamente.");
                 }
                 bind106(id,cart.hash);
-                if(data.has("brand")&&activity.getPreferences(0).contains("forjaTree"))try{vault106(data).restore();}catch(Exception unavailable){warn106();}
+                prepareVault108(data);
                 evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(cart.hash)+")");
-                active106=id;
                 android.content.Intent intent=new android.content.Intent().setClassName(activity,RETRO)
                     .putExtra("system",system).putExtra("id",id).putExtra("sha",cart.hash)
                     .putExtra("rom",cart.file.getPath()).putExtra("capture",vnCaptureDir104())
@@ -1685,8 +1693,7 @@ public final class ForjaFolders {
                 if(!((MainActivity)activity).hasRpgActivity113(kind))throw new java.io.IOException("Motor RPG Maker indisponível nesta compilação.");
                 if(data.has("sha106")&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(id),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
                 verifyPcIdentity108(data,cancelled);
-                active106=id;
-                if(!linked106.containsKey(id)&&data.has("brand"))try{vault106(data).restore();}catch(Exception unavailable){warn106();}
+                prepareVault108(data);
                 final java.io.File selected=game,cleanup=workspace;
                 final String capture=vnCaptureDir104();
                 final String controls=controlDefaults116(data.optJSONObject("controlDefaults"),true).toString();
@@ -2861,8 +2868,7 @@ public final class ForjaFolders {
                 if(!rpg){
                     if(data.has("sha106")&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(data.getString("gameId")),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
                 verifyPcIdentity108(data,()->closed);
-                active106=data.optString("gameId");
-                if(!linked106.containsKey(active106)&&data.has("brand"))try{vault106(data).restore();}catch(Exception unavailable){warn106();}
+                prepareVault108(data);
                 VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed);
                     pending=true;
                     activity.runOnUiThread(()->{try{
