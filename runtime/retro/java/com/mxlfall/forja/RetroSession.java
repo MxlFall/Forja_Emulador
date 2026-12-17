@@ -140,21 +140,18 @@ final class RetroSession {
         }
     }
     private void advance(boolean stream)throws IOException{
-        if(n64){int v=stick;RetroNative.axis(v>>16,(short)v);}
+        long now=System.nanoTime();
+        boolean present=!stream||frame==null||(!light&&speed<=100)||now-lastDraw>=(light?30000000L:14500000L);
+        if(n64){int v=stick;RetroNative.axis(v>>16,(short)v);RetroNative.videoRead(present);}
         int samples=RetroNative.run(buttons,audio,size);
         updateAv();
-        if(size[0]>0&&size[1]>0){
+        if((!n64||present)&&size[0]>0&&size[1]>0){
             if(frame==null||frame.getWidth()!=size[0]||frame.getHeight()!=size[1])
                 frame=Bitmap.createBitmap(size[0],size[1],Bitmap.Config.ARGB_8888);
             pixels.rewind();frame.copyPixelsFromBuffer(pixels);
             // Advance every emulated frame. At fast-forward or in the light
             // preset, limit only presentation, never controller polling or audio.
-            if(stream){
-                long now=System.nanoTime();
-                if((!light&&speed<=100)||now-lastDraw>=(light?30000000L:14500000L)){
-                    draw();lastDraw=now;
-                }
-            }
+            if(stream&&present){draw();lastDraw=System.nanoTime();}
         }
         if(stream)audio(samples);
         frames++;
