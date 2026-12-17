@@ -722,19 +722,19 @@ public final class ForjaFolders {
     private void flushScanCache108(ScanJob107 job){
         if(job.cacheWrite108!=null){job.cacheWrite108.apply();job.cacheWrite108=null;job.cacheWrites108=0;}
     }
-    private void cacheIdentity108(String id,String stamp,String sha){
+    private void cacheIdentity108(String id,String stamp,String sha,boolean pcReused){
         if(stamp==null)return;
         ScanJob107 job=scanContext107.get();
         if(job==null)return;
         if(job.cacheWrite108==null)job.cacheWrite108=scanCache108().edit();
-        job.cacheWrite108.putString(key(id),stamp+":"+sha);
+        job.cacheWrite108.putString(key(id),stamp+":"+sha+(pcReused?":1":""));
         if(++job.cacheWrites108>=32)flushScanCache108(job);
     }
     private String stamp108(GameTree106 tree)throws IOException{
         java.security.MessageDigest md=GameTree106.digest();
         for(File file:tree.items){
-            GameTree106.check(this::stopped106);
-            if(!file.isFile())continue;
+            GameTree106.check(tree.stop);
+            if(!tree.identityMember(file))continue;
             try{
                 android.system.StructStat st=android.system.Os.lstat(file.getPath());
                 if(!android.system.OsConstants.S_ISREG(st.st_mode)||st.st_ino==0||st.st_mtime<=0||st.st_ctime<=0)return null;
@@ -745,19 +745,42 @@ public final class ForjaFolders {
         return GameTree106.hex(md.digest());
     }
     private String scanIdentity108(GameTree106 tree,String system,String id)throws IOException{
-        // Begin with cartridges only: their launcher independently verifies SHA-256.
-        // Directory-based VN/RPG identities still use the existing full verification.
-        if(!tree.root.isFile()||!Arrays.asList("nes","snes","n64").contains(system))return tree.identity(system);
+        boolean pc=tree.root.isDirectory()&&Arrays.asList("vn","rpgm").contains(system);
+        if(!pc&&(!tree.root.isFile()||!Arrays.asList("nes","snes","n64").contains(system)))return tree.identity(system);
         String stamp=stamp108(tree),cached=scanCache108().getString(key(id),"");
         String old=activity.getPreferences(0).getString("game."+key(id),"");
-        if(stamp!=null&&cached.matches("[0-9a-f]{64}:[0-9a-f]{64}")&&cached.startsWith(stamp+":")){
-            String sha=cached.substring(65);
-            if(sha.equals(old))return sha;
+        if(stamp!=null&&cached.matches("[0-9a-f]{64}:[0-9a-f]{64}(:1)?")&&cached.startsWith(stamp+":")){
+            String sha=cached.substring(65,129);
+            if(sha.equals(old)){
+                if(pc&&!cached.endsWith(":1")){
+                    // Publish the reuse marker before exposing the candidate to the library.
+                    scanCache108().edit().putString(key(id),stamp+":"+sha+":1").apply();
+                }
+                return sha;
+            }
         }
         String sha=tree.identity(system);
-        String after=stamp==null?null:stamp108(tree);
-        if(stamp!=null&&stamp.equals(after))cacheIdentity108(id,stamp,sha);
+        String after=stamp==null?null:stamp108(pc?new GameTree106(tree.root,tree.stop):tree);
+        if(stamp!=null&&stamp.equals(after))cacheIdentity108(id,stamp,sha,false);
+        else if(pc)scanCache108().edit().remove(key(id)).apply();
         return sha;
+    }
+    // A metadata cache accelerates rescans, not restoration or launching a changed game.
+    // Verify actual content before using a reused PC identity; also verify when attributes
+    // differ since a full scan. Never use this path for extracted archive workspaces.
+    private void verifyPcIdentity108(JSONObject data,java.util.function.BooleanSupplier cancelled)throws Exception{
+        if(!data.has("sha106")||!data.optString("root","").isEmpty())return;
+        String id=data.getString("gameId"),system=data.getString("system"),source=data.getString("uri");
+        if(!Arrays.asList("vn","rpgm").contains(system)||!id.equals("saf53:"+system+":"+source))throw new SecurityException();
+        String expected=data.getString("sha106");
+        if(!expected.matches("[0-9a-f]{64}"))throw new IOException("Identidade inválida");
+        String cached=scanCache108().getString(key(id),"");
+        if(cached.isEmpty())return; // legacy or unsupported storage: preserve the existing launch flow
+        File root=resolvePcFolder113(source,system);
+        GameTree106 tree=new GameTree106(root,cancelled);
+        String stamp=stamp108(tree);
+        if(stamp!=null&&cached.equals(stamp+":"+expected))return;
+        if(!tree.identity(system).equals(expected))throw new IOException("A pasta mudou. Localize a versão correta.");
     }
     private JSONObject localGroup121(LocalGameDiscovery121.Game game,java.util.Map<String,java.io.File> roots)throws Exception{
         String uri=localUri121(game.root,roots).toString();
@@ -1333,6 +1356,7 @@ public final class ForjaFolders {
                 final boolean universal=data.optBoolean("universal112",false);
                 final String captureDir=vnCaptureDir104();
                 if(data.has("sha106")&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(data.getString("gameId")),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
+                verifyPcIdentity108(data,()->closed||request!=vnPending102.get());
                 active106=data.optString("gameId");
                 if(!linked106.containsKey(active106)&&data.has("brand"))try{vault106(data).restore();}catch(Exception unavailable){warn106();}
                 VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||request!=vnPending102.get());
@@ -1628,6 +1652,7 @@ public final class ForjaFolders {
                 if(cancelled.getAsBoolean())throw new java.io.IOException("Preparação cancelada");
                 if(!((MainActivity)activity).hasRpgActivity113(kind))throw new java.io.IOException("Motor RPG Maker indisponível nesta compilação.");
                 if(data.has("sha106")&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(id),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
+                verifyPcIdentity108(data,cancelled);
                 active106=id;
                 if(!linked106.containsKey(id)&&data.has("brand"))try{vault106(data).restore();}catch(Exception unavailable){warn106();}
                 final java.io.File selected=game,cleanup=workspace;
@@ -2803,6 +2828,7 @@ public final class ForjaFolders {
             else if("extract".equals(action)){
                 if(!rpg){
                     if(data.has("sha106")&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(data.getString("gameId")),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
+                verifyPcIdentity108(data,()->closed);
                 active106=data.optString("gameId");
                 if(!linked106.containsKey(active106)&&data.has("brand"))try{vault106(data).restore();}catch(Exception unavailable){warn106();}
                 VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed);
@@ -2814,7 +2840,7 @@ public final class ForjaFolders {
                 }
                 java.io.File game,workspace=null;
                 String token=data.optString("root","");
-                if(token.isEmpty())game=resolvePcFolder113(uri,"RPG Maker");
+                if(token.isEmpty()){verifyPcIdentity108(data,()->closed);game=resolvePcFolder113(uri,"RPG Maker");}
                 else{
                     java.io.File manifests=internalExtraction82();ZipExtraction.copyRoot(manifests,token);
                     JSONObject owner=readCopyManifest(new java.io.File(manifests,token+".json"));
