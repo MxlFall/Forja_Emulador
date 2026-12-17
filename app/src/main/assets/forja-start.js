@@ -1732,7 +1732,7 @@ if(typeof window.ForjaFolders!=='undefined'){
         if(f==='engine'&&(old.engineEdited||old.system==='vn'&&['Ren’Py 7','Ren’Py 8'].includes(old.engine)))continue;
         if(JSON.stringify(old[f])!==JSON.stringify(g[f]))patch[f]=g[f];
       }
-      if(!old.nameEdited&&g.name&&g.metadataOrigin==='Metadados internos'){
+      if(!old.nameEdited&&g.name&&(['Metadados internos','Catálogo ROM'].includes(g.metadataOrigin))&&!(old.metadataOrigin==='Catálogo ROM'&&g.metadataOrigin!=='Catálogo ROM')){
         if(g.name!==old.name)patch.name=g.name;
         if(old.metadataOrigin!==g.metadataOrigin)patch.metadataOrigin=g.metadataOrigin;
       }
@@ -1846,7 +1846,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     // A CUE/GDI descriptor takes precedence over its disc tracks.
     if(matches.some(f=>['cue','gdi'].includes(ext(f))))matches=matches.filter(f=>['cue','gdi'].includes(ext(f)));
     if(['nes','snes','n64'].includes(sys.id))return matches.filter(f=>f.uri).map(f=>({
-      ...build(f,group.nativeTitle122||f.name.replace(/\.[^.]+$/,''),f.uri,sys.id==='nes'?'FCEUmm':sys.id==='n64'?'Mupen64Plus-Next':'Snes9x'),metadataOrigin:group.nativeTitle122?'Metadados internos':'Nome do arquivo (alternativo)'}));
+      ...build(f,group.nativeTitle122||f.name.replace(/\.[^.]+$/,''),f.uri,sys.id==='nes'?'FCEUmm':sys.id==='n64'?'Mupen64Plus-Next':'Snes9x'),version:group.nativeVersion122||'',metadataOrigin:group.catalog108?'Catálogo ROM':group.nativeTitle122?'Metadados internos':'Nome do arquivo (alternativo)'}));
     if(group.dir&&matches.length===1)return [build(matches[0],group.name,group.uri)];
     return matches.map(f=>build(f,f.name.replace(/\.[^.]+$/,''),f.uri));
   }
