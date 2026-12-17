@@ -28,7 +28,7 @@ struct Session {
 #undef FN
     Graphics graphics;
     int axis[2]={};
-    bool n64=false,videoRead=true;
+    bool n64=false,videoRead=true,freshVideo=false;
     void *lib=nullptr;
     bool init=false,loaded=false,stop=false;
     std::string folder,path;
@@ -101,7 +101,8 @@ void video(const void *data,unsigned w,unsigned h,size_t pitch){
     // The core still runs its video callback and all emulated frames.
     if(g->n64&&!g->videoRead)return;
     g->width=w;g->height=h;
-    if(data==RETRO_HW_FRAME_BUFFER_VALID){if(!g->graphics.read(g->pixels,w,h))g->stop=true;return;}
+    if(data==RETRO_HW_FRAME_BUFFER_VALID){if(!g->graphics.read(g->pixels,w,h))g->stop=true;else g->freshVideo=true;return;}
+    g->freshVideo=true;
     for(unsigned y=0;y<h;y++){
         auto src=static_cast<const uint8_t*>(data)+pitch*y;
         auto dst=g->pixels+y*w;
@@ -212,11 +213,12 @@ extern "C" JNIEXPORT void JNI(axis)(JNIEnv*,jclass,jint x,jint y){
 }
 extern "C" JNIEXPORT void JNI(videoRead)(JNIEnv*,jclass,jboolean enabled){if(g)g->videoRead=enabled;}
 extern "C" JNIEXPORT jint JNI(run)(JNIEnv *e,jclass,jint mask,jshortArray audio,jintArray geometry){
-    g->mask=mask;g->count=0;
+    g->mask=mask;g->count=0;g->freshVideo=false;
     g->p_retro_run();
     if(g->stop){error(e,"Sessão encerrada pelo núcleo");return 0;}
-    jint size[]={int(g->width),int(g->height)};
-    e->SetIntArrayRegion(geometry,0,2,size);
+    // Preserve the two-element host API; a third element reports a new pixel buffer.
+    jint size[]={int(g->width),int(g->height),g->freshVideo?1:0};
+    e->SetIntArrayRegion(geometry,0,e->GetArrayLength(geometry)>=3?3:2,size);
     if(g->count)e->SetShortArrayRegion(audio,0,g->count,g->samples);
     return g->count;
 }
