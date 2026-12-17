@@ -42,5 +42,9 @@ Atualizado em 17/12/2026. Base física mais recente relatada: APK 1.0.7 (v8). Ba
 
 ## Revisão adicional — varredura e catálogo (17/12/2026)
 - F-06: corrigido o descarte de entradas já contabilizadas quando o orçamento de descoberta chega exatamente a zero. O limite continua sendo aplicado às novas listagens; cancelamento e limites de profundidade/jogos permanecem. Falta teste integrado de limite, volume grande e SD.
-- F-07: leitura do catálogo ROM rejeita UTF-8 malformado inclusive em comentários. Adicionados testes host para título/versão, chave sistema+SHA, duplicatas idênticas, conflitos, campos inválidos e catálogo ausente. Ensaio isolado de uma cópia do parser em Java 17 passou; suíte host completa, CI Android e teste físico ainda pendentes. O catálogo real e as capas licenciadas não foram incorporados.
+- F-07: leitura do catálogo ROM rejeita UTF-8 malformado inclusive em comentários. Adicionados testes host para título/versão, chave sistema+SHA, duplicatas idênticas, conflitos, campos inválidos e catálogo ausente. Testes host adicionados; execução do parser e suíte host completa, CI Android e teste físico ainda precisam de evidência verificável. O catálogo real e as capas licenciadas não foram incorporados.
 - Nenhum APK novo e nenhuma alteração na main. Commits intermediários usam [skip ci] para agrupar a próxima validação.
+
+## Revisão adicional — tamanho e metadados de compactados
+- F-08: tamanho de pasta PC validada nativamente não usa mais apenas a entrada quando o total é desconhecido. ROMs em pacote múltiplo mostram tamanho individual e tamanho do pacote separadamente; após extração, o tamanho da árvore identificada é registrado separadamente do espaço de extração. Estimativas de pacotes PC são rotuladas. A identidade e o tamanho do arquivo-fonte continuam inalterados.
+- F-07: consulta ao catálogo ROM após extração usando SHA já verificado; edição manual de título/versão permanece prioritária. Nenhum catálogo comercial incluído. Testes de regressão adicionados. CI e dispositivo pendentes.
