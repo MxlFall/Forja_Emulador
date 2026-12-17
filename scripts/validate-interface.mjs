@@ -239,6 +239,16 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   ctx.window.ForjaNativeScanResult('108',{groups:[verified]});
   assert.equal(vm.runInContext('!!scanPending108',ctx),true);
   assert.equal(ctx.modal,null,'Busca minimizada não deve abrir modal');
+  assert.equal(vm.runInContext('scanRequest53',ctx),'','Resultado concluído não deve bloquear novas operações');
+  assert.ok(vm.runInContext('scanBadge108()',ctx).includes('Busca concluída'));
+  ctx.window.ForjaNativeScanResult('108',{error:'obsolete'});
+  assert.equal(vm.runInContext('scanPending108.data.groups.length',ctx),1);
+  ctx.ready106=new Set();ctx.sync106=()=>{};
+  ctx.act=a=>{assert.equal(a,'nativeScanImport53');};
+  vm.runInContext('openScan108()',ctx);
+  assert.equal(vm.runInContext('scanPending108',ctx),null);
+  assert.equal(vm.runInContext('scanRequest53',ctx),'');
+  assert.equal(records.length,1,'Reabrir resultado não duplica jogo');
   vm.runInContext("scanRequest53='109';scanMode121='general';scanPending108=null;scanMinimized108=true",ctx);
   const many=Array.from({length:1500},(_,i)=>({...verified,uri:'content://test/game'+i}));
   ctx.window.ForjaScanFinalChunk108('old',[verified]);
@@ -247,6 +257,8 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   assert.equal(vm.runInContext('scanPending108.data.groups.length',ctx),1500);
   assert.equal(vm.runInContext('scanChunks108.length',ctx),0);
   assert.equal(ctx.modal,null);
+  assert.equal(vm.runInContext('scanRequest53',ctx),'');
+  assert.equal(vm.runInContext('scanPending108.mode',ctx),'general');
   console.log('Busca em segundo plano: porcentagem real, lotes verificados, duplicatas, resultado pendente e 1500 registros fragmentados.');
 }
 
