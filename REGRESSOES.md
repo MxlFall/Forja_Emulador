@@ -39,3 +39,8 @@ Atualizado em 17/12/2026. Base física mais recente relatada: APK 1.0.7 (v8). Ba
 - A cada relato novo, registrar sintoma, versão/aparelho/motor quando conhecidos, ação para reproduzir, evidência, correção e resultado de reteste. Atualizar o registro junto ao conjunto de correções, não a cada microcommit.
 - APK pessoal permanece adiado. Preservar visual, motores, assinatura e dados. Não alterar o Forja antigo.
 
+
+## Revisão adicional — varredura e catálogo (17/12/2026)
+- F-06: corrigido o descarte de entradas já contabilizadas quando o orçamento de descoberta chega exatamente a zero. O limite continua sendo aplicado às novas listagens; cancelamento e limites de profundidade/jogos permanecem. Falta teste integrado de limite, volume grande e SD.
+- F-07: leitura do catálogo ROM rejeita UTF-8 malformado inclusive em comentários. Adicionados testes host para título/versão, chave sistema+SHA, duplicatas idênticas, conflitos, campos inválidos e catálogo ausente. Ensaio isolado de uma cópia do parser em Java 17 passou; suíte host completa, CI Android e teste físico ainda pendentes. O catálogo real e as capas licenciadas não foram incorporados.
+- Nenhum APK novo e nenhuma alteração na main. Commits intermediários usam [skip ci] para agrupar a próxima validação.
