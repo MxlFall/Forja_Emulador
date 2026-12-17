@@ -207,8 +207,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! gradle --no-daemon :app:compileDebugJavaWithJavac :app:validateArchiveReaders :app:assembleDebug :app:lintDebug; then
-            find app/build -type f -name 'lint-results-debug.txt' -print -exec cat {} \;
+          log="$RUNNER_TEMP/forja-gradle-validation.log"
+          if ! gradle --console=plain --no-daemon :app:compileDebugJavaWithJavac :app:validateArchiveReaders :app:assembleDebug :app:lintDebug 2>&1 | tee "$log"; then
+            find app/build -type f -name 'lint-results-debug.txt' -print -exec cat {} \; >> "$log" 2>&1 || true
+            python3 - "$log" <<'PY'
+          import pathlib, re, sys
+          lines = pathlib.Path(sys.argv[1]).read_text(errors="replace").splitlines()
+          errors = []
+          for i, line in enumerate(lines):
+              if re.search(r'(?i)(\.java:\d+:\s*error:|\bError:|^e: |^> Task .* FAILED|^FAILURE:|^\* What went wrong:)', line):
+                  block = '\n'.join(lines[i:i+5]).strip()[:1500]
+                  if block and block not in errors:
+                      errors.append(block)
+          if not errors:
+              errors = ["Gradle failed; last lines: " + '\n'.join(lines[-12:])[-1500:]]
+          for block in errors[:8]:
+              escaped = block.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print('::error title=Diagnóstico Gradle::' + escaped)
+          PY
             exit 1
           fi
       - name: Confirmar APK de validação
