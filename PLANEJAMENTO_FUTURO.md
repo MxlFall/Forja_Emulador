@@ -11,11 +11,12 @@ O desenvolvimento em andamento permanece em [PROGRESSO.md](PROGRESSO.md).
 - [ ] Validar a correção de armazenamento da 1.0.7 em aparelho físico: pasta .Forja, busca geral, seleção manual, cancelamento e cartão SD.
 - [ ] Testar os motores existentes (Ren'Py 7/8, RPG Maker, NES, SNES e N64) com jogos de teste; registrar problemas reais.
 - [ ] Validar controles Bluetooth/USB em aparelho físico, inclusive com a ajuda do amigo do proprietário.
+- [ ] Após o APK 1.0.8 e os testes/correções em aparelho físico, executar o grupo de melhorias gerais **antes** de integrar PS1 e PSP: editor de tela e proporções, saves importados, visibilidade da pasta Forja, tradução, escaneamento e organização da biblioteca, revisão dos controles, combos e pulsar. Conferir o que já existe e completar apenas o necessário.
 - [ ] Integrar e validar PS1.
 - [ ] Integrar e validar PSP.
 - [ ] Planejar os demais consoles conforme compatibilidade, desempenho e disponibilidade de motores.
 
-As melhorias gerais abaixo ficam para grupos futuros autorizados pelo proprietário. Touch avançado, Martelo e multiplayer avançado ficam após a integração e os testes dos consoles. A ordem interna dos demais grupos não está fechada.
+Ordem confirmada pelo proprietário: primeiro estabilidade e testes físicos do APK 1.0.8; depois as melhorias gerais; em seguida PS1 e PSP; posteriormente os demais consoles e projetos avançados. As melhorias gerais não devem interromper a validação em andamento. Touch avançado, Martelo e multiplayer avançado ficam após a integração e os testes dos consoles. A ordem interna de cada grupo não está fechada.
 
 ## 2. Tela, vídeo e gráficos
 
