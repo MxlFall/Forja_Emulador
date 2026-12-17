@@ -47,6 +47,13 @@ final class GameTree106 {
     }
     static final OutputStream NULL=new OutputStream(){public void write(int b){}public void write(byte[] b,int off,int len){}};
     String relative(File f){return root.equals(f)?"":f.getPath().substring(root.getPath().length()+1);}
+    // Same membership rule for identity and cache invalidation.
+    boolean identityMember(File file){
+        if(!file.isFile())return false;
+        if(root.equals(file))return true;
+        String rel=relative(file);
+        return !(rel.matches("(?i)(.*/)?(saves?|cache|logs?)/.*|(.*/)?save[0-9]+\\.(rxdata|rvdata2?)|.*\\.(sav|rpgsave|rmmzsave|log)|(.*/)?(traceback|log|errors)\\.txt"));
+    }
     String identity(String sys)throws IOException{
         if(root.isFile()){
             if(!"n64".equals(sys))return sha(root,stop);
@@ -57,9 +64,8 @@ final class GameTree106 {
             return hex(md.digest());
         }
         MessageDigest md=digest();
-        for(File file:items)if(file.isFile()){
+        for(File file:items)if(identityMember(file)){
             String rel=relative(file);
-            if(rel.matches("(?i)(.*/)?(saves?|cache|logs?)/.*|(.*/)?save[0-9]+\\.(rxdata|rvdata2?)|.*\\.(sav|rpgsave|rmmzsave|log)|(.*/)?(traceback|log|errors)\\.txt"))continue;
             md.update(rel.getBytes(UTF_8));md.update((byte)0);md.update(sha(file,stop).getBytes(UTF_8));
         }
         return hex(md.digest());
