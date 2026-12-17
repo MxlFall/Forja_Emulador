@@ -1586,7 +1586,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   window.ForjaNativeFolderChanged=function(error){
     nativeFolderError51=error||'';
-    if(!error){if(scanRequest53)stopScan107();cursor106=0;ready106.clear();if(backupTransfer90)abortBackupTransfer90();extractQueue82=[];scanGroups87=[];scanRetry87=[];scanOnly87=null;resetNative51();generalRequest67='';generalPending67=null;generalVersions76=[];generalAuto78=null;backupAutoWrite78({enabled:false});coverRequest66='';coverExpected66=null;restoreRequest58='';restoreGame58=null;restoreConfig58=null;gameVersions77=[];scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoLast57.clear();autoGlobal57=0;scheduleAuto57();sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
+    if(!error){if(scanRequest53||scanPending108)stopScan107();cursor106=0;ready106.clear();syncQueue108.clear();if(backupTransfer90)abortBackupTransfer90();extractQueue82=[];scanGroups87=[];scanRetry87=[];scanOnly87=null;resetNative51();generalRequest67='';generalPending67=null;generalVersions76=[];generalAuto78=null;backupAutoWrite78({enabled:false});coverRequest66='';coverExpected66=null;restoreRequest58='';restoreGame58=null;restoreConfig58=null;gameVersions77=[];scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoLast57.clear();autoGlobal57=0;scheduleAuto57();sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
     if(page==='browser')render();
   };
   currentFolder21=function(){
@@ -1631,7 +1631,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   function scanPercent108(){return scanTotal108>0?Math.floor(100*scanDone108/scanTotal108):null}
   function scanBadgeText108(){const percent=scanPercent108();return scanPending108?'Busca concluída':percent===null?'Escaneando…':percent+'% · análise'}
   function scanBadge108(){
-    return backgroundScan108()?'<span id="scanBadge108" data-act="scanOpen108" title="Consultar escaneamento" style="display:block;color:var(--accent);font-size:10px;line-height:1.2">'+esc(scanBadgeText108())+'</span>':'';
+    return (backgroundScan108()||scanPending108)?'<span id="scanBadge108" data-act="scanOpen108" title="Consultar escaneamento" style="display:block;color:var(--accent);font-size:10px;line-height:1.2">'+esc(scanBadgeText108())+'</span>':'';
   }
   const scanBottom108=bottom;
   bottom=function(){return scanBottom108().replace('Arquivos</button>','Arquivos'+scanBadge108()+'</button>')};
@@ -1644,12 +1644,14 @@ if(typeof window.ForjaFolders!=='undefined'){
     scanMinimized108=true;modal=null;render();
   }
   function openScan108(){
-    if(!backgroundScan108())return;
-    scanMinimized108=false;
-    if(scanPending108){
+    if(scanPending108&&!scanRequest53){
       const pending=scanPending108;scanPending108=null;
+      scanRequest53=pending.request;scanMode121=pending.mode;scanAdded108=pending.added;
+      scanMinimized108=false;modal=null;
       window.ForjaNativeScanResult(pending.request,pending.data);return;
     }
+    if(!backgroundScan108())return;
+    scanMinimized108=false;
     progress106(scanMode121==='general'?'Escaneando armazenamento…':'Escaneando pasta Forja…');
     paintScan108();
   }
@@ -1864,7 +1866,12 @@ if(typeof window.ForjaFolders!=='undefined'){
     // A minimized scan must not replace a different dialog or interrupt a game.
     // Keep its result available from Arquivos until the user opens it.
     if(backgroundScan108()&&(scanMinimized108||document.hidden||modal&&!modal.scan106)){
-      scanPending108={request,data};refreshScanBadge108();return;
+      scanPending108={request,data,mode:scanMode121,added:scanAdded108};
+      scanRequest53='';scanMode121='';scanMinimized108=false;
+      scanDone108=scanTotal108=scanAdded108=0;
+      refreshScanBadge108();
+      // Results are retained for review, not an active storage operation.
+      return;
     }
     const addedDuringScan108=scanAdded108;
     scanMinimized108=false;scanPending108=null;scanDone108=scanTotal108=scanAdded108=0;
@@ -1922,6 +1929,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   function startNativeScan53(mode='forja'){
     // A user request takes priority. Ignore a late result from the automatic check.
     if(autoTarget57)stopScan107();
+    if(scanPending108&&!scanRequest53){openScan108();return;}
     if(scanRequest53||extractRequest61||copyRequest62||storageRequest89||generalBusy78||generalRequest67){toast('Aguarde a operação atual.');return}
     const aliases={'Sony':'Sony','Celular antigo':'Celular'};
     const config=systems.map(s=>({id:s.id,brand:aliases[s.brand]||s.brand,folder:s.id==='html5'?'HTML5 - JavaScript':safeName21(s.name),ext:s.ext}));
@@ -1956,7 +1964,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   function autoCategory57(){
     autoTimer57=null;
-    if(prefs['automaticDiscovery57']!==true||!autoPage57()||modal||document.hidden||scanRequest53||sourceRequest56||nativeWriting52||nativeDataRequest55||extractRequest61||copyRequest62||recoverRequest65||storageRequest89||generalBusy78||generalRequest67)return;
+    if(prefs['automaticDiscovery57']!==true||!autoPage57()||modal||document.hidden||scanRequest53||scanPending108||sourceRequest56||nativeWriting52||nativeDataRequest55||extractRequest61||copyRequest62||recoverRequest65||storageRequest89||generalBusy78||generalRequest67)return;
     const now=Date.now();
     const targets=systems.filter(s=>['vn','rpgm'].includes(s.id)&&autoDue57(autoLast57.get(s.id),autoGlobal57,now));
     if(!targets.length)return;
@@ -2227,6 +2235,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(a!=='move106'&&a!=='copy106')return false;
     const items=[...document.querySelectorAll('[data-game106]:checked')].map(e=>payload106(choices106[Number(e.dataset.game106)]));
     if(!items.length||scanRequest53){toast('Selecione os jogos e aguarde o fim da busca.');return true}
+    if(scanPending108){openScan108();return true;}
     const catalog=systems.map(s=>({id:s.id,brand:s.brand==='Celular antigo'?'Celular':s.brand,folder:s.id==='html5'?'HTML5 - JavaScript':safeName21(s.name),ext:s.ext}));
     scanMode121='manual';scanRequest53=String(++nativeSerial51);modal=null;render();
     window.ForjaFolders.organize106(JSON.stringify({items,catalog}),scanRequest53,a==='move106');
