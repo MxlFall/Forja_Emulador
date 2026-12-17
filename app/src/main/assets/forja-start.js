@@ -1623,16 +1623,18 @@ if(typeof window.ForjaFolders!=='undefined'){
   let scanRequest53='',scanCandidates53=[],scanPartial53=false,scanUpdates54=[],autoTarget57='';
   let scanGroups87=[],scanRetry87=[],scanOnly87=null,scanMode121='';
   let scanTimer107=null;
-  let scanMinimized108=false,scanPending108=null;
+  let scanMinimized108=false,scanPending108=null,scanDone108=0,scanTotal108=0,scanAdded108=0;
   function backgroundScan108(){return !!scanRequest53&&!autoTarget57&&!scanOnly87&&['forja','general'].includes(scanMode121)}
+  function scanPercent108(){return scanTotal108>0?Math.floor(100*scanDone108/scanTotal108):null}
+  function scanBadgeText108(){const percent=scanPercent108();return scanPending108?'Busca concluída':percent===null?'Escaneando…':percent+'% · análise'}
   function scanBadge108(){
-    return backgroundScan108()?'<span id="scanBadge108" data-act="scanOpen108" title="Consultar escaneamento" style="display:block;color:var(--accent);font-size:10px;line-height:1.2">'+(scanPending108?'Busca concluída':'Escaneando…')+'</span>':'';
+    return backgroundScan108()?'<span id="scanBadge108" data-act="scanOpen108" title="Consultar escaneamento" style="display:block;color:var(--accent);font-size:10px;line-height:1.2">'+esc(scanBadgeText108())+'</span>':'';
   }
   const scanBottom108=bottom;
   bottom=function(){return scanBottom108().replace('Arquivos</button>','Arquivos'+scanBadge108()+'</button>')};
   function refreshScanBadge108(){
     const badge=document.getElementById('scanBadge108');
-    if(badge)badge.textContent=scanPending108?'Busca concluída':'Escaneando…';
+    if(badge)badge.textContent=scanBadgeText108();
   }
   function minimizeScan108(){
     if(!backgroundScan108()||!modal?.scan106)return;
@@ -1646,12 +1648,13 @@ if(typeof window.ForjaFolders!=='undefined'){
       window.ForjaNativeScanResult(pending.request,pending.data);return;
     }
     progress106(scanMode121==='general'?'Escaneando armazenamento…':'Escaneando pasta Forja…');
+    paintScan108();
   }
   function clearScanTimer107(){if(scanTimer107!==null){clearTimeout(scanTimer107);scanTimer107=null}}
   function stopScan107(message){
     clearScanTimer107();
     scanRequest53='';scanMode121='';autoTarget57='';scanOnly87=null;
-    scanMinimized108=false;scanPending108=null;
+    scanMinimized108=false;scanPending108=null;scanDone108=scanTotal108=scanAdded108=0;
     try{window.ForjaFolders.cancel106()}catch(e){}
     if(modal?.scan106){modal=null;render()}
     else if(!modal&&!document.hidden)render();
@@ -1664,12 +1667,29 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(scanRequest53===request)stopScan107('A leitura não respondeu. Tente novamente ou escolha a pasta manualmente.');
     },90000);
   }
-  window.ForjaScanProgress107=function(request,phase,waiting){
+  function paintScan108(phase){
+    const label=document.getElementById('scanPhase107'),bar=document.getElementById('scanBar108'),percent=scanPercent108();
+    if(label)label.textContent=backgroundScan108()?(percent===null?'Descobrindo ou conferindo arquivos…':'Identificação local: '+scanDone108+' / '+scanTotal108+' ('+percent+'%)')+(scanAdded108?' · '+scanAdded108+' novos':''):String(phase||'Lendo arquivos...');
+    if(bar){if(percent===null)bar.removeAttribute('value');else bar.value=percent;}
+    refreshScanBadge108();
+  }
+  window.ForjaScanProgress107=function(request,phase,waiting,done,total){
     if(request!==scanRequest53)return;
     if(waiting)clearScanTimer107();else armScan107(request);
-    const label=document.getElementById('scanPhase107');
-    if(label)label.textContent=backgroundScan108()?'Analisando arquivos…':String(phase||'Lendo arquivos...');
-    refreshScanBadge108();
+    scanTotal108=Number.isSafeInteger(total)&&total>0?total:0;
+    scanDone108=Number.isSafeInteger(done)?Math.max(0,Math.min(done,scanTotal108)):0;
+    paintScan108(phase);
+  };
+  window.ForjaScanBatch108=function(request,groups){
+    if(request!==scanRequest53||!backgroundScan108()||!Array.isArray(groups)||layoutTx14)return;
+    const candidates=groups.filter(g=>g&&/^[a-f0-9]{64}$/.test(g.sha106||'')&&!g.incomplete106).flatMap(scanCandidate53);
+    const {added}=planNativeLibrary54(games,candidates,true);
+    if(!added.length)return;
+    for(const g of added){delete prefs['skipAuto.'+g.id];games.push(g);}
+    scanAdded108+=added.length;save();
+    // No modal replacement or rerender inside a live game/editor.
+    if(!modal&&!document.hidden&&['home','category','library'].includes(page))render();
+    paintScan108();
   };
   const autoLast57=new Map();
   let autoGlobal57=0,autoTimer57=null;
@@ -1833,7 +1853,8 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(backgroundScan108()&&(scanMinimized108||document.hidden||modal&&!modal.scan106)){
       scanPending108={request,data};refreshScanBadge108();return;
     }
-    scanMinimized108=false;scanPending108=null;
+    const addedDuringScan108=scanAdded108;
+    scanMinimized108=false;scanPending108=null;scanDone108=scanTotal108=scanAdded108=0;
     scanRequest53='';
     const mode=scanMode121;scanMode121='';
     const automatic=autoTarget57;autoTarget57='';
@@ -1874,7 +1895,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     const n=scanCandidates53.length,u=scanUpdates54.length;
     if(mode==='manual'||mode==='general'||mode==='forja'&&!scanCandidates53.some(g=>g.archiveMember60)&&!scanRetry87.length){
       if(n||u){act('nativeScanImport53');if(scanPartial53)toast('Busca parcial: alguns locais não puderam ser lidos.');}
-      else{modal=null;render();toast(scanPartial53?'Nenhum jogo novo nesta busca parcial.':'Nenhum jogo novo encontrado.');}
+      else{modal=null;render();toast(addedDuringScan108?addedDuringScan108+' jogo(s) adicionado(s) durante a busca'+(scanPartial53?' parcial.':'.'):scanPartial53?'Nenhum jogo novo nesta busca parcial.':'Nenhum jogo novo encontrado.');}
       return;
     }
     dlg10('Jogos encontrados',note10(n+' novo(s) jogo(s) reconhecido(s) · '+u+' registro(s) para atualizar. Os arquivos originais permanecem no local.')+(scanPartial53?note10('A busca atingiu um limite de segurança. Apenas dados verificados serão atualizados. Escaneie por console.'):'' )+((data.zipInspected||data.zipSkipped||data.otherArchives)?note10((data.zipInspected||0)+' compactado(s) inspecionado(s); '+zipUnrecognized+' sem jogo único reconhecido; '+(data.zipSkipped||0)+' não inspecionado(s) por erro ou limite; '+(data.otherArchives||0)+' pacote(s) de outro formato. Nenhum pacote foi extraído.'):'' )+scanCandidates53.slice(0,100).map(g=>note10(g.name+' · '+(systems.find(s=>s.id===g.system)?.name||g.system)+(g.archiveMember60?' · Compactado (referência)':''))).join('')+(n>100?note10('Mais '+(n-100)+' jogos reconhecidos.'):'')+(u?note10('Nomes personalizados, favoritos, histórico, capas e configurações serão preservados.'):'')+(scanRetry87.length?note10('Compactados não inspecionados: tente novamente com senha se necessário (confira a senha, os volumes e a variante do formato).')+scanRetry87.map((r,i)=>item(r.name,'lock','','nativeScanPassword87:'+i)).join(''):'') ,'<button data-act="dismiss">Fechar</button>'+((n||u)?'<button data-act="nativeScanImport53">'+(u?'Sincronizar':'Adicionar '+n)+'</button>'+(scanCandidates53.some(extractable82)?'<button data-act="nativeScanExtract82">Adicionar e extrair compactados</button>':''):''));
@@ -1888,7 +1909,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(!config.length)return;
     scanCandidates53=[];scanUpdates54=[];scanGroups87=[];scanRetry87=[];scanOnly87=null;
     autoTarget57='';scanRequest53=String(++nativeSerial51);
-    scanMode121=mode;scanMinimized108=false;scanPending108=null;modal=null;render();
+    scanMode121=mode;scanMinimized108=false;scanPending108=null;scanDone108=scanTotal108=scanAdded108=0;modal=null;render();
     try{
       armScan107(scanRequest53);
       if(mode==='manual'){progress106('Escolher jogo');window.ForjaFolders.chooseGame121(JSON.stringify(config),scanRequest53,page==='category'?category||'':'');}
@@ -2134,7 +2155,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if((changed||!refresh)&&!modal&&!document.hidden&&!layoutTx14)render();
   };
   function progress106(label){
-    dlg10(label,'<div class="notice" id="scanPhase107">Preparando leitura...</div>'+(backgroundScan108()?'<progress aria-label="Progresso do escaneamento" style="width:100%;accent-color:var(--accent)"></progress>':''),(backgroundScan108()?'<button data-act="scanMinimize108">Minimizar</button>':'')+'<button data-act="stop106">Cancelar</button>');
+    dlg10(label,'<div class="notice" id="scanPhase107">Preparando leitura...</div>'+(backgroundScan108()?'<progress id="scanBar108" max="100" aria-label="Progresso da etapa de identificação" style="width:100%;accent-color:var(--accent)"></progress>':''),(backgroundScan108()?'<button data-act="scanMinimize108">Minimizar</button>':'')+'<button data-act="stop106">Cancelar</button>');
     if(modal)modal.scan106=true;
   }
   const scanBack107=back;back=function(){if(modal?.scan106){if(backgroundScan108())minimizeScan108();else stopScan107();return}scanBack107()};
