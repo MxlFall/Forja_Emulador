@@ -28,7 +28,7 @@ struct Session {
 #undef FN
     Graphics graphics;
     int axis[2]={};
-    bool n64=false;
+    bool n64=false,videoRead=true;
     void *lib=nullptr;
     bool init=false,loaded=false,stop=false;
     std::string folder,path;
@@ -97,6 +97,9 @@ bool environment(unsigned cmd,void *data){
 void video(const void *data,unsigned w,unsigned h,size_t pitch){
     if(!data||!g->pixels)return; // duplicate frame
     if(!w||!h||w>1024||h>512||(data!=RETRO_HW_FRAME_BUFFER_VALID&&pitch<w*(g->fmt==RETRO_PIXEL_FORMAT_XRGB8888?4:2))){g->stop=true;return;}
+    // Only read a frame when the frontend will present or explicitly capture it.
+    // The core still runs its video callback and all emulated frames.
+    if(g->n64&&!g->videoRead)return;
     g->width=w;g->height=h;
     if(data==RETRO_HW_FRAME_BUFFER_VALID){if(!g->graphics.read(g->pixels,w,h))g->stop=true;return;}
     for(unsigned y=0;y<h;y++){
@@ -207,6 +210,7 @@ extern "C" JNIEXPORT void JNI(av)(JNIEnv *e,jclass,jdoubleArray out){
 extern "C" JNIEXPORT void JNI(axis)(JNIEnv*,jclass,jint x,jint y){
     if(g){g->axis[0]=x;g->axis[1]=y;}
 }
+extern "C" JNIEXPORT void JNI(videoRead)(JNIEnv*,jclass,jboolean enabled){if(g)g->videoRead=enabled;}
 extern "C" JNIEXPORT jint JNI(run)(JNIEnv *e,jclass,jint mask,jshortArray audio,jintArray geometry){
     g->mask=mask;g->count=0;
     g->p_retro_run();
