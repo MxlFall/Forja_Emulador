@@ -239,7 +239,15 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   ctx.window.ForjaNativeScanResult('108',{groups:[verified]});
   assert.equal(vm.runInContext('!!scanPending108',ctx),true);
   assert.equal(ctx.modal,null,'Busca minimizada não deve abrir modal');
-  console.log('Busca em segundo plano: porcentagem real, lotes verificados, duplicatas e resultado pendente.');
+  vm.runInContext("scanRequest53='109';scanMode121='general';scanPending108=null;scanMinimized108=true",ctx);
+  const many=Array.from({length:1500},(_,i)=>({...verified,uri:'content://test/game'+i}));
+  ctx.window.ForjaScanFinalChunk108('old',[verified]);
+  for(let i=0;i<many.length;i+=64)ctx.window.ForjaScanFinalChunk108('109',many.slice(i,i+64));
+  ctx.window.ForjaNativeScanResult('109',{partial:false});
+  assert.equal(vm.runInContext('scanPending108.data.groups.length',ctx),1500);
+  assert.equal(vm.runInContext('scanChunks108.length',ctx),0);
+  assert.equal(ctx.modal,null);
+  console.log('Busca em segundo plano: porcentagem real, lotes verificados, duplicatas, resultado pendente e 1500 registros fragmentados.');
 }
 
 const restoreStart58=source.indexOf('// BEGIN individual restore validation'),restoreEnd58=source.indexOf('// END individual restore validation',restoreStart58);
