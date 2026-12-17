@@ -2,17 +2,27 @@
 
 ## 1.0.8 · Grupo de estabilidade e desempenho (em desenvolvimento)
 
-Branch `forja/update-108`. Não gerar APK pessoal nem integrar novos consoles antes da autorização. A cada nova mensagem do proprietário sobre o Forja, conferir o estado real do GitHub, analisar pendências e continuar o grupo de trabalho, em vez de apenas relatar espera. Agrupar correções relacionadas; não executar builds repetidos sem necessidade.
+Branch `forja/update-108`. APK pessoal adiado por decisão do proprietário. Não integrar novos consoles antes de estabilizar a base e receber autorização. A cada mensagem sobre o Forja, conferir GitHub e continuar trabalho real. **Trabalhar em conjuntos amplos e coerentes**, enviando os commits relacionados com segurança; não disparar Actions a cada pequena alteração. Revisar o conjunto, validar em conjunto, corrigir erros e gerar APK somente com autorização. Nenhuma alteração no Forja antigo.
 
-Alterações em código, aguardando validação completa:
-- N64: evitar transferência de quadros não apresentados no modo Leve; ajustes de sensibilidade e zona morta, herdados por jogo/console/global; diagnóstico da cadência do núcleo, apresentação, áudio e resolução.
-- Retorno ao jogo: restaurar explicitamente a visibilidade do overlay conforme a preferência de controles.
-- Escaneamento: descoberta separada da identificação, cartuchos menores primeiro, lotes verificados na biblioteca, minimização com indicador em Arquivos e porcentagem real da etapa conhecida; prioridade de thread reduzida.
-- Cache inicial: reutiliza SHA-256 de cartuchos NES/SNES/N64 somente com URI, atributos de arquivo e vínculo anterior compatíveis. O lançamento continua recalculando o conteúdo. VN e RPG Maker permanecem com identificação integral por enquanto. Não substitui a verificação de conteúdo, nem garante detectar uma alteração que preserve todos os atributos durante o escaneamento. As gravações de cache são agrupadas. A associação anterior não deve ser sobrescrita por conteúdo diferente na mesma URI.
-- Teste isolado JS de progresso/lotes/duplicatas/resultado pendente passou anteriormente. Testes de integração, compilação Android, desempenho físico e validação do cache ainda pendentes.
+### Pacotes de trabalho atuais
+1. Segurança de dados: prioridade após relato de saves, slots e configurações de VN/RPGM aparentemente desaparecidos após limpar dados do APK 1.0.7. Revisar todos os motores. Preservar identidade, gerações, recuperação após reinstalação e arquivos externos; não prometer recuperação de dados que nunca foram copiados.
+2. Biblioteca e armazenamento: descoberta e cache, busca manual em bibliotecas grandes, progresso real da etapa conhecida, minimização, compactados, permissões e SD.
+3. Metadados e capas: nomes/versões originais, catálogo de ROMs com fontes licenciadas, capas 1:1/3:4/4:3 independentes, original como fallback de cada proporção. ClassicBoy/PPSSPP são referências funcionais; não copiar bancos proprietários nem trocar motores/layouts.
+4. Desempenho e compatibilidade: N64, Moto E7, presets, diagnóstico, analógico, estabilidade VN/RPGM.
+5. Menus, ferramentas e controles: revisar funções existentes, padronizar menu e ações sem reescrever o visual.
+6. Validação conjunta e correções; testes físicos em interno/SD e bibliotecas grandes. APK assinado fica adiado.
 
-Próximos trabalhos: cache seguro de diretórios VN/RPGM, limites de busca em bibliotecas acima de mil jogos, metadados originais, padronização dos menus e revisão conjunta. ClassicBoy é referência funcional apenas, não substituir motores nem layouts do Forja.
+### Implementações na branch (não equivalem a validação Android)
+- N64: evitar leitura de quadros não apresentados, diagnóstico de cadência/áudio/resolução, sensibilidade e zona morta; restauração explícita de overlay após menu.
+- Escaneamento: descoberta separada da identificação, lotes verificados, progresso/minimização em Arquivos, limite local 4096, resultados finais fragmentados, cache 8192; inspeção de até 64 compactados sob limites de leitura/espaço; leitura direta de índices ZIP/7z locais quando autorizada.
+- Identidade: cache de SHA de cartuchos e diretórios PC por atributos e identidade anterior. Atributos não provam identidade de conteúdo; antes da restauração/abertura de PC, verificar conteúdo quando cache reaproveitado, ausente ou divergente; arquivo de ROM continua verificado no lançamento. Revisar races entre cache e leitura, versões alteradas na mesma URI, migração, fontes compactadas.
+- Metadados: leitura literal limitada de scripts Ren'Py, títulos RPG Maker em JSON/INI incluindo 2000/2003; preservação de edições manuais. Catálogo completo e capas originais ainda pendentes.
+- Capas: proporções independentes, fallback original, extensão sem distinção de maiúsculas/minúsculas, tentar próxima imagem válida se mais recente estiver corrompida. Não remover original ao remover personalizada. Revisar sincronização e remoção explícita.
+- Dados: evitar sobrescrever backup com escopo ausente e configurações antes da recuperação; manter geração protegida, manifesto anterior como alternativa, Ren'Py 7/8 independentes, vínculo durante reinício RPGM. Restauração ainda conservadora: não mescla conjuntos de slots já existentes; investigar recuperação parcial e fontes geradas de RPGM. A alternativa de manifesto verifica estrutura e presença de blobs, SHA verificado durante restauração; fallback por blob corrompido ainda precisa revisão.
+- Sincronização: fila deduplicada no launcher, apenas um pedido nativo ativo, prioridade ao selecionado, pausa durante escaneamento/jogo e liberação em sucesso/erro. Evita milhares de tarefas no worker. Falhas precisam ser reavaliadas, inclusive alteração de autorização e encerramento de Activity. Não sobrescrever configuração externa incompatível.
+- Testes isolados executados: sintaxe JS; progresso/lotes/duplicatas e fragmentação de 1500 registros; preservação de edições; fallback de capas; fila de 1500 jogos com prioridade e resposta obsoleta ignorada. Regressões registradas no script de validação. **CI completa, compilação Android e testes físicos ainda não executados para esta branch**.
 
+Próximo pacote: revisão integrada de recuperação e reconhecimento, incluindo fontes RPG Maker geradas e mecanismos de backup, finalizar resultados de busca minimizada sem prender operações, revisar menus e catálogo de ROMs; preparar testes completos sem gerar APK pessoal.
 
 ## 1.0.7 · Testes físicos em andamento (16/12/2026)
 
