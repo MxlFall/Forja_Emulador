@@ -14,6 +14,17 @@ final class RetroNative {
     static native void releaseState();
     static native void applyState()throws IOException;
     static native int probe(boolean counter);
+    // Radial dead zone and gain, with bounded output and preserved diagonals.
+    static int shapeAxis108(int packed,int sensitivity,int deadZone){
+        if(sensitivity==100&&deadZone==0)return packed;
+        double x=(packed>>16)/32767.0,y=((short)packed)/32767.0;
+        double magnitude=Math.hypot(x,y),dead=Math.max(0,Math.min(30,deadZone))/100.0;
+        if(magnitude<=dead)return 0;
+        double gain=Math.max(25,Math.min(150,sensitivity))/100.0;
+        double scale=Math.min(1.0,(magnitude-dead)/(1.0-dead)*gain)/magnitude;
+        int sx=(int)Math.round(x*scale*32767),sy=(int)Math.round(y*scale*32767);
+        return (sx<<16)|(sy&65535);
+    }
     static native void axis(int x,int y);
     static native void av(double[] values);
     static native void videoRead(boolean enabled);
