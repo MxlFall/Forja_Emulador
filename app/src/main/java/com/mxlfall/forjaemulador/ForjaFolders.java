@@ -810,6 +810,15 @@ public final class ForjaFolders {
         if(stamp!=null&&stamp.equals(after))
             scanCache108().edit().putString(key(id),stamp+":"+expected).apply();
     }
+    private RomCatalog108 romCatalog108;
+    private synchronized RomCatalog108 romCatalog108(){
+        if(romCatalog108==null){
+            try(java.io.InputStream in=activity.getAssets().open("metadata/rom-catalog-v1.tsv")){
+                romCatalog108=RomCatalog108.read(in);
+            }catch(IOException unavailable){romCatalog108=RomCatalog108.empty();}
+        }
+        return romCatalog108;
+    }
     private JSONObject localGroup121(LocalGameDiscovery121.Game game,java.util.Map<String,java.io.File> roots)throws Exception{
         String uri=localUri121(game.root,roots).toString();
         String entry=localUri121(game.entry,roots).toString();
@@ -837,6 +846,13 @@ public final class ForjaFolders {
             String id="saf53:"+game.system+":"+uri;
             String digest=scanIdentity108(tree,game.system,id);
             info.put("sha106",digest);
+            if(Arrays.asList("nes","snes","n64").contains(game.system)){
+                RomCatalog108.Entry metadata=romCatalog108().find(game.system,digest);
+                if(metadata!=null){
+                    title=metadata.title;version=metadata.version;
+                    info.put("catalog108",true);
+                }
+            }
             String previous=activity.getPreferences(0).getString("game."+key(id),"");
             // Keep the native association when reconciliation rejects a new version at the same URI.
             if(previous.isEmpty())bind106(id,digest);
@@ -1647,6 +1663,7 @@ public final class ForjaFolders {
                     throw new Cartridge105.Invalid("ROM alterada. Importe a outra versão separadamente.");
                 }
                 bind106(id,cart.hash);
+                data.put("sha106",cart.hash);
                 prepareVault108(data);
                 evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(cart.hash)+")");
                 android.content.Intent intent=new android.content.Intent().setClassName(activity,RETRO)
