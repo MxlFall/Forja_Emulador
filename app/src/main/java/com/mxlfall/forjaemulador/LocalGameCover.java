@@ -14,21 +14,59 @@ final class LocalGameCover {
         File game=vn?VnLaunchSource.gameDirectory(root):root;
         if(game==null||!vn&&(!"rpgm".equals(system)||PcGameValidator.rpg(root).isEmpty()))return "";
         File content=vn?game:PcGameValidator.modern(root).isEmpty()?PcGameValidator.directory(root,"www"):root;
+        File secondary=content==root?null:content;
+        CoverNames primaryNames=new CoverNames(root), secondaryNames=new CoverNames(secondary);
         for(String name:new String[]{"cover","capa","poster","folder","boxart","icon","window_icon"}){
-            for(File dir:new File[]{root,content==root?null:content}){
-                if(dir==null)continue;
+            for(CoverNames dir:new CoverNames[]{primaryNames,secondaryNames}){
                 for(String ext:EXT){
-                    String image=thumbnail(new File(dir,name+ext));
+                    File file=dir.find(name+ext);
+                    String image=file==null?"":thumbnail(file);
                     if(!image.isEmpty())return image;
                 }
             }
         }
         if(content!=null)for(String relative:vn?new String[]{"gui/window_icon.png","gui/icon.png"}:
                 new String[]{"icon/icon.png","img/system/Icon.png"}){
-            String image=thumbnail(new File(content,relative));
+            String[] parts=relative.split("/");
+            File dir=content;
+            for(int p=0;p<parts.length-1&&dir!=null;p++){
+                File next=new CoverNames(dir).find(parts[p]);
+                dir=next!=null&&next.isDirectory()?next:null;
+            }
+            File file=new CoverNames(dir).find(parts[parts.length-1]);
+            String image=file==null?"":thumbnail(file);
             if(!image.isEmpty())return image;
         }
         return "";
+    }
+    // Exact conventional name wins. Case-insensitive fallback is bounded and
+    // rejects ambiguous case variants instead of depending on directory order.
+    private static final class CoverNames {
+        final File root;
+        java.util.Map<String,File> names;
+        CoverNames(File root){this.root=root;}
+        File find(String name){
+            if(root==null||!root.isDirectory()||!PcGameValidator.safe(root))return null;
+            File exact=new File(root,name);
+            if(exact.exists()&&PcGameValidator.safe(exact))return exact;
+            if(names==null){
+                names=new java.util.HashMap<>();
+                java.util.Set<String> ambiguous=new java.util.HashSet<>();
+                int count=0;
+                try(java.nio.file.DirectoryStream<java.nio.file.Path> children=java.nio.file.Files.newDirectoryStream(root.toPath())){
+                    for(java.nio.file.Path child:children){
+                        if(++count>4096){names.clear();break;}
+                        File f=child.toFile();
+                        if(!PcGameValidator.safe(f))continue;
+                        String key=f.getName().toLowerCase(java.util.Locale.ROOT);
+                        if(ambiguous.contains(key))continue;
+                        if(names.containsKey(key)){names.remove(key);ambiguous.add(key);}
+                        else names.put(key,f);
+                    }
+                }catch(IOException|RuntimeException e){names.clear();}
+            }
+            return names.get(name.toLowerCase(java.util.Locale.ROOT));
+        }
     }
     static String thumbnail(File file){
         if(!file.isFile()||file.length()>20*1024*1024||!PcGameValidator.safe(file))return "";
