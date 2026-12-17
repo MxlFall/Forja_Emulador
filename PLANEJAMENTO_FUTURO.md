@@ -1,6 +1,6 @@
 # Forja — Planejamento futuro
 
-Atualizado em 16/12/2026 · Base de referência: 1.0.7 (APK v8).
+Atualizado em 17/12/2026 · Base de referência: 1.0.7 (APK v8).
 
 Este arquivo reúne ideias discutidas, melhorias adiadas e possibilidades para versões futuras. Não é uma autorização para implementá-las imediatamente nem uma lista de requisitos ainda ausentes. Antes de iniciar cada grupo, conferir o código atual, os testes e o estado dos motores. Uma função já implementada deve ser revisada, não reescrita desnecessariamente.
 
@@ -73,6 +73,12 @@ Base confirmada em NES/SNES/N64: proporção Original (informada pelo núcleo ou
 - [ ] Validar backups, restauração e recuperação após reinstalação, inclusive no SD.
 - [ ] Revisar desempenho da busca em bibliotecas grandes e importação ZIP/RAR4/RAR5/7z (inclusive senha e jogos de até cerca de 3 GB), sem perder cancelamento ou identificação confiável.
 
+
+### Saves importados e visibilidade da pasta (ideias de 17/12)
+- [ ] Adicionar terceira aba Importados ao painel Salvar & Carregar, independente do slot rápido e dos seis slots. Reconhecer arquivos com nomes arbitrários nas pastas Saves/Slots e importar manualmente de origem autorizada, sem confundir blobs internos `.data`, índices, miniaturas ou saves gerenciados com arquivos importáveis.
+- [ ] Validar formato, identidade de jogo, versão/ABI do núcleo e integridade quando disponíveis; distinguir incompatível de identidade desconhecida. Nunca carregar automaticamente nem sobrescrever saves existentes. Ren'Py/pickle e outros formatos executáveis exigem tratamento seguro; compatibilidade entre emuladores não é garantida. Permitir copiar para slot após validação e confirmação, renomear/exportar/apagar com proteção do original.
+- [ ] Configurações > Armazenamento > Visibilidade da pasta Forja: padrão oculto `Documents/.Forja`, alternativa visível `Documents/Forja`. Renomear somente a raiz, preservar o arquivo real `.nomedia` e todos os arquivos internos. Reconhecer ambas as formas, renovar a autorização SAF se necessário, revalidar caminhos e identidade de jogos, preservar saves, perfis, capas e histórico; nunca mesclar duas raízes existentes nem renomear durante jogo/backup/extração/busca. Testar reversão e falha de permissão, SD e reinstalação. Visibilidade em gerenciadores não garante remoção instantânea de mídias previamente indexadas.
+- Estas duas ferramentas foram discutidas e ficam planejadas para grupo autorizado após as correções em curso; ainda não implementadas.
 
 ### Escaneamento não bloqueante — melhoria discutida após teste da 1.0.7
 
