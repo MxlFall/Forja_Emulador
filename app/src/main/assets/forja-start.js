@@ -1624,6 +1624,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   let scanGroups87=[],scanRetry87=[],scanOnly87=null,scanMode121='';
   let scanTimer107=null;
   let scanMinimized108=false,scanPending108=null,scanDone108=0,scanTotal108=0,scanAdded108=0;
+  let scanChunkRequest108='',scanChunks108=[];
   function backgroundScan108(){return !!scanRequest53&&!autoTarget57&&!scanOnly87&&['forja','general'].includes(scanMode121)}
   function scanPercent108(){return scanTotal108>0?Math.floor(100*scanDone108/scanTotal108):null}
   function scanBadgeText108(){const percent=scanPercent108();return scanPending108?'Busca concluída':percent===null?'Escaneando…':percent+'% · análise'}
@@ -1655,6 +1656,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     clearScanTimer107();
     scanRequest53='';scanMode121='';autoTarget57='';scanOnly87=null;
     scanMinimized108=false;scanPending108=null;scanDone108=scanTotal108=scanAdded108=0;
+    scanChunkRequest108='';scanChunks108=[];
     try{window.ForjaFolders.cancel106()}catch(e){}
     if(modal?.scan106){modal=null;render()}
     else if(!modal&&!document.hidden)render();
@@ -1844,10 +1846,20 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(group.dir&&matches.length===1)return [build(matches[0],group.name,group.uri)];
     return matches.map(f=>build(f,f.name.replace(/\.[^.]+$/,''),f.uri));
   }
+  window.ForjaScanFinalChunk108=function(request,groups){
+    if(request!==scanRequest53||!Array.isArray(groups))return;
+    if(scanChunkRequest108!==request){scanChunkRequest108=request;scanChunks108=[];}
+    scanChunks108.push(...groups);
+    armScan107(request);
+  };
   window.ForjaNativeScanResult=function(request,data){
     if(request!==scanRequest53)return;
     clearScanTimer107();
     data=data||{error:'Resposta indisponível.'};
+    if(scanChunkRequest108===request){
+      data={...data,groups:scanChunks108.concat(data.groups||[])};
+      scanChunkRequest108='';scanChunks108=[];
+    }
     // A minimized scan must not replace a different dialog or interrupt a game.
     // Keep its result available from Arquivos until the user opens it.
     if(backgroundScan108()&&(scanMinimized108||document.hidden||modal&&!modal.scan106)){
@@ -1879,7 +1891,10 @@ if(typeof window.ForjaFolders!=='undefined'){
     scanPartial53=!!data.partial||(!!retrying&&scanPartial53);
     if(!retrying){scanGroups87=[];scanRetry87=[]}
     else scanRetry87=scanRetry87.filter(r=>r.uri!==retrying.uri||r.system!==retrying.system);
-    for(const group of data.groups||[]){scanGroups87=scanGroups87.filter(old=>old.uri!==group.uri||old.system!==group.system);scanGroups87.push(group)}
+    const groupKey108=g=>JSON.stringify([g.system,g.uri]);
+    const groupMap108=new Map(scanGroups87.map(g=>[groupKey108(g),g]));
+    for(const group of data.groups||[])groupMap108.set(groupKey108(group),group);
+    scanGroups87=[...groupMap108.values()];
     for(const r of data.retry87||[])if(!scanRetry87.some(old=>old.uri===r.uri&&old.system===r.system))scanRetry87.push(r);
     const candidates=[];let zipUnrecognized=0;
     for(const group of scanGroups87){
@@ -1887,10 +1902,13 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(group.archive&&!found.length)zipUnrecognized++;
       for(const g of found)candidates.push(g);
     }
-    const conflicts=candidates.filter(g=>g.sha106&&games.some(old=>old.id===g.id&&old.sha106&&old.sha106!==g.sha106));
+    const existing108=new Map(games.map(g=>[g.id,g]));
+    const conflicts=candidates.filter(g=>g.sha106&&existing108.get(g.id)?.sha106&&existing108.get(g.id).sha106!==g.sha106);
     if(conflicts.length)setTimeout(()=>toast('Conteúdo alterado. Mantenha versões diferentes em pastas separadas. Os dados anteriores foram preservados.'),900);
     const plan=planNativeLibrary54(games,candidates,scanPartial53);
-    for(const g of candidates)if(g.sha106&&games.some(x=>x.id===g.id&&x.sha106===g.sha106)&&!plan.updates.some(x=>x.record.id===g.id))sync106(g,false);
+    const updating108=new Set(plan.updates.map(x=>x.record.id));
+    // Avoid requeueing unchanged, already synchronized games after every scan.
+    for(const g of candidates)if(g.sha106&&existing108.get(g.id)?.sha106===g.sha106&&!updating108.has(g.id)&&!ready106.has(g.id))sync106(g,false);
     scanCandidates53=plan.added;scanUpdates54=plan.updates;
     const n=scanCandidates53.length,u=scanUpdates54.length;
     if(mode==='manual'||mode==='general'||mode==='forja'&&!scanCandidates53.some(g=>g.archiveMember60)&&!scanRetry87.length){
@@ -1909,7 +1927,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(!config.length)return;
     scanCandidates53=[];scanUpdates54=[];scanGroups87=[];scanRetry87=[];scanOnly87=null;
     autoTarget57='';scanRequest53=String(++nativeSerial51);
-    scanMode121=mode;scanMinimized108=false;scanPending108=null;scanDone108=scanTotal108=scanAdded108=0;modal=null;render();
+    scanMode121=mode;scanMinimized108=false;scanPending108=null;scanDone108=scanTotal108=scanAdded108=0;scanChunkRequest108='';scanChunks108=[];modal=null;render();
     try{
       armScan107(scanRequest53);
       if(mode==='manual'){progress106('Escolher jogo');window.ForjaFolders.chooseGame121(JSON.stringify(config),scanRequest53,page==='category'?category||'':'');}
