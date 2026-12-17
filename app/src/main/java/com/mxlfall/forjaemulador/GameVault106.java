@@ -166,8 +166,25 @@ final class GameVault106 {
         }
         return scope;
     }
+    private boolean occupied108(String scope,File target)throws IOException{
+        if(!target.exists())return false;
+        if(!LocalGameDiscovery121.safe(target)||!target.isDirectory())throw new IOException("Destino privado inválido");
+        if(scope.equals("profiles"))return new File(target,"library.json").exists();
+        String[] entries=target.list();
+        if(entries==null)throw new IOException("Destino privado inacessível");
+        return entries.length>0;
+    }
+    private boolean restoreRequired108(String scope,String rel)throws IOException{
+        File target=roots.get(scope);
+        if(sys.equals("vn")&&scope.equals("pc")&&occupied108(scope,target)){
+            for(String engine:new String[]{"RenPy7","RenPy8"})
+                if(rel.startsWith(engine+"/"))return !occupied108(scope,child(target,engine));
+            return false;
+        }
+        return !occupied108(scope,target);
+    }
     private void restoreScope108(JSONArray list,String scope,File target,String prefix)throws Exception{
-        if(scope.equals("profiles")?new File(target,"library.json").exists():target.exists()&&target.list()!=null&&target.list().length>0)return;
+        if(occupied108(scope,target))return;
         boolean found=false;
         for(int i=0;i<list.length();i++){
             JSONObject item=list.getJSONObject(i);
@@ -221,6 +238,11 @@ final class GameVault106 {
                     VnLaunchSource.within(roots.get(scope),rel);
                     File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");
                     if(!stored.isFile())throw new IOException("Arquivo de backup ausente");
+                    // Verify blobs that will actually be restored before publishing
+                    // any private scope. A corrupt current generation can fall
+                    // back to a complete older one, never a mix of generations.
+                    if(restoreRequired108(scope,rel)&&!hash.equals(sha(stored,stop)))
+                        throw new IOException("Arquivo de backup danificado");
                 }
                 return doc;
             }catch(InterruptedIOException cancelled){throw cancelled;}
@@ -235,7 +257,7 @@ final class GameVault106 {
         JSONArray list=doc.getJSONArray("files");
         for(Map.Entry<String,File> root:roots.entrySet()){
             String scope=root.getKey();File target=root.getValue();
-            if(sys.equals("vn")&&scope.equals("pc")&&target.isDirectory()&&target.list()!=null&&target.list().length>0){
+            if(sys.equals("vn")&&scope.equals("pc")&&occupied108(scope,target)){
                 for(String engine:new String[]{"RenPy7","RenPy8"})restoreScope108(list,scope,child(target,engine),engine+"/");
             }else restoreScope108(list,scope,target,"");
         }
