@@ -194,7 +194,8 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   let saved=0,now=1000000;
   const bridge={scanGames:(config,request)=>requests.push({config:JSON.parse(config),request})};
   const ctx=vm.createContext({
-    systems,games:records,prefs:{},window:{ForjaFolders:bridge},document:{hidden:false},Date:{now:()=>now},
+    systems,games:records,prefs:{},window:{ForjaFolders:bridge},document:{hidden:false,getElementById:()=>null},Date:{now:()=>now},
+    bottom:()=>'<button>Arquivos</button>',esc:s=>s,layoutTx14:false,
     page:'home',modal:null,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,
     nativeDataRequest55:'',extractRequest61:'',copyRequest62:'',recoverRequest65:'',storageRequest89:'',
     generalBusy78:false,generalRequest67:'',safeName21:s=>s,save:()=>saved++,toast:()=>{},render:()=>{},
@@ -227,6 +228,18 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   ctx.document.hidden=true;schedule();assert.equal(timers.length,0);
   ctx.document.hidden=false;ctx.modal={};schedule();assert.equal(timers.length,0);
   console.log('Busca automática .Forja: disparo, reconhecimento, duplicatas, preservação e pausa.');
+  ctx.modal=null;ctx.page='home';
+  vm.runInContext("scanRequest53='108';scanMode121='forja';scanMinimized108=true",ctx);
+  ctx.window.ForjaScanProgress107('108','Identificando',false,3,8);
+  assert.equal(vm.runInContext('scanPercent108()',ctx),37);
+  const verified={...game,sha106:'a'.repeat(64)};
+  ctx.window.ForjaScanBatch108('old',[verified]);assert.equal(records.length,0);
+  ctx.window.ForjaScanBatch108('108',[verified,verified]);assert.equal(records.length,1);
+  ctx.window.ForjaScanBatch108('108',[verified]);assert.equal(records.length,1);
+  ctx.window.ForjaNativeScanResult('108',{groups:[verified]});
+  assert.equal(vm.runInContext('!!scanPending108',ctx),true);
+  assert.equal(ctx.modal,null,'Busca minimizada não deve abrir modal');
+  console.log('Busca em segundo plano: porcentagem real, lotes verificados, duplicatas e resultado pendente.');
 }
 
 const restoreStart58=source.indexOf('// BEGIN individual restore validation'),restoreEnd58=source.indexOf('// END individual restore validation',restoreStart58);
