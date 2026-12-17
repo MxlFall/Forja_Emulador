@@ -162,6 +162,11 @@ public final class ForjaFolders {
         worker.execute(()->{
             try{
                 JSONObject data=new JSONObject(json);
+                // A cached directory identity is advisory: do not restore
+                // another version's data before confirming the actual source.
+                if(!refresh&&Arrays.asList("vn","rpgm").contains(data.optString("system"))
+                    &&!scanCache108().getString(key(data.getString("gameId")),"").isEmpty())
+                    verifyPcIdentity108(data,()->closed);
                 GameVault106 v=vault106(data);
                 JSONObject saved=new JSONObject();
                 if(!refresh){
