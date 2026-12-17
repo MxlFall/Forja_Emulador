@@ -19,7 +19,7 @@ final class RetroSession {
     final ByteBuffer pixels=ByteBuffer.allocateDirect(1024*512*4);
     final short[] audio=new short[8192];
     final double[] av=new double[4];
-    final int[] size=new int[2];
+    final int[] size=new int[3];
     final Paint paint=new Paint();
     final Rect dest=new Rect();
     Bitmap frame;
@@ -54,7 +54,8 @@ final class RetroSession {
     private int rate,playback;
     private long due,persisted,lastDraw;
     private long metricStart108,coreNanos108,drawNanos108,audioNanos108;
-    private int metricFrames108,metricDraws108;
+    private int metricFrames108,metricDraws108,metricCopies108;
+    private int audioUnderrunsStart108;
     private boolean opened,ready,running;
     private final File cart;
     private final String system;
@@ -122,6 +123,7 @@ final class RetroSession {
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 .setAudioFormat(new AudioFormat.Builder().setSampleRate(hz).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
                 .setBufferSizeInBytes((bytes+3)&~3).setTransferMode(AudioTrack.MODE_STREAM).build();
+            audioUnderrunsStart108=0;
         }
         int target=hz*speed/100;
         // Some devices limit AudioTrack to twice the output sample rate.
@@ -151,14 +153,15 @@ final class RetroSession {
         int samples=RetroNative.run(buttons,audio,size);
         updateAv();
         if(stream&&n64)coreNanos108+=System.nanoTime()-coreStart;
-        if((!n64||present)&&size[0]>0&&size[1]>0){
+        if(size[2]==1&&size[0]>0&&size[1]>0){
             if(frame==null||frame.getWidth()!=size[0]||frame.getHeight()!=size[1])
                 frame=Bitmap.createBitmap(size[0],size[1],Bitmap.Config.ARGB_8888);
             pixels.rewind();frame.copyPixelsFromBuffer(pixels);
-            // Advance every emulated frame. At fast-forward or in the light
-            // preset, limit only presentation, never controller polling or audio.
-            if(stream&&present){long drawStart=System.nanoTime();draw();lastDraw=System.nanoTime();if(n64){drawNanos108+=lastDraw-drawStart;metricDraws108++;}}
+            if(stream&&n64)metricCopies108++;
         }
+        // Duplicated frames keep the previous bitmap. Presentation timing,
+        // audio, controller polling and core emulation remain unchanged.
+        if(frame!=null&&stream&&present){long drawStart=System.nanoTime();draw();lastDraw=System.nanoTime();if(n64){drawNanos108+=lastDraw-drawStart;metricDraws108++;}}
         if(stream){long audioStart=System.nanoTime();audio(samples);if(n64){audioNanos108+=System.nanoTime()-audioStart;metricFrames108++;}}
         frames++;
     }
@@ -185,19 +188,21 @@ final class RetroSession {
         if(elapsed>=2000000000L&&metricFrames108>0){
             double seconds=elapsed/1e9;
             ForjaDiagnostics116.record(host,system,String.format(Locale.ROOT,
-                "Desempenho %.1fs: núcleo %.1f/%.1f quadros/s, apresentação %.1f/s, núcleo+leitura %.2f ms/quadro, desenho %.2f ms/apresentação, áudio %.2f ms/quadro, %dx%d, leve=%s, velocidade=%d%%",
+                "Desempenho %.1fs: núcleo %.1f/%.1f quadros/s, apresentação %.1f/s, núcleo+leitura %.2f ms/quadro, desenho %.2f ms/apresentação, áudio %.2f ms/quadro, %dx%d, leve=%s, velocidade=%d%%, cópias vídeo=%d, underruns áudio=%d",
                 seconds,metricFrames108/seconds,av[0]*speed/100.0,metricDraws108/seconds,
                 coreNanos108/1e6/metricFrames108,drawNanos108/1e6/Math.max(1,metricDraws108),
-                audioNanos108/1e6/metricFrames108,size[0],size[1],light,speed));
+                audioNanos108/1e6/metricFrames108,size[0],size[1],light,speed,metricCopies108,
+                track==null?0:Math.max(0,track.getUnderrunCount()-audioUnderrunsStart108)));
         }
-        metricStart108=stopping?0:now;metricFrames108=metricDraws108=0;
+        metricStart108=stopping?0:now;metricFrames108=metricDraws108=metricCopies108=0;
+        audioUnderrunsStart108=track==null?0:track.getUnderrunCount();
         coreNanos108=drawNanos108=audioNanos108=0;
     }
     private final Runnable tick=new Runnable(){
         public void run(){
             if(finished||!playing||!ready){running=false;return;}
             try{
-                if(n64&&metricStart108==0)metricStart108=System.nanoTime();
+                if(n64&&metricStart108==0){metricStart108=System.nanoTime();audioUnderrunsStart108=track==null?0:track.getUnderrunCount();}
                 advance(true);skipUntilPlaying=false;metrics108(false);
                 long now=System.nanoTime();
                 if(now-persisted>30000000000L){flush();persisted=now;}
