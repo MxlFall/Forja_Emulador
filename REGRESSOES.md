@@ -62,3 +62,7 @@ Atualizado em 17/12/2026. Base física mais recente relatada: APK 1.0.7 (v8). Ba
 ## Revisão adicional — apresentação de vídeo e diagnóstico N64
 - F-10: JNI sinaliza buffer de vídeo efetivamente atualizado (mantém compatibilidade com array de dimensões de dois elementos). Java evita copiar pixels de quadros duplicados ou não lidos, mantendo apresentação, áudio e passos de emulação. Diagnóstico N64 inclui contagem de cópias e underruns de áudio no intervalo; não prova ganho físico. Teste N64Probe cobre leitura suprimida e retomada com flag. Host/CI/Android ainda pendentes.
 - Novas ideias de saves importados e visibilidade da pasta raiz registradas no planejamento, sem implementação nesta atualização.
+
+## Revisão adicional — ícones e preparação da validação
+- F-14: componente compartilhado de opções secundárias com arte vetorial do menu, aplicado às configurações e ações de slots dos cartuchos. Ícones de categoria provisórios onde ainda não há arte específica. Não cobre ainda todos os submenus PC/WebView.
+- Atualizada instrumentação que ainda esperava a grade antiga: posições, callbacks reais, espaços sem ação, rótulo PC, opções com ícones e recursos não vazios. Testes ainda não executados. Nenhum APK, main intacta.
