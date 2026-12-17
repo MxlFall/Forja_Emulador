@@ -87,7 +87,8 @@ final class Cartridge105 {
     static String inspect(File file,boolean nes)throws IOException{
         try(RandomAccessFile in=new RandomAccessFile(file,"r")){
             long len=in.length();
-            if(nes&&file.getName().endsWith(".fds")){
+            String filename=file.getName().toLowerCase(Locale.ROOT);
+            if(nes&&filename.endsWith(".fds")){
                 boolean header=len>=16&&in.readInt()==0x4644531a;
                 int count=header?in.read():(int)(len/65500);
                 int offset=header?16:0;
@@ -101,9 +102,10 @@ final class Cartridge105 {
                 }
                 return "";
             }
-            if(nes&&(file.getName().endsWith(".unif")||file.getName().endsWith(".unf"))){
+            if(nes&&(filename.endsWith(".unif")||filename.endsWith(".unf"))){
                 if(len<32||len>MAX||in.readInt()!=0x554e4946)throw new Invalid("Cabeçalho UNIF inválido.");
                 in.seek(32);boolean mapper=false,program=false;int chunks=0;
+                String title="";boolean ambiguousTitle=false;
                 while(in.getFilePointer()<len){
                     if(++chunks>4096||len-in.getFilePointer()<8)throw new Invalid("Índice UNIF inválido.");
                     int type=in.readInt(),n=Integer.reverseBytes(in.readInt());
@@ -111,10 +113,26 @@ final class Cartridge105 {
                     if(n<0||end>len)throw new Invalid("Bloco UNIF incompleto.");
                     if(type==0x4d415052)mapper=n>=4&&n<=256;
                     if(type==0x50524730)program=n>=8192;
+                    // UNIF NAME is optional. Ignore malformed metadata rather
+                    // than rejecting otherwise valid ROMs or guessing a title.
+                    if(type==0x4e414d45){
+                        String candidate="";
+                        if(n>0&&n<=512){
+                            byte[] bytes=new byte[n];in.readFully(bytes);
+                            int length=0;
+                            while(length<bytes.length&&bytes[length]!=0)length++;
+                            boolean padding=true;
+                            for(int i=length;i<bytes.length;i++)if(bytes[i]!=0){padding=false;break;}
+                            String value=new String(bytes,0,length,StandardCharsets.US_ASCII).trim();
+                            if(padding&&value.matches("[ -~]{2,256}"))candidate=value;
+                        }
+                        if(candidate.isEmpty()||!title.isEmpty()&&!title.equals(candidate))ambiguousTitle=true;
+                        else title=candidate;
+                    }
                     in.seek(end);
                 }
                 if(!mapper||!program)throw new Invalid("Placa ou programa UNIF ausente.");
-                return "";
+                return ambiguousTitle?"":title;
             }
             if(nes){
                 if(len<16||len>MAX||in.readInt()!=0x4e45531a)throw new Invalid("Cabeçalho iNES inválido.");
