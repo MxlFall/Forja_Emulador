@@ -199,10 +199,39 @@ final class GameVault106 {
             }
         }finally{if(stage.exists())ZipExtraction.remove(stage);}
     }
+    // Select one complete manifest, never combine files from different generations.
+    // A malformed current index may be recovered from the last valid index.
+    private JSONObject restoreManifest108()throws Exception{
+        boolean present=false;
+        for(File manifest:new File[]{index,child(conf,"anterior.json"),child(conf,"recuperacao.json")}){
+            check(stop);
+            if(!manifest.exists())continue;
+            present=true;
+            try{
+                JSONObject doc=read(manifest);
+                if(!sha.equals(doc.optString("sha256")))continue;
+                JSONArray list=doc.getJSONArray("files");
+                Set<String> seen=new HashSet<>();
+                for(int i=0;i<list.length();i++){
+                    check(stop);
+                    JSONObject item=list.getJSONObject(i);
+                    String scope=item.getString("scope"),rel=item.getString("path"),hash=item.getString("hash");
+                    if(!roots.containsKey(scope)||!allowed(scope,rel)||!hash.matches("[a-f0-9]{64}")||!seen.add(scope+"\n"+rel))
+                        throw new IOException("Índice de dados inválido");
+                    VnLaunchSource.within(roots.get(scope),rel);
+                    File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");
+                    if(!stored.isFile())throw new IOException("Arquivo de backup ausente");
+                }
+                return doc;
+            }catch(InterruptedIOException cancelled){throw cancelled;}
+            catch(Exception invalid){check(stop);}
+        }
+        if(present)throw new IOException("Nenhuma geração válida dos dados do jogo");
+        return new JSONObject();
+    }
     void restore()throws Exception{
-        JSONObject doc=read(index);
+        JSONObject doc=restoreManifest108();
         if(doc.length()==0)return;
-        if(!sha.equals(doc.optString("sha256")))throw new IOException("Identidade do backup divergente");
         JSONArray list=doc.getJSONArray("files");
         for(Map.Entry<String,File> root:roots.entrySet()){
             String scope=root.getKey();File target=root.getValue();
