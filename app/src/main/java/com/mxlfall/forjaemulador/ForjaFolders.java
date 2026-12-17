@@ -78,7 +78,7 @@ public final class ForjaFolders {
         (writes?worker:scanWorker107).execute(()->{
             if(!currentScan107(job))return;
             if(!writes){
-                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                try{android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);}catch(SecurityException ignored){}
                 if(scanCache108().getAll().size()>8192)scanCache108().edit().clear().apply();
             }
             scanContext107.set(job);
@@ -160,12 +160,15 @@ public final class ForjaFolders {
     @JavascriptInterface public void sync106(String json,boolean refresh){
         if(closed||json==null||json.length()>65536)return;
         worker.execute(()->{
+            String id="",hash="";
             try{
                 JSONObject data=new JSONObject(json);
-                // A cached directory identity is advisory: do not restore
-                // another version's data before confirming the actual source.
+                id=data.getString("gameId");hash=data.optString("sha106");
+                // Cached directory identity is advisory, including when the
+                // cache was evicted after scanning. Archive workspaces are
+                // checked separately at extraction/launch.
                 if(!refresh&&Arrays.asList("vn","rpgm").contains(data.optString("system"))
-                    &&!scanCache108().getString(key(data.getString("gameId")),"").isEmpty())
+                    &&data.optString("member","").isEmpty())
                     verifyPcIdentity108(data,()->closed);
                 GameVault106 v=vault106(data);
                 JSONObject saved=new JSONObject();
@@ -189,7 +192,10 @@ public final class ForjaFolders {
                 }
                 evaluate("window.ForjaSync106 && window.ForjaSync106("+JSONObject.quote(v.id)+","+JSONObject.quote(v.sha)+","+covers+","+saved+","+refresh+")");
                 warned106=false;
-            }catch(Exception e){if(!refresh)warn106();}
+            }catch(Exception e){
+                if(!refresh)warn106();
+                evaluate("window.ForjaSyncFailed108 && window.ForjaSyncFailed108("+JSONObject.quote(id)+","+JSONObject.quote(hash)+")");
+            }
         });
     }
     @JavascriptInterface public void writeCover106(String json,String shape,String encoded,String request){
@@ -794,12 +800,15 @@ public final class ForjaFolders {
         String expected=data.getString("sha106");
         if(!expected.matches("[0-9a-f]{64}"))throw new IOException("Identidade inválida");
         String cached=scanCache108().getString(key(id),"");
-        if(cached.isEmpty())return; // legacy or unsupported storage: preserve the existing launch flow
         File root=resolvePcFolder113(source,system);
         GameTree106 tree=new GameTree106(root,cancelled);
         String stamp=stamp108(tree);
         if(stamp!=null&&cached.equals(stamp+":"+expected))return;
         if(!tree.identity(system).equals(expected))throw new IOException("A pasta mudou. Localize a versão correta.");
+        // Promote the advisory cache only after a fresh successful verification.
+        String after=stamp==null?null:stamp108(new GameTree106(root,cancelled));
+        if(stamp!=null&&stamp.equals(after))
+            scanCache108().edit().putString(key(id),stamp+":"+expected).apply();
     }
     private JSONObject localGroup121(LocalGameDiscovery121.Game game,java.util.Map<String,java.io.File> roots)throws Exception{
         String uri=localUri121(game.root,roots).toString();
