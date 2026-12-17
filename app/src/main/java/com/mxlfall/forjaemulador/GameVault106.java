@@ -196,7 +196,14 @@ final class GameVault106 {
     }
     void backup()throws Exception{
         JSONArray list=new JSONArray();JSONObject controls=new JSONObject();
+        JSONObject previous=read(index);
+        JSONArray oldFiles=sha.equals(previous.optString("sha256"))?previous.optJSONArray("files"):null;
+        JSONObject oldControls=sha.equals(previous.optString("sha256"))?previous.optJSONObject("controls"):null;
+        if(oldControls!=null)for(Iterator<String> it=oldControls.keys();it.hasNext();){
+            String k=it.next();controls.put(k,oldControls.get(k));
+        }
         preferences(controls,false);
+        Set<String> populated=new HashSet<>();
         for(Map.Entry<String,File> root:roots.entrySet()){
             if(!root.getValue().isDirectory())continue;
             GameTree106 tree=new GameTree106(root.getValue(),stop);
@@ -214,11 +221,34 @@ final class GameVault106 {
                     }finally{stage.delete();}
                 }else if(!hash.equals(sha(dst,stop)))throw new IOException("Cópia externa danificada");
                 list.put(new JSONObject().put("scope",scope).put("path",rel).put("hash",hash));
+                populated.add(scope);
             }
+        }
+        // Missing private scopes can mean app data was cleared or restoration was
+        // incomplete. Do not publish an empty replacement for their last backup.
+        if(oldFiles!=null)for(int i=0;i<oldFiles.length();i++){
+            JSONObject item=oldFiles.getJSONObject(i);
+            String scope=item.getString("scope");
+            if(!populated.contains(scope)&&roots.containsKey(scope))list.put(item);
         }
         if(list.length()==0&&controls.length()==0)return;
         JSONObject next=new JSONObject().put("sha256",sha).put("files",list).put("controls",controls);
-        JSONObject previous=read(index);
+        // If a nonempty scope lost individual files, retain one protected
+        // pre-loss generation for recovery instead of discarding its blobs.
+        File recovery=child(conf,"recuperacao.json");
+        if(oldFiles!=null&&!recovery.exists()){
+            Set<String> paths=new HashSet<>();
+            for(int i=0;i<list.length();i++){
+                JSONObject item=list.getJSONObject(i);
+                paths.add(item.getString("scope")+"\n"+item.getString("path"));
+            }
+            for(int i=0;i<oldFiles.length();i++){
+                JSONObject item=oldFiles.getJSONObject(i);
+                if(!paths.contains(item.getString("scope")+"\n"+item.getString("path"))){
+                    write(recovery,previous);break;
+                }
+            }
+        }
         if(previous.toString().equals(next.toString()))return;
         File prior=child(conf,"anterior.json");
         JSONObject old=read(prior);
@@ -228,7 +258,9 @@ final class GameVault106 {
         // newer manifests have been published. Never traverse unknown files.
         if(sha.equals(old.optString("sha256"))&&old.optJSONArray("files")!=null){
             Set<String> keep=new HashSet<>();
-            for(JSONObject active:new JSONObject[]{next,previous}){
+            JSONObject protectedCopy=read(recovery);
+            for(JSONObject active:new JSONObject[]{next,previous,protectedCopy}){
+                if(!sha.equals(active.optString("sha256"))||active.optJSONArray("files")==null)continue;
                 JSONArray files=active.getJSONArray("files");
                 for(int i=0;i<files.length();i++)keep.add(files.getJSONObject(i).getString("hash"));
             }
