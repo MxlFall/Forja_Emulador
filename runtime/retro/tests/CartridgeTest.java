@@ -5,7 +5,36 @@ import java.nio.file.Files;
 import java.util.*;
 
 public final class CartridgeTest {
+    private static RomCatalog108 catalog(String rows)throws IOException{
+        return RomCatalog108.read(new ByteArrayInputStream(("forja-rom-catalog-v1\n"+rows).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+    private static void catalog108()throws Exception{
+        String a="a".repeat(64), b="b".repeat(64);
+        String first="nes\t"+a+"\tTítulo original\t1.0\n";
+        String other="snes\t"+a+"\tOutro jogo\t\n";
+        RomCatalog108 exact=catalog(first+first+other);
+        if(!"Título original".equals(exact.find("nes",a).title)||
+           !"1.0".equals(exact.find("nes",a).version)||
+           !"Outro jogo".equals(exact.find("snes",a).title)||
+           exact.find("n64",a)!=null||exact.find("nes",b)!=null)
+            throw new AssertionError("catalog exact system/hash and identical duplicate");
+        RomCatalog108 conflict=catalog(first+"nes\t"+a+"\tConflito\t2.0\n"+first+other);
+        if(conflict.find("nes",a)!=null||conflict.find("snes",a)==null)
+            throw new AssertionError("catalog conflicts stay excluded");
+        for(String invalid:new String[]{"nes\t"+a+"\t\t1.0", "nes\tbad\tTitle\t", "psp\t"+a+"\tTitle\t", "nes\t"+a+"\t"+"x".repeat(257)+"\t", "nes\t"+a+"\t Title\t"}){
+            try{catalog(invalid);throw new AssertionError("catalog invalid row accepted");}
+            catch(IOException expected){}
+        }
+        byte[] badComment=("forja-rom-catalog-v1\n#").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        ByteArrayOutputStream malformed=new ByteArrayOutputStream();
+        malformed.write(badComment);malformed.write(0xc3);malformed.write(0x28);
+        try{RomCatalog108.read(new ByteArrayInputStream(malformed.toByteArray()));throw new AssertionError("catalog malformed UTF-8");}
+        catch(IOException expected){}
+        if(RomCatalog108.empty().find("nes",a)!=null)throw new AssertionError("catalog fallback");
+        System.out.println("ROM catalog: exact matches, duplicates, conflicts, invalid records and UTF-8 passed");
+    }
     public static void main(String[] args)throws Exception{
+        catalog108();
         File root=Files.createTempDirectory("cart").toFile();
         for(String sys:new String[]{"nes","snes"}){
             boolean snes=sys.equals("snes");String name=snes?"test.sfc":"test.nes";
