@@ -48,6 +48,15 @@ public final class N64Probe {
         return rom.array();
     }
     public static void main(String[] args)throws Exception{
+        int axis=20000<<16;
+        if(RetroNative.shapeAxis108(axis,100,0)!=axis||
+           RetroNative.shapeAxis108(axis,50,0)!=(10000<<16)||
+           RetroNative.shapeAxis108(1000<<16,100,10)!=0||
+           (RetroNative.shapeAxis108(32767<<16,150,0)>>16)!=32767)
+            throw new AssertionError("analog sensitivity / dead zone");
+        int diagonal=20000<<16|20000;
+        int shaped=RetroNative.shapeAxis108(diagonal,75,5);
+        if((shaped>>16)!=(short)shaped||shaped==0)throw new AssertionError("radial axis symmetry");
         Path dir=Paths.get(args[0]).toAbsolutePath();Files.createDirectories(dir);
         Path cart=dir.resolve("probe.z64");Files.write(cart,image());
         ByteBuffer screen=ByteBuffer.allocateDirect(1024*512*4);
