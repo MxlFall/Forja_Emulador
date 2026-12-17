@@ -158,40 +158,61 @@ final class GameVault106 {
             if(changed)write(file,library);
         }
     }
+    // Ren'Py 7 and 8 use distinct private directories. An existing Ren'Py 7
+    // save must not block restoration of an entirely absent Ren'Py 8 data set.
+    private String generation108(String scope,String rel){
+        if(sys.equals("vn")&&scope.equals("pc")){
+            for(String engine:new String[]{"RenPy7","RenPy8"})if(rel.startsWith(engine+"/"))return scope+"/"+engine;
+        }
+        return scope;
+    }
+    private void restoreScope108(JSONArray list,String scope,File target,String prefix)throws Exception{
+        if(scope.equals("profiles")?new File(target,"library.json").exists():target.exists()&&target.list()!=null&&target.list().length>0)return;
+        boolean found=false;
+        for(int i=0;i<list.length();i++){
+            JSONObject item=list.getJSONObject(i);
+            if(scope.equals(item.getString("scope"))&&item.getString("path").startsWith(prefix)){found=true;break;}
+        }
+        if(!found)return;
+        if(!target.getParentFile().isDirectory()&&!target.getParentFile().mkdirs())throw new IOException();
+        File stage=child(target.getParentFile(),".restore-"+UUID.randomUUID());
+        if(!stage.mkdir())throw new IOException();
+        try{
+            for(int i=0;i<list.length();i++){
+                JSONObject item=list.getJSONObject(i);
+                if(!scope.equals(item.getString("scope")))continue;
+                String rel=item.getString("path"),hash=item.getString("hash");
+                if(!rel.startsWith(prefix))continue;
+                if(!allowed(scope,rel)||!hash.matches("[a-f0-9]{64}"))throw new IOException();
+                File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");
+                if(!hash.equals(sha(stored,stop)))throw new IOException("Cópia externa inválida");
+                File dst=VnLaunchSource.within(stage,rel.substring(prefix.length()));
+                if(!dst.getParentFile().isDirectory()&&!dst.getParentFile().mkdirs())throw new IOException();
+                copyFile(stored,dst,stop,null,0,0);
+            }
+            if(stage.list()!=null&&stage.list().length>0){
+                if(scope.equals("profiles")){
+                    directory(target.getParentFile(),target.getName());
+                    publish(child(stage,"library.json"),child(target,"library.json"),false);
+                }else if(!target.exists())publish(stage,target,false);
+                else if(target.list()!=null&&target.list().length==0)publish(stage,target,true);
+            }
+        }finally{if(stage.exists())ZipExtraction.remove(stage);}
+    }
     void restore()throws Exception{
         JSONObject doc=read(index);
-        if(!sha.equals(doc.optString("sha256")))return;
+        if(doc.length()==0)return;
+        if(!sha.equals(doc.optString("sha256")))throw new IOException("Identidade do backup divergente");
+        JSONArray list=doc.getJSONArray("files");
+        for(Map.Entry<String,File> root:roots.entrySet()){
+            String scope=root.getKey();File target=root.getValue();
+            if(sys.equals("vn")&&scope.equals("pc")&&target.isDirectory()&&target.list()!=null&&target.list().length>0){
+                for(String engine:new String[]{"RenPy7","RenPy8"})restoreScope108(list,scope,child(target,engine),engine+"/");
+            }else restoreScope108(list,scope,target,"");
+        }
+        // Restore preferences only after file restoration has completed.
         JSONObject settings=doc.optJSONObject("controls");
         if(settings!=null)preferences(settings,true);
-        JSONArray list=doc.getJSONArray("files");
-        // Restore only into an absent data set. Never mix generations of slots.
-        for(Map.Entry<String,File> root:roots.entrySet()){
-            File target=root.getValue();String scope=root.getKey();
-            if(scope.equals("profiles")?new File(target,"library.json").exists():target.exists()&&target.list()!=null&&target.list().length>0)continue;
-            if(!target.getParentFile().isDirectory()&&!target.getParentFile().mkdirs())throw new IOException();
-            File stage=child(target.getParentFile(),".restore-"+UUID.randomUUID());
-            if(!stage.mkdir())throw new IOException();
-            try{
-                for(int i=0;i<list.length();i++){
-                    JSONObject item=list.getJSONObject(i);
-                    if(!scope.equals(item.getString("scope")))continue;
-                    String rel=item.getString("path"),hash=item.getString("hash");
-                    if(!allowed(scope,rel)||!hash.matches("[a-f0-9]{64}"))throw new IOException();
-                    File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");
-                    if(!hash.equals(sha(stored,stop)))throw new IOException("Cópia externa inválida");
-                    File dst=VnLaunchSource.within(stage,rel);
-                    if(!dst.getParentFile().isDirectory()&&!dst.getParentFile().mkdirs())throw new IOException();
-                    copyFile(stored,dst,stop,null,0,0);
-                }
-                if(stage.list()!=null&&stage.list().length>0){
-                    if(scope.equals("profiles")){
-                        directory(target.getParentFile(),target.getName());
-                        publish(child(stage,"library.json"),child(target,"library.json"),false);
-                    }else if(!target.exists())publish(stage,target,false);
-                    else if(target.list()!=null&&target.list().length==0)publish(stage,target,true);
-                }
-            }finally{if(stage.exists())ZipExtraction.remove(stage);}
-        }
         aliasProfiles();
     }
     void backup()throws Exception{
@@ -221,7 +242,7 @@ final class GameVault106 {
                     }finally{stage.delete();}
                 }else if(!hash.equals(sha(dst,stop)))throw new IOException("Cópia externa danificada");
                 list.put(new JSONObject().put("scope",scope).put("path",rel).put("hash",hash));
-                populated.add(scope);
+                populated.add(generation108(scope,rel));
             }
         }
         // Missing private scopes can mean app data was cleared or restoration was
@@ -229,7 +250,7 @@ final class GameVault106 {
         if(oldFiles!=null)for(int i=0;i<oldFiles.length();i++){
             JSONObject item=oldFiles.getJSONObject(i);
             String scope=item.getString("scope");
-            if(!populated.contains(scope)&&roots.containsKey(scope))list.put(item);
+            if(!populated.contains(generation108(scope,item.getString("path")))&&roots.containsKey(scope))list.put(item);
         }
         if(list.length()==0&&controls.length()==0)return;
         JSONObject next=new JSONObject().put("sha256",sha).put("files",list).put("controls",controls);
