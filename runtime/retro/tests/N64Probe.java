@@ -60,7 +60,7 @@ public final class N64Probe {
         Path dir=Paths.get(args[0]).toAbsolutePath();Files.createDirectories(dir);
         Path cart=dir.resolve("probe.z64");Files.write(cart,image());
         ByteBuffer screen=ByteBuffer.allocateDirect(1024*512*4);
-        short[] sound=new short[8192];int[] dims=new int[2];double[] av=new double[4];
+        short[] sound=new short[8192];int[] dims=new int[3];double[] av=new double[4];
         try{
             RetroNative.open(2,cart.toString(),dir.toString(),0,0,0,screen);
             RetroNative.av(av);System.out.println(Arrays.toString(av));
@@ -86,12 +86,13 @@ public final class N64Probe {
             int center=4*(120*320+160);
             screen.putInt(center,0x12345678);
             RetroNative.videoRead(false);
-            for(int i=0;i<12;i++)RetroNative.run(1,sound,dims);
+            for(int i=0;i<12;i++){RetroNative.run(1,sound,dims);if(dims[2]!=0)throw new AssertionError("Skipped frame marked fresh");}
             if(screen.getInt(center)!=0x12345678||RetroNative.probe(true)<=countBeforeSkip)
                 throw new AssertionError("presentation skip must not stop emulation or read pixels");
             RetroNative.videoRead(true);
-            for(int i=0;i<12;i++)RetroNative.run(1,sound,dims);
-            if(screen.getInt(center)==0x12345678)throw new AssertionError("video read did not resume");
+            boolean fresh=false;
+            for(int i=0;i<12;i++){RetroNative.run(1,sound,dims);fresh|=dims[2]==1;}
+            if(!fresh||screen.getInt(center)==0x12345678)throw new AssertionError("video read did not resume");
             int before=RetroNative.probe(true);
             byte[] state=RetroNative.get(2);
             RetroNative.axis(0,0);
