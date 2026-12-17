@@ -217,6 +217,36 @@ public final class ForjaFolders {
             evaluate("window.ForjaCover106 && window.ForjaCover106("+JSONObject.quote(request)+","+ok+")");
         });
     }
+    // Explicit removal archives only the selected custom ratio. Other ratios
+    // and the game's original artwork are not touched.
+    @JavascriptInterface public void archiveCover108(String json,String shape,String request){
+        if(closed||request==null||!request.matches("[0-9]{1,40}"))return;
+        worker.execute(()->{
+            boolean ok=false;
+            List<File[]> moved=new ArrayList<>();
+            try{
+                if(json==null||json.length()>65536||!shape.matches("1x1|3x4|4x3"))throw new IOException();
+                GameVault106 v=vault106(new JSONObject(json));
+                File[] candidates=v.covers.listFiles((dir,name)->name.matches("(?i)capa_"+shape+"\\.(png|jpe?g|webp)"));
+                if(candidates==null)throw new IOException();
+                for(File file:candidates){
+                    if(!LocalGameDiscovery121.safe(file)||!file.isFile())throw new IOException();
+                }
+                for(File file:candidates){
+                    File dest=child(v.covers,"arquivada-"+UUID.randomUUID()+"-"+file.getName());
+                    publish(file,dest,false);
+                    moved.add(new File[]{file,dest});
+                }
+                ok=true;
+            }catch(Exception failure){
+                for(int i=moved.size()-1;i>=0;i--){
+                    File[] pair=moved.get(i);
+                    try{publish(pair[1],pair[0],false);}catch(Exception ignored){}
+                }
+            }
+            evaluate("window.ForjaCover106 && window.ForjaCover106("+JSONObject.quote(request)+","+ok+")");
+        });
+    }
     // Dialogs run on the main looper. Only the serialized storage worker waits for a choice.
     private int choose106(String title,String... rows)throws Exception{
         java.util.concurrent.CompletableFuture<Integer> answer=new java.util.concurrent.CompletableFuture<>();
