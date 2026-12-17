@@ -47,7 +47,7 @@ jobs:
         run: |
           set -eu
           out=$(mktemp -d)
-          javac -encoding UTF-8 -d "$out" app/src/main/java/com/mxlfall/forjaemulador/{Cartridge105,RomCatalog108}.java runtime/retro/tests/CartridgeTest.java
+          javac -encoding UTF-8 -d "$out" app/src/main/java/com/mxlfall/forjaemulador/{Cartridge105,RomCatalog108}.java runtime/retro/java/com/mxlfall/forja/RetroNative.java runtime/retro/tests/{CartridgeTest,Cartridges,Formats,N64Probe}.java
           java -cp "$out" com.mxlfall.forjaemulador.CartridgeTest
   saves:
     name: Grupo 3 - saves e continuidade (host)
