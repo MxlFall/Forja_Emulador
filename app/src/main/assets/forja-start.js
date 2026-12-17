@@ -1341,8 +1341,9 @@ function refreshCoverUrls38(){for(let url of Object.values(coverUrls38))URL.revo
 async function initCovers38(){try{coverRecords38=await coverDB38('covers38')||{};coverFolderHandles38=await coverDB38('coverFolders38')||{};refreshCoverUrls38();if(!modal&&!inGame15()&&(Object.keys(coverRecords38).length||Object.keys(coverFolderHandles38).length))render()}catch(e){console.warn('Capas:',e)}}
 function exactCover38(g,shape){return coverRecords38[coverKey38(g.id,shape)]}
 function size106(g){
-  const unit=n=>!Number.isFinite(n)||n<=0?'Tamanho desconhecido':n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
-  return (g.archiveMember60?unit(g.size)+' no pacote · '+unit(g.unpackedSize60)+' extraído':unit(g.size))+
+  const unit=n=>!Number.isFinite(n)||n<0?'Tamanho desconhecido':n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?Math.round(n/1024)+' KB':n+' B';
+  const archiveSize=g.extractedRoot61&&Number.isSafeInteger(g.extractedGameBytes108)?unit(g.extractedGameBytes108)+' do jogo':unit(g.unpackedSize60)+(['nes','snes','n64'].includes(g.system)?' da ROM':' descompactado (estimativa)');
+  return (g.archiveMember60?unit(g.size)+' (pacote) · '+archiveSize:unit(g.size))+
     (g.region106?' · '+esc(g.region106):'')+(g.revision106!=null?' · Revisão '+esc(g.revision106):'');
 }
 const external106=new Map(),nativeOriginal38=new Map();
@@ -1735,7 +1736,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(old.originalRemoved83&&g.archiveMember60)patch.originalRemoved83=false;
       if(old.id!==g.id&&g.sha106&&old.sha106===g.sha106){
         patch.id=g.id;
-        if(old.archiveMember60&&!g.archiveMember60)for(const k of ['extractedRoot61','extractedEntry61','extractedUri64','extractedStorage82','extractedBytes61','extractedSourceSize64','extractedSourceModified64','archive','archiveMember60','unpackedSize60','archiveModified64'])patch[k]=undefined;
+        if(old.archiveMember60&&!g.archiveMember60)for(const k of ['extractedRoot61','extractedEntry61','extractedUri64','extractedStorage82','extractedBytes61','extractedGameBytes108','extractedSourceSize64','extractedSourceModified64','archive','archiveMember60','unpackedSize60','archiveModified64'])patch[k]=undefined;
       }
       else if(['vn','rpgm'].includes(old.system)&&old.sourceUri53!==g.sourceUri53)continue;
       for(const f of fields){
@@ -1815,15 +1816,15 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(['nes','snes','n64'].includes(sys.id)&&matches.length>1){
         return matches.map(f=>{
           const [record]=archiveCandidate60({...group,files:[f]},sys);
-          return {...record,id:record.id+'\n'+f.path,entry:f.path,name:f.path.replace(/\.[^.]+$/,''),fileCount:files.length,
-            unpackedSize60:files.reduce((n,x)=>n+(Number(x.size)||0),0)};
+          return {...record,id:record.id+'\n'+f.path,entry:f.path,name:f.path.replace(/\.[^.]+$/,''),fileCount:1,
+            unpackedSize60:Number.isSafeInteger(f.size)&&f.size>=0?f.size:null};
         });
       }
       // Do not guess which game to register when a ZIP has multiple ROMs.
       if(matches.length!==1)return [];
       entry=matches[0];
     }
-    return [{id:'saf53:'+sys.id+':'+group.uri,name:group.name.replace(/\.(zip|rar|7z)$/i,''),system:sys.id,engine,filename:group.name,entry:entry.path,folder:group.name,sourceUri53:group.uri,entryUri53:group.uri,size:Number(group.archiveSize)||0,fileCount:files.length,evidence:[...evidence,'Índice do compactado; conteúdo não extraído'],storage28:'reference',archive:group.name,archiveMember60:entry.path,archiveModified64:Number(group.archiveModified)||0,unpackedSize60:files.reduce((n,f)=>n+(Number(f.size)||0),0)}];
+    return [{id:'saf53:'+sys.id+':'+group.uri,name:group.name.replace(/\.(zip|rar|7z)$/i,''),system:sys.id,engine,filename:group.name,entry:entry.path,folder:group.name,sourceUri53:group.uri,entryUri53:group.uri,size:Number(group.archiveSize)||0,fileCount:files.length,evidence:[...evidence,'Índice do compactado; conteúdo não extraído'],storage28:'reference',archive:group.name,archiveMember60:entry.path,archiveModified64:Number(group.archiveModified)||0,unpackedSize60:['nes','snes','n64'].includes(sys.id)?(Number.isSafeInteger(entry.size)&&entry.size>=0?entry.size:null):(files.every(f=>Number.isSafeInteger(f.size)&&f.size>=0)?files.reduce((n,f)=>n+f.size,0):null)}];
   }
   // END native ZIP recognition
   function scanCandidate53(group){
@@ -1833,7 +1834,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     const ext=f=>String(f.name).split('.').pop().toLowerCase();
     const pc=['vn','rpgm','construct','tyrano','twine','html5','electron'];
     const build=(entry,name,uri,engine='',evidence=[])=>({id:'saf53:'+sys.id+':'+uri,name,system:sys.id,engine,filename:entry.name,entry:entry.path,folder:group.name,sourceUri53:uri,entryUri53:entry.uri,sha106:group.sha106,inside106:group.inside106,region106:group.region106,revision106:group.revision106,
-      size:group.bytes106??(group.incomplete106?null:group.dir&&uri===group.uri?files.reduce((n,f)=>n+(Number(f.size)||0),0):Number(entry.size)||0),fileCount:group.count106??(group.dir&&uri===group.uri?files.length:1),evidence,storage28:'reference'});
+      size:group.bytes106??(group.incomplete106||group.nativeValidated121&&group.dir?null:group.dir&&uri===group.uri?files.reduce((n,f)=>n+(Number(f.size)||0),0):Number(entry.size)||0),fileCount:group.count106??(group.nativeValidated121&&group.dir?null:group.dir&&uri===group.uri?files.length:1),evidence,storage28:'reference'});
     if(group.nativeValidated121===true&&['vn','rpgm'].includes(sys.id)){
       if(!group.dir||!files[0]?.uri)return [];
       const record=build(files[0],group.nativeTitle122||group.name,group.uri,group.nativeEngine121||'', ['Validador original do Forja']);
@@ -2369,10 +2370,11 @@ if(typeof window.ForjaFolders!=='undefined'){
       g.sha106=result.sha106;
       if(['nes','snes','n64'].includes(g.system)){
         g.region106=result.region106;g.revision106=result.revision106;
-        if(!g.nameEdited&&result.nativeTitle122){g.name=result.nativeTitle122;g.metadataOrigin='Metadados internos'}
+        if(!g.nameEdited&&typeof result.nativeTitle122==='string'&&result.nativeTitle122.trim()&&result.nativeTitle122.length<=256&&(result.catalog108||g.metadataOrigin!=='Catálogo ROM')){g.name=result.nativeTitle122;g.metadataOrigin=result.catalog108?'Catálogo ROM':'Metadados internos'}
+        if(!g.versionEdited&&result.catalog108&&typeof result.nativeVersion122==='string'&&result.nativeVersion122.trim()&&result.nativeVersion122.length<=256)g.version=result.nativeVersion122;
       }
     }
-    g.extractedRoot61=result.root;g.extractedStorage82=result.storage82==='sd'?'sd':'internal';g.extractedEntry61=result.member;g.extractedBytes61=result.bytes;g.extractedUri64=expected.uri;g.extractedSourceSize64=Number(result.archiveSize)||0;g.extractedSourceModified64=Number(result.archiveModified)||0;return true;
+    g.extractedRoot61=result.root;g.extractedStorage82=result.storage82==='sd'?'sd':'internal';g.extractedEntry61=result.member;g.extractedBytes61=result.bytes;g.extractedGameBytes108=Number.isSafeInteger(result.gameBytes108)&&result.gameBytes108>=0?result.gameBytes108:undefined;g.extractedUri64=expected.uri;g.extractedSourceSize64=Number(result.archiveSize)||0;g.extractedSourceModified64=Number(result.archiveModified)||0;return true;
   }
   // END extract result binding
   let extractRequest61='',extractExpected61=null,extractProgress63=null,extractQueue82=[];
@@ -2734,7 +2736,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   function copyResult62(g,expected,result){
     if(!g||g.id!==expected.id||g.extractedRoot61!==expected.root||(g.extractedUri64||g.sourceUri53)!==expected.uri||g.extractedEntry61!==expected.member)return false;
     if(result.status==='missing'||result.status==='removed'){
-      delete g.extractedRoot61;delete g.extractedStorage82;delete g.extractedEntry61;delete g.extractedBytes61;delete g.extractedUri64;delete g.extractedSourceSize64;delete g.extractedSourceModified64;return true;
+      delete g.extractedRoot61;delete g.extractedStorage82;delete g.extractedEntry61;delete g.extractedBytes61;delete g.extractedGameBytes108;delete g.extractedUri64;delete g.extractedSourceSize64;delete g.extractedSourceModified64;return true;
     }
     return false;
   }
