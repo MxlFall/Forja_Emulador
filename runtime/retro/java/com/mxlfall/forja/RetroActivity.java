@@ -358,12 +358,14 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
                     if(images[id]!=null)image.setImageBitmap(images[id]);else slotThumb(image);
                     LinearLayout card=ForjaPanels.card(image,id,prefs.getString(label(id),""),
                         DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(dates[id])),used);
-                    card.setFocusable(write||used);
-                    card.setOnClickListener(v->{
-                        if(!write){if(used)load(id,true);else notice("Slot vazio");}
+                    boolean enabled=write||used;
+                    card.setEnabled(enabled);card.setAlpha(enabled?1f:.55f);
+                    if(enabled)card.setOnClickListener(v->{
+                        if(!write)load(id,true);
                         else if(used&&id!=7)confirm("Substituir o estado salvo?",()->save(id,true),()->slots(true));
                         else save(id,true);
                     });
+                    card.setFocusable(enabled);
                     return ForjaPanels.cell(card,id,used,()->extras(id,write));
                 }));
             });
