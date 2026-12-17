@@ -282,14 +282,18 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   console.log('Sincronização: fila de 1500 jogos, prioridade, um pedido ativo, respostas obsoletas ignoradas.');
 }
 {
-  const start=source.indexOf('function customCover38'),end=source.indexOf('const oldCover38',start);
-  const ctx=vm.createContext({external106:new Map([['g',{'1x1':'square'}]]),coverUrls38:{},
+  const start=source.indexOf('function originalKey38'),end=source.indexOf('const oldCover38',start);
+  const ctx=vm.createContext({external106:new Map([['g',{'1x1':'square'}]]),nativeOriginal38:new Map(),coverUrls38:{},
     coverKey38:(id,s)=>id+s,coverValid:v=>v==='original',shape38:()=> '4x3'});
   vm.runInContext(source.slice(start,end),ctx);
   assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'square');
   assert.equal(vm.runInContext("bestCover38({id:'g',cover:'original'})",ctx),'original');
   assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'3x4')",ctx),'original');
   assert.equal(vm.runInContext("coverSrc38({id:'g'},'4x3')",ctx),'');
+  vm.runInContext("nativeOriginal38.set(originalKey38({id:'g',sha106:'a'}),'preview')",ctx);
+  assert.equal(vm.runInContext("coverSrc38({id:'g',sha106:'a'},'4x3')",ctx),'preview');
+  assert.equal(vm.runInContext("coverSrc38({id:'g',sha106:'a'},'1x1')",ctx),'square');
+  assert.equal(vm.runInContext("coverSrc38({id:'g',sha106:'b'},'4x3')",ctx),'');
   console.log('Capas: proporções independentes, fallback original, ausência sem uso de outra personalizada.');
 }
 
