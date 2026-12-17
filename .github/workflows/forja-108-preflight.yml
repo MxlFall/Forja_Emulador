@@ -1,0 +1,99 @@
+name: Forja 1.0.8 - prevalidacao por grupos
+on:
+  push:
+    branches: ['forja/update-108']
+    paths:
+      - 'app/**'
+      - 'runtime/**'
+      - 'scripts/**'
+      - '.github/workflows/forja-108-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forja-108-preflight
+  cancel-in-progress: true
+jobs:
+  storage:
+    name: Grupo 1 - armazenamento e identidade
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: ZIP, descoberta local e arvore de jogos
+        run: |
+          set -eu
+          out=$(mktemp -d)
+          base=app/src/main/java/com/mxlfall/forjaemulador
+          javac -encoding UTF-8 -d "$out" "$base"/{ZipExtraction,PcGameValidator,VnLaunchSource,LocalGameDiscovery121,VnWorkspace103,Cartridge105,GameTree106}.java scripts/{ZipExtractionTest,VnLaunchSourceTest,GameTree106Test}.java
+          for test in ZipExtractionTest VnLaunchSourceTest GameTree106Test; do
+            java -cp "$out" com.mxlfall.forjaemulador.$test
+          done
+  metadata:
+    name: Grupo 2 - metadados de cartuchos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Cartuchos e catalogo offline
+        run: |
+          set -eu
+          out=$(mktemp -d)
+          javac -encoding UTF-8 -d "$out" app/src/main/java/com/mxlfall/forjaemulador/{Cartridge105,RomCatalog108}.java runtime/retro/tests/CartridgeTest.java
+          java -cp "$out" com.mxlfall.forjaemulador.CartridgeTest
+  saves:
+    name: Grupo 3 - saves e continuidade (host)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Saves RenPy, continuidade e RPG Maker
+        run: |
+          set -eu
+          out=$(mktemp -d)
+          javac -encoding UTF-8 -d "$out" app/src/main/java/com/mxlfall/forjaemulador/RenPyOriginalSaves.java scripts/RenPyOriginalSavesTest.java
+          java -cp "$out" com.mxlfall.forjaemulador.RenPyOriginalSavesTest
+          node scripts/continue106.mjs
+          python3 scripts/test-vn-periodic.py
+          node scripts/test-rpgm-bridge.mjs
+  interface:
+    name: Grupo 4 - interface e controles (host)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Recuperar arte aprovada
+        run: |
+          python3 -m venv "$RUNNER_TEMP/forja-brand-venv"
+          "$RUNNER_TEMP/forja-brand-venv/bin/pip" install --disable-pip-version-check 'CairoSVG==2.8.2' 'Pillow==12.3.0'
+          "$RUNNER_TEMP/forja-brand-venv/bin/python" scripts/render-approved-icons.py
+      - name: Interface e entrada
+        run: |
+          set -eu
+          node scripts/validate-interface.mjs
+          python3 scripts/validate-android-launchers.py
+          out=$(mktemp -d)
+          javac -encoding UTF-8 -d "$out" app/src/main/java/com/mxlfall/forjaemulador/GamepadMotion.java scripts/GamepadMotionTest.java
+          java -cp "$out" com.mxlfall.forjaemulador.GamepadMotionTest
