@@ -199,7 +199,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     }
     void notice(String msg){runOnUiThread(()->{if(!ending)Toast.makeText(this,msg,Toast.LENGTH_SHORT).show();});}
     private void release(){
-        overlay.clearGamepad();overlay.resetJoystick();input.releaseAll();session.buttons=0;
+        overlay.clearGamepad();overlay.resetJoystick();input.releaseAll();session.buttons=0;session.clearAxes108();
     }
     private void sync(){
         if(session==null||ending)return;
@@ -387,6 +387,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         int preset=setting("preset",getIntent().getIntExtra("preset",1));
         session.muted=setting("mute",0)==1;session.volume=setting("volume",100);session.speed=setting("speed",100);
         session.light=preset==0;session.aspect=setting("aspect",0);session.smooth=setting("filter",preset==2?1:0)==1;session.position=setting("pos",0);
+        session.sensitivity108=setting("analogSensitivity108",100);session.deadZone108=setting("analogDeadZone108",0);
     }
     private void toggleSound(){prefs.edit().putInt(game+".mute",session.muted?0:1).apply();apply();resumeGame();}
     private void speed(){choice(game,"speed","Velocidade",new String[]{"50%","75%","100%","125%","150%","200%"},new int[]{50,75,100,125,150,200},this::resumeGame);}
@@ -410,10 +411,10 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private void settings(String scope){
         pauseMenu();Runnable back=()->settings(scope);
         String[] names={"Predefinição","Proporção","Filtro","Posição","Região ao abrir","Volume","Silenciar",
-            "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles"};
+            "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles","Sensibilidade do analógico","Zona morta do analógico"};
         if(n64){names[15]="Resolução interna ao abrir";names[16]="Memória ao abrir";}
         ArrayList<String> rows=new ArrayList<>(Arrays.asList(names));
-        if(n64)rows.remove(names[4]);
+        if(n64)rows.remove(names[4]);else{rows.remove(names[18]);rows.remove(names[19]);}
         if(!system.equals("nes")&&!n64)rows.remove(names[16]);
         if(scope.equals(game))rows.remove(names[17]);
         dialog(this).setTitle(scope.equals(game)?"Configurações do jogo":scope.equals(system)?system.toUpperCase(Locale.ROOT):"Configurações gerais")
@@ -428,6 +429,8 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
                     case 5:choice(scope,"volume",names[i],new String[]{"25%","50%","75%","100%"},new int[]{25,50,75,100},back);break;
                     case 6:choice(scope,"mute",names[i],new String[]{"Não","Sim"},null,back);break;
                     case 7:choice(scope,"speed",names[i],new String[]{"50%","75%","100%","125%","150%","200%"},new int[]{50,75,100,125,150,200},back);break;
+                    case 18:choice(scope,"analogSensitivity108",names[i],new String[]{"50%","75%","100% (original)","125%","150%"},new int[]{50,75,100,125,150},back);break;
+                    case 19:choice(scope,"analogDeadZone108",names[i],new String[]{"0% (original)","5%","10%","15%","20%","30%"},new int[]{0,5,10,15,20,30},back);break;
                     case 15:if(n64){choice(scope,"resolution",names[i],new String[]{"320 × 240","640 × 480"},new int[]{1,2},back);break;}choice(scope,"crop",names[i],new String[]{"Padrão do núcleo","Sem corte","Cortar 12 linhas por lado"},null,back);break;
                     case 16:if(n64){choice(scope,"ram4",names[i],new String[]{"8 MB • Expansion Pak","4 MB • sem expansão"},null,back);break;}choice(scope,"palette",names[i],new String[]{"Original","RGB","PAL"},null,back);break;
                     default:
