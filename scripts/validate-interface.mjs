@@ -283,7 +283,7 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
 }
 {
   const start=source.indexOf('function originalKey38'),end=source.indexOf('const oldCover38',start);
-  const ctx=vm.createContext({external106:new Map([['g',{'1x1':'square'}]]),nativeOriginal38:new Map(),coverUrls38:{},
+  const ctx=vm.createContext({external106:new Map([['g',{'1x1':'square'}]]),nativeOriginal38:new Map(),coverUrls38:{},coverRecords38:{},
     coverKey38:(id,s)=>id+s,coverValid:v=>v==='original',shape38:()=> '4x3'});
   vm.runInContext(source.slice(start,end),ctx);
   assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'square');
@@ -294,7 +294,13 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   assert.equal(vm.runInContext("coverSrc38({id:'g',sha106:'a'},'4x3')",ctx),'preview');
   assert.equal(vm.runInContext("coverSrc38({id:'g',sha106:'a'},'1x1')",ctx),'square');
   assert.equal(vm.runInContext("coverSrc38({id:'g',sha106:'b'},'4x3')",ctx),'');
-  console.log('Capas: proporções independentes, fallback original, ausência sem uso de outra personalizada.');
+  ctx.coverUrls38.g1x1='local';ctx.coverRecords38.g1x1={external108:false};
+  assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'local');
+  ctx.coverRecords38.g1x1.external108=true;
+  assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'square');
+  ctx.external106.set('g',{});
+  assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'original');
+  console.log('Capas: proporções independentes, fallback original, seleção local e remoção externa.');
 }
 
 const restoreStart58=source.indexOf('// BEGIN individual restore validation'),restoreEnd58=source.indexOf('// END individual restore validation',restoreStart58);
