@@ -36,6 +36,28 @@ public final class ForjaPanels {
         t.setSelected(selected);t.setFocusable(true);t.setOnClickListener(v->run.run());
         return t;
     }
+    /** Native secondary menu rows use the same vector artwork as the grid. */
+    public static ListAdapter options(Context c,String[] labels,String[] keys){
+        if(labels.length!=keys.length)throw new IllegalArgumentException("Menu inconsistente");
+        return new BaseAdapter(){
+            @Override public int getCount(){return labels.length;}
+            @Override public Object getItem(int i){return labels[i];}
+            @Override public long getItemId(int i){return i;}
+            @Override public View getView(int i,View recycled,android.view.ViewGroup parent){
+                LinearLayout row=new LinearLayout(c);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setMinimumHeight(dp(c,44));
+                row.setPadding(dp(c,16),dp(c,6),dp(c,16),dp(c,6));
+                View image=icon(c,keys[i],GOLD);
+                image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                row.addView(image,new LinearLayout.LayoutParams(dp(c,20),dp(c,20)));
+                TextView label=text(c,labels[i],14,FG);
+                label.setPadding(dp(c,12),0,0,0);
+                row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+                return row;
+            }
+        };
+    }
     private static LinearLayout.LayoutParams weight(Context c,int h){
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(c,h),1);
         int gap=dp(c,2);p.setMargins(gap,gap,gap,gap);return p;
