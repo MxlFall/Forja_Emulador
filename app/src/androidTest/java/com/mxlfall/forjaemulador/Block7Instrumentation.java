@@ -172,6 +172,7 @@ public final class Block7Instrumentation extends Instrumentation {
             check(menu.length==16,"Incomplete game menu");
             check(menu[11].equals(muted?"sound":"mute"),"Wrong audio icon next to settings");
             for(String key:menu){
+                if(key.isEmpty())continue; // reserved, non-interactive grid positions
                 int resource=context.getResources().getIdentifier("forja_ui_"+key,"drawable",context.getPackageName());
                 check(resource!=0&&context.getDrawable(resource)!=null,"Missing game menu icon: "+key);
             }
