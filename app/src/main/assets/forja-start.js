@@ -1345,9 +1345,10 @@ function size106(g){
   return (g.archiveMember60?unit(g.size)+' no pacote · '+unit(g.unpackedSize60)+' extraído':unit(g.size))+
     (g.region106?' · '+esc(g.region106):'')+(g.revision106!=null?' · Revisão '+esc(g.revision106):'');
 }
-const external106=new Map();
+const external106=new Map(),nativeOriginal38=new Map();
+function originalKey38(g){return JSON.stringify([g.id,g.sha106||'',g.sourceUri53||''])}
 function customCover38(g,shape){return external106.get(g.id)?.[shape]||coverUrls38[coverKey38(g.id,shape)]||''}
-function coverSrc38(g,shape){return customCover38(g,shape)||(coverValid(g.cover)?g.cover:'')}
+function coverSrc38(g,shape){return customCover38(g,shape)||(coverValid(g.cover)?g.cover:nativeOriginal38.get(originalKey38(g))||'')}
 function bestCover38(g){return coverSrc38(g,shape38())}
 const oldCover38=gameCover;gameCover=function(g){let u=bestCover38(g);return u?'<span class="thumb game-cover"><img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" draggable="false"></span>':oldCover38(g)};
 listGames=function(gs){let filtered=gs.filter(g=>g.name.toLowerCase().includes(search.toLowerCase()));sortGames17(filtered);if(!filtered.length)return '<div class="empty">'+I(tab==='Favoritos'?'star':tab==='Histórico'?'history':'game')+'<div>Nenhum jogo encontrado</div><small>Toque em + para adicionar jogos.</small></div>';return '<div class="game-collection '+viewClass()+' cover-shape38-'+shape38()+'">'+filtered.map(g=>'<div class="romrow game-row38"><button class="game-open38" data-act="continue38:'+esc(g.id)+'" aria-label="Continuar '+esc(g.name)+'">'+gameCover(g)+'<span class="info"><strong>'+esc(g.name)+'</strong><small>'+esc(systems.find(s=>s.id===g.system)?.name||'Sem categoria')+' · '+(g.version?'Versão '+esc(g.version)+' · ':'')+size106(g)+'</small></span></button>'+(g.favorite?'<span class="game-star">'+I('star')+'</span>':'')+'<button class="game-more38" data-act="game:'+esc(g.id)+'" aria-label="Opções de '+esc(g.name)+'">'+I('more')+'</button></div>').join('')+'</div>'};
@@ -1979,7 +1980,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     autoTimer57=setTimeout(autoCategory57,1800);
   }
   // Load visible thumbnails one at a time. Custom covers in IndexedDB always win.
-  const previews=new Map(),visibleCovers=new Map();
+  const visibleCovers=new Map();
   let pendingCover=null;
   function showPreview(node,url){
     const thumb=node.querySelector('.thumb');
@@ -1993,20 +1994,26 @@ if(typeof window.ForjaFolders!=='undefined'){
     for(const [node,g] of visibleCovers){
       visibleCovers.delete(node);
       if(!node.isConnected||coverValid(g.cover))continue;
-      if(previews.has(g.id)){showPreview(node,previews.get(g.id));continue}
+      const key=originalKey38(g);
+      if(nativeOriginal38.has(key)){showPreview(node,nativeOriginal38.get(key));continue}
       const request=String(++nativeSerial51);
-      pendingCover={id:g.id,request,node};
+      pendingCover={key,id:g.id,request,node};
       try{window.ForjaFolders.previewLocalCover(g.system,g.sourceUri53,request);return}
       catch(e){pendingCover=null}
     }
   }
   window.ForjaCoverPreview=function(request,url){
     if(!pendingCover||pendingCover.request!==request)return;
-    const {id,node}=pendingCover;pendingCover=null;
-    if(!/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(url)||url.length>132000)url='';
-    previews.set(id,url);
-    if(previews.size>24)previews.delete(previews.keys().next().value);
-    showPreview(node,url);nextCover();
+    const {id,key,node}=pendingCover;pendingCover=null;
+    if(typeof url!=='string'||!/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(url)||url.length>132000)url='';
+    const g=games.find(x=>x.id===id&&originalKey38(x)===key);
+    if(g){
+      nativeOriginal38.set(key,url);
+      if(nativeOriginal38.size>24)nativeOriginal38.delete(nativeOriginal38.keys().next().value);
+      showPreview(node,url);
+      if(editGame10===id&&document.querySelector('.cover-edit38'))updateCoverEditor38(g);
+    }
+    nextCover();
   };
   const localObserver=typeof window.ForjaFolders.previewLocalCover==='function'&&typeof IntersectionObserver==='function'?
     new IntersectionObserver(entries=>{
@@ -2029,7 +2036,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       node.previewGame=g;localObserver.observe(node);
     }
   }
-  if(localObserver)document.addEventListener('visibilitychange',()=>{if(!document.hidden){previews.clear();observeCovers()}});
+  if(localObserver)document.addEventListener('visibilitychange',()=>{if(!document.hidden){nativeOriginal38.clear();observeCovers()}});
   const beforeRenderNative57=render;
   render=function(){beforeRenderNative57();scheduleAuto57();observeCovers()};
   // BEGIN native source check
