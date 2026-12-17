@@ -47,6 +47,7 @@ public final class ForjaFolders {
         final String request;
         final android.os.CancellationSignal signal=new android.os.CancellationSignal();
         long lastPulse;
+        int done108,total108;
         String phase="Preparando leitura...";
         ScanJob107(String request){this.request=request;}
     }
@@ -61,7 +62,7 @@ public final class ForjaFolders {
     }
     private void reportScan107(ScanJob107 job,String phase,boolean waiting){
         if(!currentScan107(job))return;
-        evaluate("window.ForjaScanProgress107 && window.ForjaScanProgress107("+JSONObject.quote(job.request)+","+JSONObject.quote(phase)+","+waiting+")");
+        evaluate("window.ForjaScanProgress107 && window.ForjaScanProgress107("+JSONObject.quote(job.request)+","+JSONObject.quote(phase)+","+waiting+","+job.done108+","+job.total108+")");
     }
     private void phase107(String phase){
         ScanJob107 job=scanContext107.get();
@@ -74,6 +75,7 @@ public final class ForjaFolders {
     private void scanTask107(ScanJob107 job,boolean writes,Runnable action){
         (writes?worker:scanWorker107).execute(()->{
             if(!currentScan107(job))return;
+            if(!writes)android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
             scanContext107.set(job);
             try{reportScan107(job,"Lendo armazenamento...",false);action.run();}
             finally{scanContext107.remove();}
@@ -771,10 +773,50 @@ public final class ForjaFolders {
             if(groups.length()>=1000){partial=true;return;}
             String key=game.system+":"+game.root.getPath();
             if(seen.add(key)){
-                if(inspectOnly){detected.add(game);return;}
+                if(inspectOnly){if(detected.size()>=1000){partial=true;return;}detected.add(game);return;}
                 JSONObject group=localGroup121(game,roots);
                 partial|=group.optBoolean("incomplete106");
                 groups.put(group);
+            }
+        }
+        // Discover before hashing, then identify small cartridges first.
+        // Publish only verified groups; the final callback still reconciles aliases.
+        void identify108()throws Exception{
+            inspectOnly=false;
+            detected.sort(java.util.Comparator.comparing((LocalGameDiscovery121.Game g)->g.root.isDirectory())
+                .thenComparingLong(g->g.root.isFile()?g.root.length():0L));
+            ScanJob107 job=scanContext107.get();
+            if(job!=null){
+                job.done108=0;job.total108=detected.size();
+                job.phase="Identificando jogos locais";
+                reportScan107(job,job.phase,false);
+            }
+            JSONArray batch=new JSONArray();
+            for(LocalGameDiscovery121.Game game:detected){
+                if(stopped106()||groups.length()>=1000){partial=true;break;}
+                try{
+                    JSONObject group=localGroup121(game,roots);
+                    partial|=group.optBoolean("incomplete106");
+                    groups.put(group);
+                    if(group.optString("sha106").matches("[0-9a-f]{64}"))batch.put(group);
+                }catch(java.io.InterruptedIOException cancelled){throw cancelled;}
+                catch(Exception unavailable){partial=true;}
+                if(job!=null){
+                    job.done108++;job.phase="Identificando jogos locais";
+                    if(batch.length()>=16||job.done108==job.total108){
+                        if(batch.length()>0&&currentScan107(job)){
+                            evaluate("window.ForjaScanBatch108 && window.ForjaScanBatch108("+JSONObject.quote(job.request)+","+batch.toString()+")");
+                        }
+                        batch=new JSONArray();
+                        reportScan107(job,job.phase,false);
+                    }
+                }
+            }
+            detected.clear();
+            if(job!=null){
+                job.done108=0;job.total108=0;
+                job.phase="Conferindo demais arquivos";
+                reportScan107(job,job.phase,false);
             }
         }
         void walk(java.io.File folder,int depth,boolean storageRoot)throws Exception{
@@ -811,7 +853,9 @@ public final class ForjaFolders {
                 java.util.Map<String,java.io.File> roots=roots121();
                 JSONArray groups=new JSONArray();LocalScan121 scan=new LocalScan121(new JSONArray(json),groups,roots);
                 if(roots.isEmpty())throw new java.io.IOException("Armazenamento indisponível");
+                scan.inspectOnly=true;
                 for(java.io.File root:roots.values())scan.walk(root,0,true);
+                scan.identify108();
                 result.put("groups",groups).put("partial",scan.partial);
             }catch(Exception e){try{result.put("error","Não foi possível escanear. Autorize arquivos, mídia e cartão SD.");}catch(Exception ignored){}}
             if(stopped106())cancelPicker121(request);else scanCallback121(request,result);
@@ -986,7 +1030,9 @@ public final class ForjaFolders {
         if(libraries.isEmpty())return false;
         if(config.length()>0&&!config.getJSONObject(0).optBoolean("automatic")){
             LocalScan121 scanner=new LocalScan121(config,groups,roots);
+            scanner.inspectOnly=true;
             for(File library:libraries)scanner.walk(library,0,false);
+            scanner.identify108();
             limit.partial|=scanner.partial;
             return true;
         }
