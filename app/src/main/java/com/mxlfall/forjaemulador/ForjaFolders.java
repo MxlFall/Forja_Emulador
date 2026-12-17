@@ -971,7 +971,7 @@ public final class ForjaFolders {
             }
         }
         void walk(java.io.File folder,int depth,boolean storageRoot)throws Exception{
-            if(stopped106()||depth>60||budget<=0||groups.length()>=gameLimit){partial=true;return;}
+            if(stopped106()||depth>60||groups.length()>=gameLimit){partial=true;return;}
             if(!LocalGameDiscovery121.safe(folder)||!folder.isDirectory())return;
             phase107("Procurando em "+folder.getName());
             java.io.File[] entries=folder.listFiles();
@@ -982,7 +982,8 @@ public final class ForjaFolders {
             if(pc!=null){add(pc);return;}
             java.util.Arrays.sort(entries,java.util.Comparator.comparing(java.io.File::getName,String.CASE_INSENSITIVE_ORDER));
             for(java.io.File entry:entries){
-                if(stopped106()||budget<=0||groups.length()>=gameLimit){partial=true;return;}
+                // Entries in this directory have already been charged to the budget.
+                if(stopped106()||groups.length()>=gameLimit){partial=true;return;}
                 if(!LocalGameDiscovery121.safe(entry)||LocalGameDiscovery121.ignored(entry))continue;
                 if(entry.isDirectory()){
                     if(storageRoot&&entry.getName().equalsIgnoreCase("Android"))continue;
