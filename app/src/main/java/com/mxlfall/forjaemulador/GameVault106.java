@@ -207,6 +207,8 @@ final class GameVault106 {
                 if(!dst.getParentFile().isDirectory()&&!dst.getParentFile().mkdirs())throw new IOException();
                 copyFile(stored,dst,stop,null,0,0);
             }
+            check(stop);
+            if(occupied108(scope,target))throw new IOException("Destino privado mudou durante a restauração");
             if(stage.list()!=null&&stage.list().length>0){
                 if(scope.equals("profiles")){
                     directory(target.getParentFile(),target.getName());
@@ -218,7 +220,7 @@ final class GameVault106 {
     }
     // Select one complete manifest, never combine files from different generations.
     // A malformed current index may be recovered from the last valid index.
-    private JSONObject restoreManifest108()throws Exception{
+    private JSONObject restoreManifest108(boolean verifyAll)throws Exception{
         boolean present=false;
         for(File manifest:new File[]{index,child(conf,"anterior.json"),child(conf,"recuperacao.json")}){
             check(stop);
@@ -241,7 +243,7 @@ final class GameVault106 {
                     // Verify blobs that will actually be restored before publishing
                     // any private scope. A corrupt current generation can fall
                     // back to a complete older one, never a mix of generations.
-                    if(restoreRequired108(scope,rel)&&!hash.equals(sha(stored,stop)))
+                    if((verifyAll||restoreRequired108(scope,rel))&&!hash.equals(sha(stored,stop)))
                         throw new IOException("Arquivo de backup danificado");
                 }
                 return doc;
@@ -252,7 +254,7 @@ final class GameVault106 {
         return new JSONObject();
     }
     void restore()throws Exception{
-        JSONObject doc=restoreManifest108();
+        JSONObject doc=restoreManifest108(false);
         if(doc.length()==0)return;
         JSONArray list=doc.getJSONArray("files");
         for(Map.Entry<String,File> root:roots.entrySet()){
@@ -268,7 +270,9 @@ final class GameVault106 {
     }
     void backup()throws Exception{
         JSONArray list=new JSONArray();JSONObject controls=new JSONObject();
-        JSONObject previous=read(index);
+        // Never rotate a malformed or incomplete current generation over a good prior.
+        // Verify the fallback before publishing a new index, including occupied scopes.
+        JSONObject previous=restoreManifest108(true);
         JSONArray oldFiles=sha.equals(previous.optString("sha256"))?previous.optJSONArray("files"):null;
         JSONObject oldControls=sha.equals(previous.optString("sha256"))?previous.optJSONObject("controls"):null;
         if(oldControls!=null)for(Iterator<String> it=oldControls.keys();it.hasNext();){
@@ -321,16 +325,24 @@ final class GameVault106 {
                 }
             }
         }
-        if(previous.toString().equals(next.toString()))return;
         File prior=child(conf,"anterior.json");
-        JSONObject old=read(prior);
+        // A valid fallback must be republished even when its contents did not change.
+        JSONObject current=new JSONObject(),old=new JSONObject();
+        boolean safeCleanup=true;
+        try{current=read(index);}catch(Exception invalid){safeCleanup=false;}
+        try{old=read(prior);}catch(Exception invalid){safeCleanup=false;}
+        if(!previous.toString().equals(current.toString()))safeCleanup=false;
+        if(safeCleanup&&previous.toString().equals(next.toString()))return;
         if(previous.length()>0)write(prior,previous);
         write(index,next);
         // Only retire blobs owned by our now obsolete generation, after both
         // newer manifests have been published. Never traverse unknown files.
-        if(sha.equals(old.optString("sha256"))&&old.optJSONArray("files")!=null){
+        if(safeCleanup&&sha.equals(old.optString("sha256"))&&old.optJSONArray("files")!=null){
             Set<String> keep=new HashSet<>();
-            JSONObject protectedCopy=read(recovery);
+            JSONObject protectedCopy;
+            try{protectedCopy=read(recovery);}catch(Exception invalid){return;}
+            // If the protected manifest is not understood, do not retire any blobs.
+            if(protectedCopy.length()>0&&(!sha.equals(protectedCopy.optString("sha256"))||protectedCopy.optJSONArray("files")==null))return;
             for(JSONObject active:new JSONObject[]{next,previous,protectedCopy}){
                 if(!sha.equals(active.optString("sha256"))||active.optJSONArray("files")==null)continue;
                 JSONArray files=active.getJSONArray("files");
