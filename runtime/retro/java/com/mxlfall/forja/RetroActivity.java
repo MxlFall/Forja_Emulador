@@ -374,7 +374,8 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private void extras(int id,boolean saving){
         pauseMenu();Runnable back=()->slots(saving);
         dialog(this).setTitle(id==7?"Slot rápido":"Slot "+id).setOnCancelListener(d->back.run())
-            .setItems(id==7?new String[]{"Apagar"}:new String[]{"Renomear","Apagar"},(d,i)->{
+            .setAdapter(ForjaPanels.options(this,id==7?new String[]{"Apagar"}:new String[]{"Renomear","Apagar"},
+                id==7?new String[]{"close"}:new String[]{"key","close"}),(d,i)->{
                 if(i==0&&id!=7){
                     EditText field=new EditText(this);field.setSingleLine(true);field.setText(prefs.getString(label(id),""));
                     field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(48)});
@@ -422,8 +423,12 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         if(n64)rows.remove(names[4]);else{rows.remove(names[18]);rows.remove(names[19]);}
         if(!system.equals("nes")&&!n64)rows.remove(names[16]);
         if(scope.equals(game))rows.remove(names[17]);else rows.remove(names[20]);
+        String[] symbols={"flash","screen","screen","screen","globe","sound","mute","flash","folderopen","key",
+            "key","eye","eye","key","settings","screen","chip","settings","key","key","settings"};
+        String[] rowIcons=new String[rows.size()];
+        for(int i=0;i<rows.size();i++)rowIcons[i]=symbols[Arrays.asList(names).indexOf(rows.get(i))];
         dialog(this).setTitle(scope.equals(game)?"Configurações do jogo":scope.equals(system)?system.toUpperCase(Locale.ROOT):"Configurações gerais")
-            .setItems(rows.toArray(new String[0]),(d,index)->{
+            .setAdapter(ForjaPanels.options(this,rows.toArray(new String[0]),rowIcons),(d,index)->{
                 int i=Arrays.asList(names).indexOf(rows.get(index));
                 switch(i){
                     case 20:edit();break;
