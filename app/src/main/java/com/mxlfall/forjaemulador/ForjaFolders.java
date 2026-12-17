@@ -79,7 +79,7 @@ public final class ForjaFolders {
             if(!currentScan107(job))return;
             if(!writes){
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-                if(scanCache108().getAll().size()>4000)scanCache108().edit().clear().apply();
+                if(scanCache108().getAll().size()>8192)scanCache108().edit().clear().apply();
             }
             scanContext107.set(job);
             try{reportScan107(job,"Lendo armazenamento...",false);action.run();}
@@ -1039,6 +1039,7 @@ public final class ForjaFolders {
         int remaining=20000;
         boolean partial;
         int zipAttempts,zipInspected,zipSkipped,otherArchives;
+        long archiveCopied108;
     }
     private java.util.List<ScanEntry> scanChildren(Uri tree,String parent,ScanLimit limit) {
         java.util.List<ScanEntry> rows=new java.util.ArrayList<>();
@@ -1070,22 +1071,54 @@ public final class ForjaFolders {
             else {limit.partial=true;return;}
         }
     }
+    private static final long ARCHIVE_COPY_BUDGET108=8L*1024*1024*1024;
+    private JSONArray archiveIndex108(File source,String format,char[] password,ScanLimit limit)throws Exception{
+        JSONArray files=new JSONArray();
+        for(AdditionalArchives86.Entry e:AdditionalArchives86.inspect(source,format,password,this::stopped106)){
+            if(stopped106()||limit.remaining--<=0)throw new IOException("Limite de entradas");
+            if(!e.directory)files.put(new JSONObject().put("name",e.path.substring(e.path.lastIndexOf('/')+1)).put("path",e.path).put("size",e.size));
+        }
+        if(files.length()==0)throw new IOException("Arquivo sem entradas");
+        return files;
+    }
     /** Index only: never extract, and never write to the user-authorized tree. */
     private JSONArray inspectZip(Uri tree,ScanEntry row,ScanLimit limit,char[] password) throws Exception {
-        if(limit.zipAttempts>=4||!ZipExtraction.fits(activity.getCacheDir().getUsableSpace(),Math.max(0,row.size))) throw new IllegalArgumentException();
+        if(limit.zipAttempts>=64){limit.partial=true;throw new IOException("Limite de inspeções");}
         limit.zipAttempts++;
         phase107("Inspecionando "+row.name);
         String format=AdditionalArchives86.format(row.name);
+        Uri uri=DocumentsContract.buildDocumentUriUsingTree(tree,row.id);
+        // ZIP/7z readers support a read-only seekable local file. Avoid copying
+        // gigabytes solely to read their index. Keep RAR and other providers on
+        // the private-copy path, including protected-header preparation.
+        File direct=null;
+        if(storageRead121()&&("zip".equals(format)||"7z".equals(format))){
+            try{
+                File candidate=resolveLocal121(uri,roots121());
+                if(LocalGameDiscovery121.safe(candidate)&&candidate.isFile()&&candidate.canRead()
+                    &&(row.size<=0||row.size==candidate.length())
+                    &&(row.modified<=0||row.modified==candidate.lastModified()))direct=candidate;
+            }catch(Exception unavailable){}
+        }
+        if(direct!=null){
+            long length=direct.length(),modified=direct.lastModified();
+            JSONArray files=archiveIndex108(direct,format,password,limit);
+            if(!LocalGameDiscovery121.safe(direct)||length!=direct.length()||modified!=direct.lastModified())
+                throw new IOException("Origem alterada");
+            return files;
+        }
+        if(row.size>ARCHIVE_COPY_BUDGET108-limit.archiveCopied108){limit.partial=true;throw new IOException("Limite de leitura de compactados");}
+        if(!ZipExtraction.fits(activity.getCacheDir().getUsableSpace(),Math.max(0,row.size)))throw new IOException("Espaço insuficiente");
         java.io.File tmp=java.io.File.createTempFile("forja-index-","."+format,activity.getCacheDir());
         try {
-            Uri uri=DocumentsContract.buildDocumentUriUsingTree(tree,row.id);
             try(java.io.InputStream in=activity.getContentResolver().openInputStream(uri);java.io.OutputStream out=new java.io.FileOutputStream(tmp)) {
                 if(in==null)throw new java.io.IOException();
                 byte[] buffer=new byte[65536];long copied=0,nextSpaceCheck=0;int n;
                 while((n=in.read(buffer))!=-1) {
                     if(stopped106()||row.size>0&&n>row.size-copied)throw new java.io.IOException();
                     if(row.size<=0||copied>=nextSpaceCheck){if(!ZipExtraction.fits(tmp.getUsableSpace(),Math.max(n,row.size-copied)))throw new java.io.IOException();nextSpaceCheck=copied+8L*1024*1024;}
-                    copied+=n;out.write(buffer,0,n);
+                    if(n>ARCHIVE_COPY_BUDGET108-limit.archiveCopied108){limit.partial=true;throw new IOException("Limite de leitura de compactados");}
+                    limit.archiveCopied108+=n;copied+=n;out.write(buffer,0,n);
                 }
                 if(row.size>0&&copied!=row.size)throw new java.io.IOException();
             }
@@ -1093,12 +1126,7 @@ public final class ForjaFolders {
             try(Cursor c=activity.getContentResolver().query(uri,new String[]{DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED},null,null,null)){
                 if(c==null||!c.moveToFirst()||row.size>0&&!c.isNull(0)&&row.size!=c.getLong(0)||row.modified>0&&!c.isNull(1)&&row.modified!=c.getLong(1))throw new java.io.IOException("Origem alterada");
             }
-            JSONArray files=new JSONArray();
-            for(AdditionalArchives86.Entry e:AdditionalArchives86.inspect(tmp,format,password,this::stopped106)){
-                if(limit.remaining--<=0)throw new java.io.IOException();
-                if(!e.directory)files.put(new JSONObject().put("name",e.path.substring(e.path.lastIndexOf('/')+1)).put("path",e.path).put("size",e.size));
-            }
-            if(files.length()==0)throw new java.io.IOException();return files;
+            return archiveIndex108(tmp,format,password,limit);
         } finally {if(!tmp.delete())android.util.Log.w("Forja","Temporary ZIP index could not be removed");}
     }
     private static String scanSignature(java.util.List<ScanEntry> entries) throws Exception {
