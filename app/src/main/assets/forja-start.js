@@ -1727,8 +1727,9 @@ if(typeof window.ForjaFolders!=='undefined'){
         if(f==='engine'&&(old.engineEdited||old.system==='vn'&&['Ren’Py 7','Ren’Py 8'].includes(old.engine)))continue;
         if(JSON.stringify(old[f])!==JSON.stringify(g[f]))patch[f]=g[f];
       }
-      if(!old.nameEdited&&g.name!==old.name&&g.metadataOrigin==='Metadados internos'){
-        patch.name=g.name;patch.metadataOrigin=g.metadataOrigin;
+      if(!old.nameEdited&&g.name&&g.metadataOrigin==='Metadados internos'){
+        if(g.name!==old.name)patch.name=g.name;
+        if(old.metadataOrigin!==g.metadataOrigin)patch.metadataOrigin=g.metadataOrigin;
       }
       if(!old.versionEdited&&g.version&&g.version!==old.version)patch.version=g.version;
       if(Object.keys(patch).length)updates.push({record:old,patch});
@@ -1820,10 +1821,8 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(group.nativeValidated121===true&&['vn','rpgm'].includes(sys.id)){
       if(!group.dir||!files[0]?.uri)return [];
       const record=build(files[0],group.nativeTitle122||group.name,group.uri,group.nativeEngine121||'', ['Validador original do Forja']);
-      if(group.nativeTitle122||group.nativeVersion122){
-        record.version=group.nativeVersion122||'';
-        record.metadataOrigin=group.nativeTitle122?'Metadados internos':'Nome do arquivo/pasta (alternativo)';
-      }
+      record.version=group.nativeVersion122||'';
+      record.metadataOrigin=group.nativeTitle122?'Metadados internos':'Nome do arquivo/pasta (alternativo)';
       return [record];
     }
     if(pc.includes(sys.id)){
