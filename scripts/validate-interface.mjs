@@ -338,7 +338,9 @@ const zip60={archive:true,uri:'content://package',name:'Game.zip',archiveSize:12
 const n64zip60={id:'n64',ext:['n64','v64','z64']};
 const found60=archive60(zip60,n64zip60);
 assert.equal(found60.length,1);assert.equal(found60[0].entryUri53,zip60.uri);assert.equal(found60[0].archiveMember60,'game.z64');assert.equal(found60[0].size,12);assert.equal(found60[0].unpackedSize60,42);
-assert.equal(archive60({...zip60,files:[...zip60.files,{name:'two.z64',path:'two.z64'}]},n64zip60).length,2);
+const multi60=archive60({...zip60,files:[...zip60.files,{name:'two.z64',path:'two.z64',size:90}]},n64zip60);
+assert.equal(multi60.length,2);assert.equal(multi60[0].unpackedSize60,42);assert.equal(multi60[1].unpackedSize60,90);assert.equal(multi60[1].fileCount,1);
+assert.equal(archive60({...zip60,files:[...zip60.files,{name:'readme.txt',path:'readme.txt',size:100}]},n64zip60)[0].unpackedSize60,42);
 assert.equal(archive60({...zip60,files:[{name:'other.txt',path:'other.txt'}]},n64zip60).length,0);
 const disc60=archive60({...zip60,files:[{name:'a.cue',path:'a.cue'},{name:'a.bin',path:'a.bin'}]},{id:'ps1',ext:['cue','bin']});
 assert.equal(disc60.length,1);assert.equal(disc60[0].archiveMember60,'a.cue');
@@ -354,11 +356,13 @@ assert.equal(vnZip120(['game/data.rpa','renpy/__init__.py','start.sh'])[0].archi
 assert.equal(vnZip120(['game/script.rpy','game/options.rpy','game/story.rpy'])[0].archiveMember60,'game/script.rpy');
 assert.equal(vnZip120(['game/script.rpy','game/options.rpy']).length,0);
 assert.equal(vnZip120(['game/data.rpa']).length,0);
-const scanStart120=source.indexOf('  function scanCandidate53('),scanEnd120=source.indexOf('  window.ForjaNativeScanResult=',scanStart120);
+const scanStart120=source.indexOf('  function scanCandidate53('),scanEnd120=source.indexOf('  window.ForjaScanFinalChunk108=',scanStart120);
 assert.ok(scanStart120>=0&&scanEnd120>scanStart120);
 const scan120=vm.runInNewContext(source.slice(identifyStart60,identifyEnd60)+source.slice(evidenceStart60,evidenceEnd60)+source.slice(zipStart60,zipEnd60)+source.slice(scanStart120,scanEnd120)+';scanCandidate53',{systems:[{id:'vn',ext:[]}]});
 const local120=scan120({system:'vn',dir:true,uri:'content://game',name:'VN',files:vnFiles120(['script.rpy','options.rpy','screens.rpy']).map(f=>({...f,uri:'content://game/'+f.path}))});
 assert.equal(local120.length,1);assert.equal(local120[0].entry,'script.rpy');assert.equal(local120[0].sourceUri53,'content://game');
+const native120={system:'vn',dir:true,uri:'content://game',name:'VN',nativeValidated121:true,files:[{name:'script.rpy',path:'script.rpy',uri:'content://game/script.rpy',size:50}]};
+assert.equal(scan120(native120)[0].size,null);assert.equal(scan120({...native120,bytes106:3145728,count106:12})[0].size,3145728);assert.equal(scan120({...native120,bytes106:3145728,count106:12})[0].fileCount,12);
 console.log('ZIP e pastas: reconhecimento RenPy sem exigir a pasta renpy, entrada real do jogo e rejeição de evidências insuficientes.');
 
 const extractStart61=source.indexOf('// BEGIN extract result binding'),extractEnd61=source.indexOf('// END extract result binding',extractStart61);
@@ -371,6 +375,14 @@ assert.equal(bind61(game61,expected61,{...result61,root:'../other'}),false);
 assert.equal(bind61(game61,expected61,result61),true);
 assert.equal(game61.extractedRoot61,result61.root);
 assert.equal(game61.entryUri53,expected61.uri);
+const catalogGame61={...game61,name:'Arquivo',version:'',system:'n64'};
+const catalogResult61={...result61,sha106:'a'.repeat(64),nativeTitle122:'Título original',nativeVersion122:'1.2',catalog108:true,gameBytes108:42};
+assert.equal(bind61(catalogGame61,expected61,catalogResult61),true);assert.equal(catalogGame61.name,'Título original');assert.equal(catalogGame61.version,'1.2');assert.equal(catalogGame61.extractedGameBytes108,42);
+assert.equal(bind61({...catalogGame61,nameEdited:true,versionEdited:true},expected61,{...catalogResult61,nativeTitle122:'Outro',nativeVersion122:'2'}),true);
+const edited61={...catalogGame61,name:'Meu título',version:'Minha versão',nameEdited:true,versionEdited:true};bind61(edited61,expected61,catalogResult61);assert.equal(edited61.name,'Meu título');assert.equal(edited61.version,'Minha versão');
+const sizeStart108=source.indexOf('function size106('),sizeEnd108=source.indexOf('const external106=',sizeStart108);
+const size108=vm.runInNewContext(source.slice(sizeStart108,sizeEnd108)+';size106',{esc:String});
+assert.equal(size108({size:null}),'Tamanho desconhecido');assert.equal(size108({size:42}),'42 B');assert.ok(size108(catalogGame61).includes('42 B do jogo'));
 console.log('Vínculo de extração: identidade, origem e referência original preservadas.');
 
 const copyStart62=source.indexOf('// BEGIN extracted copy lifecycle'),copyEnd62=source.indexOf('// END extracted copy lifecycle',copyStart62);
