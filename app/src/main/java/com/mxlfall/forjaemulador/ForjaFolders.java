@@ -796,6 +796,7 @@ public final class ForjaFolders {
             .put("dir",game.root.isDirectory()).put("nativeValidated121",true).put("nativeEngine121",game.engine)
             .put("files",new JSONArray().put(new JSONObject().put("name",game.entry.getName()).put("path",path).put("uri",entry).put("size",game.entry.length())));
     }
+    private static final int LIBRARY_SCAN_LIMIT108=4096;
     private final class LocalScan121 {
         final java.util.Map<String,java.io.File> roots;
         final java.util.Map<String,java.util.Set<String>> ext=new java.util.LinkedHashMap<>();
@@ -805,7 +806,8 @@ public final class ForjaFolders {
         final java.util.Map<String,String> folders=new java.util.HashMap<>();
         final JSONArray groups;
         final java.util.Set<String> seen=new java.util.HashSet<>();
-        int budget=30000;boolean partial;
+        int budget=30000,gameLimit=1000;boolean partial;
+        void largeLibrary108(){budget=100000;gameLimit=LIBRARY_SCAN_LIMIT108;}
         LocalScan121(JSONArray config,JSONArray groups,java.util.Map<String,java.io.File> roots)throws Exception{
             this.groups=groups;this.roots=roots;
             if(config.length()>43)throw new IllegalArgumentException();
@@ -822,10 +824,10 @@ public final class ForjaFolders {
         }
         void add(LocalGameDiscovery121.Game game)throws Exception{
             if(game==null||!ext.containsKey(game.system))return;
-            if(groups.length()>=1000){partial=true;return;}
+            if(groups.length()>=gameLimit){partial=true;return;}
             String key=game.system+":"+game.root.getPath();
             if(seen.add(key)){
-                if(inspectOnly){if(detected.size()>=1000){partial=true;return;}detected.add(game);return;}
+                if(inspectOnly){if(detected.size()>=gameLimit){partial=true;return;}detected.add(game);return;}
                 JSONObject group=localGroup121(game,roots);
                 partial|=group.optBoolean("incomplete106");
                 groups.put(group);
@@ -845,7 +847,7 @@ public final class ForjaFolders {
             }
             JSONArray batch=new JSONArray();
             for(LocalGameDiscovery121.Game game:detected){
-                if(stopped106()||groups.length()>=1000){partial=true;break;}
+                if(stopped106()||groups.length()>=gameLimit){partial=true;break;}
                 try{
                     JSONObject group=localGroup121(game,roots);
                     partial|=group.optBoolean("incomplete106");
@@ -872,7 +874,7 @@ public final class ForjaFolders {
             }
         }
         void walk(java.io.File folder,int depth,boolean storageRoot)throws Exception{
-            if(stopped106()||depth>60||budget<=0||groups.length()>=1000){partial=true;return;}
+            if(stopped106()||depth>60||budget<=0||groups.length()>=gameLimit){partial=true;return;}
             if(!LocalGameDiscovery121.safe(folder)||!folder.isDirectory())return;
             phase107("Procurando em "+folder.getName());
             java.io.File[] entries=folder.listFiles();
@@ -883,7 +885,7 @@ public final class ForjaFolders {
             if(pc!=null){add(pc);return;}
             java.util.Arrays.sort(entries,java.util.Comparator.comparing(java.io.File::getName,String.CASE_INSENSITIVE_ORDER));
             for(java.io.File entry:entries){
-                if(stopped106()||budget<=0||groups.length()>=1000){partial=true;return;}
+                if(stopped106()||budget<=0||groups.length()>=gameLimit){partial=true;return;}
                 if(!LocalGameDiscovery121.safe(entry)||LocalGameDiscovery121.ignored(entry))continue;
                 if(entry.isDirectory()){
                     if(storageRoot&&entry.getName().equalsIgnoreCase("Android"))continue;
@@ -896,6 +898,22 @@ public final class ForjaFolders {
         ScanJob107 context=scanContext107.get();
         if(context!=null)flushScanCache108(context);
         synchronized(this){if(scanJob107!=null&&scanJob107.request.equals(request))scanJob107=null;}
+        // Keep large final library results off a single WebView IPC message.
+        JSONArray groups=result.optJSONArray("groups");
+        if(groups!=null&&groups.length()>64){
+            for(int i=0;i<groups.length();){
+                JSONArray chunk=new JSONArray();
+                int chars=0;
+                while(i<groups.length()&&chunk.length()<64){
+                    JSONObject row=groups.optJSONObject(i++);
+                    if(row==null)continue;
+                    chars+=row.toString().length();chunk.put(row);
+                    if(chars>=160000)break;
+                }
+                if(chunk.length()>0)evaluate("window.ForjaScanFinalChunk108 && window.ForjaScanFinalChunk108("+JSONObject.quote(request)+","+chunk.toString()+")");
+            }
+            result.remove("groups");
+        }
         evaluate("window.ForjaNativeScanResult && window.ForjaNativeScanResult("+JSONObject.quote(request)+","+result.toString()+")");
     }
     @JavascriptInterface public void scanGeneral121(String json,String request){
@@ -907,7 +925,7 @@ public final class ForjaFolders {
                 java.util.Map<String,java.io.File> roots=roots121();
                 JSONArray groups=new JSONArray();LocalScan121 scan=new LocalScan121(new JSONArray(json),groups,roots);
                 if(roots.isEmpty())throw new java.io.IOException("Armazenamento indisponível");
-                scan.inspectOnly=true;
+                scan.largeLibrary108();scan.inspectOnly=true;
                 for(java.io.File root:roots.values())scan.walk(root,0,true);
                 scan.identify108();
                 result.put("groups",groups).put("partial",scan.partial);
@@ -1084,6 +1102,7 @@ public final class ForjaFolders {
         if(libraries.isEmpty())return false;
         if(config.length()>0&&!config.getJSONObject(0).optBoolean("automatic")){
             LocalScan121 scanner=new LocalScan121(config,groups,roots);
+            if(config.getJSONObject(0).optString("onlyUri87","").isEmpty())scanner.largeLibrary108();
             scanner.inspectOnly=true;
             for(File library:libraries)scanner.walk(library,0,false);
             scanner.identify108();
@@ -1168,7 +1187,7 @@ public final class ForjaFolders {
                         String only=p.optString("onlyUri87","");
                         String uri=DocumentsContract.buildDocumentUriUsingTree(tree,entry.id).toString();
                         if(!only.isEmpty()&&!only.equals(uri))continue;
-                        if(groups.length()>=1000) {limit.partial=true;break;}
+                        if(groups.length()>=LIBRARY_SCAN_LIMIT108) {limit.partial=true;break;}
                         JSONArray files=new JSONArray();
                         boolean archive=false;
                         String lower=entry.name.toLowerCase(java.util.Locale.ROOT);
@@ -1201,9 +1220,9 @@ public final class ForjaFolders {
                         group.put("system",p.getString("id"));group.put("name",entry.name);group.put("dir",entry.directory());
                         group.put("uri",DocumentsContract.buildDocumentUriUsingTree(tree,entry.id).toString());group.put("files",files);groups.put(group);
                     }
-                    if(groups.length()>=1000)break;
+                    if(groups.length()>=LIBRARY_SCAN_LIMIT108)break;
                 }
-                result.put("groups",groups);result.put("partial",limit.partial || limit.remaining<=0 || groups.length()>=1000);
+                result.put("groups",groups);result.put("partial",limit.partial || limit.remaining<=0 || groups.length()>=LIBRARY_SCAN_LIMIT108);
                 result.put("zipInspected",limit.zipInspected);result.put("zipSkipped",limit.zipSkipped);result.put("otherArchives",limit.otherArchives);result.put("retry87",retry);
             } catch(Exception ex) {
                 try {
