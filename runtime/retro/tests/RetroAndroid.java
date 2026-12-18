@@ -59,6 +59,57 @@ public final class RetroAndroid {
     private void click(String label)throws Exception{
         ui(()->{View v=key(label);require(v.isShown()&&v.performClick(),"Click "+label);return true;});
     }
+    // Settings are an actual AlertDialog, not part of the Activity decor.
+    // Find the requested option by its visible accessible label, scrolling the list if needed.
+    private static android.view.accessibility.AccessibilityNodeInfo exactText(
+            android.view.accessibility.AccessibilityNodeInfo root,String label){
+        for(android.view.accessibility.AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText(label)){
+            if(label.contentEquals(node.getText()==null?"":node.getText())&&node.isVisibleToUser())return node;
+            node.recycle();
+        }
+        return null;
+    }
+    private static boolean scrollDialog(android.view.accessibility.AccessibilityNodeInfo root){
+        if(root.isScrollable()&&root.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))return true;
+        for(int i=0;i<root.getChildCount();i++){
+            android.view.accessibility.AccessibilityNodeInfo child=root.getChild(i);
+            if(child==null)continue;
+            boolean moved;
+            try{moved=scrollDialog(child);}finally{child.recycle();}
+            if(moved)return true;
+        }
+        return false;
+    }
+    private void chooseDialogOption(String title,String label)throws Exception{
+        UiAutomation automation=test.getUiAutomation();
+        long deadline=SystemClock.elapsedRealtime()+12000;
+        boolean sawTitle=false;
+        while(SystemClock.elapsedRealtime()<deadline){
+            android.view.accessibility.AccessibilityNodeInfo root=automation.getRootInActiveWindow();
+            if(root!=null){
+                try{
+                    android.view.accessibility.AccessibilityNodeInfo heading=exactText(root,title);
+                    if(heading!=null){
+                        sawTitle=true;heading.recycle();
+                        android.view.accessibility.AccessibilityNodeInfo item=exactText(root,label);
+                        if(item!=null){
+                            Rect bounds=new Rect();
+                            try{item.getBoundsInScreen(bounds);}finally{item.recycle();}
+                            require(!bounds.isEmpty(),"Empty dialog row "+label);
+                            long now=SystemClock.uptimeMillis();
+                            MotionEvent down=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,bounds.exactCenterX(),bounds.exactCenterY(),0);
+                            MotionEvent up=MotionEvent.obtain(now,now+50,MotionEvent.ACTION_UP,bounds.exactCenterX(),bounds.exactCenterY(),0);
+                            try{test.sendPointerSync(down);test.sendPointerSync(up);}finally{down.recycle();up.recycle();}
+                            return;
+                        }
+                        scrollDialog(root);
+                    }
+                }finally{root.recycle();}
+            }
+            Thread.sleep(200);
+        }
+        throw new AssertionError(sawTitle?"Missing dialog option "+label:"Missing dialog "+title);
+    }
     private void touch(String name,int action){
         View v=key(name);
         require(v.isShown()&&v.getWidth()>0&&((ImageView)v).getDrawable()!=null,"Artwork "+name);
@@ -235,15 +286,17 @@ public final class RetroAndroid {
         click("Forja");click("Silenciar");
         require(session.muted,"Mute");click("Forja");click("Ativar som");
         require(!session.muted,"Unmute");
-        click("Forja");click("Editar layout");
+        click("Forja");click("Config. jogo");
+        chooseDialogOption("Configurações do jogo","Editar layout dos controles");
+        waitUntil(()->ui(()->((ForjaEngineOverlay)field(game,"overlay")).editing()),"Open layout editor");
         ui(()->{
             ForjaEngineOverlay overlay=(ForjaEngineOverlay)field(game,"overlay");
             require(overlay.editing(),"Layout");
             overlay.directionChoice(1,2,2);overlay.finish(false);
             require(!key("Forja Joystick").isShown(),"Cancel draft");return true;
         });
-        click("Forja");click("Salvar slot rápido");
-        waitUntil(()->session.playing,"Quick save");
+        click("Forja");click("Salvamento rápido");
+        waitUntil(()->session.playing&&ui(()->!(Boolean)field(game,"busy")&&!(Boolean)field(game,"inMenu")&&key("A").isShown()),"Quick save returns to visible controls");
         click("Forja");
         worker(()->{
             RetroSaves slots=session.saves;
@@ -267,7 +320,7 @@ public final class RetroAndroid {
         ui(()->{game.rename(1,"Teste");
             try{game.rename(7,"Inválido");throw new AssertionError("Named quick slot");}catch(IllegalArgumentException expected){}
             return true;});
-        click("Salvar/Carregar Slot");
+        click("Salvar & Carregar");
         waitUntil(()->ui(()->find(game.getWindow().getDecorView(),"Opções do slot 7")!=null),"Slot panel");
         ui(()->{
             ViewGroup cell=(ViewGroup)key("Opções do slot 1").getParent();
