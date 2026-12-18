@@ -1,6 +1,6 @@
 # Forja — Progresso e continuidade
 
-## 1.0.8 · Candidato validado, aguardando autorização do APK pessoal
+## 1.0.8 · Candidato validado, geração pessoal autorizada
 
 Branch `forja/update-108`. APK pessoal adiado por decisão do proprietário. Não integrar novos consoles antes de estabilizar a base e receber autorização. A cada mensagem sobre o Forja, conferir GitHub e continuar trabalho real. **Trabalhar em conjuntos amplos e coerentes**, enviando os commits relacionados com segurança; não disparar Actions a cada pequena alteração. Revisar o conjunto, validar em conjunto, corrigir erros e gerar APK somente com autorização. Nenhuma alteração no Forja antigo.
 
@@ -15,7 +15,7 @@ Registro central de relatos e critérios de encerramento: [REGRESSOES.md](REGRES
 - APKs internos de depuração: universal 404.631.374 bytes; ARM 32/64 **256.048.075 bytes**. Verificação da presença dos motores nas duas ABIs aprovada. [Inventário de licenças](https://github.com/MxlFall/Forja_Emulador/actions/runs/50349122111/artifacts/17252315746), sujeito à expiração. Nenhum APK pessoal foi publicado; tamanho, assinatura definitiva e instalação ARM ainda devem ser conferidos no fluxo pessoal.
 - Multiplayer: a interface tem atribuição de jogadores e detecção de gamepads, mas o frontend de cartuchos de ambas as branches retorna zero em portas diferentes da primeira. Não confundir isso com multiplayer funcional. Completar roteamento independente e testar fisicamente no grupo futuro já planejado, sem acrescentá-lo a esta versão.
 - F-13 (dados reais), desempenho Moto E7, SD, gamepads físicos, bibliotecas grandes e outras regressões dependentes de aparelho continuam abertas. Nunca limpar dados reais sem backup independente.
-- **Próxima decisão do proprietário:** autorizar geração pessoal 1.0.8. Após autorização, integrar somente o conteúdo candidato validado e documentação à main, conferir a CI correspondente e executar workflow pessoal ARM 32/64, assinatura permanente e ZIP criptografado; manter bloqueio de redistribuição. Sem novas funções antes deste APK.
+- **18/12/2026: proprietário autorizou a geração pessoal 1.0.8.** Integrar o candidato validado e documentação à main por fast-forward, sem alterações de código. Conferir a CI correspondente, então executar workflow pessoal ARM 32/64, assinatura permanente e ZIP criptografado; manter bloqueio de redistribuição. Sem novas funções antes deste APK. A aprovação do ambiente `forja-release` continua sujeita às regras existentes do GitHub.
 
 ### Validação integrada anterior — 18/12/2026
 
