@@ -97,6 +97,40 @@ jobs:
           fi
           test -f "$sdk/platforms/android-35/android.jar"
           test -x "$sdk/build-tools/35.0.0/aapt2"
+      - name: Preparar Android virtual 10 com recuperação de download
+        timeout-minutes: 18
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$manager" ]]; then manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"; fi
+          test -x "$manager"
+          test -e /dev/kvm
+          ready() {
+            case "$1" in
+              platform-tools) [[ -x "$sdk/platform-tools/adb" ]] && "$sdk/platform-tools/adb" version >/dev/null 2>&1 ;;
+              emulator) [[ -x "$sdk/emulator/emulator" ]] && "$sdk/emulator/emulator" -version >/dev/null 2>&1 ;;
+              'system-images;android-29;google_apis;x86_64')
+                local image="$sdk/system-images/android-29/google_apis/x86_64"
+                [[ -s "$image/package.xml" && -s "$image/system.img" && -s "$image/ramdisk.img" ]] ;;
+              *) return 1 ;;
+            esac
+          }
+          install_package() {
+            local package="$1" attempt
+            if ready "$package"; then echo "SDK já disponível: $package"; return 0; fi
+            for attempt in 1 2 3; do
+              echo "Preparando $package (tentativa $attempt/3)"
+              if timeout 300 "$manager" --sdk_root="$sdk" "$package" && ready "$package"; then return 0; fi
+              if (( attempt < 3 )); then sleep "$((attempt * 5))"; fi
+            done
+            echo "::error::Falha ao instalar ou verificar pacote SDK: $package após três tentativas."
+            return 1
+          }
+          install_package platform-tools
+          install_package emulator
+          install_package 'system-images;android-29;google_apis;x86_64'
       - name: Reutilizar bibliotecas nativas verificadas
         id: rar5-cache
         uses: actions/cache@v4
@@ -245,7 +279,9 @@ jobs:
           manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
           if [[ ! -x "$manager" ]]; then manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"; fi
           avdmanager="$(dirname "$manager")/avdmanager"
-          "$manager" --sdk_root="$sdk" "platform-tools" "emulator" "system-images;android-29;google_apis;x86_64"
+          test -x "$sdk/platform-tools/adb"
+          test -x "$sdk/emulator/emulator"
+          test -s "$sdk/system-images/android-29/google_apis/x86_64/system.img"
           test -e /dev/kvm
           sudo chmod a+rw /dev/kvm
           # Both Java avdmanager and emulator must use the same explicit location.
