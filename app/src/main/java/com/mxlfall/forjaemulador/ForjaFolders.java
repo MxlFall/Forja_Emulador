@@ -140,7 +140,7 @@ public final class ForjaFolders {
     // Hold the actual vault for the session independently of library cache eviction.
     private void prepareVault108(JSONObject data){
         activeVault108=null;
-        if(!data.has("brand")||!activity.getPreferences(0).contains("forjaTree"))return;
+        if(!data.has("brand")||!activity.getPreferences(0).contains("forjaTree")){warn106();return;}
         try{
             GameVault106 v=vault106(data);
             v.restore();

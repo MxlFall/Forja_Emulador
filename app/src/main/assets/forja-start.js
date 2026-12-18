@@ -2165,7 +2165,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(!g||g.sha106===sha||!/^[a-f0-9]{64}$/.test(sha))return;
     g.sha106=sha;ready106.delete(id);previousSave59();sync106(g,false);
   };
-  window.ForjaStorage106=()=>toast('Cópia externa não confirmada. Verifique a .Forja e a autorização dos arquivos.');
+  window.ForjaStorage106=()=>toast('Cópia externa não confirmada. Confira a .Forja e as permissões; limpar dados pode apagar saves e configurações.');
   window.writeExternal106=async (g,shape,record)=>{
     if(!g.sha106||!window.ForjaFolders.writeCover106)return false;
     const id=String(++nativeSerial51),reader=new FileReader();

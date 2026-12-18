@@ -105,9 +105,21 @@ final class GameVault106 {
                     JSONArray pair=values.getJSONArray(k);
                     switch(pair.getString(0)){
                         case "Integer":edit.putInt(k,pair.getInt(1));break;
+                        case "Long":edit.putLong(k,pair.getLong(1));break;
                         case "Boolean":edit.putBoolean(k,pair.getBoolean(1));break;
                         case "Float":edit.putFloat(k,(float)pair.getDouble(1));break;
                         case "String":edit.putString(k,pair.getString(1));break;
+                        case "StringSet":{
+                            JSONArray array=pair.getJSONArray(1);
+                            Set<String> strings=new HashSet<>();
+                            for(int j=0;j<array.length();j++){
+                                Object item=array.get(j);
+                                if(!(item instanceof String))throw new IOException("Preferência de conjunto inválida");
+                                strings.add((String)item);
+                            }
+                            edit.putStringSet(k,strings);
+                            break;
+                        }
                     }
                 }
                 edit.apply();
@@ -116,7 +128,18 @@ final class GameVault106 {
                 for(Map.Entry<String,?> e:p.getAll().entrySet()){
                     if(i<0&&!e.getKey().startsWith(prefix))continue;
                     Object v=e.getValue();
-                    if(v!=null&&!(v instanceof Set))obj.put(e.getKey(),new JSONArray().put(v.getClass().getSimpleName()).put(v));
+                    if(v instanceof Set<?>){
+                        // Preserve the typed set, including empty sets, deterministically.
+                        List<String> strings=new ArrayList<>();
+                        for(Object item:(Set<?>)v){
+                            if(!(item instanceof String))throw new IOException("Preferência de conjunto inválida");
+                            strings.add((String)item);
+                        }
+                        Collections.sort(strings);
+                        obj.put(e.getKey(),new JSONArray().put("StringSet").put(new JSONArray(strings)));
+                    }else if(v instanceof Integer||v instanceof Long||v instanceof Boolean||v instanceof Float||v instanceof String){
+                        obj.put(e.getKey(),new JSONArray().put(v.getClass().getSimpleName()).put(v));
+                    }else if(v!=null)throw new IOException("Tipo de preferência incompatível");
                 }
                 if(obj.length()>0)state.put(index,obj);
             }

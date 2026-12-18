@@ -27,9 +27,16 @@ public final class Block7Instrumentation extends Instrumentation {
     }
     private static void vault106(android.content.Context context)throws Exception{
         File root=java.nio.file.Files.createTempDirectory(context.getCacheDir().toPath(),"vault-test").toFile().getCanonicalFile();
+        String sandboxPrefix="forja-vault-test-"+UUID.randomUUID()+"-";
+        Set<String> sandboxPreferences=new HashSet<>();
         try{
             android.content.Context sandbox=new android.content.ContextWrapper(context){
                 @Override public File getFilesDir(){return root;}
+                @Override public android.content.SharedPreferences getSharedPreferences(String name,int mode){
+                    String isolated=sandboxPrefix+name;
+                    sandboxPreferences.add(isolated);
+                    return super.getSharedPreferences(isolated,mode);
+                }
             };
             File console=GameTree106.directory(root,"Console");
             String before="saf53:n64:content://test/before",after="saf53:n64:content://test/after";
@@ -40,11 +47,28 @@ public final class Block7Instrumentation extends Instrumentation {
             byte[] data={42,22,89,14};
             GameTree106.atomic(new File(saves,"cart.sram"),data);
             GameTree106.atomic(new File(saves,"continue.state"),data);
+            // Real Android SharedPreferences, isolated from other tests and user data.
+            android.content.SharedPreferences prefs=sandbox.getSharedPreferences("forja-console-v1",Context.MODE_PRIVATE);
+            String prefix="n64."+identity+".";
+            Set<String> values=new HashSet<>(Arrays.asList("A","B","Ação"));
+            long timestamp=Long.MAX_VALUE-17;
+            check(prefs.edit().putLong(prefix+"long",timestamp)
+                .putStringSet(prefix+"set",values).putStringSet(prefix+"empty",Collections.emptySet())
+                .putInt(prefix+"int",12).putBoolean(prefix+"bool",true)
+                .putFloat(prefix+"float",.25f).putString(prefix+"string","original")
+                .putString("nes.unrelated","not for this game").commit(),"Fixture preferences");
             v.backup();
+            check(prefs.edit().clear().putString(prefix+"string","already present").commit(),"Simulate deleted preferences");
             ZipExtraction.remove(saves);
             GameVault106 recovered=new GameVault106(sandbox,console,"n64",after,identity,()->false);
             check(v.home.equals(recovered.home),"Game alias");
             recovered.restore();
+            check(prefs.getLong(prefix+"long",-1)==timestamp,"Exact Long preference recovery");
+            check(values.equals(prefs.getStringSet(prefix+"set",null)),"StringSet recovery");
+            check(prefs.contains(prefix+"empty")&&prefs.getStringSet(prefix+"empty",null).isEmpty(),"Empty set recovery");
+            check(prefs.getInt(prefix+"int",-1)==12&&prefs.getBoolean(prefix+"bool",false)&&prefs.getFloat(prefix+"float",0)==.25f,"Existing primitive types");
+            check("already present".equals(prefs.getString(prefix+"string",null)),"Never overwrite private preference");
+            check(!prefs.contains("nes.unrelated"),"Never restore other game preferences");
             check(java.util.Arrays.equals(data,java.nio.file.Files.readAllBytes(new File(saves,"cart.sram").toPath())),"Recover saves");
             File state=new File(saves,"continue.state");
             check(java.util.Arrays.equals(data,java.nio.file.Files.readAllBytes(state.toPath())),"Recover checkpoint");
@@ -89,7 +113,10 @@ public final class Block7Instrumentation extends Instrumentation {
             check(new String(Files.readAllBytes(recovered.index.toPath()),StandardCharsets.UTF_8).equals("{bad"),"Do not overwrite invalid index without a good baseline");
             GameVault106 different=new GameVault106(sandbox,console,"n64",before,GameTree106.key("modified"),()->false);
             check(!v.home.equals(different.home),"Separate versions");
-        }finally{ZipExtraction.remove(root);}
+        }finally{
+            for(String name:sandboxPreferences)context.deleteSharedPreferences(name);
+            ZipExtraction.remove(root);
+        }
     }
 
     private boolean storageOnly;

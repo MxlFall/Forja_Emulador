@@ -1,6 +1,6 @@
 # Revisão de dependências do tradutor offline — 14/12/2026
 
-Estado: **pendente de aprovação de distribuição**.
+Estado atual (18/12/2026): **SDK integrado ao candidato para uso pessoal; distribuição pública permanece bloqueada**. ML Kit 17.0.3, OkHttp 4.12.0 e Okio 3.6.0 fazem parte do inventário/lock de produção. A CI integrada 50278094973 passou nas verificações APK, lock, OSV e instrumentação (presença das classes, sem testar download ou qualidade dos modelos). A revisão de avisos e termos para distribuição pública segue pendente. O fluxo pessoal exige autorização, certificado permanente e proteção do artefato. As anotações anteriores de não integração descrevem o estado antes da decisão de integração interna de 14/12, não o estado atual.
 
 ## Evidência examinada
 
