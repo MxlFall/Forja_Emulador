@@ -2548,6 +2548,21 @@ public final class ForjaFolders {
             throw new java.io.IOException();
         }finally{if(bitmap!=null)bitmap.recycle();if(!tmp.delete())android.util.Log.w("Forja","Temporary cover could not be removed");}
     }
+    private final ExecutorService artWorker109=Executors.newSingleThreadExecutor();
+    private final ConsoleArt109 art109=new ConsoleArt109();
+    @JavascriptInterface public void previewConsole109(String system,String source,int index,boolean online,boolean refresh,String request){
+        if(closed||request==null||!request.matches("[0-9]{1,40}")||!Arrays.asList("nes","snes","n64").contains(system))return;
+        artWorker109.execute(()->{
+            String image="";boolean error=false;
+            try{
+                if(source!=null&&source.length()<=4096&&!source.isEmpty())
+                    image=ConsoleArt109.adjacent(resolveLocal121(Uri.parse(source),roots121()),system);
+            }catch(Exception ignored){ /* SAF-only storage may not expose a sibling file. */ }
+            try{if(!closed&&image.isEmpty())image=art109.preview(activity,system,index,online,refresh);}
+            catch(Exception unavailable){error=true;}
+            if(!closed)evaluate("window.ForjaCoverPreview && window.ForjaCoverPreview("+JSONObject.quote(request)+","+JSONObject.quote(image)+","+error+")");
+        });
+    }
     @JavascriptInterface public void previewLocalCover(String system,String source,String request){
         if(closed||request==null||!request.matches("[0-9]{1,40}"))return;
         worker.execute(()->{
@@ -2905,7 +2920,7 @@ public final class ForjaFolders {
     }
     private void notifyChange(String error) { evaluate("window.ForjaNativeFolderChanged && window.ForjaNativeFolderChanged("+JSONObject.quote(error)+")"); }
     private void evaluate(String script) { activity.runOnUiThread(() -> { if(!closed) web.evaluateJavascript(script,null); }); }
-    void close() { closed=true;cancel106();scanWorker107.shutdownNow();vnPending102.set(null);rpgPending113.set(null);pendingBackup79=null;pendingBackupRequest79=null;if(pendingLargeBackup90!=null)pendingLargeBackup90.delete();pendingLargeBackup90=null;worker.execute(()->{clearUpload90();clearDownload90();});worker.shutdown(); }
+    void close() { closed=true;artWorker109.shutdownNow();cancel106();scanWorker107.shutdownNow();vnPending102.set(null);rpgPending113.set(null);pendingBackup79=null;pendingBackupRequest79=null;if(pendingLargeBackup90!=null)pendingLargeBackup90.delete();pendingLargeBackup90=null;worker.execute(()->{clearUpload90();clearDownload90();});worker.shutdown(); }
 
     static final int TRANSLATION_REQUEST117=117;
     private java.io.File translationPending117;

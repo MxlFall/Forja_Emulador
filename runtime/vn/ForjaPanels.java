@@ -86,6 +86,11 @@ public final class ForjaPanels {
             "Config. jogo","Config. console","Config. geral",muted?"Ativar som":"Silenciar",
             "Reiniciar","Sair","",""};
         Runnable[] callbacks={close,quick,slots,translation,capture,toggle,keyboard,speed,game,console,general,sound,restart,exit,null,null};
+        // Keep the common positions. Restore both native shortcuts in the free cells.
+        if(translation==null&&keyboard==null){
+            labels[14]="Carregar rápido";icons[14]="folderopen";callbacks[14]=quickLoad;
+            labels[15]="Editar controles";icons[15]="settings";callbacks[15]=edit;
+        }
         parent.removeAllViews();parent.setOrientation(LinearLayout.VERTICAL);
         parent.setPadding(dp(c,6),dp(c,4),dp(c,6),dp(c,5));
         LinearLayout header=new LinearLayout(c);
@@ -98,7 +103,7 @@ public final class ForjaPanels {
             LinearLayout row=new LinearLayout(c);
             parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
             for(int i=0;i<4;i++,n++){
-                if(callbacks[n]==null){
+                if(callbacks[n]==null&&labels[n].isEmpty()){
                     row.addView(new Space(c),weight(c,small?49:64));
                     continue;
                 }
@@ -114,7 +119,9 @@ public final class ForjaPanels {
                 // Read the actionable cell once, not its decorative icon and label.
                 cell.getChildAt(0).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                Runnable callback=callbacks[n];cell.setOnClickListener(v->callback.run());
+                Runnable callback=callbacks[n];
+                if(callback==null){cell.setAlpha(.38f);cell.setEnabled(false);cell.setFocusable(false);}
+                else cell.setOnClickListener(v->callback.run());
                 row.addView(cell,weight(c,small?49:64));
             }
         }
@@ -122,10 +129,14 @@ public final class ForjaPanels {
     }
     public interface Factory {View create(int number,boolean saving);}
     public static LinearLayout slots(Context c,boolean saving,Runnable save,Runnable load,Runnable back,Factory factory){
+        return slots(c,saving,save,load,back,null,factory);
+    }
+    public static LinearLayout slots(Context c,boolean saving,Runnable save,Runnable load,Runnable back,Runnable imported,Factory factory){
         LinearLayout panel=new LinearLayout(c);panel.setOrientation(LinearLayout.VERTICAL);
         LinearLayout tabs=new LinearLayout(c);
         tabs.addView(action(c,"Salvar",save,saving),weight(c,38));
         tabs.addView(action(c,"Carregar",load,!saving),weight(c,38));
+        if(imported!=null)tabs.addView(action(c,"Importados",imported,false),weight(c,38));
         tabs.addView(action(c,"Voltar",back,false),new LinearLayout.LayoutParams(dp(c,74),dp(c,38)));
         panel.addView(tabs,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout row=null;

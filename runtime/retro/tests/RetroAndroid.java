@@ -335,6 +335,16 @@ public final class RetroAndroid {
             try{wrong.load(1);throw new AssertionError("Wrong version");}catch(IOException expected){}
             RetroSaves other=new RetroSaves(slots.root,"another ROM",slots.format.substring("state-v1/".length()));
             try{other.load(1);throw new AssertionError("Wrong game");}catch(IOException expected){}
+            File arbitrary=new File(game.getCacheDir(),"outro-nome.sem-extensao-conhecida");
+            try{
+                Files.copy(slots.current(1).state.toPath(),arbitrary.toPath(),StandardCopyOption.REPLACE_EXISTING);
+                slots.inspect109(arbitrary);
+                try{other.inspect109(arbitrary);throw new AssertionError("Wrong game accepted");}catch(IOException expected){}
+                slots.loadImported109(arbitrary);
+                require(Arrays.equals(saved,RetroNative.get(0)),"Import renamed state");
+                try(FileOutputStream out=new FileOutputStream(arbitrary,true)){out.write(0);}
+                try{slots.inspect109(arbitrary);throw new AssertionError("Trailing bytes");}catch(IOException expected){}
+            }finally{arbitrary.delete();}
             RetroNative.reset();session.refreshFrame();session.capture();
             return true;
         });

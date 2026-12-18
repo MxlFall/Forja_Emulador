@@ -119,6 +119,24 @@ final class RetroSaves {
             RetroNative.applyState();
         }finally{RetroNative.releaseState();}
     }
+    // Read a portable Forja state without trusting its filename or touching a slot.
+    void inspect109(File file)throws Exception{
+        try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(file)))){
+            if(!format.equals(in.readUTF())||!rom.equals(in.readUTF()))throw new IOException("Jogo ou núcleo incompatível");
+            int remaining=in.readInt();
+            if(remaining<=0||remaining>64*1024*1024)throw new IOException("Tamanho inválido");
+            byte[] expected=new byte[32],buf=new byte[65536];in.readFully(expected);
+            MessageDigest md=MessageDigest.getInstance("SHA-256");
+            while(remaining>0){
+                int n=Math.min(buf.length,remaining);in.readFully(buf,0,n);md.update(buf,0,n);remaining-=n;
+            }
+            if(in.read()!=-1||!MessageDigest.isEqual(md.digest(),expected))throw new IOException("Estado danificado");
+        }
+    }
+    void loadImported109(File file)throws Exception{
+        inspect109(file);
+        restoreState(file);
+    }
     void save(int slot,Bitmap frame)throws Exception{
         Pair old=current(slot);
         String base="slot-"+slot+"-"+UUID.randomUUID();

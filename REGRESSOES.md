@@ -1,6 +1,13 @@
 # Forja — Registro de defeitos e testes de regressão
 
-Atualizado em 18/12/2026. Base física mais recente relatada: APK 1.0.7 (v8). Base em desenvolvimento: `forja/update-108`. Consolidado dos relatos acessíveis do proprietário e do histórico do repositório; **não é garantia de cobertura integral de todos os chats**. Não confundir implementação, teste isolado, CI e confirmação física.
+Atualizado em 18/12/2026. Testes físicos relatados com 1.0.8 no segundo aparelho. Desenvolvimento em forja/update-109.
+
+## Verificações para a 1.0.9
+
+- N64 e SNES exibiram nomes sem capas mesmo com dados limpos e nova pasta. O fluxo anterior de capas locais automáticas atendia VN/RPGM. Testar consulta individual e em lote, reinício offline, imagem vizinha e preservação de capa manual. Não repetir limpeza de dados.
+- Conferir posições do menu N64 em relação ao RPGM e verificar atalhos. Repetir 007 (três fases), Majora’s Mask e saves de South Park que funcionaram na 1.0.8.
+- Abrir estado exportado após renomear. Rejeitar outro jogo, arquivo truncado ou com bytes extras. Confirmar que cancelar preserva sessão e slots.
+- Conferir proporções, arraste, vínculo, restauração, herança e cancelamento no editor. Validar em paisagem e após reabrir.
 
 ## Defeitos observados
 

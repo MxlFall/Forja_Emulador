@@ -48,6 +48,7 @@ final class RetroSession {
     }
     volatile boolean playing,finished;
     volatile long frames;
+    volatile int[] screen109={100,100,0,0,1};
     volatile int volume=100,speed=100,aspect,position;
     volatile boolean muted,smooth,light;
     volatile String report="";
@@ -172,10 +173,14 @@ final class RetroSession {
         if(canvas==null)return;
         try{
             int w=canvas.getWidth(),h=canvas.getHeight();
-            double ratio=aspect==1?4d/3:av[2]>0?av[2]:(double)size[0]/size[1];
+            double ratio=aspect==1?4d/3:aspect==3?1d:aspect==4?5d/4:aspect==5?16d/9:aspect==6?16d/10:av[2]>0?av[2]:(double)size[0]/size[1];
             int dw=aspect==2?w:Math.min(w,(int)Math.round(h*ratio));
             int dh=aspect==2?h:Math.min(h,(int)Math.round(w/ratio));
+            int[] screen=screen109;
+            dw=Math.max(1,Math.round(dw*screen[0]/100f));dh=Math.max(1,Math.round(dh*screen[1]/100f));
             int x=(w-dw)/2,y=position==1?0:position==2?h-dh:(h-dh)/2;
+            x=Math.max(-dw/2,Math.min(w-dw/2,x+Math.round(w*screen[2]/100f)));
+            y=Math.max(-dh/2,Math.min(h-dh/2,y+Math.round(h*screen[3]/100f)));
             dest.set(x,y,x+dw,y+dh);
             paint.setFilterBitmap(smooth);
             canvas.drawColor(Color.BLACK);canvas.drawBitmap(frame,null,dest,paint);

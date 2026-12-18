@@ -809,3 +809,22 @@ perfPrefs112['game:g|Desempenho|Predefinição']='Alta';
 assert.equal(perf112.resolve(perfGame112,perfPrefs112).fps,60);
 assert.equal(perf112.save(perfGame112,{'performance.game':{fps:999,cache:64,predict:0}},perfPrefs112),false);
 console.log('VN legacy runtime performance settings persistence validated');
+
+// Real catalog entries, with deliberately different file/header names.
+{
+  const start=source.indexOf('// BEGIN art109'),end=source.indexOf('// END art109');
+  assert.ok(start>0&&end>start);
+  const art=vm.runInNewContext(source.slice(start,end)+';({match109,index109})');
+  for(const [system,filename,name,expected] of [
+    ['n64','GoldenEye 007 (USA).z64','GOLDENEYE','GoldenEye 007 (USA)'],
+    ['n64','rom.v64','ZELDA2',"Legend of Zelda, The - Majora's Mask (USA)"],
+    ['n64','South Park (Europe).n64','SOUTH PARK','South Park (Europe) (En,Fr,Es)'],
+    ['snes','Super Mario World (USA) [!].smc','SUPER MARIOWORLD','Super Mario World (USA)'],
+    ['nes','Super Mario Bros. (World).nes','','Super Mario Bros. (World)']
+  ]){
+    const text=read('covers-'+system+'.txt'),map=art.index109(text);
+    assert.equal(text.split('\n')[art.match109({filename,name,system},map)],expected);
+    assert.equal(art.match109({filename:'xyzzy900.z64',name:'',system},map),-1);
+  }
+  console.log('Capas 1.0.9: títulos, regiões, aliases e ausência de correspondência.');
+}

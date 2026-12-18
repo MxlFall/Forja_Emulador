@@ -83,8 +83,69 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
                 catch(ActivityNotFoundException e){notice("Seletor de arquivos indisponível.");leave();}
             }).show();
     }
+    private static final int IMPORT109=9109,EXPORT109=9110;
+    private int exportSlot109;
+    private void pick109(int slot){
+        exportSlot109=slot;
+        Intent intent=new Intent(slot==0?Intent.ACTION_OPEN_DOCUMENT:Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE).setType(slot==0?"*/*":"application/octet-stream");
+        if(slot!=0)intent.putExtra(Intent.EXTRA_TITLE,system+"-slot-"+slot+".state");
+        try{startActivityForResult(intent,slot==0?IMPORT109:EXPORT109);}
+        catch(ActivityNotFoundException|SecurityException e){notice("Seletor de arquivos indisponível.");slots(false);}
+    }
+    private void imported109(){
+        pauseMenu();
+        dialog(this).setTitle("Importados").setMessage("Escolha um estado do Forja, mesmo renomeado, em Saves, Slots ou outra pasta. O jogo, núcleo, arquitetura e integridade serão conferidos antes de carregar. Use somente arquivos de confiança.")
+            .setPositiveButton("Escolher arquivo",(d,i)->pick109(0))
+            .setNegativeButton("Voltar",(d,i)->slots(false)).setOnCancelListener(d->slots(false)).show();
+    }
+    private void import109(android.net.Uri uri){
+        busy=true;
+        session.worker.post(()->{
+            File temp=null;
+            try{
+                temp=File.createTempFile("import-",".state",getCacheDir());
+                try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(temp)){
+                    byte[] buf=new byte[65536];int n,total=0;
+                    while((n=in.read(buf))!=-1){
+                        if((total+=n)>65*1024*1024)throw new IOException();
+                        out.write(buf,0,n);
+                    }
+                }
+                session.saves.inspect109(temp);
+                File state=temp;
+                runOnUiThread(()->{
+                    busy=false;
+                    if(ending){state.delete();return;}
+                    confirm("Estado compatível. Carregar agora? O progresso em memória será substituído. Os slots serão mantidos.",
+                        ()->operation(()->{
+                            try{session.saves.loadImported109(state);session.refreshFrame();}
+                            finally{state.delete();}
+                        },"Estado importado",this::resumeGame),
+                        ()->{state.delete();slots(false);});
+                });
+            }catch(Exception invalid){
+                if(temp!=null)temp.delete();
+                runOnUiThread(()->{busy=false;if(!ending){notice("Arquivo ilegível, corrompido ou incompatível com o jogo e núcleo atuais.");slots(false);}});
+            }
+        });
+    }
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
+        if(code==IMPORT109||code==EXPORT109){
+            if(ending)return;
+            android.net.Uri uri=data==null?null:data.getData();
+            if(result!=RESULT_OK||uri==null||!"content".equals(uri.getScheme())){slots(false);return;}
+            if(code==IMPORT109)import109(uri);
+            else operation(()->{
+                File file=session.saves.current(exportSlot109).state;
+                session.saves.inspect109(file);
+                try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                    java.nio.file.Files.copy(file.toPath(),out);
+                }
+            },"Estado exportado",()->slots(false));
+            return;
+        }
         if(code!=BIOS_REQUEST)return;
         if(result!=RESULT_OK||data==null||data.getData()==null){leave();return;}
         session.worker.post(()->{
@@ -352,7 +413,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
                     for(Bitmap image:images)if(image!=null)image.recycle();
                     return;
                 }
-                display(ForjaPanels.slots(this,saving,()->slots(true),()->slots(false),this::menu,(id,write)->{
+                display(ForjaPanels.slots(this,saving,()->slots(true),()->slots(false),this::menu,this::imported109,(id,write)->{
                     boolean used=dates[id]>0;
                     ImageView image=new ImageView(this);
                     if(images[id]!=null)image.setImageBitmap(images[id]);else slotThumb(image);
@@ -374,9 +435,10 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private void extras(int id,boolean saving){
         pauseMenu();Runnable back=()->slots(saving);
         dialog(this).setTitle(id==7?"Slot rápido":"Slot "+id).setOnCancelListener(d->back.run())
-            .setAdapter(ForjaPanels.options(this,id==7?new String[]{"Apagar"}:new String[]{"Renomear","Apagar"},
-                id==7?new String[]{"close"}:new String[]{"key","close"}),(d,i)->{
-                if(i==0&&id!=7){
+            .setAdapter(ForjaPanels.options(this,id==7?new String[]{"Exportar","Apagar"}:new String[]{"Exportar","Renomear","Apagar"},
+                id==7?new String[]{"folder","close"}:new String[]{"folder","key","close"}),(d,i)->{
+                if(i==0){pick109(id);return;}
+                if(i==1&&id!=7){
                     EditText field=new EditText(this);field.setSingleLine(true);field.setText(prefs.getString(label(id),""));
                     field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(48)});
                     dialog(this).setTitle("Renomear").setView(field).setOnCancelListener(x->back.run())
@@ -389,7 +451,90 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         for(String scope:new String[]{game,system,"global"})if(prefs.contains(scope+"."+key))return prefs.getInt(scope+"."+key,fallback);
         return fallback;
     }
+    private static final String[] SCREEN109={"width109","height109","x109","y109","lock109"};
+    private int[] screenValues109(String scope){
+        int[] values={100,100,0,0,1};
+        for(String level:new String[]{"global",system,game}){
+            for(int i=0;i<values.length;i++)values[i]=prefs.getInt(level+"."+SCREEN109[i],values[i]);
+            if(level.equals(scope))break;
+        }
+        return values;
+    }
+    private void screenEditor109(String scope){
+        pauseMenu();
+        int[] v=screenValues109(scope);
+        Dialog window=new Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        FrameLayout area=new FrameLayout(this);
+        LinearLayout bar=new LinearLayout(this);
+        bar.setBackgroundColor(0xcc111111);
+        HorizontalScrollView scroll=new HorizontalScrollView(this);
+        scroll.addView(bar);
+        area.addView(scroll,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+        TextView status=new TextView(this);status.setTextColor(Color.WHITE);
+        status.setPadding(12,8,12,8);status.setBackgroundColor(0xaa000000);
+        area.addView(status);
+        String[] actions={"Largura","−","+","Vincular","Restaurar","Herdar","Cancelar","Salvar"};
+        Button[] buttons=new Button[actions.length];
+        int[] axis={0};
+        Runnable preview=()->{
+            session.screen109=v.clone();
+            session.worker.post(session::draw);
+            status.setText("Arraste para mover   "+v[0]+"% × "+v[1]+"%   X "+v[2]+"%   Y "+v[3]+"%");
+            buttons[0].setText(axis[0]==0?"Largura":"Altura");
+            buttons[3].setText(v[4]==1?"Desvincular":"Vincular");
+        };
+        for(int i=0;i<actions.length;i++){
+            int id=i;
+            Button b=buttons[i]=new Button(this);
+            b.setText(actions[i]);b.setTextColor(0xffffcc66);b.setAllCaps(false);
+            bar.addView(b);
+            b.setOnClickListener(view->{
+                int a=axis[0];
+                switch(id){
+                    case 0:axis[0]=1-a;break;
+                    case 1:case 2:{
+                        int change=id==1?-5:5;
+                        int other=1-a;
+                        int next=v[a]+change;
+                        int linked=Math.round((float)v[other]*next/v[a]);
+                        if(next<25||next>200||v[4]==1&&(linked<25||linked>200))return;
+                        v[a]=next;if(v[4]==1)v[other]=linked;break;
+                    }
+                    case 3:v[4]=1-v[4];break;
+                    case 4:System.arraycopy(new int[]{100,100,0,0,1},0,v,0,5);break;
+                    case 5:case 7:{
+                        SharedPreferences.Editor e=prefs.edit();
+                        for(int k=0;k<v.length;k++){
+                            String key=scope+"."+SCREEN109[k];
+                            if(id==5)e.remove(key);else e.putInt(key,v[k]);
+                        }
+                        e.apply();window.dismiss();return;
+                    }
+                    case 6:window.dismiss();return;
+                }
+                preview.run();
+            });
+        }
+        float[] start=new float[4];
+        area.setOnTouchListener((view,event)->{
+            if(event.getActionMasked()==MotionEvent.ACTION_DOWN){
+                start[0]=event.getX();start[1]=event.getY();start[2]=v[2];start[3]=v[3];
+            }else if(event.getActionMasked()==MotionEvent.ACTION_MOVE){
+                int x=Math.round(start[2]+100*(event.getX()-start[0])/view.getWidth());
+                int y=Math.round(start[3]+100*(event.getY()-start[1])/view.getHeight());
+                x=Math.max(-75,Math.min(75,x));y=Math.max(-75,Math.min(75,y));
+                if(x!=v[2]||y!=v[3]){v[2]=x;v[3]=y;preview.run();}
+            }
+            return true;
+        });
+        window.setContentView(area);
+        window.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        window.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.setOnDismissListener(d->{if(!ending){apply();session.worker.post(session::draw);settings(scope);}});
+        window.show();preview.run();
+    }
     private void apply(){
+        session.screen109=screenValues109(game);
         int preset=setting("preset",getIntent().getIntExtra("preset",1));
         session.muted=setting("mute",0)==1;session.volume=setting("volume",100);session.speed=setting("speed",100);
         session.light=preset==0;session.aspect=setting("aspect",0);session.smooth=setting("filter",preset==2?1:0)==1;session.position=setting("pos",0);
@@ -417,23 +562,24 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private void settings(String scope){
         pauseMenu();Runnable back=()->settings(scope);
         String[] names={"Predefinição","Proporção","Filtro","Posição","Região ao abrir","Volume","Silenciar",
-            "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles","Sensibilidade do analógico","Zona morta do analógico","Editar layout dos controles"};
+            "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles","Sensibilidade do analógico","Zona morta do analógico","Editar layout dos controles","Editor de tela"};
         if(n64){names[15]="Resolução interna ao abrir";names[16]="Memória ao abrir";}
         ArrayList<String> rows=new ArrayList<>(Arrays.asList(names));
         if(n64)rows.remove(names[4]);else{rows.remove(names[18]);rows.remove(names[19]);}
         if(!system.equals("nes")&&!n64)rows.remove(names[16]);
         if(scope.equals(game))rows.remove(names[17]);else rows.remove(names[20]);
         String[] symbols={"flash","screen","screen","screen","globe","sound","mute","flash","folderopen","key",
-            "key","eye","eye","key","settings","screen","chip","settings","key","key","settings"};
+            "key","eye","eye","key","settings","screen","chip","settings","key","key","settings","screen"};
         String[] rowIcons=new String[rows.size()];
         for(int i=0;i<rows.size();i++)rowIcons[i]=symbols[Arrays.asList(names).indexOf(rows.get(i))];
         dialog(this).setTitle(scope.equals(game)?"Configurações do jogo":scope.equals(system)?system.toUpperCase(Locale.ROOT):"Configurações gerais")
             .setAdapter(ForjaPanels.options(this,rows.toArray(new String[0]),rowIcons),(d,index)->{
                 int i=Arrays.asList(names).indexOf(rows.get(index));
                 switch(i){
+                    case 21:screenEditor109(scope);break;
                     case 20:edit();break;
                     case 0:choice(scope,"preset",names[i],new String[]{"Leve • exibição reduzida","Padrão • pixels originais","Alta • suavização"},null,back);break;
-                    case 1:choice(scope,"aspect",names[i],new String[]{"Original","4:3","Preenchimento"},null,back);break;
+                    case 1:choice(scope,"aspect",names[i],new String[]{"Original","4:3","Preenchimento","1:1","5:4","16:9","16:10"},null,back);break;
                     case 2:choice(scope,"filter",names[i],new String[]{"Original","Suavizado"},null,back);break;
                     case 3:choice(scope,"pos",names[i],new String[]{"Centro","Topo","Base"},null,back);break;
                     case 4:choice(scope,"region",names[i],new String[]{"Automática","NTSC","PAL"},null,back);break;
