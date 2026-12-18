@@ -4,6 +4,7 @@ Atualizado em 18/12/2026. Testes físicos relatados com 1.0.8 no segundo aparelh
 
 ## Verificações para a 1.0.9
 
+- Pulsação global em 0/5/7/10/15%. Testar toque, diagonal, deslizamento, cancelamento, pausa e três dedos. Conferir os cinco modelos, botões extras, perfis, sequência de seis comandos e retorno ao tamanho inicial. O teste Android de NES/SNES verifica a troca de direção e o cancelamento.
 - N64 e SNES exibiram nomes sem capas mesmo com dados limpos e nova pasta. O fluxo anterior de capas locais automáticas atendia VN/RPGM. Testar consulta individual e em lote, reinício offline, imagem vizinha e preservação de capa manual. Não repetir limpeza de dados.
 - Conferir posições do menu N64 em relação ao RPGM e verificar atalhos. Repetir 007 (três fases), Majora’s Mask e saves de South Park que funcionaram na 1.0.8.
 - Abrir estado exportado após renomear. Rejeitar outro jogo, arquivo truncado ou com bytes extras. Confirmar que cancelar preserva sessão e slots.

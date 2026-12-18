@@ -1,3 +1,67 @@
+    // Visual feedback belongs to the drawing pass. Child bounds stay unchanged.
+    private final android.util.SparseArray<View> held109=new android.util.SparseArray<>();
+    private final Map<String,java.util.List<View>> directions109=new LinkedHashMap<>();
+    boolean cartridge109;
+    private final float pulse109=readPulse109();
+    private float readPulse109(){
+        android.util.AtomicFile f=new android.util.AtomicFile(new java.io.File(getContext().getFilesDir(),"pulse109"));
+        try(java.io.InputStream in=f.openRead()){
+            int n=in.read();
+            if(n==0||n==5||n==7||n==10||n==15)return 1f+n*.01f;
+        }catch(java.io.IOException ignored){}
+        return 1.07f;
+    }
+    void direction109(String source,java.util.List<View> keys){
+        if(keys==null||keys.isEmpty()){
+            if(directions109.remove(source)!=null)invalidate();
+        }else if(!keys.equals(directions109.get(source))){
+            directions109.put(source,keys);invalidate();
+        }
+    }
+    void clearPulse109(){
+        held109.clear();directions109.clear();invalidate();
+    }
+    @Override public void onWindowFocusChanged(boolean focus){
+        super.onWindowFocusChanged(focus);
+        if(!focus)clearPulse109();
+    }
+    @Override public boolean dispatchTouchEvent(MotionEvent e){
+        int action=e.getActionMasked(),index=e.getActionIndex();
+        if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_CANCEL)clearPulse109();
+        if(!editing&&pulse109>1f&&(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN)){
+            float x=e.getX(index),y=e.getY(index);
+            for(int i=getChildCount()-1;i>=0;i--){
+                View child=getChildAt(i);
+                Item item=items.get(child);
+                if(item==null||child.getVisibility()!=VISIBLE||!child.isEnabled()||
+                    x<child.getLeft()||x>=child.getRight()||y<child.getTop()||y>=child.getBottom())continue;
+                if(!cartridge109||!java.util.Arrays.asList("left","up","right","down").contains(item.id)){
+                    held109.put(e.getPointerId(index),child);invalidate();
+                }
+                break;
+            }
+        }
+        boolean handled=super.dispatchTouchEvent(e);
+        if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)clearPulse109();
+        else if(action==MotionEvent.ACTION_POINTER_UP||!handled){held109.remove(e.getPointerId(index));invalidate();}
+        return handled;
+    }
+    @Override protected boolean drawChild(Canvas canvas,View child,long time){
+        if(!editing&&pulse109>1f){
+            boolean active=held109.indexOfValue(child)>=0;
+            if(!active&&!directions109.isEmpty())for(java.util.List<View> keys:directions109.values()){
+                if(keys.contains(child)){active=true;break;}
+            }
+            if(active){
+                int save=canvas.save();
+                try{
+                    canvas.scale(pulse109,pulse109,child.getLeft()+child.getWidth()/2f,child.getTop()+child.getHeight()/2f);
+                    return super.drawChild(canvas,child,time);
+                }finally{canvas.restoreToCount(save);}
+            }
+        }
+        return super.drawChild(canvas,child,time);
+    }
     // One draft per editing session. No profile or input mapping is changed
     // until the user saves. A drag or slider gesture creates one undo step.
     private final java.util.LinkedHashSet<Item> selection=new java.util.LinkedHashSet<>();

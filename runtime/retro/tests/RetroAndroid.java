@@ -275,7 +275,12 @@ public final class RetroAndroid {
                 right.getLeft()-up.getLeft()+right.getWidth()/2f,right.getTop()-up.getTop()+right.getHeight()/2f,0);
             try{up.dispatchTouchEvent(move);}finally{move.recycle();}
             require(session.buttons==128,"Slide");
+            Object layout109=field(field(game,"overlay"),"layout");
+            Map<?,?> active109=(Map<?,?>)field(layout109,"directions109");
+            require(active109.size()==1&&active109.containsValue(Collections.singletonList(right)),"Pulse follows slide");
+            require(up.getScaleX()==1f&&right.getScaleY()==1f,"Child hit bounds unchanged");
             touch("Cima",MotionEvent.ACTION_CANCEL);
+            require(active109.isEmpty()&&session.buttons==0,"Cancel releases pulse and direction");
             for(int device:InputDevice.getDeviceIds()){
                 InputDevice d=InputDevice.getDevice(device);
                 if(d==null||d.isVirtual())continue;

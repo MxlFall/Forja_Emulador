@@ -8,7 +8,8 @@ Base 1.0.8 (6d0b445). Manter a versão assinada até autorização para outro AP
 - Índices locais contêm apenas títulos. Origem N64 e SNES em libretro-thumbnails/Nintendo_-_Nintendo_64 (ff0bade) e Nintendo_-_Super_Nintendo_Entertainment_System (3298e21), diretório Named_Boxarts. NES usa libretro/libretro-database, metadat/no-intro/Nintendo - Nintendo Entertainment System.dat de 14/11/2026, portanto pode haver nomes sem imagem. As imagens permanecem nos servidores de origem. Cache sujeito a descarte.
 - Menu dos consoles recupera Carregar rápido e Editar controles. Ações indisponíveis ficam esmaecidas. Editor de tela por escopo com arraste e ajuste de dimensões, opção de vincular e restaurar. Novas proporções em NES/SNES/N64.
 - Exportação de estado pelos extras do slot e abertura manual em Importados, mesmo após renomear. Apenas estados compatíveis do próprio Forja. Não substitui slots automaticamente. Usar arquivos confiáveis.
-- Sintaxe e testes locais parciais da interface passaram. Aguardar validação Android e repetir no aparelho. Ainda pendentes descoberta de saves em pastas, visibilidade segura da pasta, revisão de tradução, varredura, controles, combos e pulsar. Manter PS1 e PSP para depois.
+- Pulsar ao toque agora oferece 0, 5, 7, 10 e 15% em Aparência dos controles. O desenho nativo usa escala temporária sobre o canvas. O direcional dos consoles acompanha os botões ativos e cancela combos temporizados ao perder o toque. Testar no aparelho antes de considerar concluído.
+- Sintaxe e testes locais parciais da interface passaram. Aguardar validação Android e repetir no aparelho. Ainda pendentes descoberta de saves em pastas, visibilidade segura da pasta, revisão de tradução, varredura, controles, combos e testes físicos de pulsação. Manter PS1 e PSP para depois.
 
 ## 1.0.8 · Candidato validado, geração pessoal autorizada
 

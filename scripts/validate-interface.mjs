@@ -828,3 +828,16 @@ console.log('VN legacy runtime performance settings persistence validated');
   }
   console.log('Capas 1.0.9: títulos, regiões, aliases e ausência de correspondência.');
 }
+
+{
+  const start=source.indexOf('// BEGIN pulse109'),end=source.indexOf('// END pulse109');
+  assert.ok(start>0&&end>start);
+  const pulse=vm.runInNewContext(source.slice(start,end)+';pulseLevel109');
+  const prefix='global|Aparência dos controles|';
+  assert.equal(pulse({}),7);
+  assert.equal(pulse({[prefix+'Pulsar ao toque']:false,[prefix+'Intensidade da pulsação (%)']:15}),0);
+  for(const [from,to] of [[0,0],[5,5],[7,7],[10,10],[15,15],[8,7],[99,15],['inválido',7]]){
+    assert.equal(pulse({[prefix+'Intensidade da pulsação (%)']:from}),to);
+  }
+  console.log('Pulsação global • cinco níveis e migração das preferências.');
+}

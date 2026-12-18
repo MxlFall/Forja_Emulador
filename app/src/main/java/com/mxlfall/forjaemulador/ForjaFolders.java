@@ -2548,6 +2548,16 @@ public final class ForjaFolders {
             throw new java.io.IOException();
         }finally{if(bitmap!=null)bitmap.recycle();if(!tmp.delete())android.util.Log.w("Forja","Temporary cover could not be removed");}
     }
+    @JavascriptInterface public synchronized boolean setPulse109(int level){
+        if(closed||!(level==0||level==5||level==7||level==10||level==15))return false;
+        android.util.AtomicFile file=new android.util.AtomicFile(new File(activity.getFilesDir(),"pulse109"));
+        try(java.io.InputStream in=file.openRead()){if(in.read()==level)return true;}
+        catch(IOException missing){}
+        java.io.FileOutputStream out=null;
+        try{
+            out=file.startWrite();out.write(level);file.finishWrite(out);return true;
+        }catch(IOException failure){if(out!=null)file.failWrite(out);return false;}
+    }
     private final ExecutorService artWorker109=Executors.newSingleThreadExecutor();
     private final ConsoleArt109 art109=new ConsoleArt109();
     @JavascriptInterface public void previewConsole109(String system,String source,int index,boolean online,boolean refresh,String request){

@@ -13,6 +13,10 @@ def patch(name,src,replace):
             src=replace(src,key,key+'\n        if(engine==CommandEngine.N64)return new String[]{'+n64+'};\n        if(cartridge(engine))return java.util.Arrays.copyOf(new String[]{'+values+'},engine==CommandEngine.NES?8:12);')
         src=replace(src,'case "ok": return "confirm";','case "cu":case "cd":case "cl":case "cr":case "z":case "a":case "b":case "x":case "y":case "l":case "r":case "start":case "select":return id;\n            case "ok": return "confirm";')
     if name=="ForjaEngineOverlay":
+        src=replace(src,'layout=new ForjaControlLayout(activity,prefs);','layout=new ForjaControlLayout(activity,prefs);layout.cartridge109=ForjaProfileRules.cartridge(commandEngine);')
+        src=replace(src,'public void clearGamepad(){','public void clearGamepad(){layout.clearPulse109();')
+        src=replace(src,'v.animate().cancel();v.animate().scaleX(1.08f).scaleY(1.08f).setDuration(65).start();','')
+        src=replace(src,'v.animate().cancel();v.animate().scaleX(1f).scaleY(1f).setDuration(90).start();','')
         src=replace(src,'commandEngine="Visual Novel".equals(system)?','''commandEngine="n64".equals(system)?ForjaProfileRules.CommandEngine.N64:"nes".equals(system)?ForjaProfileRules.CommandEngine.NES:
             "snes".equals(system)?ForjaProfileRules.CommandEngine.SNES:"Visual Novel".equals(system)?''')
         # A directional pointer can move through more than one direction. Ownership
@@ -22,26 +26,30 @@ def patch(name,src,replace):
             view.setOnTouchListener((v,e)->{
                 int action=e.getActionMasked();
                 if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL){
-                    comboInput.release(source);return true;
+                    if(action==android.view.MotionEvent.ACTION_CANCEL&&touchTimed!=null)touchTimed.cancel(source);
+                    layout.direction109(source,null);comboInput.release(source);return true;
                 }
                 if(editing()||!visible||!activity.hasWindowFocus())return true;
                 float x=v.getLeft()+e.getX(),y=v.getTop()+e.getY();
                 String binding=snapshotDefinition(id);
                 if(ForjaProfileRules.timedComboValue(binding)){
                     if(action==android.view.MotionEvent.ACTION_DOWN){
+                        layout.direction109(source,java.util.Collections.singletonList(v));
                         ForjaProfileRules.TimedComboPlan plan=ForjaProfileRules.resolveTimedCombo(commandEngine,binding,comboKeys);
                         if(plan!=null)touchTimed.start(source,plan.keys,plan.holds,plan.gaps);
                     }
                     return true;
                 }
+                java.util.ArrayList<View> pressed=new java.util.ArrayList<>(2);
                 java.util.ArrayList<String> parts=new java.util.ArrayList<>();
                 for(String dir:new String[]{"left","up","right","down"}){
                     View key=buttons.get(dir);
                     if(key==null||key.getVisibility()!=VISIBLE)continue;
                     float dx=Math.abs(x-key.getLeft()-key.getWidth()/2f),dy=Math.abs(y-key.getTop()-key.getHeight()/2f);
-                    if(dx<=key.getWidth()*.52f&&dy<=key.getHeight()*.52f){parts.clear();parts.add(snapshotDefinition(dir));break;}
-                    if(dx<=key.getWidth()*.94f&&dy<=key.getHeight()*.94f)parts.add(snapshotDefinition(dir));
+                    if(dx<=key.getWidth()*.52f&&dy<=key.getHeight()*.52f){pressed.clear();pressed.add(key);parts.clear();parts.add(snapshotDefinition(dir));break;}
+                    if(dx<=key.getWidth()*.94f&&dy<=key.getHeight()*.94f){pressed.add(key);parts.add(snapshotDefinition(dir));}
                 }
+                layout.direction109(source,pressed);
                 comboInput.replace(source,ForjaProfileRules.gameCommandCodes(commandEngine,android.text.TextUtils.join(",",parts),comboKeys));
                 return true;
             });
