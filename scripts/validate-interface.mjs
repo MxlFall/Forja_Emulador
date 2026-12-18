@@ -232,6 +232,8 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   vm.runInContext("scanRequest53='108';scanMode121='forja';scanMinimized108=true",ctx);
   ctx.window.ForjaScanProgress107('108','Identificando',false,3,8);
   assert.equal(vm.runInContext('scanPercent108()',ctx),37);
+  ctx.window.ForjaScanProgress107('108','Identificando',false,8,8);
+  assert.equal(vm.runInContext('scanPercent108()',ctx),null,'Arquivos restantes ainda precisam ser conferidos');
   const verified={...game,sha106:'a'.repeat(64)};
   ctx.window.ForjaScanBatch108('old',[verified]);assert.equal(records.length,0);
   ctx.window.ForjaScanBatch108('108',[verified,verified]);assert.equal(records.length,1);
@@ -249,6 +251,17 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   assert.equal(vm.runInContext('scanPending108',ctx),null);
   assert.equal(vm.runInContext('scanRequest53',ctx),'');
   assert.equal(records.length,1,'Reabrir resultado não duplica jogo');
+  ctx.nativeOriginal38=new Map();ctx.originalKey38=g=>g.id;
+  records[0].nameEdited=true;records[0].name='Manual';
+  ctx.selected=records[0];ctx.progress106=()=>{};
+  let token109;
+  bridge.refreshGame109=(system,uri,request)=>{assert.equal(system,'vn');assert.equal(uri,game.uri);token109=request};
+  vm.runInContext("startNativeScan53('single109')",ctx);
+  ctx.window.ForjaNativeScanResult(token109,{groups:[{...verified,nativeTitle122:'Outro',nativeVersion122:'2'}]});
+  assert.equal(records[0].name,'Manual');assert.equal(records[0].version,'2');
+  vm.runInContext("startNativeScan53('single109')",ctx);
+  ctx.window.ForjaNativeScanResult(token109,{groups:[{...verified,sha106:'d'.repeat(64),nativeVersion122:'3'}]});
+  assert.equal(records[0].version,'2','Recusar arquivo trocado');
   vm.runInContext("scanRequest53='109';scanMode121='general';scanPending108=null;scanMinimized108=true",ctx);
   const many=Array.from({length:1500},(_,i)=>({...verified,uri:'content://test/game'+i}));
   ctx.window.ForjaScanFinalChunk108('old',[verified]);
@@ -840,4 +853,13 @@ console.log('VN legacy runtime performance settings persistence validated');
     assert.equal(pulse({[prefix+'Intensidade da pulsação (%)']:from}),to);
   }
   console.log('Pulsação global • cinco níveis e migração das preferências.');
+}
+
+{
+  const unique109=vm.runInNewContext(source.slice(syncStart,syncEnd)+';uniqueImports109');
+  const library=Array.from({length:1500},(_,i)=>({id:String(i),system:'n64',entryUri53:'uri:'+i}));
+  const additions=library.map(g=>({...g,id:'new'+g.id,entryUri53:'extra'+g.id}));
+  const pair=['a','b'].map(id=>({id,system:'snes',entryUri53:'zip',archiveMember60:id}));
+  assert.equal(unique109(library,[...library,...additions,...additions,...pair,...pair]).length,1502);
+  console.log('Importação • 1.500 jogos existentes, 1.500 novos, duplicatas e dois membros de um ZIP.');
 }

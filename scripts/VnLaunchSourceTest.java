@@ -52,6 +52,15 @@ public final class VnLaunchSourceTest {
         for(File folder:LocalGameDiscovery121.pcFolders(second,"vn"))
             LocalGameDiscovery121.discoverPc(folder,"vn",0,128,()->false,found);
         check(found.size()==1&&found.get(0).root.equals(direct),"direct game inside console folder");
+        File volume109=Files.createTempDirectory(root.toPath(),"visible").toFile();
+        File visible109=new File(volume109,"Documents/Forja");
+        check(new File(visible109,"PC/Visual Novel").mkdirs(),"create visible");
+        check(LocalGameDiscovery121.defaultLibraries(volume109).isEmpty(),"no unmarked visible library");
+        check(new File(visible109,"- Dados").mkdir(),"managed visible");
+        check(LocalGameDiscovery121.defaultLibraries(volume109).equals(java.util.List.of(visible109)),"visible library");
+        check(LocalGameDiscovery121.pcFolders(visible109,"vn").size()==1,"visible VN");
+        check(new File(volume109,"Documents/.Forja").mkdir(),"create hidden");
+        check(LocalGameDiscovery121.defaultLibraries(volume109).isEmpty(),"never merge two roots");
         File linked=Files.createTempDirectory(root.toPath(),"linked").toFile();
         Files.createSymbolicLink(new File(linked,".Forja").toPath(),library.toPath());
         check(LocalGameDiscovery121.defaultLibraries(linked).isEmpty(),"no symlink library");

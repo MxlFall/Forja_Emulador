@@ -56,10 +56,14 @@ final class LocalGameDiscovery121 {
     }
     // Without a selected SAF tree, only probe the two known library locations.
     // The caller has already verified read access to the mounted volume.
+    static boolean library109(String name){return ".Forja".equalsIgnoreCase(name)||"Forja".equalsIgnoreCase(name);}
     static List<File> defaultLibraries(File volume){
         List<File> libraries=new ArrayList<>();
         for(File parent:new File[]{PcGameValidator.directory(volume,"Documents"),volume}){
             File library=PcGameValidator.directory(parent,".Forja");
+            File visible=PcGameValidator.directory(parent,"Forja");
+            if(library!=null&&visible!=null)continue;
+            if(library==null&&visible!=null&&PcGameValidator.directory(visible,"- Dados")!=null)library=visible;
             if(library!=null&&library.canRead())libraries.add(library);
         }
         return libraries;
@@ -67,7 +71,7 @@ final class LocalGameDiscovery121 {
     // As in the original Forja, start from the console folders, never the
     // whole device. Also accept libraries with the console directly under .Forja.
     static List<File> pcFolders(File root,String system){
-        if(!safe(root)||!root.isDirectory()||!".Forja".equalsIgnoreCase(root.getName()))return Collections.emptyList();
+        if(!safe(root)||!root.isDirectory()||!library109(root.getName()))return Collections.emptyList();
         String folder="vn".equals(system)?"Visual Novel":"rpgm".equals(system)?"RPG Maker":null;
         if(folder==null)return Collections.emptyList();
         List<File> folders=new ArrayList<>();
