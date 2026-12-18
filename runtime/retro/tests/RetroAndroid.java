@@ -80,10 +80,26 @@ public final class RetroAndroid {
         }
         return false;
     }
+    private static boolean clickDialogRow(android.view.accessibility.AccessibilityNodeInfo label){
+        // Android ListView delegates ACTION_CLICK to the actual adapter item.
+        // Do not tap screen coordinates while the list is scrolling.
+        android.view.accessibility.AccessibilityNodeInfo node=android.view.accessibility.AccessibilityNodeInfo.obtain(label);
+        try{
+            for(int depth=0;node!=null&&depth<6;depth++){
+                CharSequence type=node.getClassName();
+                if(node.isScrollable()||(type!=null&&type.toString().endsWith("ListView")))return false;
+                if(node.isVisibleToUser()&&(node.getActions()&android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)!=0
+                    &&node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))return true;
+                android.view.accessibility.AccessibilityNodeInfo parent=node.getParent();
+                node.recycle();node=parent;
+            }
+            return false;
+        }finally{if(node!=null)node.recycle();}
+    }
     private void chooseDialogOption(String title,String label)throws Exception{
         UiAutomation automation=test.getUiAutomation();
-        long deadline=SystemClock.elapsedRealtime()+12000;
-        boolean sawTitle=false;
+        long deadline=SystemClock.elapsedRealtime()+15000;
+        boolean sawTitle=false,sawItem=false;
         while(SystemClock.elapsedRealtime()<deadline){
             android.view.accessibility.AccessibilityNodeInfo root=automation.getRootInActiveWindow();
             if(root!=null){
@@ -93,22 +109,20 @@ public final class RetroAndroid {
                         sawTitle=true;heading.recycle();
                         android.view.accessibility.AccessibilityNodeInfo item=exactText(root,label);
                         if(item!=null){
-                            Rect bounds=new Rect();
-                            try{item.getBoundsInScreen(bounds);}finally{item.recycle();}
-                            require(!bounds.isEmpty(),"Empty dialog row "+label);
-                            long now=SystemClock.uptimeMillis();
-                            MotionEvent down=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,bounds.exactCenterX(),bounds.exactCenterY(),0);
-                            MotionEvent up=MotionEvent.obtain(now,now+50,MotionEvent.ACTION_UP,bounds.exactCenterX(),bounds.exactCenterY(),0);
-                            try{test.sendPointerSync(down);test.sendPointerSync(up);}finally{down.recycle();up.recycle();}
-                            return;
-                        }
-                        scrollDialog(root);
+                            sawItem=true;
+                            boolean accepted;
+                            try{accepted=clickDialogRow(item);}finally{item.recycle();}
+                            if(accepted){
+                                android.util.Log.i("ForjaRetro","Activated dialog row: "+label);
+                                test.waitForIdleSync();return;
+                            }
+                        }else scrollDialog(root);
                     }
                 }finally{root.recycle();}
             }
-            Thread.sleep(200);
+            Thread.sleep(250);
         }
-        throw new AssertionError(sawTitle?"Missing dialog option "+label:"Missing dialog "+title);
+        throw new AssertionError(sawItem?"Dialog row not actionable "+label:sawTitle?"Missing dialog option "+label:"Missing dialog "+title);
     }
     private void touch(String name,int action){
         View v=key(name);
@@ -286,9 +300,16 @@ public final class RetroAndroid {
         click("Forja");click("Silenciar");
         require(session.muted,"Mute");click("Forja");click("Ativar som");
         require(!session.muted,"Unmute");
+        ForjaEngineOverlay editorOverlay=(ForjaEngineOverlay)field(game,"overlay");
+        ForjaProfileMenu editorProfiles=(ForjaProfileMenu)field(editorOverlay,"profiles");
+        waitUntil(()->ui(()->!editorProfiles.busy()),"Profile readiness before editor");
+        require(ui(()->!(Boolean)field(editorOverlay,"universal")),"Universal profile must be inactive for editing");
         click("Forja");click("Config. jogo");
         chooseDialogOption("Configurações do jogo","Editar layout dos controles");
-        waitUntil(()->ui(()->((ForjaEngineOverlay)field(game,"overlay")).editing()),"Open layout editor");
+        long editorDeadline=SystemClock.elapsedRealtime()+8000;
+        while(!ui(editorOverlay::editing)&&SystemClock.elapsedRealtime()<editorDeadline)Thread.sleep(100);
+        require(ui(editorOverlay::editing),"Open layout editor; "+ui(()->"profileBusy="+editorProfiles.busy()
+            +" universal="+field(editorOverlay,"universal")+" inMenu="+field(game,"inMenu")+" focused="+game.hasWindowFocus()));
         ui(()->{
             ForjaEngineOverlay overlay=(ForjaEngineOverlay)field(game,"overlay");
             require(overlay.editing(),"Layout");
