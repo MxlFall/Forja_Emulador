@@ -110,7 +110,7 @@ jobs:
           ready() {
             case "$1" in
               platform-tools) [[ -x "$sdk/platform-tools/adb" ]] && "$sdk/platform-tools/adb" version >/dev/null 2>&1 ;;
-              emulator) [[ -x "$sdk/emulator/emulator" ]] && "$sdk/emulator/emulator" -version >/dev/null 2>&1 ;;
+              emulator) [[ -x "$sdk/emulator/emulator" && -s "$sdk/emulator/package.xml" ]] ;;
               'system-images;android-29;google_apis;x86_64')
                 local image="$sdk/system-images/android-29/google_apis/x86_64"
                 [[ -s "$image/package.xml" && -s "$image/system.img" && -s "$image/ramdisk.img" ]] ;;
@@ -131,6 +131,24 @@ jobs:
           install_package platform-tools
           install_package emulator
           install_package 'system-images;android-29;google_apis;x86_64'
+          # sdkmanager can finish successfully even when the version-only query exits nonzero.
+          # Record its actual output, and use the AVD listing and actual boot as functional checks.
+          if ! "$sdk/emulator/emulator" -version; then
+            echo "::warning::Consulta de versão do emulador retornou código não-zero; validar o AVD."
+            ldd "$sdk/emulator/emulator" || true
+          fi
+          avdmanager="$(dirname "$manager")/avdmanager"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          # Both Java avdmanager and emulator must use the same explicit location.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/forja-android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$avdmanager" create avd --force --name forja29 --package "system-images;android-29;google_apis;x86_64" --path "$ANDROID_AVD_HOME/forja29.avd"
+          test -s "$ANDROID_AVD_HOME/forja29.ini"
+          test -s "$ANDROID_AVD_HOME/forja29.avd/config.ini"
+          "$sdk/emulator/emulator" -list-avds | grep -Fx forja29
       - name: Reutilizar bibliotecas nativas verificadas
         id: rar5-cache
         uses: actions/cache@v4
@@ -276,20 +294,13 @@ jobs:
           set -euo pipefail
           gradle --no-daemon :app:assembleDebugAndroidTest
           sdk="$ANDROID_HOME"
-          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
-          if [[ ! -x "$manager" ]]; then manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"; fi
-          avdmanager="$(dirname "$manager")/avdmanager"
           test -x "$sdk/platform-tools/adb"
           test -x "$sdk/emulator/emulator"
           test -s "$sdk/system-images/android-29/google_apis/x86_64/system.img"
-          test -e /dev/kvm
-          sudo chmod a+rw /dev/kvm
-          # Both Java avdmanager and emulator must use the same explicit location.
+          # Reuse the AVD created and checked before the expensive native build.
           export ANDROID_USER_HOME="$RUNNER_TEMP/forja-android-user"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           unset ANDROID_SDK_HOME
-          mkdir -p "$ANDROID_AVD_HOME"
-          printf 'no\n' | "$avdmanager" create avd --force --name forja29 --package "system-images;android-29;google_apis;x86_64" --path "$ANDROID_AVD_HOME/forja29.avd"
           test -s "$ANDROID_AVD_HOME/forja29.ini"
           test -s "$ANDROID_AVD_HOME/forja29.avd/config.ini"
           "$sdk/emulator/emulator" -list-avds | grep -Fx forja29
