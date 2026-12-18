@@ -18,7 +18,7 @@ Atualizado em 18/12/2026. Base física mais recente relatada: APK 1.0.7 (v8). Ba
 | F-10 | N64: GoldenEye 007 e Zelda lentos/travando mesmo em Leve; South Park permitiu concluir primeiro nível | Otimizações em código; sem FPS físico medido | Medir cadência, áudio e tempo de quadro no mesmo aparelho e jogo antes/depois, sem sacrificar compatibilidade |
 | F-11 | Analógico muito sensível em GoldenEye 007 | Ajustes de sensibilidade/zona morta em código; reteste | Ajustar sem alterar padrão original nem diagonais; preservar herança jogo/console/geral |
 | F-12 | Salvamento rápido pelo menu Forja oculta controles; toques continuam funcionando e podem fazê-los reaparecer | Retorno de controles visíveis após salvamento rápido validado no Android 10 x86_64 sintético NES/SNES (50278094973); outros casos/reteste físico ainda abertos | Testar visíveis e intencionalmente ocultos: salvar rápido, carregar, cancelar, captura, sair do menu, repetir várias vezes; confirmar slot e imagem salvos, sem tocar para redesenhar |
-| F-13 | Possível desaparecimento de saves, slots e configurações internas após limpar dados do APK (VN/RPGM, 1.0.7); outros motores não conferidos | Proteções de backup/restauração e fallback sintético aprovados em CI; roundtrip Long/StringSet corrigido e aguarda nova CI; aviso de backup reforçado; causa física ainda desconhecida | Com jogos descartáveis, guardar dados externos verificados, limpar dados, reautorizar e buscar, recuperar saves/slots/miniaturas/configs/perfis/traduções; testar Ren’Py 7/8, RPGM e cartuchos. Nunca limpar dados reais para teste sem backup independente |
+| F-13 | Possível desaparecimento de saves, slots e configurações internas após limpar dados do APK (VN/RPGM, 1.0.7); outros motores não conferidos | Proteções de backup/restauração e fallback sintético aprovados em CI; roundtrip Long/StringSet (inclusive vazio) aprovado na instrumentação 50349122111; aviso de backup reforçado; causa física ainda desconhecida | Com jogos descartáveis, guardar dados externos verificados, limpar dados, reautorizar e buscar, recuperar saves/slots/miniaturas/configs/perfis/traduções; testar Ren’Py 7/8, RPGM e cartuchos. Nunca limpar dados reais para teste sem backup independente |
 | F-14 | Interface/organização divergente do Hatchable e ferramentas sem integração funcional, relatadas em APKs iniciais | Revisão contínua; escopo exato das ferramentas não confirmado | Conferir cada ação disponível por motor, comparar organização aprovada, omitir ferramentas não suportadas, sem botões decorativos |
 
 ## Validação agrupada antes de autorizar novo APK
@@ -37,7 +37,7 @@ Atualizado em 18/12/2026. Base física mais recente relatada: APK 1.0.7 (v8). Ba
 - Desempenho do N64 não tem medições físicas de FPS registradas. Não inventar resultados.
 - Ideias futuras ficam em PLANEJAMENTO_FUTURO.md; esta lista separa relatos concretos de testes preventivos.
 - A cada relato novo, registrar sintoma, versão/aparelho/motor quando conhecidos, ação para reproduzir, evidência, correção e resultado de reteste. Atualizar o registro junto ao conjunto de correções, não a cada microcommit.
-- APK pessoal permanece adiado. Preservar visual, motores, assinatura e dados. Não alterar o Forja antigo.
+- APK pessoal permanece aguardando autorização após CI verde. Preservar visual, motores, assinatura e dados. Não alterar o Forja antigo.
 
 
 ## Revisão adicional — varredura e catálogo (17/12/2026)
@@ -66,3 +66,7 @@ Atualizado em 18/12/2026. Base física mais recente relatada: APK 1.0.7 (v8). Ba
 ## Revisão adicional — ícones e preparação da validação
 - F-14: componente compartilhado de opções secundárias com arte vetorial do menu, aplicado às configurações e ações de slots dos cartuchos. Ícones de categoria provisórios onde ainda não há arte específica. Não cobre ainda todos os submenus PC/WebView.
 - Atualizada instrumentação que ainda esperava a grade antiga: posições, callbacks reais, espaços sem ação, rótulo PC, opções com ícones e recursos não vazios. Testes ainda não executados. Nenhum APK, main intacta.
+
+## Validação final 1.0.8 pós-vistoria — 18/12/2026
+- Código `e0d356714990fed3e4d52d4877f5ce366e6b19d0`: [CI Android 50349122111](https://github.com/MxlFall/Forja_Emulador/actions/runs/50349122111) e [quatro grupos 50349122087](https://github.com/MxlFall/Forja_Emulador/actions/runs/50349122087) verdes. F-12 e F-14: editor de layout aberto por ação acessível real nos testes NES/SNES; preservada verificação da abertura, do cancelamento do rascunho e dos controles após quick save. F-13: testes sintéticos do cofre, incluindo Long, StringSet vazio e não vazio, fallback e proteção contra geração inválida, aprovados. Nenhum encerramento de relato físico por estes resultados.
+- Os checklists anteriores incluem critérios de teste em aparelho que a CI não substitui. Priorizar backup independente, dados descartáveis, atualização assinada, descoberta interna/SD e reteste dos relatos antes de considerar a 1.0.8 plenamente confirmada no Moto E7.

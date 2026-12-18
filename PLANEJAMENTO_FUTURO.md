@@ -53,7 +53,7 @@ Base confirmada em NES/SNES/N64: proporção Original (informada pelo núcleo ou
 
 ## 4. Multiplayer e conectividade
 
-- [ ] Validar multiplayer local e atribuição independente de jogadores; meta de até quatro controles físicos onde suportado.
+- [ ] Completar multiplayer local e validar atribuição independente de jogadores; meta de até quatro controles físicos onde suportado. Conferido em 18/12/2026: há detecção/associação na interface, mas em main e no candidato 1.0.8 `runtime/retro/frontend.cpp` aceita somente a primeira porta; jogadores adicionais não chegam ao núcleo. Implementar roteamento por porta e testar no grupo futuro, sem alterar o candidato atual.
 - [ ] Avaliar Multitap conforme o console.
 - [ ] Planejar integração com Martelo, futuro aplicativo de controle remoto.
 - [ ] Avaliar multiplayer por Wi-Fi local.

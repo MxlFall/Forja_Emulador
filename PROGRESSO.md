@@ -1,12 +1,23 @@
 # Forja — Progresso e continuidade
 
-## 1.0.8 · Correções pós-vistoria e validação final (em andamento)
+## 1.0.8 · Candidato validado, aguardando autorização do APK pessoal
 
 Branch `forja/update-108`. APK pessoal adiado por decisão do proprietário. Não integrar novos consoles antes de estabilizar a base e receber autorização. A cada mensagem sobre o Forja, conferir GitHub e continuar trabalho real. **Trabalhar em conjuntos amplos e coerentes**, enviando os commits relacionados com segurança; não disparar Actions a cada pequena alteração. Revisar o conjunto, validar em conjunto, corrigir erros e gerar APK somente com autorização. Nenhuma alteração no Forja antigo.
 
 Registro central de relatos e critérios de encerramento: [REGRESSOES.md](REGRESSOES.md). Consultar e atualizar junto aos pacotes de trabalho; não depender apenas de memória de conversas.
 
-### Validação integrada aprovada — 18/12/2026
+### Resultado final pós-vistoria — 18/12/2026
+
+- **Código candidato:** `e0d356714990fed3e4d52d4877f5ce366e6b19d0`, versão 1.0.8, versionCode 9; main ainda intacta.
+- [Pré-validação por grupos](https://github.com/MxlFall/Forja_Emulador/actions/runs/50349122087) e [validação Android integrada](https://github.com/MxlFall/Forja_Emulador/actions/runs/50349122111): concluídas com sucesso. Compilação, verificação do APK, auditoria de dependências e testes aprovados.
+- A execução intermediária 50346141839 falhou na abertura do editor de controles. O teste foi corrigido para acionar o item real do diálogo por acessibilidade, verificar prontidão e aguardar a abertura efetiva, sem retirar a asserção nem modificar o editor de produção. Os logs da nova execução confirmam o acionamento em NES e SNES e `forja_block7=PASS` / `INSTRUMENTATION_CODE: -1`.
+- A instrumentação em Android 10/x86_64 verificou também o cofre: recuperação exata de Long, StringSet, conjunto vazio e fallback de gerações com dados sintéticos. NES, SNES e N64 executaram; Ren'Py 7/8, RPG Maker MV/MZ e RGSS1–3 passaram no ensaio automatizado de motores, incluindo restauração do launcher.
+- APKs internos de depuração: universal 404.631.374 bytes; ARM 32/64 **256.048.075 bytes**. Verificação da presença dos motores nas duas ABIs aprovada. [Inventário de licenças](https://github.com/MxlFall/Forja_Emulador/actions/runs/50349122111/artifacts/17252315746), sujeito à expiração. Nenhum APK pessoal foi publicado; tamanho, assinatura definitiva e instalação ARM ainda devem ser conferidos no fluxo pessoal.
+- Multiplayer: a interface tem atribuição de jogadores e detecção de gamepads, mas o frontend de cartuchos de ambas as branches retorna zero em portas diferentes da primeira. Não confundir isso com multiplayer funcional. Completar roteamento independente e testar fisicamente no grupo futuro já planejado, sem acrescentá-lo a esta versão.
+- F-13 (dados reais), desempenho Moto E7, SD, gamepads físicos, bibliotecas grandes e outras regressões dependentes de aparelho continuam abertas. Nunca limpar dados reais sem backup independente.
+- **Próxima decisão do proprietário:** autorizar geração pessoal 1.0.8. Após autorização, integrar somente o conteúdo candidato validado e documentação à main, conferir a CI correspondente e executar workflow pessoal ARM 32/64, assinatura permanente e ZIP criptografado; manter bloqueio de redistribuição. Sem novas funções antes deste APK.
+
+### Validação integrada anterior — 18/12/2026
 
 - **Commit de código validado:** `0caec03df14f41f6f94abebcc973325d0edc02e2` na branch `forja/update-108`. Main permaneceu intacta.
 - [Prevalidação por grupos](https://github.com/MxlFall/Forja_Emulador/actions/runs/50278094892): armazenamento/identidade, metadados de cartuchos, saves/continuidade, interface/controles — quatro grupos verdes.
@@ -45,7 +56,7 @@ Relatório do Claude recebido: três páginas, leitura parcial de documentação
 - Capas: proporções independentes, fallback original, extensão sem distinção de maiúsculas/minúsculas, tentar próxima imagem válida se mais recente estiver corrompida. Não remover original ao remover personalizada. Revisar sincronização e remoção explícita.
 - Dados: evitar sobrescrever backup com escopo ausente e configurações antes da recuperação; manter geração protegida, manifesto anterior como alternativa, Ren'Py 7/8 independentes, vínculo durante reinício RPGM. Restauração ainda conservadora: não mescla conjuntos de slots já existentes; investigar recuperação parcial e fontes geradas de RPGM. A alternativa de manifesto verifica estrutura, presença de blobs e SHA dos arquivos a restaurar antes de publicar; fallback por corrupção implementado; a instrumentação Android passou, mas casos físicos e recuperação integral seguem pendentes.
 - Sincronização: fila deduplicada no launcher, apenas um pedido nativo ativo, prioridade ao selecionado, pausa durante escaneamento/jogo e liberação em sucesso/erro. Evita milhares de tarefas no worker. Falhas precisam ser reavaliadas, inclusive alteração de autorização e encerramento de Activity. Não sobrescrever configuração externa incompatível.
-- Testes isolados executados: sintaxe JS; progresso/lotes/duplicatas e fragmentação de 1500 registros; preservação de edições; fallback de capas; fila de 1500 jogos com prioridade e resposta obsoleta ignorada. Regressões registradas no script de validação. **CI completa e compilação Android aprovadas em 18/12/2026; testes físicos e vistoria independente ainda pendentes**.
+- Testes isolados executados: sintaxe JS; progresso/lotes/duplicatas e fragmentação de 1500 registros; preservação de edições; fallback de capas; fila de 1500 jogos com prioridade e resposta obsoleta ignorada. Regressões registradas no script de validação. **CI completa e compilação Android aprovadas em 18/12/2026; vistoria parcial recebida e tratada; testes físicos ainda pendentes**.
 
 Busca minimizada concluída libera operações e conserva o resultado para consulta; teste isolado aprovado. Grade nativa de menu alinhada ao layout combinado, editor de controles acessível nas configurações do jogo. Revisar recuperação, reconhecimento, catálogo de ROMs, sincronização de capas e cobertura de menus na vistoria independente; não gerar APK pessoal antes da autorização.
 
