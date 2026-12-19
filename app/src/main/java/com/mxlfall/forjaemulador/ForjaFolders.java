@@ -827,6 +827,14 @@ public final class ForjaFolders {
         if(!original.startsWith("saf53:"+system+":")||original.length()>8192)throw new IOException("Identidade de cópia pública inválida");
         return "Jogo-"+key(system+"\n"+original);
     }
+    private boolean previousRootIdentity109(String id,String candidate){
+        if(candidate.equals(activity.getPreferences(0).getString("rootPublic109."+key(id),"")))return true;
+        try{
+            JSONArray aliases=new JSONArray(activity.getPreferences(0).getString("rootAlias109."+key(id),"[]"));
+            for(int i=0;i<aliases.length();i++)if(candidate.equals(aliases.getString(i)))return true;
+        }catch(Exception ignored){}
+        return false;
+    }
     @JavascriptInterface public boolean rootMigrationPending109(){return rootFreeze109;}
     private File rootParent109(RootMigration109.Plan plan)throws Exception{
         return resolveLocal121(DocumentsContract.buildDocumentUri(RootMigration109.AUTHORITY,plan.parent),roots121());
@@ -2336,7 +2344,7 @@ public final class ForjaFolders {
                 JSONObject data=new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
                 String sourceId=data.optString("gameId");
                 GameVault106 linked=linked106.get(id);
-                if(!sourceId.equals(id)&&((linked!=null&&linked.alias(sourceId))||sourceId.equals(activity.getPreferences(0).getString("rootPublic109."+key(id),"")))){
+                if(!sourceId.equals(id)&&((linked!=null&&linked.alias(sourceId))||previousRootIdentity109(id,sourceId))){
                     JSONObject c=data.getJSONObject("configuration");
                     if(!sourceId.equals(c.getString("gameId")))throw new IOException();
                     for(String scope:new String[]{"preferences","configuration","mappings","controlStyles"}){

@@ -1,6 +1,8 @@
 package com.mxlfall.forjaemulador;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -21,11 +23,12 @@ final class RootMigrationTransaction109 {
         RootMigration109.Recovery rename(File parent,RootMigrationJournal109 journal,File journalFile)throws Exception;
         void confirm(Uri parent,RootMigration109.Plan plan)throws Exception;
     }
-    private final Activity activity;
+    private final Context context;
+    private final SharedPreferences mainPreferences;
     private final File files,journalFile;
     private final Backend backend;
     RootMigrationTransaction109(Activity activity)throws IOException{
-        this(activity,new Backend(){
+        this(activity,activity.getPreferences(0),new Backend(){
             public boolean writable(Uri parent){return RootMigrationAndroid109.writable(activity.getContentResolver(),parent);}
             public RootMigration109.Recovery rename(File parent,RootMigrationJournal109 journal,File file)throws Exception{
                 return RootMigrationAndroid109.rename(activity,Uri.parse(journal.nextTree),parent,journal,file);
@@ -33,8 +36,8 @@ final class RootMigrationTransaction109 {
             public void confirm(Uri parent,RootMigration109.Plan plan)throws Exception{RootMigrationAndroid109.confirmRenamed(activity,parent,plan);}
         });
     }
-    RootMigrationTransaction109(Activity activity,Backend backend)throws IOException{
-        this.activity=activity;this.backend=Objects.requireNonNull(backend);files=activity.getFilesDir().getCanonicalFile();
+    RootMigrationTransaction109(Context context,SharedPreferences mainPreferences,Backend backend)throws IOException{
+        this.context=context;this.mainPreferences=mainPreferences;this.backend=Objects.requireNonNull(backend);files=context.getFilesDir().getCanonicalFile();
         journalFile=new File(files,"root-migration109");
     }
     File journalFile(){return journalFile;}
@@ -130,10 +133,10 @@ final class RootMigrationTransaction109 {
             if(move.required(files))p.moves.put(new JSONArray().put(entry.getKey()).put(entry.getValue()));
         }
         for(Map.Entry<String,String> entry:scopes.entrySet())for(String prefix:new String[]{"forja-touch-v1-","forja-pad-v1-"}){
-            JSONObject preferences=RootMigrationPrefsAndroid109.prepareControl(activity,prefix+entry.getKey(),prefix+entry.getValue());
+            JSONObject preferences=RootMigrationPrefsAndroid109.prepareControl(context,prefix+entry.getKey(),prefix+entry.getValue());
             if(preferences.getJSONObject("values").length()>0)p.controls.put(preferences);
         }
-        p.bindings=RootMigrationPrefsAndroid109.prepareBindings(activity.getPreferences(0),rows,plan,previous.toString(),parent.toString());
+        p.bindings=RootMigrationPrefsAndroid109.prepareBindings(mainPreferences,rows,plan,previous.toString(),parent.toString());
         p.edits.addAll(new RootMigrationMetadata109(rows,plan,previous,parent).prepare(files));
         RootMigrationFile109 profiles=profiles(links);if(profiles!=null)p.edits.add(profiles);
         return RootMigrationJournal109.create(plan,previous.toString(),parent.toString(),p.encode());
@@ -169,14 +172,14 @@ final class RootMigrationTransaction109 {
         backend.confirm(Uri.parse(journal.nextTree),journal.plan);
         if(journal.published)return journal;
         for(RootMigrationData109 move:moves(p,journal))move.move(files);
-        for(int i=0;i<p.controls.length();i++)RootMigrationPrefsAndroid109.applyControl(activity,p.controls.getJSONObject(i));
+        for(int i=0;i<p.controls.length();i++)RootMigrationPrefsAndroid109.applyControl(context,p.controls.getJSONObject(i));
         for(RootMigrationFile109 edit:p.edits){
             if(edit.source.equals("control-profiles/library.json")){
                 try(RandomAccessFile lock=new RandomAccessFile(new File(files,"control-profiles/library.lock"),"rw");
                     java.nio.channels.FileLock held=lock.getChannel().lock()){edit.apply(files);}
             }else edit.apply(files);
         }
-        RootMigrationPrefsAndroid109.applyBindings(activity.getPreferences(0),p.bindings);
+        RootMigrationPrefsAndroid109.applyBindings(mainPreferences,p.bindings);
         return journal.publish(parent,journalFile);
     }
     void acknowledge(File parent,RootMigrationJournal109 journal)throws Exception{

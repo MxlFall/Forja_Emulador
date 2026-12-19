@@ -57,3 +57,63 @@ assert.equal(cartNext.slots[cartTo][2],'save');
 assert.throws(()=>ctx.planRootLibrary109(cartState,[{...cartRows[0],member:'other'}],'.Forja','Forja'),/Identidade/);
 assert.throws(()=>ctx.planRootLibrary109({...cartState,games:[{...cartridge,entryUri53:'modified'}]},cartRows,'.Forja','Forja'),/Origem/);
 console.log('PASS root migration: library, controls, profiles, slots, translations, covers, history, external copies, collision and repeat');
+
+// Exercise the actual asynchronous launcher handshake with an in-memory
+// IndexedDB transaction fixture, including interruption between the two stores.
+const flowStart=source.indexOf('let rootMigrationBusy109=false');
+const flowEnd=source.indexOf('try{\nif(typeof window.ForjaFolders',flowStart);
+assert.ok(flowStart>=0&&flowEnd>flowStart);
+const event={token:'test-token',rows,oldName:'.Forja',newName:'Forja'};
+let raw=JSON.stringify(state),failWrite=false,records={'covers38':covers,'coverFolders38':{[from]:{handle:'fixture'}}};
+let overlay=null;
+const element=()=>({style:{},children:[],setAttribute(){},replaceChildren(){this.children=[]},appendChild(x){this.children.push(x)},remove(){overlay=null}});
+const bridgeCalls=[];
+const flow=vm.createContext({
+  window:{ForjaFolders:{
+    commitRootMigration109:(token,accept)=>bridgeCalls.push(['commit',token,accept]),
+    acknowledgeRootMigration109:token=>bridgeCalls.push(['ack',token]),
+    resumeRootMigration109:()=>{},authorizeRootRecovery109:()=>{}
+  }},
+  document:{querySelector:()=>overlay,createElement:element,body:{appendChild(x){overlay=x}}},
+  localStorage:{getItem:()=>raw,setItem:(k,v)=>{if(failWrite)throw Error('quota');raw=v}},
+  restoreTransaction80:work=>new Promise((resolve,reject)=>{
+    const pending=[],writes={};let aborted=false;
+    const st={get(key){const req={result:records[key]};pending.push(req);return req},put(value,key){writes[key]=value}};
+    work(st,{abort(){aborted=true;reject(Error('transaction aborted'))}});
+    queueMicrotask(()=>{
+      for(const req of pending)req.onsuccess?.();
+      if(!aborted){Object.assign(records,writes);resolve()}
+    });
+  })
+});
+vm.runInContext(code+source.slice(flowStart,flowEnd),flow);
+let completion=vm.runInContext('rootMigrationFlow109(()=>{})',flow);
+await flow.window.ForjaRootMigrationEvent109({...event,phase:'plan'});
+assert.deepEqual(bridgeCalls.at(-1),['commit',event.token,true]);
+assert.equal(JSON.parse(raw).games[0].id,from);
+assert.equal(records.covers38[from+'|1x1'],cover);
+failWrite=true;
+await flow.window.ForjaRootMigrationEvent109({...event,phase:'ready'});
+assert.equal(JSON.parse(raw).games[0].id,from);
+assert.equal(records.covers38[to+'|1x1'],cover);
+assert.equal(records.covers38[from+'|1x1'],undefined);
+assert.equal(records.coverFolders38[to].handle,'fixture');
+assert.equal(bridgeCalls.at(-1)[0],'commit','Native ack must wait for both stores');
+failWrite=false;
+await flow.window.ForjaRootMigrationEvent109({...event,phase:'ready'});
+assert.equal(JSON.parse(raw).games[0].id,to);
+assert.deepEqual(bridgeCalls.at(-1),['ack',event.token]);
+await flow.window.ForjaRootMigrationEvent109({phase:'complete',message:'OK'});
+assert.equal((await completion).complete,true);
+assert.equal(overlay,null);
+assert.equal(vm.runInContext('rootMigrationBusy109',flow),false);
+// Conflicting covers must refuse before native rename.
+raw=JSON.stringify(state);records={covers38:{...covers,[to+'|1x1']:{}},coverFolders38:{}};
+completion=vm.runInContext('rootMigrationFlow109(()=>{})',flow);
+await flow.window.ForjaRootMigrationEvent109({...event,phase:'plan'});
+assert.deepEqual(bridgeCalls.at(-1),['commit',event.token,false]);
+await flow.window.ForjaRootMigrationEvent109({phase:'cancelled',message:'cancelled'});
+assert.equal((await completion).complete,false);
+assert.equal(JSON.parse(raw).games[0].id,from);
+assert.ok(records.covers38[from+'|1x1']);
+console.log('PASS root migration handshake: preflight, cover/launcher interruption, replay, ack and conflicting covers');

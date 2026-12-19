@@ -108,7 +108,7 @@ final class RootMigrationPrefsAndroid109 {
             JSONObject row=rows.getJSONObject(i);
             String old=row.getString("from"),next=row.getString("to");
             String a=RootMigration109.digest(old),b=RootMigration109.digest(next);
-            for(String prefix:new String[]{"game.","rootPublic109."}){
+            for(String prefix:new String[]{"game.","rootPublic109.","rootAlias109."}){
                 String oldKey=prefix+a,newKey=prefix+b;
                 String value=prefs.getString(oldKey,null);
                 if(prefs.contains(newKey))throw new IOException("Vínculo de destino já existe");
@@ -117,6 +117,21 @@ final class RootMigrationPrefsAndroid109 {
                     if(value==null)value=old;
                     if(!value.startsWith("saf53:"+row.getString("system")+":")||value.length()>8192)
                         throw new IOException("Identidade de cópia pública inválida");
+                }else if(prefix.equals("rootAlias109.")){
+                    Set<String> aliases=new LinkedHashSet<>();
+                    JSONArray previous=value==null?new JSONArray():new JSONArray(value);
+                    for(int j=0;j<previous.length();j++){
+                        String alias=previous.getString(j);
+                        if(!alias.startsWith("saf53:"+row.getString("system")+":")||alias.length()>8192)
+                            throw new IOException("Identidade anterior inválida");
+                        aliases.add(alias);
+                    }
+                    String original=prefs.getString("rootPublic109."+a,old);
+                    if(!original.startsWith("saf53:"+row.getString("system")+":")||original.length()>8192)
+                        throw new IOException("Identidade anterior inválida");
+                    aliases.add(original);aliases.add(old);aliases.remove(next);
+                    if(aliases.size()>32)throw new IOException("Muitas identidades anteriores");
+                    value=new JSONArray(aliases).toString();
                 }
                 set(after,oldKey,null);set(after,newKey,value);
             }

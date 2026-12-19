@@ -219,9 +219,8 @@ public final class Block7Instrumentation extends Instrumentation {
         Files.write(new File(original,"save.data").toPath(),new byte[]{9,8,7});
         String prefix="forja-root-test-"+UUID.randomUUID()+"-";
         Set<String> prefs=new HashSet<>();
-        Activity sandbox=new Activity(){
+        android.content.Context sandbox=new android.content.ContextWrapper(context){
             @Override public File getFilesDir(){return privateDir;}
-            @Override public android.content.SharedPreferences getPreferences(int mode){return getSharedPreferences("main",mode);}
             @Override public android.content.SharedPreferences getSharedPreferences(String name,int mode){
                 String isolated=prefix+name;prefs.add(isolated);return context.getSharedPreferences(isolated,mode);
             }
@@ -245,7 +244,7 @@ public final class Block7Instrumentation extends Instrumentation {
             android.net.Uri source=android.provider.DocumentsContract.buildDocumentUriUsingTree(oldTree,plan.previous+"/Visual Novel/Game");
             android.net.Uri entry=android.provider.DocumentsContract.buildDocumentUriUsingTree(oldTree,plan.previous+"/Visual Novel/Game/Game.exe");
             String oldId=RootMigration109.gameId("vn",source.toString()),identity=RootMigration109.digest("fixture");
-            android.content.SharedPreferences main=sandbox.getPreferences(0);
+            android.content.SharedPreferences main=sandbox.getSharedPreferences("main",0);
             check(main.edit().putString("forjaTree",oldTree.toString()).putString("forjaRootId",plan.previous)
                 .putString("game."+RootMigration109.digest(oldId),identity).commit(),"Fixture prefs");
             JSONArray games=new JSONArray().put(new JSONObject().put("id",oldId).put("system","vn").put("sourceUri53",source.toString()).put("entryUri53",entry.toString()));
@@ -257,7 +256,7 @@ public final class Block7Instrumentation extends Instrumentation {
             String oldScope=RootMigration109.controlScopes("vn",source.toString()).get(0),nextScope=RootMigration109.controlScopes("vn",nextUri).get(0);
             android.content.SharedPreferences oldControl=sandbox.getSharedPreferences("forja-touch-v1-"+oldScope,0);
             check(oldControl.edit().putLong("long",1234567890123L).putStringSet("set",new HashSet<>()).putFloat("opacity",0.7f).commit(),"Typed fixture");
-            RootMigrationTransaction109 tx=new RootMigrationTransaction109(sandbox,backend);
+            RootMigrationTransaction109 tx=new RootMigrationTransaction109(sandbox,main,backend);
             RootMigrationJournal109 journal=tx.plan(plan,oldTree,parentTree,rows);
             // Simulate a process interruption immediately after physical rename.
             journal.prepare(parent,tx.journalFile());
@@ -274,6 +273,7 @@ public final class Block7Instrumentation extends Instrumentation {
             check(oldControl.getAll().isEmpty()&&nextControl.getLong("long",0)==1234567890123L&&nextControl.getStringSet("set",null).isEmpty(),"Controls not migrated");
             check(identity.equals(main.getString("game."+RootMigration109.digest(nextId),"")),"Game binding not migrated");
             check(!main.contains("game."+RootMigration109.digest(oldId)),"Old binding not removed");
+            check(new JSONArray(main.getString("rootAlias109."+RootMigration109.digest(nextId),"[]")).getString(0).equals(oldId),"Prior export identity not retained");
             tx.acknowledge(parent,recovered);
             check(!tx.journalFile().exists(),"Journal not acknowledged");
             check(Arrays.equals(Files.readAllBytes(new File(parent,"Forja/save.data").toPath()),new byte[]{9,8,7}),"Public save not preserved");
@@ -288,6 +288,9 @@ public final class Block7Instrumentation extends Instrumentation {
             JSONObject reverseRow=reverseRows.getJSONObject(0);
             File newest=new File(privateDir,RootMigration109.privateRoots("vn",reverseRow.getString("uri")).get("pc")+"/save.dat");
             check(Arrays.equals(Files.readAllBytes(newest.toPath()),new byte[]{1,2,3}),"Reverse lost current save");
+            JSONArray aliases=new JSONArray(main.getString("rootAlias109."+RootMigration109.digest(reverseRow.getString("to")),"[]"));
+            Set<String> priorIds=new HashSet<>();for(int i=0;i<aliases.length();i++)priorIds.add(aliases.getString(i));
+            check(priorIds.contains(oldId)&&priorIds.contains(nextId),"Reverse did not retain both export identities");
             tx.acknowledge(parent,reverseDone);
             check(new File(parent,".Forja/save.data").isFile()&&!tx.journalFile().exists(),"Reverse root");
         }finally{for(String name:prefs)context.deleteSharedPreferences(name);}
