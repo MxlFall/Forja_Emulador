@@ -113,3 +113,10 @@ A simulação não representa execução do núcleo em cada variante de Ren’Py
 - Regressão relatada: botões opostos multiplicavam atalhos e, nos cartuchos, o de mostrar sumia junto com o de ocultar. Implementada a unificação e a migração de perfis em todos os motores ativos (ver PROGRESSO.md). Validar fisicamente: adicionar somente um atalho, alternar duas vezes, reabrir editor, confirmar a posição e skin; abrir/fechar menu pelo mesmo botão; verificar áudio; em VN, iniciar/parar skip e observar interrupção automática. Repetir com perfil antigo contendo só ocultar, só mostrar e ambos, inclusive gamepad. Não considerar relato encerrado por teste sintético.
 
 - CI 50449211149 interrompida na integridade de fontes originais (não no teste de atalho). Fontes fixadas restauradas e adaptação movida ao staging; não alterar os locks. Testes de instrumentação passam a injetar toques no mesmo controle físico de tela em NES/SNES/N64, sem depender somente de performClick. Ainda é necessária execução integrada e confirmação em aparelho.
+
+
+## Migração controlada de visibilidade da pasta Forja — preparação
+- A validação Android anterior ao código novo está verde em 50449861016 (4bb044f); não equivale a testar a migração.
+- Testes host passaram: raiz e volume, conflito de duas pastas, marcador antes/depois, preservação de bytes de saves, reversão com save mais recente, preferências tipadas, layout/slots/capas da biblioteca, ROMs de um mesmo ZIP, edição de manifestos com recuperação, destino ocupado e origem divergente.
+- Ensaio Android adicionado: reescrita de URI SAF com grant pai, origem externa inalterada, recusa de grant incorreto, membros de ZIP, configurações locais e registros de extrações. A execução ainda é pendente.
+- Para concluir: executar uma troca real em fixture SAF, nos dois sentidos e em SD/interno; simular encerramento após cada fronteira de persistência; conferir jogos, configurações, traduções, saves, capas, extrações e perfis. A interface de renomear permanece desabilitada; não testar com dados reais até esse lote estar integrado.

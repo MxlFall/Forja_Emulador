@@ -161,6 +161,54 @@ public final class Block7Instrumentation extends Instrumentation {
         File occupied=new File(dir,"Save01.rxdata");Files.write(occupied.toPath(),new byte[]{4,8});
         check(PcSaveImport109.occupied(dir,"XP",1)&&!PcSaveImport109.occupied(dir,"XP",2),"RGSS slot aliases");
     }
+    private static void rootMigration109(File root)throws Exception{
+        String authority=RootMigration109.AUTHORITY;
+        RootMigration109.Plan plan=new RootMigration109.Plan("primary:Documents/.Forja",true);
+        android.net.Uri oldTree=android.provider.DocumentsContract.buildTreeDocumentUri(authority,plan.previous);
+        android.net.Uri parent=android.provider.DocumentsContract.buildTreeDocumentUri(authority,plan.parent);
+        android.net.Uri source=android.provider.DocumentsContract.buildDocumentUriUsingTree(oldTree,plan.previous+"/Nintendo/multi.zip");
+        android.net.Uri outside=android.provider.DocumentsContract.buildDocumentUri(authority,"primary:Download/game.nes");
+        android.net.Uri rewritten=RootMigrationAndroid109.rewrite(source,plan,parent);
+        check((plan.next+"/Nintendo/multi.zip").equals(android.provider.DocumentsContract.getDocumentId(rewritten)),"Root URI document");
+        check(plan.parent.equals(android.provider.DocumentsContract.getTreeDocumentId(rewritten)),"Root URI grant");
+        check(outside.equals(RootMigrationAndroid109.rewrite(outside,plan,parent)),"External ROM URI changed");
+        rejects(()->RootMigrationAndroid109.rewrite(source,plan,oldTree),"Old root grant accepted as parent");
+        String member="One | Two.z64",oldId=RootMigration109.gameId("n64",source.toString(),member);
+        String newId=RootMigration109.gameId("n64",rewritten.toString(),member);
+        JSONArray games=new JSONArray().put(new JSONObject().put("id",oldId).put("system","n64")
+            .put("sourceUri53",source.toString()).put("entryUri53",source.toString()).put("archiveMember60",member));
+        JSONArray rows=RootMigrationAndroid109.rows(games,plan,parent);
+        check(rows.length()==1&&newId.equals(rows.getJSONObject(0).getString("to")),"Archive member identity");
+        File files=new File(root,"migration-private");check(files.mkdir(),"Migration fixture");
+        File config=new File(files,"game-configs"),extracted=new File(files,"extracted-games"),publicRecords=new File(files,"public-copy-records");
+        check(config.mkdir()&&extracted.mkdir()&&publicRecords.mkdir(),"Migration manifests");
+        String oldName=RootMigration109.digest("n64\n"+oldId)+".json",newName=RootMigration109.digest("n64\n"+newId)+".json";
+        JSONObject saved=new JSONObject().put("format","forja-game-config").put("version",1).put("gameId",oldId).put("system","n64")
+            .put("configuration",new JSONObject().put("gameId",oldId).put("preferences",new JSONObject().put("game:"+oldId+"|video",3)));
+        File old=new File(config,oldName),next=new File(config,newName);
+        Files.write(old.toPath(),saved.toString().getBytes(StandardCharsets.UTF_8));
+        File manifest=new File(extracted,"game-"+UUID.randomUUID()+".json");
+        JSONObject record=new JSONObject().put("gameId",oldId).put("system","n64").put("uri",source.toString()).put("member",member).put("hash","evidence");
+        Files.write(manifest.toPath(),record.toString().getBytes(StandardCharsets.UTF_8));
+        File publicManifest=new File(publicRecords,"copy.json");
+        JSONObject publicRecord=new JSONObject().put("gameId",oldId).put("system","n64").put("tree",oldTree.toString())
+            .put("document",plan.previous+"/Nintendo/Extraídos/copy").put("name","copy").put("hash","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+        Files.write(publicManifest.toPath(),publicRecord.toString().getBytes(StandardCharsets.UTF_8));
+        RootMigrationMetadata109 metadata=new RootMigrationMetadata109(rows,plan,oldTree,parent);
+        List<RootMigrationFile109> edits=metadata.prepare(files);
+        check(edits.size()==3,"Incomplete manifest plan");
+        check(old.isFile()&&!next.exists(),"Preparation modified files");
+        for(RootMigrationFile109 edit:edits){edit.apply(files);edit.apply(files);}
+        check(!old.exists()&&next.isFile(),"Migrated configuration");
+        JSONObject configResult=GameVault106.read(next);
+        check(newId.equals(configResult.getString("gameId"))&&newId.equals(configResult.getJSONObject("configuration").getString("gameId")),"Configuration owner unchanged");
+        check(configResult.getJSONObject("configuration").getJSONObject("preferences").getInt("game:"+newId+"|video")==3,"Configuration keys");
+        JSONObject moved=GameVault106.read(manifest);
+        check(newId.equals(moved.getString("gameId"))&&rewritten.toString().equals(moved.getString("uri"))&&"evidence".equals(moved.getString("hash")),"Extraction ownership");
+        JSONObject movedPublic=GameVault106.read(publicManifest);
+        check(newId.equals(movedPublic.getString("gameId"))&&parent.toString().equals(movedPublic.getString("tree"))&&
+            (plan.next+"/Nintendo/Extraídos/copy").equals(movedPublic.getString("document")),"Public ownership");
+    }
     @Override public void onCreate(Bundle arguments){
         super.onCreate(arguments);
         storageOnly=arguments!=null&&"true".equals(arguments.getString("storageOnly"));
@@ -217,6 +265,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 String preview=LocalGameCover.find(cover,"vn");
                 check(preview.startsWith("data:image/webp;base64,")&&preview.length()<132000,"Local cover preview");
                 libraryData109(context,root);
+                rootMigration109(root);
                 pcImportTargets109(context,root);
                 translation(new File(root,"vn"),false);
                 translation(new File(root,"rpgm"),true);

@@ -58,6 +58,10 @@ jobs:
           node scripts/validate-interface.mjs
           node scripts/test-scan-cross-engine.mjs
           node scripts/test-library-refresh109.mjs
+          node scripts/test-root-library109.mjs
+          mkdir -p /tmp/forja-root109
+          javac -encoding UTF-8 -d /tmp/forja-root109 app/src/main/java/com/mxlfall/forjaemulador/{RootMigration109,RootMigrationJournal109,RootMigrationData109,RootMigrationPreferences109,RootMigrationFile109}.java scripts/RootMigration109Test.java
+          java -cp /tmp/forja-root109 com.mxlfall.forjaemulador.RootMigration109Test
           python3 scripts/test-legacy-source-locks109.py
           python3 scripts/test-vn-periodic.py
           mkdir -p /tmp/forja-toggle-tests

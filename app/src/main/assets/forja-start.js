@@ -1746,6 +1746,96 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   const autoLast57=new Map();
   let autoGlobal57=0,autoTimer57=null;
+  // BEGIN root migration planning
+  // Pure transaction plan. The native side must still prove that the parent
+  // and renamed folder are the same objects before applying this plan.
+  function planRootLibrary109(data,rows,oldName,newName){
+    if(!data||!Array.isArray(data.games)||!Array.isArray(rows)||rows.length>4096||
+        !['.Forja','Forja'].includes(oldName)||!['.Forja','Forja'].includes(newName)||oldName===newName)
+      throw Error('Migração inválida');
+    const from=new Map(),to=new Map();
+    for(const r of rows){
+      if(!r||!['from','to','oldUri','uri','oldEntryUri','entryUri'].every(k=>typeof r[k]==='string'&&r[k].length<=8192)||
+          r.from===r.to||from.has(r.from)||to.has(r.to))throw Error('Identidade duplicada ou inválida');
+      const m=/^saf53:([a-z0-9]{1,16}):/.exec(r.from);
+      if(!m)throw Error('Identidade inválida');
+      const oldBase=m[0]+r.oldUri,newBase=m[0]+r.uri;
+      const suffix=r.from.slice(oldBase.length);
+      if(!r.from.startsWith(oldBase)||r.to!==newBase+suffix||
+          (suffix!==''&&(!['nes','snes','n64'].includes(m[1])||suffix!=='\n'+r.member||
+            !r.member||/[\\\x00-\x1f\x7f]/.test(r.member)||r.member.split('/').some(x=>!x||x==='.'||x==='..'))))
+        throw Error('Identidade inválida');
+      from.set(r.from,r);to.set(r.to,r);
+    }
+    const ids=new Set();
+    for(const g of data.games){
+      const r=from.get(g.id)||to.get(g.id);
+      if(r&&(g.sourceUri53!==(g.id===r.from?r.oldUri:r.uri)||
+             g.entryUri53!==(g.id===r.from?r.oldEntryUri:r.entryUri)||
+             (r.member||'')!==(g.archiveMember60||'')))throw Error('Origem mudou');
+      const id=r?r.to:g.id;
+      if(ids.has(id))throw Error('Identidade de destino já cadastrada');
+      ids.add(id);
+    }
+    for(const r of rows)if(!ids.has(r.to))throw Error('Jogo não está mais cadastrado');
+    const prefixes=['','game:','layout:game:','skipAuto.','view.','cover.shape.'];
+    function rekey(k){
+      const i=k.indexOf('saf53:');
+      if(i<0||!prefixes.includes(k.slice(0,i)))return k;
+      const rest=k.slice(i);
+      let r=from.get(rest),end=rest.length;
+      if(!r)for(let j=rest.lastIndexOf('|');j>=0;j=rest.lastIndexOf('|',j-1)){
+        if(from.has(rest.slice(0,j))){r=from.get(rest.slice(0,j));end=j;break}
+        if(!j)break;
+      }
+      return r?k.slice(0,i)+r.to+rest.slice(end):k;
+    }
+    function clone(node,depth=0){
+      if(depth>64)throw Error('Configuração profunda');
+      if(!node||typeof node!=='object')return node;
+      if(Array.isArray(node))return node.map(v=>clone(v,depth+1));
+      const out=Object.create(null);
+      for(const [k,v] of Object.entries(node)){
+        if(['__proto__','prototype','constructor'].includes(k))throw Error('Chave inválida');
+        const name=rekey(k),next=clone(v,depth+1);
+        if(Object.prototype.hasOwnProperty.call(out,name)&&JSON.stringify(out[name])!==JSON.stringify(next))
+          throw Error('Configurações conflitantes');
+        out[name]=next;
+      }
+      return out;
+    }
+    const next=clone(data);
+    next.games=data.games.map(g=>{
+      const r=from.get(g.id)||to.get(g.id),value=clone(g);
+      if(r){
+        value.id=r.to;value.sourceUri53=r.uri;value.entryUri53=r.entryUri;
+        if(value.extractedUri64){
+          if(value.extractedUri64!==r.oldUri&&value.extractedUri64!==r.uri)throw Error('Vínculo de extração divergente');
+          value.extractedUri64=r.uri;
+        }
+        delete value.libraryData109;
+      }
+      // Public extraction directories physically move with the root, even
+      // for games whose source was external to that root.
+      const path=value.lastPublicExtraction88?.path;
+      if(typeof path==='string'&&path.startsWith(oldName+'/'))
+        value.lastPublicExtraction88.path=newName+path.slice(oldName.length);
+      return value;
+    });
+    return next;
+  }
+  function planRootCovers109(records,rows){
+    const next={...records};
+    for(const r of rows)for(const [shape] of shapes38){
+      const old=r.from+'|'+shape,key=r.to+'|'+shape;
+      if(!Object.prototype.hasOwnProperty.call(next,old))continue;
+      if(Object.prototype.hasOwnProperty.call(next,key)&&next[key]!==next[old])throw Error('Capas conflitantes');
+      next[key]=next[old];delete next[old];
+    }
+    return next;
+  }
+  // END root migration planning
+
   // BEGIN native library reconciliation
   function uniqueImports109(records,candidates){
     const ids=new Set(),entries=new Set(),accepted=[];
