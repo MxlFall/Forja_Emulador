@@ -917,6 +917,36 @@ public final class ForjaFolders {
         }
         return romCatalog108;
     }
+    private String[] vnRuntimeMetadata109(String uri,String sha){
+        String[] values={"",""};
+        if(sha==null||!sha.matches("[a-f0-9]{64}"))return values;
+        try{
+            File dir=new File(activity.getFilesDir().getCanonicalFile(),"translation-data/vn/"+key("vn\n"+uri));
+            if(!LocalGameDiscovery121.safe(dir)||!dir.isDirectory())return values;
+            File file=ForjaTranslations.file(dir,"metadata109.json");
+            if(!file.isFile()||file.length()>8192||!LocalGameDiscovery121.safe(file))return values;
+            JSONObject data=GameVault106.read(file);
+            if(!sha.equals(data.optString("sha")))return values;
+            String[] keys={"name","version"};
+            for(int i=0;i<keys.length;i++){
+                Object raw=data.opt(keys[i]);
+                if(!(raw instanceof String))continue;
+                String value=((String)raw).trim();
+                if(value.length()>0&&value.length()<=256&&value.indexOf('\ufffd')<0&&value.chars().noneMatch(Character::isISOControl))
+                    values[i]=value;
+            }
+        }catch(Exception unavailable){ /* Metadata is optional. */ }
+        return values;
+    }
+    void returnVnMetadata109(String id){
+        if(closed||id==null||!id.startsWith("saf53:vn:")||id.length()>8192)return;
+        worker.execute(()->{
+            String sha=activity.getPreferences(0).getString("game."+key(id),"");
+            String[] values=vnRuntimeMetadata109(id.substring("saf53:vn:".length()),sha);
+            if(!values[0].isEmpty()||!values[1].isEmpty())
+                evaluate("window.ForjaVnMetadata109 && window.ForjaVnMetadata109("+JSONObject.quote(id)+","+JSONObject.quote(sha)+","+JSONObject.quote(values[0])+","+JSONObject.quote(values[1])+")");
+        });
+    }
     private JSONObject localGroup121(LocalGameDiscovery121.Game game,java.util.Map<String,java.io.File> roots)throws Exception{
         String uri=localUri121(game.root,roots).toString();
         String entry=localUri121(game.entry,roots).toString();
@@ -945,6 +975,11 @@ public final class ForjaFolders {
             String id="saf53:"+game.system+":"+uri;
             String digest=scanIdentity108(tree,game.system,id);
             info.put("sha106",digest);
+            if("vn".equals(game.system)){
+                String[] runtime=vnRuntimeMetadata109(uri,digest);
+                if(!runtime[0].isEmpty())title=runtime[0];
+                if(!runtime[1].isEmpty())version=runtime[1];
+            }
             if(Arrays.asList("nes","snes","n64").contains(game.system)){
                 RomCatalog108.Entry metadata=romCatalog108().find(game.system,digest);
                 if(metadata!=null){
@@ -1056,8 +1091,12 @@ public final class ForjaFolders {
                 if(!LocalGameDiscovery121.safe(entry)||LocalGameDiscovery121.ignored(entry))continue;
                 if(entry.isDirectory()){
                     if(storageRoot&&entry.getName().equalsIgnoreCase("Android"))continue;
-                    walk(entry,depth+1,false);
-                }else add(LocalGameDiscovery121.rom(entry,ext,folders,"",false));
+                    try{walk(entry,depth+1,false);}
+                    catch(java.io.InterruptedIOException cancelled){throw cancelled;}
+                    catch(Exception inaccessible){partial=true;}
+                }else try{add(LocalGameDiscovery121.rom(entry,ext,folders,"",false));}
+                catch(java.io.InterruptedIOException cancelled){throw cancelled;}
+                catch(Exception inaccessible){partial=true;}
             }
         }
     }
@@ -1323,7 +1362,7 @@ public final class ForjaFolders {
             for(File library:libraries)scanner.walk(library,0,false);
             scanner.identify108();
             limit.partial|=scanner.partial;
-            return true;
+            return !scanner.partial;
         }
         for(int i=0;i<config.length()&&!closed;i++){
             JSONObject row=config.getJSONObject(i);
@@ -1789,6 +1828,7 @@ public final class ForjaFolders {
                 evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(cart.hash)+")");
                 android.content.Intent intent=new android.content.Intent().setClassName(activity,RETRO)
                     .putExtra("system",system).putExtra("id",id).putExtra("sha",cart.hash)
+                    .putExtra("vault109",activeVault108==null?null:activeVault108.home.getAbsolutePath())
                     .putExtra("rom",cart.file.getPath()).putExtra("capture",vnCaptureDir104())
                     .putExtra("forja_universal112",data.optBoolean("universal"))
                     .putExtra("forja_control_defaults",data.optString("controls","{}"))

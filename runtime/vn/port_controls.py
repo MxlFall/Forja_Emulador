@@ -122,6 +122,28 @@ screen forja_fps():
     add DynamicDisplayable(_forja_frame_stats) xalign 0.98 yalign 0.02
 
 screen forja_edge_bridge():''')
+    # Read actual initialized metadata even for RPYC/RPA-only distributions.
+    # This callback only runs during an ordinary user-initiated game session.
+    src=replace(src,'            _done[0] = True\n            try:\n                import time','''            _done[0] = True
+            try:
+                folder = _forja_os.environ.get("FORJA_TRANSLATION_DIR", "")
+                identity = _forja_os.environ.get("FORJA_CONTENT", "")
+                if folder and len(identity) == 64:
+                    metadata = {"sha": identity}
+                    for field in ("name", "version"):
+                        value = getattr(config, field, None)
+                        if isinstance(value, type(u"")) or isinstance(value, str):
+                            if 0 < len(value.strip()) <= 256:
+                                metadata[field] = value.strip()
+                    path = _forja_os.path.join(folder, "metadata109.json")
+                    pending = path + ".tmp"
+                    with open(pending, "w") as output:
+                        _forja_json.dump(metadata, output, ensure_ascii=True)
+                    _forja_os.rename(pending, path)
+            except Exception:
+                pass
+            try:
+                import time''')
     # Android UI lives outside Ren'Py. Refresh the game-only screenshot before
     # FileSave, just as the engine's own save menu does when it opens.
     for indent in (20,24):

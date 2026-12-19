@@ -120,18 +120,26 @@ final class RetroSaves {
         }finally{RetroNative.releaseState();}
     }
     // Read a portable Forja state without trusting its filename or touching a slot.
+    PortableState109 portable109(){return new PortableState109(format,rom);}
     void inspect109(File file)throws Exception{
-        try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(file)))){
-            if(!format.equals(in.readUTF())||!rom.equals(in.readUTF()))throw new IOException("Jogo ou núcleo incompatível");
-            int remaining=in.readInt();
-            if(remaining<=0||remaining>64*1024*1024)throw new IOException("Tamanho inválido");
-            byte[] expected=new byte[32],buf=new byte[65536];in.readFully(expected);
-            MessageDigest md=MessageDigest.getInstance("SHA-256");
-            while(remaining>0){
-                int n=Math.min(buf.length,remaining);in.readFully(buf,0,n);md.update(buf,0,n);remaining-=n;
-            }
-            if(in.read()!=-1||!MessageDigest.isEqual(md.digest(),expected))throw new IOException("Estado danificado");
-        }
+        int size=portable109().verify(file);
+        try{
+            ByteBuffer buffer=RetroNative.stateBuffer(false);
+            if(buffer==null||size!=buffer.capacity())throw new IOException("Tamanho incompatível");
+        }finally{RetroNative.releaseState();}
+    }
+    // Publish the original bytes with a neutral thumbnail. No game is loaded for a copy.
+    void copyImported109(File file,int slot,byte[] thumbnail)throws Exception{
+        if(slot<1||slot>6||thumbnail.length==0||pointer(slot).exists())throw new IOException("Slot indisponível");
+        String base="slot-"+slot+"-"+UUID.randomUUID();
+        Pair pair=new Pair(root,base);
+        try{
+            atomic(pair.state,out->Files.copy(file.toPath(),out));
+            inspect109(pair.state);
+            atomic(pair.image,out->out.write(thumbnail));
+            if(pointer(slot).exists())throw new IOException("Slot ocupado");
+            atomic(pointer(slot),out->out.writeUTF(base));
+        }catch(Exception failure){pair.remove();throw failure;}
     }
     void loadImported109(File file)throws Exception{
         inspect109(file);

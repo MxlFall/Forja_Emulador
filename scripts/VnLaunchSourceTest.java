@@ -41,6 +41,17 @@ public final class VnLaunchSourceTest {
             titles.add(g.system+":"+g.root.getName());
         }
         check(found.size()==5&&titles.equals(java.util.Set.of("vn:Meu Jogo","vn:Outro","vn:VN","vn:Outro jogo","rpgm:Jogo MV")),"managed discovery: "+titles);
+        File added=new File(console,"Depois da primeira busca");
+        put(added,"game/script.rpy","label start:\n    return\n");
+        put(added,"game/options.rpy","define config.name = 'Novo título'");
+        put(added,"game/screens.rpy","screen test():\n    pass");
+        put(added,"Novel.exe","not executed");
+        found.clear();
+        for(File folder:LocalGameDiscovery121.pcFolders(library,"vn"))
+            LocalGameDiscovery121.discoverPc(folder,"vn",0,128,()->false,found);
+        check(found.size()==5&&found.stream().anyMatch(g->g.root.equals(added)),"second native scan discovers newly added VN");
+        check(LocalGameDiscovery121.pcForSelection(new File(added,"Novel.exe"),root).root.equals(added),"manual executable keeps correct folder");
+        check(VnLaunchSource.metadata(VnLaunchSource.gameDirectory(added))[0].equals("Novo título"),"manual executable metadata from game/options");
         File second=new File(root,".forja");
         File direct=new File(second,"pc/visual novel");
         put(direct,"game/script.rpy","label start:\n    return\n");
@@ -83,6 +94,10 @@ public final class VnLaunchSourceTest {
             put(wrapper,"game/options.rpy","define config.name = _('Actual title')\ndefine config.version = \"2.3\"\n");
             String[] metadata=VnLaunchSource.metadata(game);
             check(metadata[0].equals("Actual title")&&metadata[1].equals("2.3"),"literal VN game metadata");
+            put(game,"options.rpy","\ufeffinit python:\n    config.name = _(u\"Nome interno\")\n    config.version = u'3.1'\n");
+            metadata=VnLaunchSource.metadata(game);
+            check(metadata[0].equals("Nome interno")&&metadata[1].equals("3.1"),"literal init python and unicode metadata");
+
             put(wrapper,"game/options.rpy","define config.name = 'Actual title'\ndefine config.version = get_version()\n");
             check(VnLaunchSource.metadata(game)[1].isEmpty(),"do not execute metadata expressions");
             put(wrapper,"Test.exe","fixture launcher");

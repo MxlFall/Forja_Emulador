@@ -93,40 +93,109 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         try{startActivityForResult(intent,slot==0?IMPORT109:EXPORT109);}
         catch(ActivityNotFoundException|SecurityException e){notice("Seletor de arquivos indisponível.");slots(false);}
     }
-    private void imported109(){
-        pauseMenu();
-        dialog(this).setTitle("Importados").setMessage("Escolha um estado do Forja, mesmo renomeado, em Saves, Slots ou outra pasta. O jogo, núcleo, arquitetura e integridade serão conferidos antes de carregar. Use somente arquivos de confiança.")
-            .setPositiveButton("Escolher arquivo",(d,i)->pick109(0))
-            .setNegativeButton("Voltar",(d,i)->slots(false)).setOnCancelListener(d->slots(false)).show();
+    private File staged109;
+    private File vault109(){
+        String home=getIntent().getStringExtra("vault109");
+        return home==null?null:new File(home);
     }
-    private void import109(android.net.Uri uri){
+    private void imported109(){
+        if(busy||ending)return;
+        pauseMenu();busy=true;
+        File home=vault109();
+        session.worker.post(()->{
+            PortableState109.Listing listing=session.saves.portable109().discover(home);
+            runOnUiThread(()->{
+                busy=false;if(ending)return;
+                ArrayList<String> names=new ArrayList<>();
+                for(File file:listing.files)names.add(file.getParentFile().getName()+" / "+file.getName());
+                String info=home==null?"Pasta do jogo indisponível. Escolha um arquivo manualmente.":
+                    names.size()+" encontrado(s) em Saves e Slots";
+                if(listing.incompatible>0)info+=" • "+listing.incompatible+" incompatível(is)";
+                if(listing.partial||listing.unreadable>0)info+=" • leitura parcial";
+                AlertDialog.Builder sheet=dialog(this).setTitle("Importados").setNegativeButton("Voltar",(d,n)->slots(false))
+                    .setOnCancelListener(d->slots(false)).setPositiveButton("Escolher arquivo",(d,n)->pick109(0));
+                if(names.isEmpty())sheet.setMessage(info+"\n\nEscolha um estado exportado pelo Forja, mesmo que tenha sido renomeado.");
+                else sheet.setTitle("Importados • "+info).setItems(names.toArray(new String[0]),(d,n)->import109(null,listing.files.get(n)));
+                sheet.show();
+            });
+        });
+    }
+    private void releaseImport109(){
+        if(staged109!=null){staged109.delete();staged109=null;}
+    }
+    private void cancelImport109(){releaseImport109();slots(false);}
+    private static byte[] placeholder109()throws IOException{
+        Bitmap image=Bitmap.createBitmap(160,96,Bitmap.Config.ARGB_8888);
+        try{
+            Canvas canvas=new Canvas(image);canvas.drawColor(0xff181714);
+            Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);paint.setColor(0xffffcc66);
+            paint.setTextSize(18);paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText("Importado",80,54,paint);
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+            if(!image.compress(Bitmap.CompressFormat.PNG,100,bytes))throw new IOException();
+            return bytes.toByteArray();
+        }finally{image.recycle();}
+    }
+    private void presentImport109(File state,ArrayList<Integer> available){
+        staged109=state;
+        dialog(this).setTitle("Estado verificado")
+            .setMessage("Jogo, versão e integridade conferidos. Use somente estados de confiança. Carregar substitui o progresso em memória. Copiar mantém o jogo como está.")
+            .setOnCancelListener(d->cancelImport109()).setNegativeButton("Cancelar",(d,n)->cancelImport109())
+            .setPositiveButton("Carregar",(d,n)->{
+                staged109=null;
+                operation(()->{
+                    try{session.saves.loadImported109(state);session.refreshFrame();}
+                    finally{state.delete();}
+                },"Estado importado",this::resumeGame);
+            }).setNeutralButton("Copiar para slot",(d,n)->{
+                if(available.isEmpty()){notice("Nenhum slot vazio. Os saves foram mantidos.");cancelImport109();return;}
+                String[] rows=new String[available.size()];
+                for(int i=0;i<rows.length;i++)rows[i]="Slot "+available.get(i)+" • vazio";
+                dialog(this).setTitle("Copiar sem carregar").setItems(rows,(x,index)->{
+                    int slot=available.get(index);
+                    confirm("Copiar para o slot "+slot+" e manter o original?",()->{
+                        staged109=null;
+                        operation(()->{
+                            try{session.saves.copyImported109(state,slot,placeholder109());}
+                            finally{state.delete();}
+                        },"Cópia salva no slot "+slot,()->slots(false));
+                    },this::cancelImport109);
+                }).setNegativeButton("Cancelar",(x,w)->cancelImport109()).setOnCancelListener(x->cancelImport109()).show();
+            }).show();
+    }
+    private void import109(android.net.Uri uri,File source){
         busy=true;
+        File home=vault109();
         session.worker.post(()->{
             File temp=null;
             try{
                 temp=File.createTempFile("import-",".state",getCacheDir());
-                try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(temp)){
+                try(InputStream in=source==null?getContentResolver().openInputStream(uri):PortableState109.open(home,source);
+                    OutputStream out=new FileOutputStream(temp)){
+                    if(in==null)throw new IOException();
                     byte[] buf=new byte[65536];int n,total=0;
                     while((n=in.read(buf))!=-1){
-                        if((total+=n)>65*1024*1024)throw new IOException();
+                        if((total+=n)>PortableState109.MAX_BYTES+131112)throw new IOException();
                         out.write(buf,0,n);
                     }
                 }
                 session.saves.inspect109(temp);
+                ArrayList<Integer> available=new ArrayList<>();
+                for(int slot=1;slot<=6;slot++){
+                    try{if(session.saves.current(slot)==null)available.add(slot);}
+                    catch(IOException invalid){ /* Preserve incomplete slots. */ }
+                }
                 File state=temp;
                 runOnUiThread(()->{
                     busy=false;
                     if(ending){state.delete();return;}
-                    confirm("Estado compatível. Carregar agora? O progresso em memória será substituído. Os slots serão mantidos.",
-                        ()->operation(()->{
-                            try{session.saves.loadImported109(state);session.refreshFrame();}
-                            finally{state.delete();}
-                        },"Estado importado",this::resumeGame),
-                        ()->{state.delete();slots(false);});
+                    presentImport109(state,available);
                 });
             }catch(Exception invalid){
                 if(temp!=null)temp.delete();
-                runOnUiThread(()->{busy=false;if(!ending){notice("Arquivo ilegível, corrompido ou incompatível com o jogo e núcleo atuais.");slots(false);}});
+                String message=invalid instanceof PortableState109.Mismatch?
+                    "Este estado pertence a outro jogo ou versão do núcleo.":"Estado ilegível, danificado ou de formato desconhecido.";
+                runOnUiThread(()->{busy=false;if(!ending){notice(message);slots(false);}});
             }
         });
     }
@@ -136,7 +205,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             if(ending)return;
             android.net.Uri uri=data==null?null:data.getData();
             if(result!=RESULT_OK||uri==null||!"content".equals(uri.getScheme())){slots(false);return;}
-            if(code==IMPORT109)import109(uri);
+            if(code==IMPORT109)import109(uri,null);
             else operation(()->{
                 File file=session.saves.current(exportSlot109).state;
                 session.saves.inspect109(file);
@@ -307,7 +376,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         else menu();
     }
     @Override protected void onDestroy(){
-        ending=true;session.close();super.onDestroy();
+        ending=true;releaseImport109();session.close();super.onDestroy();
     }
     private void leave(){
         if(ending)return;

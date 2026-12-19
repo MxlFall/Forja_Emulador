@@ -1,9 +1,12 @@
 # Forja — Registro de defeitos e testes de regressão
 
-Atualizado em 18/12/2026. Testes físicos relatados com 1.0.8 no segundo aparelho. Desenvolvimento em forja/update-109.
+Atualizado em 19/12/2026. Testes físicos relatados com 1.0.8 no segundo aparelho. Desenvolvimento em forja/update-109.
 
 ## Verificações para a 1.0.9
 
+- Relato de 19/12: adicionar VN manualmente pelo EXE reconheceu a capa e rodou, mas exibiu o nome da pasta. Testar opções .rpy com literais, RPA/RPYC sem fonte antes e depois da primeira abertura, retorno normal e atualização em nova busca, sem sobrescrever nome/versão manual.
+- Relato de 19/12: segunda busca não lista arquivos adicionados após a primeira. Repetir busca minimizada e comum em Forja e geral, inserir VN, RPGM e ROM em pasta já existente, confirmar inclusão e ausência de duplicatas. Conferir leitura parcial de subpastas sem abandonar outras.
+- Testar descoberta de estados portáteis em Saves/Slots, extensão livre, rejeição de blob/índice/link, arquivo danificado, outra ROM/ABI e capacidade do núcleo. Copiar para slot vazio sem alterar a sessão e manter arquivo original.
 - Conferir pasta oculta, visível, ambas e conflito com um arquivo, usando Documents interno e SD. Confirmar que a autorização anterior sobrevive a cancelamento e que não aparece uma segunda raiz.
 - Conferir atualização de um jogo local sem tocar no nome personalizado, preferências ou saves. Testar arquivo trocado e busca com 1.500 registros e ZIP de duas ROMs.
 - Tradução em VN e RPG Maker. Verificar marcadores, falha de gravação sem perder o rascunho, cancelamento ao copiar o original, prévia da substituição, histórico e filtros.

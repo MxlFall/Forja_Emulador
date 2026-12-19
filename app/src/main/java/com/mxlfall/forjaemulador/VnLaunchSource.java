@@ -103,9 +103,10 @@ final class VnLaunchSource {
             if(bytes.length>512*1024||bytes.length>remaining)continue;
             remaining-=bytes.length;
             String text=new String(bytes,StandardCharsets.UTF_8);
+            if(text.startsWith("\ufeff"))text=text.substring(1);
             for(int i=0;i<values.length;i++){
                 String key=i==0?"name":"version";
-            Pattern p=Pattern.compile("(?m)^\\s*define\\s+config\\."+key+"\\s*=\\s*(?:_\\(\\s*)?([\"'])([^\\r\\n]*?)\\1\\s*\\)?\\s*(?:#.*)?$");
+            Pattern p=Pattern.compile("(?m)^[ \\t]*(?:define[ \\t]+)?config\\."+key+"\\s*=\\s*(?:_\\(\\s*)?[uU]?([\"'])([^\\r\\n]*?)\\1\\s*\\)?\\s*(?:#.*)?$");
                 Matcher m=p.matcher(text);
                 while(m.find()){
                     String value=m.group(2).trim();

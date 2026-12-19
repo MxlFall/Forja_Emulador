@@ -272,6 +272,20 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   assert.equal(ctx.modal,null);
   assert.equal(vm.runInContext('scanRequest53',ctx),'');
   assert.equal(vm.runInContext('scanPending108.mode',ctx),'general');
+  // Previous minimized scan is already complete. Explicit scan should reconcile
+  // and initiate a new native request, discovering files added since last run.
+  vm.runInContext("scanPending108={request:'previous',data:{groups:[{...("+JSON.stringify(verified)+")}]},mode:'forja',added:0};scanRequest53='';",ctx);
+  const oldRequestCount=requests.length;
+  vm.runInContext("startNativeScan53('forja')",ctx);
+  assert.equal(requests.length,oldRequestCount+1);
+  const latest=requests.at(-1).request;
+  const newGame={...verified,uri:'content://test/new-after-first-scan',sha106:'b'.repeat(64),nativeTitle122:'Novo VN',files:verified.files.map(f=>({...f,uri:'content://test/new-after-first-scan/script'}))};
+  ctx.window.ForjaScanBatch108(latest,[verified,newGame]);
+  assert.equal(records.length,2);
+  assert.equal(records[1].name,'Novo VN');
+  ctx.window.ForjaNativeScanResult(latest,{groups:[verified,newGame]});
+  assert.equal(records.length,2);
+  console.log('Reescaneamento • resultado anterior minimizado, nova leitura e jogo adicionado.');
   console.log('Busca em segundo plano: porcentagem real, lotes verificados, duplicatas, resultado pendente e 1500 registros fragmentados.');
 }
 
@@ -862,4 +876,16 @@ console.log('VN legacy runtime performance settings persistence validated');
   const pair=['a','b'].map(id=>({id,system:'snes',entryUri53:'zip',archiveMember60:id}));
   assert.equal(unique109(library,[...library,...additions,...additions,...pair,...pair]).length,1502);
   console.log('Importação • 1.500 jogos existentes, 1.500 novos, duplicatas e dois membros de um ZIP.');
+}
+
+{
+  const runtime=vm.runInNewContext(source.slice(source.indexOf('// BEGIN VN runtime metadata 109'),source.indexOf('// END VN runtime metadata 109'))+';vnMetadata109');
+  const sha='a'.repeat(64),g={system:'vn',name:'Pasta',version:'',sha106:sha};
+  assert.equal(runtime(g,'b'.repeat(64),'Título errado','7'),false);
+  assert.equal(runtime(g,sha,'Título interno','2.3'),true);
+  assert.equal(g.name,'Título interno');assert.equal(g.version,'2.3');
+  g.nameEdited=true;g.versionEdited=true;
+  assert.equal(runtime(g,sha,'Outro','3'),false);
+  assert.equal(g.name,'Título interno');assert.equal(g.version,'2.3');
+  console.log('Metadados VN durante abertura normal • identidade, versão e edição manual preservadas.');
 }

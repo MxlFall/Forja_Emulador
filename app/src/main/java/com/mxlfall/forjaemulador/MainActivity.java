@@ -374,6 +374,7 @@ public class MainActivity extends Activity {
             vnRunning102=false;java.io.File workspace=vnWorkspace103;vnWorkspace103=null;
             String gameId=vnGameId107;vnGameId107=null;
             if(folders!=null){
+                folders.returnVnMetadata109(gameId);
                 folders.releaseVnWorkspace103(workspace);
                 if(result==RESULT_OK&&data!=null&&gameId!=null)folders.returnVnControlEdits107(gameId,data.getStringExtra("forja_control_edits107"));
             }

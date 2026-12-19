@@ -1974,7 +1974,11 @@ if(typeof window.ForjaFolders!=='undefined'){
     else scanRetry87=scanRetry87.filter(r=>r.uri!==retrying.uri||r.system!==retrying.system);
     const groupKey108=g=>JSON.stringify([g.system,g.uri]);
     const groupMap108=new Map(scanGroups87.map(g=>[groupKey108(g),g]));
-    for(const group of data.groups||[])groupMap108.set(groupKey108(group),group);
+    for(const group of data.groups||[]){
+      const key=groupKey108(group),previous=groupMap108.get(key);
+      if(previous?.sha106&&!group.sha106)continue;
+      groupMap108.set(key,group);
+    }
     scanGroups87=[...groupMap108.values()];
     for(const r of data.retry87||[])if(!scanRetry87.some(old=>old.uri===r.uri&&old.system===r.system))scanRetry87.push(r);
     const candidates=[];let zipUnrecognized=0;
@@ -2003,7 +2007,12 @@ if(typeof window.ForjaFolders!=='undefined'){
   function startNativeScan53(mode='forja'){
     // A user request takes priority. Ignore a late result from the automatic check.
     if(autoTarget57)stopScan107();
-    if(scanPending108&&!scanRequest53){openScan108();return;}
+    if(scanPending108&&!scanRequest53){
+      openScan108();
+      // A completed, minimized search may have been waiting for reconciliation.
+      // A new explicit scan must still read the device again.
+      if(modal||scanRequest53)return;
+    }
     if(scanRequest53||extractRequest61||copyRequest62||storageRequest89||generalBusy78||generalRequest67){toast('Aguarde a operação atual.');return}
     const aliases={'Sony':'Sony','Celular antigo':'Celular'};
     const config=systems.map(s=>({id:s.id,brand:aliases[s.brand]||s.brand,folder:s.id==='html5'?'HTML5 - JavaScript':safeName21(s.name),ext:s.ext}));
@@ -3684,7 +3693,26 @@ function vnSaveRuntimePerformance112(g,edits,prefs){
   return changed;
 }
 // END VN persisted runtime performance
+// BEGIN VN runtime metadata 109
+function vnMetadata109(g,sha,title,version){
+  if(!g||g.system!=='vn'||g.demo||g.sha106!==sha||!/^[a-f0-9]{64}$/.test(sha))return false;
+  const valid=s=>typeof s==='string'&&s.trim().length>0&&s.length<=256&&!/[\u0000-\u001f\u007f-\u009f]/.test(s);
+  let changed=false;
+  if(!g.nameEdited&&valid(title)&&(g.name!==title.trim()||g.metadataOrigin!=='Metadados internos')){
+    g.name=title.trim();g.metadataOrigin='Metadados internos';changed=true;
+  }
+  if(!g.versionEdited&&valid(version)&&g.version!==version.trim()){g.version=version.trim();changed=true;}
+  return changed;
+}
+// END VN runtime metadata 109
 if(window.ForjaFolders){
+  window.ForjaVnMetadata109=(id,sha,title,version)=>{
+    const g=games.find(x=>x.id===id);
+    if(vnMetadata109(g,sha,title,version)){
+      save();window.refreshExternal108?.(g);
+      if(!modal&&!document.hidden)render();
+    }
+  };
   let vnPending102=null,vnSequence102=0;
   window.ForjaVnControlEdits107=function(id,edits){
     const g=games.find(x=>x.id===id&&x.system==='vn'&&!x.demo);

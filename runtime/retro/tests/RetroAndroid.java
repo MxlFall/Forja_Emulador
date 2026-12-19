@@ -345,6 +345,15 @@ public final class RetroAndroid {
                 Files.copy(slots.current(1).state.toPath(),arbitrary.toPath(),StandardCopyOption.REPLACE_EXISTING);
                 slots.inspect109(arbitrary);
                 try{other.inspect109(arbitrary);throw new AssertionError("Wrong game accepted");}catch(IOException expected){}
+                byte[] png109=Files.readAllBytes(slots.current(1).image.toPath());
+                try{slots.copyImported109(arbitrary,1,png109);throw new AssertionError("Occupied slot");}catch(IOException expected){}
+                try{slots.copyImported109(arbitrary,7,png109);throw new AssertionError("Quick slot");}catch(IOException expected){}
+                byte[] before109=RetroNative.get(0);
+                slots.copyImported109(arbitrary,6,png109);
+                require(Arrays.equals(before109,RetroNative.get(0)),"Copy must not load the game");
+                require(Arrays.equals(Files.readAllBytes(arbitrary.toPath()),Files.readAllBytes(slots.current(6).state.toPath())),"Copy must preserve state bytes");
+                slots.delete(6);
+                require(arbitrary.isFile(),"Source retained");
                 slots.loadImported109(arbitrary);
                 require(Arrays.equals(saved,RetroNative.get(0)),"Import renamed state");
                 try(FileOutputStream out=new FileOutputStream(arbitrary,true)){out.write(0);}
