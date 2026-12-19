@@ -486,10 +486,25 @@ init 999 python:
             except Exception:
                 pass
 
+        # Separate small state file: skipping can also stop inside the game.
+        def _forja_poll_toggle_state(_previous=[None]):
+            try:
+                skipping = bool(Skip().get_selected())
+                if skipping == _previous[0]:
+                    return
+                path = _forja_os.path.join(_forja_bridge, "toggle-state.json")
+                with open(path + ".tmp", "w") as stream:
+                    _forja_json.dump({"skipping": skipping}, stream)
+                _forja_os.rename(path + ".tmp", path)
+                _previous[0] = skipping
+            except Exception:
+                pass
+
         def _forja_poll_bridge(_initialized=[False]):
             if not _forja_bridge:
                 return
             _forja_poll_input()
+            _forja_poll_toggle_state()
             if not _initialized[0]:
                 _forja_write_state()
                 _initialized[0] = True

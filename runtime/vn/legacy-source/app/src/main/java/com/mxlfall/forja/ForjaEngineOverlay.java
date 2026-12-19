@@ -328,7 +328,7 @@ public final class ForjaEngineOverlay extends FrameLayout {
         else if(!comboButtons.contains(id)||!compatible(id,value))return;
         if(!"off".equals(value)&&ForjaProfileRules.normalizeTouchBinding(commandEngine,value)==null)return;
         resetJoystick();clearGamepad();if(stickInput!=null)stickInput.releaseAll();
-        prefs.edit().putString(BUTTON+id,value).apply();refreshExtras();applyButtonVisibility();
+        prefs.edit().putString(BUTTON+id,value).apply();refreshExtras();applyButtonVisibility();applySkin(id);
     }
     private void warnUnsupportedButtons(){
         List<String> unsupported=new ArrayList<>();
@@ -440,6 +440,9 @@ public final class ForjaEngineOverlay extends FrameLayout {
     public void registerSkin(String id,String label,View view,SkinTarget target){
         skins.put(id,new SkinItem(label,view,target));applySkin(id);
     }
+    public void refreshSkin(String id){applySkin(id);}
+    public boolean isAction(String id,String action){return action.equals(snapshotDefinition(id));}
+    public void setMenuOpen(boolean open){layout.showMenuLauncher(open);}
     private void applySkin(String id){
         SkinItem item=skins.get(id);
         if(item==null)return;

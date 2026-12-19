@@ -68,6 +68,7 @@ def classic_menu(src):
                 activity.getIntent().getStringExtra("forja_rgss_title"),activity.getIntent().getStringExtra("forja_rgss_uri"));break;
             case "quit":drawerScroll""")
     src=replace(src,'import com.mxlfall.forja.ForjaEngineOverlay;', 'import com.mxlfall.forja.ForjaEngineOverlay;\nimport com.mxlfall.forja.ForjaPanels;')
+    src=replace(src,'private boolean soundMuted(){return false;}','private boolean soundMuted(){return savedGain>=0;}')
     src=replace(src,'    private boolean controlVisible=true;','''    private boolean controlVisible=true;
     private float savedGain=-1f;
     private void toggleSound(){
@@ -77,7 +78,7 @@ def classic_menu(src):
             return;
         }
         savedGain=savedGain<0?previous:-1f;
-        closeDrawer();
+        editor.refreshSkin("sound");closeDrawer();
     }''')
     src=replace(src,'drawerScroll=new ScrollView(a);','drawerScroll=ForjaPanels.scroll(a);')
     src=replace(src,'drawerScroll.setFillViewport(true);','drawerScroll.setFillViewport(false);')
@@ -107,6 +108,7 @@ def modern_menu(src):
             case "translate":ForjaPanels.translation(this);break;
             case "speed":RpgModernPerformance.editGame(this,currentGame);break;
             case "quit":quit();""")
+    src=replace(src,'private boolean soundMuted(){return false;}','private boolean soundMuted(){return gameMuted;}')
     src=replace(src,'    private void stopNativeVideo(){','''    private boolean gameMuted,soundPending;
     private android.media.MediaPlayer videoAudio;
     private float videoVolume;
@@ -128,7 +130,7 @@ def modern_menu(src):
                 return;
             }
             gameMuted=target;
-            applyVideoVolume();
+            applySkin("sound",skinPreference("sound"));applyVideoVolume();
             if(drawerContainer.getVisibility()==View.VISIBLE&&"home".equals(drawerPage))closeDrawer();
         });
     }

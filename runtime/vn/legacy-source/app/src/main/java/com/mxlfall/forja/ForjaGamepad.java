@@ -55,7 +55,13 @@ final class ForjaGamepad implements InputManager.InputDeviceListener {
         int index=ForjaProfileRules.toolIndex(id);
         if(index<0)throw new IllegalArgumentException("Função Forja inválida");
         int code=-10100-index;
-        if(view==null)toolViews.remove(code);else toolViews.put(code,view);
+        if(!ForjaProfileRules.legacyTool(id)){
+            if(view==null)toolViews.remove(code);else toolViews.put(code,view);
+            if("controls_show".equals(id)){
+                int alias=-10100-ForjaProfileRules.toolIndex("controls_hide");
+                if(view==null)toolViews.remove(alias);else toolViews.put(alias,view);
+            }
+        }
         bindings.clear();clear();
     }
     private boolean gold;
@@ -352,7 +358,7 @@ final class ForjaGamepad implements InputManager.InputDeviceListener {
         java.util.ArrayList<android.view.View> previews=new java.util.ArrayList<>(java.util.Arrays.asList(forjaPreview,capturePreview));
         if(quickSave!=null){labels.add(engine==ForjaProfileRules.CommandEngine.RGSS?"Copiar saves para slot rápido":"Salvar rápido");codes.add(QUICK_SAVE);previews.add(quickSavePreview);}
         if(quickLoad!=null){labels.add(engine==ForjaProfileRules.CommandEngine.RGSS?"Recuperar cópia rápida":"Carregar rápido");codes.add(QUICK_LOAD);previews.add(quickLoadPreview);}
-        for(int i=0;i<ForjaProfileRules.OPTIONAL_TOOLS.length;i++){int code=-10100-i;android.view.View view=toolViews.get(code);if(view!=null){labels.add(ForjaProfileRules.OPTIONAL_TOOL_LABELS[i]);codes.add(code);previews.add(view);}}
+        for(int i=0;i<ForjaProfileRules.OPTIONAL_TOOLS.length;i++){int code=-10100-i;android.view.View view=toolViews.get(code);if(view!=null&&!ForjaProfileRules.legacyTool(ForjaProfileRules.OPTIONAL_TOOLS[i])){labels.add(ForjaProfileRules.OPTIONAL_TOOL_LABELS[i]);codes.add(code);previews.add(view);}}
         new AlertDialog.Builder(activity).setTitle("Funções da Forja")
             .setAdapter(ForjaControlPreviews.rows(activity,labels.toArray(new String[0]),i->ForjaControlPreviews.view(previews.get(i))),(d,i)->{
                 captureValue(activity,Integer.toString(codes.get(i)),labels.get(i));

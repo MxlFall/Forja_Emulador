@@ -269,14 +269,14 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         overlay.addGamepad(input,codes);
         overlay.enableHeldCombos(input,codes);
         if(n64)overlay.connectAxes((x,y)->session.axes(true,x,y),(x,y)->session.axes(false,x,y));
-        View forja=launcher("forja","Forja","14_forja/forja.png",30,this::menu);
+        View forja=launcher("forja","Forja","14_forja/forja.png",30,()->{if(inMenu)resumeGame();else menu();});
         View capture=launcher("capture","Captura","14_forja/captura_de_tela.png",-30,this::capture);
         overlay.setLauncherActions(forja,capture);
         View save=tool("quick_save","Salvar rápido","13_vn_rpgm/salvar_slot.png",0,()->save(7,false));
         View load=tool("quick_load","Carregar rápido","13_vn_rpgm/carregar_slot.png",1,()->load(7,false));
         overlay.setQuickActions(save,load);
-        String[] tools={"settings","controls_hide","controls_show","slots","quit","sound","speed"};
-        Runnable[] actions={()->settings(game),()->showControls(false),()->showControls(true),()->slots(true),this::exit,this::toggleSound,this::speed};
+        String[] tools={"settings","controls_show","slots","quit","sound","speed"};
+        Runnable[] actions={()->settings(game),()->showControls(!controls),()->slots(true),this::exit,this::toggleSound,this::speed};
         for(int i=0;i<tools.length;i++){
             int k=ForjaProfileRules.toolIndex(tools[i]);
             View v=tool(tools[i],ForjaProfileRules.OPTIONAL_TOOL_LABELS[k],ForjaProfileRules.OPTIONAL_TOOL_ART[k],i+2,actions[i]);
@@ -290,19 +290,31 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         Bitmap original=overlay.buttonImage(path);
         overlay.registerSkin(id,label,v,(bitmap,gold)->{
             Bitmap actual=bitmap==null?original:bitmap;
+            if("controls_show".equals(id)){
+                v.setSelected(controls);v.setContentDescription(ForjaProfileRules.controlToggleLabel(controls));
+                if(bitmap==null)actual=overlay.buttonImage(ForjaProfileRules.controlToggleArt(controls));
+            }else if("forja".equals(id)){
+                v.setSelected(inMenu);v.setContentDescription(ForjaProfileRules.menuToggleLabel(inMenu));
+                if(bitmap==null&&inMenu)actual=overlay.buttonImage("03_comandos/fechar_menu.png");
+            }else if("sound".equals(id)){
+                v.setSelected(session.muted);v.setContentDescription(session.muted?"Ativar som":"Silenciar");
+                if(bitmap==null)actual=overlay.buttonImage(session.muted?"03_comandos/reativar_audio.png":"03_comandos/silenciar.png");
+            }
+            if(actual==null)actual=original;
             v.setTag(actual);v.setImageBitmap(actual);v.setColorFilter(gold?GOLD:Color.WHITE);
         });
         return v;
     }
     private View launcher(String id,String label,String path,int x,Runnable run){
         View v=button(id,label,path);
-        v.setOnClickListener(k->{if(ready&&!inMenu&&!editing&&!ending)run.run();});
+        v.setOnClickListener(k->{if(ready&&(!inMenu||"forja".equals(id))&&!busy&&!editing&&!ending)run.run();});
         overlay.addLauncher(id,label,v,54,26,x,8);return v;
     }
     private View tool(String id,String label,String path,int n,Runnable run){
         View v=button(id,label,path);
         v.setOnClickListener(k->{if(ready&&!inMenu&&!editing&&!ending)run.run();});
-        overlay.addControl(id,label,v,46,26,n%2==0,150+50*(n/4),55+32*((n/2)%2));return v;
+        if("controls_show".equals(id))overlay.addLauncher(id,label,v,46,26,-90,8);
+        else overlay.addControl(id,label,v,46,26,n%2==0,150+50*(n/4),55+32*((n/2)%2));return v;
     }
     void resumeFailed(){
         if(ending)return;
@@ -387,7 +399,8 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private void pauseMenu(){
         inMenu=true;slotPage=false;slotGeneration++;sync();
         panel.setVisibility(View.GONE);shade.setVisibility(View.GONE);
-        overlay.setVisibility(View.INVISIBLE);
+        overlay.setControlsVisible(false);overlay.setMenuOpen(true);overlay.refreshSkin("forja");
+        overlay.setVisibility(View.VISIBLE);overlay.bringToFront();
     }
     private void resumeGame(){
         // Do not hide the overlay a second time while returning from a modal.
@@ -395,6 +408,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         slotPage=false;slotGeneration++;
         panel.setVisibility(View.GONE);shade.setVisibility(View.GONE);
         inMenu=false;
+        overlay.setMenuOpen(false);overlay.refreshSkin("forja");overlay.refreshSkin("controls_show");overlay.refreshSkin("sound");
         overlay.setControlsVisible(controls);
         overlay.setLaunchersVisible(true);
         overlay.setVisibility(View.VISIBLE);
@@ -409,11 +423,11 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     }
     private void display(View content){
         panel.removeAllViews();panel.addView(content);
-        fitPanel();showModal(shade,panel,true);panel.setVisibility(View.VISIBLE);panel.scrollTo(0,0);panel.requestFocus();
+        fitPanel();showModal(shade,panel,true);overlay.bringToFront();panel.setVisibility(View.VISIBLE);panel.scrollTo(0,0);panel.requestFocus();
     }
     private void showControls(boolean show){controls=show;overlay.setControlsVisible(show);resumeGame();}
     private void edit(){
-        pauseMenu();overlay.setVisibility(View.VISIBLE);overlay.edit();
+        pauseMenu();overlay.setMenuOpen(false);overlay.setVisibility(View.VISIBLE);overlay.edit();
         editing=overlay.editing();inMenu=false;if(!editing)menu();
     }
     private void menu(){

@@ -15,6 +15,7 @@ on:
       - 'runtime/retro/**'
       - 'runtime/vn/shared-java/**'
       - 'runtime/vn/legacy-source/runtime/**'
+      - 'runtime/vn/legacy-source/app/src/main/java/**'
       - 'runtime/translation/**'
       - 'runtime/vn/prepare-runtimes.py'
       - 'runtime/vn/stage-integrated.py'
@@ -56,6 +57,9 @@ jobs:
           node scripts/test-scan-cross-engine.mjs
           node scripts/test-library-refresh109.mjs
           python3 scripts/test-vn-periodic.py
+          mkdir -p /tmp/forja-toggle-tests
+          javac -encoding UTF-8 -d /tmp/forja-toggle-tests runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java scripts/ControlToggle109Test.java
+          java -cp /tmp/forja-toggle-tests com.mxlfall.forja.ControlToggle109Test
           python3 scripts/test-vn-metadata109.py
           python3 scripts/test-vn-import109.py
           python3 scripts/validate-android-launchers.py

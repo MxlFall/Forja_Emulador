@@ -27,6 +27,22 @@ for engine in ("7", "8"):
         start = src.index("        _forja_keys_path = ")
         end = src.index("        def _forja_poll_bridge", start)
         exec(textwrap.dedent(src[start:end]), ns)
+        toggle_start = src.index("        def _forja_poll_toggle_state")
+        toggle_end = src.index("\n        ", src.index("                pass", toggle_start) + len("                pass"))
+        exec(textwrap.dedent(src[toggle_start:toggle_end]), ns)
+        skipping = [False]
+        class Skip:
+            def get_selected(self):
+                return skipping[0]
+            def __call__(self):
+                skipping[0] = not skipping[0]
+        ns["Skip"] = Skip
+        toggle = Path(folder, "toggle-state.json")
+        ns["_forja_poll_toggle_state"]()
+        assert json.loads(toggle.read_text()) == {"skipping": False}
+        modified = toggle.stat().st_mtime_ns
+        ns["_forja_poll_toggle_state"]()
+        assert toggle.stat().st_mtime_ns == modified
         poll, = config.periodic_callbacks
         journal = Path(folder, "held-keys.json")
 
@@ -69,6 +85,14 @@ for engine in ("7", "8"):
                                         notify=notifications.append))
         exec(textwrap.dedent(src[end:src.index("init python:", end)]), ns)
         command = Path(folder, "slot.cmd")
+        for expected in (True, False, True):
+            command.write_text("advance")
+            ns["_forja_poll_bridge"]()
+            ns["_forja_poll_toggle_state"]()
+            assert json.loads(toggle.read_text()) == {"skipping": expected}
+        skipping[0] = False  # Ren'Py itself may stop on an unread line/choice.
+        ns["_forja_poll_toggle_state"]()
+        assert json.loads(toggle.read_text()) == {"skipping": False}
         command.write_text("load:1:stale")
         ns["_forja_poll_bridge"]()
         assert len(notifications) == 1 and "slot mudou" in notifications[0]
