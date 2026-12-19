@@ -196,7 +196,7 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   const ctx=vm.createContext({
     systems,games:records,prefs:{},window:{ForjaFolders:bridge},document:{hidden:false,getElementById:()=>null},Date:{now:()=>now},
     bottom:()=>'<button>Arquivos</button>',esc:s=>s,layoutTx14:false,
-    page:'home',modal:null,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,
+    page:'home',modal:null,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,rootMigrationBusy109:false,
     nativeDataRequest55:'',extractRequest61:'',copyRequest62:'',recoverRequest65:'',storageRequest89:'',
     generalBusy78:false,generalRequest67:'',safeName21:s=>s,save:()=>saved++,toast:()=>{},render:()=>{},
     setTimeout:fn=>{timers.push(fn);return fn},clearTimeout:fn=>{const i=timers.indexOf(fn);if(i>=0)timers.splice(i,1)}
@@ -205,6 +205,7 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   const schedule=()=>vm.runInContext('scheduleAuto57()',ctx);
   schedule();assert.equal(timers.length,0,'A descoberta não deve iniciar sem solicitação');
   ctx.prefs.automaticDiscovery57=true;
+  ctx.rootMigrationBusy109=true;schedule();assert.equal(timers.length,0,'Migração deve pausar a busca automática');ctx.rootMigrationBusy109=false;
   schedule();schedule();assert.equal(timers.length,1);timers.shift()();
   assert.deepEqual(requests[0].config.map(x=>x.id),['vn','rpgm']);
   assert.ok(requests[0].config.every(x=>x.automatic&&x.brand==='PC'));
@@ -294,11 +295,12 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   const start=source.indexOf('  const writes106=new Map()'),end=source.indexOf('  function details106',start);
   assert.ok(start>=0&&end>start);
   const rows=Array.from({length:1500},(_,i)=>({id:'g'+i,sha106:'sha'})),calls=[],timers=[];
-  const ctx=vm.createContext({games:rows,selected:rows.at(-1),scanRequest53:'',document:{hidden:false},
+  const ctx=vm.createContext({games:rows,selected:rows.at(-1),scanRequest53:'',document:{hidden:false},rootMigrationBusy109:true,
     gameSession24:()=>false,payload106:g=>g,setTimeout:fn=>{timers.push(fn);return fn;},
     window:{ForjaFolders:{sync106:(json,refresh)=>calls.push(JSON.parse(json).id)}}});
   vm.runInContext(source.slice(start,end),ctx);
   vm.runInContext("for(const g of games)syncQueue108.set(g.id,{sha:g.sha106,refresh:false});scheduleSync108()",ctx);
+  assert.equal(timers.length,0,'Migração deve pausar a sincronização');ctx.rootMigrationBusy109=false;vm.runInContext('scheduleSync108()',ctx);
   timers.shift()();
   assert.equal(calls.length,1);assert.equal(calls[0],'g1499');
   ctx.window.ForjaSyncFailed108('other','sha');
