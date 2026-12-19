@@ -2,7 +2,7 @@
 
 ## 1.0.9 · Desenvolvimento em forja/update-109
 
-Base 1.0.8 (6d0b445). Manter a versão assinada até autorização para outro APK. Consultar REGRESSOES.md antes de avançar.
+Base 1.0.8 (6d0b445). Manter a versão assinada até autorização para outro APK. Consultar REGRESSOES.md antes de avançar. A partir de 19/12, todo defeito relatado será investigado em todos os motores/plataformas em que a função se aplica. Registrar evidência e cobertura por motor, distinguindo teste isolado, integração Android e confirmação física.
 
 - NES, SNES e N64 agora consultam imagem vizinha à ROM quando acessível, cache privado e, por opção do usuário, GitHub/Libretro. Em Biblioteca e importação → Capas dos consoles, ativar Busca ao exibir ou consultar ausentes uma vez. O editor oferece consulta individual. Reexaminar metadados reutiliza a varredura da pasta Forja. Em Gerenciamento → Atualizar metadados, reexaminar um único jogo local de VN, RPG Maker, N64, SNES ou NES. Arquivos compactados continuam na busca geral.
 - Índices locais contêm apenas títulos. Origem N64 e SNES em libretro-thumbnails/Nintendo_-_Nintendo_64 (ff0bade) e Nintendo_-_Super_Nintendo_Entertainment_System (3298e21), diretório Named_Boxarts. NES usa libretro/libretro-database, metadat/no-intro/Nintendo - Nintendo Entertainment System.dat de 14/11/2026, portanto pode haver nomes sem imagem. As imagens permanecem nos servidores de origem. Cache sujeito a descarte.

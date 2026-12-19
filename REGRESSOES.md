@@ -2,6 +2,28 @@
 
 Atualizado em 19/12/2026. Testes físicos relatados com 1.0.8 no segundo aparelho. Desenvolvimento em forja/update-109.
 
+## Regra de revisão transversal (19/12/2026)
+
+O motor em que o proprietário observou o defeito indica onde reproduzir primeiro. Não determina sozinho o alcance do problema. Para cada relato novo:
+
+1. Identificar as implementações compartilhadas e específicas e verificar o mesmo fluxo em toda plataforma/motor em que a função existe, incluindo VN (Ren’Py 7/8), RPG Maker (2000/2003, XP/VX/VX Ace, MV/MZ), NES, SNES e N64. Repetir a conferência quando novos motores forem integrados.
+2. Corrigir a causa compartilhada e as variantes afetadas no mesmo conjunto. Respeitar as diferenças reais entre motores (por exemplo, a origem de uma capa ou o formato de um save).
+3. Registrar por motor se o comportamento foi reproduzido, se houve correção, qual teste realmente passou (estático, isolado, integração Android ou aparelho físico), se a função é inaplicável ou se ainda falta evidência.
+4. Se o defeito estiver em biblioteca, armazenamento, menus, controles, saves ou metadados, incluir os demais motores compatíveis nas verificações de regressão. Testes do proprietário são amostras do uso real, não uma obrigação de conferir todas as combinações.
+
+### Primeira revisão do relato de reescaneamento
+
+Teste local de interface executado sobre a implementação da branch `forja/update-109` (a918b50). Simula busca inicial, inclusão posterior, resultado anterior minimizado, nova leitura, resposta obsoleta e duplicatas. Confere título/versão personalizados e reconhecimento de novos registros.
+
+| Fluxo | VN | RPG Maker | NES | SNES | N64 |
+|---|---|---|---|---|---|
+| Reescaneamento da Forja (simulação de callbacks) | Passou | Passou | Passou | Passou | Passou |
+| Reescaneamento geral (simulação de callbacks) | Passou | Passou | Passou | Passou | Passou |
+| Metadados recebidos e edições preservadas (simulação) | Passou | Passou | Passou | Passou | Passou |
+| Reescaneamento com novos arquivos físicos e metadados reais | Pendente | Pendente | Pendente | Pendente | Pendente |
+
+A simulação não representa execução do núcleo em cada variante de Ren’Py/RPG Maker nem acesso ao armazenamento real. Manter a execução Android em andamento. Incluir o caso transversal na próxima atualização dos testes automatizados.
+
 ## Verificações para a 1.0.9
 
 - Relato de 19/12: adicionar VN manualmente pelo EXE reconheceu a capa e rodou, mas exibiu o nome da pasta. Testar opções .rpy com literais, RPA/RPYC sem fonte antes e depois da primeira abertura, retorno normal e atualização em nova busca, sem sobrescrever nome/versão manual.
