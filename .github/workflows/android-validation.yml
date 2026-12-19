@@ -52,6 +52,8 @@ jobs:
       - name: Validar interface e recursos
         run: |
           node scripts/validate-interface.mjs
+          node scripts/test-scan-cross-engine.mjs
+          node scripts/test-library-refresh109.mjs
           python3 scripts/test-vn-periodic.py
           python3 scripts/test-vn-metadata109.py
           python3 scripts/validate-android-launchers.py
@@ -64,6 +66,8 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
           javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/LocalGameDiscovery121.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
+          javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/LibraryData109.java scripts/LibraryData109Test.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.LibraryData109Test
           javac -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/PortableState109.java scripts/PortableState109Test.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forja.PortableState109Test
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/RenPyOriginalSaves.java scripts/RenPyOriginalSavesTest.java

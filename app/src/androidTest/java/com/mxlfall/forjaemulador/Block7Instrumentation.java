@@ -120,6 +120,31 @@ public final class Block7Instrumentation extends Instrumentation {
     }
 
     private boolean storageOnly;
+    private static void libraryData109(Context context,File root)throws Exception{
+        for(String sys:new String[]{"vn","rpgm","nes","snes","n64"}){
+            File console=GameTree106.directory(root,"inventory-"+sys);
+            String identity=GameTree106.key("inventory-"+sys);
+            GameVault106 vault=new GameVault106(context,console,sys,"saf53:"+sys+":content://test/inventory",identity,()->false);
+            LibraryData109.Result empty=LibraryData109.inspect(vault.home,sys,identity,()->false);
+            check(empty.candidates==0&&empty.covers==0,"Fresh library data "+sys);
+            File cover=new File(vault.covers,"capa_3x4.png");
+            try(InputStream stream=context.getAssets().open("android-presplash.png")){Files.copy(stream,cover.toPath());}
+            check(!LocalGameCover.thumbnail(cover).isEmpty(),"Personal cover "+sys);
+            boolean retro=sys.matches("nes|snes|n64");
+            File state=new File(new File(vault.home,"Saves"),retro?"renamed":sys.equals("vn")?"1-1.save":"file1.rpgsave");
+            try(java.io.DataOutputStream out=new java.io.DataOutputStream(new java.io.FileOutputStream(state))){
+                if(retro){out.writeUTF("state-v1/test/arm");out.writeUTF(identity);out.writeInt(1);out.write(new byte[32]);}
+                out.writeByte(42);
+            }
+            byte[] bytes=Files.readAllBytes(state.toPath());
+            LibraryData109.Result updated=LibraryData109.inspect(vault.home,sys,identity,()->false);
+            check(updated.candidates==1&&updated.covers==1&&!updated.partial,"Library data added "+sys);
+            check(Arrays.equals(bytes,Files.readAllBytes(state.toPath())),"Library inventory overwrote state "+sys);
+            check(cover.delete()&&state.delete(),"Remove test data "+sys);
+            LibraryData109.Result removed=LibraryData109.inspect(vault.home,sys,identity,()->false);
+            check(removed.candidates==0&&removed.covers==0,"Library data removed "+sys);
+        }
+    }
     @Override public void onCreate(Bundle arguments){
         super.onCreate(arguments);
         storageOnly=arguments!=null&&"true".equals(arguments.getString("storageOnly"));
@@ -175,6 +200,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 check(scene.renameTo(new File(gui,"window_icon.png")),"Cover name");
                 String preview=LocalGameCover.find(cover,"vn");
                 check(preview.startsWith("data:image/webp;base64,")&&preview.length()<132000,"Local cover preview");
+                libraryData109(context,root);
                 translation(new File(root,"vn"),false);
                 translation(new File(root,"rpgm"),true);
             }finally{remove(root);}
@@ -182,7 +208,7 @@ public final class Block7Instrumentation extends Instrumentation {
             vault106(context);
             new com.mxlfall.forja.RetroAndroid(this).run();
             result.putString("forja_block7","PASS");
-            result.putString("coverage","Launch cancellation, orientation, presplash, runtime isolation, button bitmaps, RPG metadata, local cover preview; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
+            result.putString("coverage","Launch cancellation, orientation, presplash, runtime isolation, button bitmaps, RPG metadata, local cover preview, library inventory in five platforms; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
             finish(Activity.RESULT_OK,result);
         }catch(Throwable error){
             result.putString("forja_block7","FAIL");

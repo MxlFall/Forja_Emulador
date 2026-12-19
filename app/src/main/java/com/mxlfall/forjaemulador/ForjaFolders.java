@@ -31,6 +31,7 @@ public final class ForjaFolders {
     private long downloadOffset90;
     private String pendingBackupRequest79;
     private volatile boolean cancelled106;
+    private volatile String libraryDataRequest109="";
     @JavascriptInterface public boolean n64Available106(){
         android.app.ActivityManager info=(android.app.ActivityManager)activity.getSystemService(Activity.ACTIVITY_SERVICE);
         if(info==null||info.getDeviceConfigurationInfo().reqGlEsVersion<0x30000)return false;
@@ -94,7 +95,7 @@ public final class ForjaFolders {
         return false;
     }
     @JavascriptInterface public synchronized void cancel106(){
-        cancelled106=true;
+        cancelled106=true;libraryDataRequest109="";
         ScanJob107 job=scanJob107;scanJob107=null;
         if(job!=null)job.signal.cancel();
     }
@@ -157,6 +158,38 @@ public final class ForjaFolders {
             }catch(Exception e){warn106();}
         });
     }
+    private JSONObject readVaultCovers109(GameVault106 v)throws Exception{
+        JSONObject covers=new JSONObject();
+        for(String ratio:new String[]{"1x1","3x4","4x3"}){
+            File[] candidates=v.covers.listFiles((dir,name)->name.matches("(?i)capa_"+ratio+"\\.(png|jpe?g|webp)"));
+            if(candidates==null)throw new IOException("Pasta Capas inacessível");
+            Arrays.sort(candidates,Comparator.comparingLong(File::lastModified).reversed().thenComparing(File::getName));
+            for(File candidate:candidates){
+                if(closed)throw new IOException("Cancelado");
+                String image=LocalGameCover.thumbnail(candidate);
+                if(!image.isEmpty()){covers.put(ratio,image);break;}
+            }
+        }
+        return covers;
+    }
+    /** Explicit, read-only inventory. Thumbnail decoding is lazy for games not on screen. */
+    @JavascriptInterface public void inspectLibraryData109(String json,boolean includeCovers,String request){
+        if(closed||json==null||json.length()>65536||request==null||!request.matches("[0-9]{1,40}"))return;
+        libraryDataRequest109=request;
+        worker.execute(()->{
+            if(closed||!request.equals(libraryDataRequest109))return;
+            JSONObject result=new JSONObject();
+            try{
+                JSONObject data=new JSONObject(json);
+                GameVault106 v=vault106(data);
+                LibraryData109.Result found=LibraryData109.inspect(v.home,v.sys,v.sha,()->closed||!request.equals(libraryDataRequest109));
+                result.put("candidates",found.candidates).put("foreign",found.foreign)
+                    .put("invalid",found.invalid).put("coverFiles",found.covers).put("partial",found.partial);
+                if(includeCovers)result.put("covers",readVaultCovers109(v));
+            }catch(Exception e){try{result.put("error",true);}catch(Exception ignored){}}
+            if(!closed&&request.equals(libraryDataRequest109))evaluate("window.ForjaLibraryData109 && window.ForjaLibraryData109("+JSONObject.quote(request)+","+result+")");
+        });
+    }
     @JavascriptInterface public void sync106(String json,boolean refresh){
         if(closed||json==null||json.length()>65536)return;
         worker.execute(()->{
@@ -179,17 +212,7 @@ public final class ForjaFolders {
                     // Only initialize the backup here if none exists.
                     if(!v.index.exists())v.backup();
                 }
-                JSONObject covers=new JSONObject();
-                for(String ratio:new String[]{"1x1","3x4","4x3"}){
-                    File[] candidates=v.covers.listFiles((dir,name)->name.matches("(?i)capa_"+ratio+"\\.(png|jpe?g|webp)"));
-                    if(candidates==null)throw new IOException("Pasta Capas inacessível");
-                    Arrays.sort(candidates,Comparator.comparingLong(File::lastModified).reversed().thenComparing(File::getName));
-                    for(File candidate:candidates){
-                        if(closed)throw new IOException("Cancelado");
-                        String image=LocalGameCover.thumbnail(candidate);
-                        if(!image.isEmpty()){covers.put(ratio,image);break;}
-                    }
-                }
+                JSONObject covers=readVaultCovers109(v);
                 evaluate("window.ForjaSync106 && window.ForjaSync106("+JSONObject.quote(v.id)+","+JSONObject.quote(v.sha)+","+covers+","+saved+","+refresh+")");
                 warned106=false;
             }catch(Exception e){

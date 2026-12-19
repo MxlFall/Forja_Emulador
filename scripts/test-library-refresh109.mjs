@@ -1,0 +1,53 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const source=fs.readFileSync('app/src/main/assets/forja-start.js','utf8');
+const records=['vn','rpgm','nes','snes','n64'].map((system,i)=>({id:system,system,sourceUri53:'content://test/'+system,sha106:String(i+1).repeat(64),name:'Custom '+system,nameEdited:true,version:'1',favorite:true,last:42,archiveMember60:system==='snes'?'rom.sfc':null}));
+const old=records.map(g=>({...g})),calls=[],timers=[];
+const ctx=vm.createContext({games:records,selected:null,modal:null,scanRequest53:'',scanMode121:'',scanPending108:null,autoTarget57:'',nativeSerial51:0,batch109:null,
+  pendingCover:{request:'old'},nativeOriginal38:new Map([['old','old']]),external106:new Map(),document:{hidden:false,getElementById:()=>null},
+  window:{ForjaFolders:{
+    refreshGame109:(system,uri,request)=>calls.push({stage:'metadata',system,request}),
+    inspectLibraryData109:(json,include,request)=>calls.push({stage:'data',system:JSON.parse(json).system,include,request})
+  }},backupBusy78:()=>false,gameSession24:()=>false,render:()=>{},dlg10:(title,body,buttons)=>{ctx.modal={title,body,buttons}},toast:()=>{},note10:s=>s,
+  previousSave59:()=>{},armScan107:()=>{},clearScanTimer107:()=>{},scheduleSync108:()=>{},payload106:g=>g,scanCandidate53:g=>[g],setTimeout:fn=>timers.push(fn)});
+vm.runInContext(source.slice(source.indexOf('  // BEGIN native library reconciliation'),source.indexOf('  // END native library reconciliation')),ctx);
+vm.runInContext(source.slice(source.indexOf('  // BEGIN explicit library refresh 109'),source.indexOf('  // END explicit library refresh 109')),ctx);
+vm.runInContext('startLibrary109()',ctx);
+assert.equal(ctx.scanMode121,'library109');
+assert.equal(ctx.nativeOriginal38.size,0);
+assert.equal(ctx.pendingCover,null);
+for(const g of records){
+  if(!g.archiveMember60){
+    const last=calls.at(-1);assert.equal(last.stage,'metadata');assert.equal(last.system,g.system);
+    const fresh={...g,name:'Auto',version:'2',metadataOrigin:'Metadados internos',entryUri53:g.sourceUri53};
+    if(g.system==='n64')fresh.sha106='f'.repeat(64); // content changed, preserve identity and metadata.
+    ctx.data={groups:[fresh]};
+    vm.runInContext('libraryMetadata109(data)',ctx);
+  }
+  const last=calls.at(-1);assert.equal(last.stage,'data');assert.equal(last.system,g.system);assert.equal(last.include,false);
+  ctx.window.ForjaLibraryData109('outdated',{candidates:99});
+  ctx.window.ForjaLibraryData109(last.request,{candidates:1,coverFiles:1,foreign:0,invalid:0});
+  assert.equal(timers.length,1);timers.shift()();
+}
+assert.equal(ctx.scanRequest53,'');
+assert.equal(ctx.modal.title,'Biblioteca atualizada');
+assert.match(ctx.modal.body,/5 arquivo\(s\) de save/);
+assert.match(ctx.modal.body,/Origem não confirmada ou compactada: 2/);
+for(const [i,g] of records.entries()){
+  assert.equal(g.name,old[i].name);assert.equal(g.favorite,true);assert.equal(g.last,42);assert.equal(g.sha106,old[i].sha106);
+  assert.equal(g.version,['snes','n64'].includes(g.system)?'1':'2');
+  assert.match(ctx.window.libraryDataSummary109(g),/Arquivos de save para conferir: 1/);
+}
+assert.equal(vm.runInContext('libraryDirtyCovers109.size',ctx),5);
+assert.match(ctx.window.libraryDataSummary109(records.at(-1)),/Conteúdo diferente/);
+assert.match(ctx.window.libraryDataSummary109(records[3]),/Compactado registrado/);
+assert.equal(calls.filter(c=>c.stage==='metadata').length,4);
+assert.equal(calls.filter(c=>c.stage==='data').length,5);
+ctx.modal=null;vm.runInContext('startLibrary109()',ctx);
+assert.ok(vm.runInContext('libraryRefresh109',ctx));
+const last=calls.at(-1);
+vm.runInContext("libraryRefresh109=null;scanRequest53='';scanMode121=''",ctx);
+ctx.window.ForjaLibraryData109(last.request,{candidates:999});
+assert.equal(timers.length,0);
+console.log('Manual library refresh: five platforms, archive fallback, metadata edits, changed identity, cover invalidation, stale reply and cancellation OK');
