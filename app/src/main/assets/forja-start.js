@@ -47,8 +47,192 @@ async function stageRestore80(target,covers){
     };
   });
 }
+  // BEGIN root migration planning
+  // Pure transaction plan. The native side must still prove that the parent
+  // and renamed folder are the same objects before applying this plan.
+  function planRootLibrary109(data,rows,oldName,newName){
+    if(!data||!Array.isArray(data.games)||!Array.isArray(rows)||rows.length>4096||
+        typeof oldName!=='string'||!/^\.?forja$/i.test(oldName)||!['.Forja','Forja'].includes(newName)||oldName.toLowerCase()===newName.toLowerCase())
+      throw Error('Migração inválida');
+    const from=new Map(),to=new Map();
+    for(const r of rows){
+      if(!r||!['from','to','oldUri','uri','oldEntryUri','entryUri'].every(k=>typeof r[k]==='string'&&r[k].length<=8192)||
+          r.from===r.to||from.has(r.from)||to.has(r.to))throw Error('Identidade duplicada ou inválida');
+      const m=/^saf53:([a-z0-9]{1,16}):/.exec(r.from);
+      if(!m)throw Error('Identidade inválida');
+      const oldBase=m[0]+r.oldUri,newBase=m[0]+r.uri;
+      const suffix=r.from.slice(oldBase.length);
+      if(!r.from.startsWith(oldBase)||r.to!==newBase+suffix||
+          (suffix!==''&&(!['nes','snes','n64'].includes(m[1])||suffix!=='\n'+r.member||
+            !r.member||/[\\\x00-\x1f\x7f]/.test(r.member)||r.member.split('/').some(x=>!x||x==='.'||x==='..'))))
+        throw Error('Identidade inválida');
+      from.set(r.from,r);to.set(r.to,r);
+    }
+    const ids=new Set();
+    for(const g of data.games){
+      const r=from.get(g.id)||to.get(g.id);
+      if(r&&(g.sourceUri53!==(g.id===r.from?r.oldUri:r.uri)||
+             g.entryUri53!==(g.id===r.from?r.oldEntryUri:r.entryUri)||
+             (r.member||'')!==(g.archiveMember60||'')))throw Error('Origem mudou');
+      const id=r?r.to:g.id;
+      if(ids.has(id))throw Error('Identidade de destino já cadastrada');
+      ids.add(id);
+    }
+    for(const r of rows)if(!ids.has(r.to))throw Error('Jogo não está mais cadastrado');
+    const prefixes=['','game:','layout:game:','skipAuto.','view.','cover.shape.'];
+    function rekey(k){
+      const i=k.indexOf('saf53:');
+      if(i<0||!prefixes.includes(k.slice(0,i)))return k;
+      const rest=k.slice(i);
+      let r=from.get(rest),end=rest.length;
+      if(!r)for(let j=rest.lastIndexOf('|');j>=0;j=rest.lastIndexOf('|',j-1)){
+        if(from.has(rest.slice(0,j))){r=from.get(rest.slice(0,j));end=j;break}
+        if(!j)break;
+      }
+      return r?k.slice(0,i)+r.to+rest.slice(end):k;
+    }
+    function clone(node,depth=0){
+      if(depth>64)throw Error('Configuração profunda');
+      if(!node||typeof node!=='object')return node;
+      if(Array.isArray(node))return node.map(v=>clone(v,depth+1));
+      const out=Object.create(null);
+      for(const [k,v] of Object.entries(node)){
+        if(['__proto__','prototype','constructor'].includes(k))throw Error('Chave inválida');
+        const name=rekey(k),next=k==='gameId'&&typeof v==='string'&&from.has(v)?from.get(v).to:clone(v,depth+1);
+        if(Object.prototype.hasOwnProperty.call(out,name)&&JSON.stringify(out[name])!==JSON.stringify(next))
+          throw Error('Configurações conflitantes');
+        out[name]=next;
+      }
+      return out;
+    }
+    const next=clone(data);
+    next.games=data.games.map(g=>{
+      const r=from.get(g.id)||to.get(g.id),value=clone(g);
+      if(r){
+        value.id=r.to;value.sourceUri53=r.uri;value.entryUri53=r.entryUri;
+        if(value.extractedUri64){
+          if(value.extractedUri64!==r.oldUri&&value.extractedUri64!==r.uri)throw Error('Vínculo de extração divergente');
+          value.extractedUri64=r.uri;
+        }
+        delete value.libraryData109;
+      }
+      // Public extraction directories physically move with the root, even
+      // for games whose source was external to that root.
+      const path=value.lastPublicExtraction88?.path;
+      if(typeof path==='string'&&path.startsWith(oldName+'/'))
+        value.lastPublicExtraction88.path=newName+path.slice(oldName.length);
+      return value;
+    });
+    return next;
+  }
+  function planRootCovers109(records,rows){
+    const next={...records};
+    for(const r of rows)for(const shape of ['1x1','3x4','4x3']){
+      const old=r.from+'|'+shape,key=r.to+'|'+shape;
+      if(!Object.prototype.hasOwnProperty.call(next,old))continue;
+      if(Object.prototype.hasOwnProperty.call(next,key)&&next[key]!==next[old])throw Error('Capas conflitantes');
+      next[key]=next[old];delete next[old];
+    }
+    return next;
+  }
+  // END root migration planning
+// The native journal gates normal startup until both launcher storage and
+// IndexedDB have been confirmed. Replaying either half is safe.
+let rootMigrationBusy109=false,rootMigrationHandler109=null;
+window.ForjaRootMigrationEvent109=result=>rootMigrationHandler109?.(result);
+function rootMigrationScreen109(text,blocked=false){
+  let overlay=document.querySelector('#root-migration109');
+  if(!overlay){
+    overlay=document.createElement('div');overlay.id='root-migration109';overlay.setAttribute('role','alert');
+    overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:24px;background:#191919;color:#d7b66d;text-align:center';
+    document.body.appendChild(overlay);
+  }
+  overlay.replaceChildren();
+  const title=document.createElement('strong');title.textContent='Pasta Forja';overlay.appendChild(title);
+  const message=document.createElement('div');message.textContent=text;overlay.appendChild(message);
+  if(!blocked){const progress=document.createElement('progress');progress.style.accentColor='#d7b66d';overlay.appendChild(progress);}
+  else{
+    const advice=document.createElement('small');advice.textContent='Não apague, mova ou renomeie as pastas durante a recuperação.';overlay.appendChild(advice);
+    for(const [label,run] of [['Tentar novamente',()=>window.ForjaFolders.resumeRootMigration109()],['Autorizar pasta-pai',()=>window.ForjaFolders.authorizeRootRecovery109()]]){
+      const button=document.createElement('button');button.textContent=label;button.style.cssText='padding:10px 16px;background:#292929;color:#d7b66d;border:1px solid #b59a62;border-radius:6px';
+      button.onclick=()=>{rootMigrationScreen109('Verificando a pasta…');try{run()}catch(e){rootMigrationScreen109('Não foi possível recuperar a migração.',true)}};
+      overlay.appendChild(button);
+    }
+  }
+}
+function rootMigrationClear109(){
+  rootMigrationBusy109=false;rootMigrationHandler109=null;document.querySelector('#root-migration109')?.remove();
+}
+function rootMigrationData109(event){
+  const data=JSON.parse(localStorage.getItem('forja-visual-v1')||'{"games":[]}');
+  if(!Array.isArray(data.games))data.games=[];
+  return JSON.stringify(planRootLibrary109(data,event.rows,event.oldName,event.newName));
+}
+function rootMigrationCoverFolders109(records,rows){
+  const next={...records};
+  for(const r of rows){
+    if(!Object.prototype.hasOwnProperty.call(next,r.from))continue;
+    if(Object.prototype.hasOwnProperty.call(next,r.to))throw Error('Vínculos de pastas de capas conflitantes');
+    next[r.to]=next[r.from];delete next[r.from];
+  }
+  return next;
+}
+async function rootMigrationCovers109(event,publish){
+  await restoreTransaction80((st,tx)=>{
+    const covers=st.get('covers38'),folders=st.get('coverFolders38');
+    let ready=0;
+    const done=()=>{
+      if(++ready!==2)return;
+      try{
+        const next=planRootCovers109(covers.result||{},event.rows);
+        const nextFolders=rootMigrationCoverFolders109(folders.result||{},event.rows);
+        if(publish){st.put(next,'covers38');st.put(nextFolders,'coverFolders38');}
+      }catch(e){tx.abort()}
+    };
+    covers.onsuccess=done;folders.onsuccess=done;
+  });
+}
+function rootMigrationFlow109(start,startup=false){
+  rootMigrationBusy109=true;
+  rootMigrationScreen109(startup?'Verificando migração interrompida…':'Preparando a troca de nome…');
+  return new Promise(resolve=>{
+    let processing=false,problem='';
+    rootMigrationHandler109=async event=>{
+      if(!event||processing)return;
+      processing=true;
+      try{
+        if(event.phase==='plan'){
+          try{
+            rootMigrationData109(event);
+            await rootMigrationCovers109(event,false);
+            rootMigrationScreen109('Renomeando e preservando os dados…');
+            window.ForjaFolders.commitRootMigration109(event.token,true);
+          }catch(e){problem='Não foi possível preparar a biblioteca: '+e.message;window.ForjaFolders.commitRootMigration109(event.token,false)}
+        }else if(event.phase==='ready'){
+          rootMigrationScreen109('Confirmando jogos, configurações e capas…');
+          const target=rootMigrationData109(event);
+          await rootMigrationCovers109(event,true);
+          localStorage.setItem('forja-visual-v1',target);
+          if(localStorage.getItem('forja-visual-v1')!==target)throw Error('Biblioteca não confirmada');
+          window.ForjaFolders.acknowledgeRootMigration109(event.token);
+        }else if(event.phase==='blocked'){
+          rootMigrationScreen109(event.message||'A pasta precisa ser conferida.',true);
+        }else if(event.phase==='complete'||event.phase==='cancelled'){
+          rootMigrationClear109();
+          resolve({complete:event.phase==='complete',message:problem||event.message});
+        }
+      }catch(e){
+        rootMigrationScreen109(e.message||'Não foi possível confirmar a biblioteca.',true);
+      }finally{processing=false}
+    };
+    try{start()}catch(e){rootMigrationClear109();resolve({complete:false,message:e.message})}
+  });
+}
 try{
-if(typeof window.ForjaFolders!=='undefined')await recoverRestore80();
+if(typeof window.ForjaFolders!=='undefined'){
+  await recoverRestore80();
+  if(window.ForjaFolders.rootMigrationPending109?.())await rootMigrationFlow109(()=>window.ForjaFolders.resumeRootMigration109(),true);
+}
 const systems=[
 ['3DO','Panasonic','3do','Opera','iso,chd,cue'],['Nintendo 3DS','Nintendo','3ds','Citra','3ds,cci,cxi'],['Arcade','Arcade','arcade','FinalBurn Neo, MAME 2003 Plus, MAME 2010','zip,7z'],['Atari 8-bit','Atari','atari','Atari800','atr,xex,atx'],['Atari 2600','Atari','2600','Stella','a26'],['Atari 7800','Atari','7800','ProSystem','a78'],['Atari Lynx','Atari','lynx','Beetle Lynx','lnx'],['ColecoVision','Coleco','coleco','Gearcoleco','col'],['Dreamcast','SEGA','dc','Flycast','gdi,cdi'],['GameCube','Nintendo','gc','Dolphin','gcm,rvz'],['Game Boy','Nintendo','gb','mGBA, VBA','gb'],['Game Boy Advance','Nintendo','gba','mGBA, VBA','gba'],['Game Boy Color','Nintendo','gbc','mGBA, VBA','gbc'],['Nintendo 64','Nintendo','n64','Mupen64Plus-Next','n64,v64,z64'],['Nintendo DS','Nintendo','nds','Nintendo DS, melonDS, melonDS DS','nds'],['Neo Geo','SNK','neo','Geolith, FinalBurn Neo','neo'],['Nintendo NES','Nintendo','nes','FCEUmm','nes,unf,unif,fds'],['Neo Geo Pocket','SNK','ngp','Beetle NGP','ngp,ngc'],['PC Engine','NEC','pce','Beetle PCE, Geargrafx','pce,sgx'],['Pokémon Mini','Nintendo','mini','PokeMini','min'],['PlayStation','Sony','ps1','PlayStation, Beetle PSX, SwanStation','bin,cue,pbp,chd'],['PlayStation 2','Sony','ps2','AetherSX2 (referência)','iso,chd,cso,gz'],['PlayStation Portable','Sony','psp','PPSSPP','iso,cso'],['Sharp X68000','Sharp','x68','PX68k','dim,xdf'],['Sega Saturn','SEGA','saturn','Saturn, Beetle Saturn','cue,chd'],['Sega 32X','SEGA','32x','PicoDrive','32x'],['Sega CD','SEGA','cd','Genesis Plus GX, PicoDrive','cue,chd'],['Game Gear','SEGA','gg','Genesis Plus GX','gg'],['Mega Drive','SEGA','md','Genesis Plus GX, PicoDrive','md,gen,smd'],['Master System','SEGA','ms','Genesis Plus GX','sms'],['Super Nintendo','Nintendo','snes','Snes9x','sfc,smc'],['Wii','Nintendo','wii','Dolphin','wbfs,iso'],['WonderSwan','Bandai','ws','Beetle WonderSwan','ws,wsc'],['Visual Novel','PC','vn','Ren’Py 7, Ren’Py 8','rpy,rpyc,rpa'],['RPG Maker','PC','rpgm','RPG Maker XP, RPG Maker VX, RPG Maker VX Ace, RPG Maker MV, RPG Maker MZ, EasyRPG (referência)','rpgproject,rmmzproject,rvproj,rvproj2,rxproj'],['Construct','PC','construct','Construct 2, Construct 3','c2runtime,c3runtime'],['TyranoBuilder','PC','tyrano','TyranoBuilder','tyrano'],['Twine','PC','twine','Twine','twine'],['HTML5 / JavaScript','PC','html5','HTML5 / JavaScript','html,htm'],['Electron','PC','electron','Electron','asar'],['Adobe Flash','PC','flash','Ruffle (referência)','swf'],['Java ME','Celular antigo','j2me','Java ME (referência)','jar,jad'],['Jogos Android','Android','android','','apk,xapk,apks']
 ].map(([name,brand,id,cores,ext])=>({name,brand,id,cores:cores.split(', ').filter(Boolean),ext:ext.split(',')}));
@@ -1746,95 +1930,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   };
   const autoLast57=new Map();
   let autoGlobal57=0,autoTimer57=null;
-  // BEGIN root migration planning
-  // Pure transaction plan. The native side must still prove that the parent
-  // and renamed folder are the same objects before applying this plan.
-  function planRootLibrary109(data,rows,oldName,newName){
-    if(!data||!Array.isArray(data.games)||!Array.isArray(rows)||rows.length>4096||
-        !['.Forja','Forja'].includes(oldName)||!['.Forja','Forja'].includes(newName)||oldName===newName)
-      throw Error('Migração inválida');
-    const from=new Map(),to=new Map();
-    for(const r of rows){
-      if(!r||!['from','to','oldUri','uri','oldEntryUri','entryUri'].every(k=>typeof r[k]==='string'&&r[k].length<=8192)||
-          r.from===r.to||from.has(r.from)||to.has(r.to))throw Error('Identidade duplicada ou inválida');
-      const m=/^saf53:([a-z0-9]{1,16}):/.exec(r.from);
-      if(!m)throw Error('Identidade inválida');
-      const oldBase=m[0]+r.oldUri,newBase=m[0]+r.uri;
-      const suffix=r.from.slice(oldBase.length);
-      if(!r.from.startsWith(oldBase)||r.to!==newBase+suffix||
-          (suffix!==''&&(!['nes','snes','n64'].includes(m[1])||suffix!=='\n'+r.member||
-            !r.member||/[\\\x00-\x1f\x7f]/.test(r.member)||r.member.split('/').some(x=>!x||x==='.'||x==='..'))))
-        throw Error('Identidade inválida');
-      from.set(r.from,r);to.set(r.to,r);
-    }
-    const ids=new Set();
-    for(const g of data.games){
-      const r=from.get(g.id)||to.get(g.id);
-      if(r&&(g.sourceUri53!==(g.id===r.from?r.oldUri:r.uri)||
-             g.entryUri53!==(g.id===r.from?r.oldEntryUri:r.entryUri)||
-             (r.member||'')!==(g.archiveMember60||'')))throw Error('Origem mudou');
-      const id=r?r.to:g.id;
-      if(ids.has(id))throw Error('Identidade de destino já cadastrada');
-      ids.add(id);
-    }
-    for(const r of rows)if(!ids.has(r.to))throw Error('Jogo não está mais cadastrado');
-    const prefixes=['','game:','layout:game:','skipAuto.','view.','cover.shape.'];
-    function rekey(k){
-      const i=k.indexOf('saf53:');
-      if(i<0||!prefixes.includes(k.slice(0,i)))return k;
-      const rest=k.slice(i);
-      let r=from.get(rest),end=rest.length;
-      if(!r)for(let j=rest.lastIndexOf('|');j>=0;j=rest.lastIndexOf('|',j-1)){
-        if(from.has(rest.slice(0,j))){r=from.get(rest.slice(0,j));end=j;break}
-        if(!j)break;
-      }
-      return r?k.slice(0,i)+r.to+rest.slice(end):k;
-    }
-    function clone(node,depth=0){
-      if(depth>64)throw Error('Configuração profunda');
-      if(!node||typeof node!=='object')return node;
-      if(Array.isArray(node))return node.map(v=>clone(v,depth+1));
-      const out=Object.create(null);
-      for(const [k,v] of Object.entries(node)){
-        if(['__proto__','prototype','constructor'].includes(k))throw Error('Chave inválida');
-        const name=rekey(k),next=clone(v,depth+1);
-        if(Object.prototype.hasOwnProperty.call(out,name)&&JSON.stringify(out[name])!==JSON.stringify(next))
-          throw Error('Configurações conflitantes');
-        out[name]=next;
-      }
-      return out;
-    }
-    const next=clone(data);
-    next.games=data.games.map(g=>{
-      const r=from.get(g.id)||to.get(g.id),value=clone(g);
-      if(r){
-        value.id=r.to;value.sourceUri53=r.uri;value.entryUri53=r.entryUri;
-        if(value.extractedUri64){
-          if(value.extractedUri64!==r.oldUri&&value.extractedUri64!==r.uri)throw Error('Vínculo de extração divergente');
-          value.extractedUri64=r.uri;
-        }
-        delete value.libraryData109;
-      }
-      // Public extraction directories physically move with the root, even
-      // for games whose source was external to that root.
-      const path=value.lastPublicExtraction88?.path;
-      if(typeof path==='string'&&path.startsWith(oldName+'/'))
-        value.lastPublicExtraction88.path=newName+path.slice(oldName.length);
-      return value;
-    });
-    return next;
-  }
-  function planRootCovers109(records,rows){
-    const next={...records};
-    for(const r of rows)for(const [shape] of shapes38){
-      const old=r.from+'|'+shape,key=r.to+'|'+shape;
-      if(!Object.prototype.hasOwnProperty.call(next,old))continue;
-      if(Object.prototype.hasOwnProperty.call(next,key)&&next[key]!==next[old])throw Error('Capas conflitantes');
-      next[key]=next[old];delete next[old];
-    }
-    return next;
-  }
-  // END root migration planning
+
 
   // BEGIN native library reconciliation
   function uniqueImports109(records,candidates){
@@ -2246,6 +2342,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     return ['home','library'].includes(page)||page==='category'&&['vn','rpgm'].includes(category);
   }
   function autoCategory57(){
+    if(rootMigrationBusy109)return;
     autoTimer57=null;
     if(prefs['automaticDiscovery57']!==true||!autoPage57()||modal||document.hidden||scanRequest53||scanPending108||sourceRequest56||nativeWriting52||nativeDataRequest55||extractRequest61||copyRequest62||recoverRequest65||storageRequest89||generalBusy78||generalRequest67)return;
     const now=Date.now();
@@ -2258,6 +2355,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     try{armScan107(scanRequest53);window.ForjaFolders.scanGames(JSON.stringify(config),scanRequest53)}catch(e){stopScan107()}
   }
   function scheduleAuto57(){
+    if(rootMigrationBusy109)return;
     if(prefs['automaticDiscovery57']!==true||autoTimer57!==null||document.hidden||modal||!autoPage57())return;
     autoTimer57=setTimeout(autoCategory57,1800);
   }
@@ -2306,6 +2404,7 @@ if(typeof window.ForjaFolders!=='undefined'){
         item('Buscar capas ausentes','search','Consultar online uma vez para toda a biblioteca','batchArt109')));
   }
   async function requestArt109(g,node,mode){
+    if(rootMigrationBusy109)return;
     const request=String(++nativeSerial51),key=originalKey38(g);
     pendingCover={key,id:g.id,request,node,mode};
     try{
@@ -2408,6 +2507,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   let sourceOffset56=0,sourceLast56=0,sourceRequest56='',sourcePending56=new Map();
   const sourceStatus56=new Map();
   function refreshSources56(){
+    if(rootMigrationBusy109)return;
     if(document.hidden||sourceRequest56||scanRequest53||nativeWriting52||nativeDataRequest55||extractRequest61||copyRequest62||storageRequest89||generalBusy78||generalRequest67||Date.now()-sourceLast56<300000)return;
     const batch=sourceBatch56(games,sourceOffset56);
     if(!batch.items.length){sourceLast56=Date.now();return}
@@ -2462,10 +2562,12 @@ if(typeof window.ForjaFolders!=='undefined'){
   const syncQueue108=new Map();
   let syncActive108=null,syncTimer108=null;
   function scheduleSync108(){
+    if(rootMigrationBusy109)return;
     if(syncTimer108!==null||syncActive108||!syncQueue108.size)return;
     syncTimer108=setTimeout(()=>{syncTimer108=null;pumpSync108()},750);
   }
   function pumpSync108(){
+    if(rootMigrationBusy109)return;
     if(syncActive108||!syncQueue108.size||document.hidden||scanRequest53||gameSession24())return;
     const preferred=selected&&syncQueue108.has(selected.id)?selected.id:syncQueue108.keys().next().value;
     const queued=syncQueue108.get(preferred);syncQueue108.delete(preferred);
@@ -2488,6 +2590,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     return {...nativeGamePayload55(g,systems.find(s=>s.id===g.system),null),sha106:g.sha106,uri:g.sourceUri53,root:g.extractedRoot61||'',member:g.archiveMember60||''};
   }
   function sync106(g,refresh){
+    if(rootMigrationBusy109)return;
     if(!g?.sha106||g.demo||!window.ForjaFolders.sync106)return;
     if(syncActive108?.id===g.id&&syncActive108.sha===g.sha106&&(!syncActive108.refresh||refresh))return;
     const previous=syncQueue108.get(g.id);
@@ -2496,6 +2599,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   let cursor106=0;
   function refresh106(){
+    if(rootMigrationBusy109)return;
     if(document.hidden||scanRequest53||!games.length)return;
     for(let i=0;i<Math.min(2,games.length);i++){
       const g=games[(cursor106++)%games.length];
@@ -2632,6 +2736,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   let localTimer59=null,localRequest59='',localInFlight59=null;
   const localPending59=new Map(),localLast59=new Map();
   function flushLocal59(){
+    if(rootMigrationBusy109)return;
     if(localRequest59||!localPending59.size)return;
     const [id,json]=localPending59.entries().next().value;
     localPending59.delete(id);
@@ -2739,6 +2844,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     catch(e){extractRequest61='';extractExpected61=null;extractQueue82=[];if(document.getElementById('extractProgress63')){modal=null;render()}toast('Não foi possível extrair.');return false}
   }
   function nextExtraction82(){
+    if(rootMigrationBusy109)return;
     if(!extractQueue82.length||document.hidden||modal||storageRequest89||extractRequest61||copyRequest62||scanRequest53||recoverRequest65||generalBusy78||generalRequest67||!['home','category','library'].includes(page))return;
     while(extractQueue82.length){const id=extractQueue82.shift(),g=games.find(x=>x.id===id);if(startExtraction82(g,'internal',true))return}
   }
@@ -3010,6 +3116,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     }
   }
   function autoBackupTick78(){
+    if(rootMigrationBusy109)return;
     const cfg=backupAutoSettings78(),now=Date.now();
     if(!automaticBackupDue78(cfg.enabled,cfg.last,now)||now-autoTry78<600000||document.hidden||modal||!['home','library','category','Gerenciar dados de jogos'].includes(page)||backupBusy78())return;
     autoTry78=now;generalBackup67('auto');
@@ -3382,8 +3489,37 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(organize106(a))return;
     if(a==='chooseRoot109'){
       dlg10('Pasta Forja',note10('Selecione Documents no armazenamento interno ou cartão SD. A pasta escolhida será usada ou criada. Se já existir uma com o outro nome, a criação será bloqueada.')+
-        note10('Esta opção não renomeia nem mistura pastas. Para manter os jogos e saves, escolha a pasta que já usa.')+
-        item('Oculta · .Forja','folder','Padrão','hiddenRoot109')+item('Visível · Forja','folder','Exibida no gerenciador de arquivos','visibleRoot109'));
+        note10('Para uma biblioteca já existente, use Renomear. Jogos, saves e configurações serão mantidos no mesmo volume.')+
+        item('Oculta · .Forja','folder','Escolher ou criar','hiddenRoot109')+item('Visível · Forja','folder','Escolher ou criar','visibleRoot109')+
+        item('Renomear para .Forja','folder','Ocultar a pasta existente','renameHidden109')+item('Renomear para Forja','folder','Exibir a pasta existente','renameVisible109'));
+      return;
+    }
+    if(a==='renameHidden109'||a==='renameVisible109'){
+      const name=a==='renameVisible109'?'Forja':'.Forja';
+      dlg10('Renomear pasta Forja',note10('Renomear a biblioteca existente para '+name+' no mesmo armazenamento? O Android pode solicitar acesso à pasta-pai. Nenhuma segunda biblioteca será criada.')+
+        note10('Aguarde a confirmação antes de usar os jogos ou fechar o aplicativo.'),'<button data-act="dismiss">Cancelar</button><button data-act="'+(name==='Forja'?'renameCommitVisible109':'renameCommitHidden109')+'">Renomear</button>');
+      return;
+    }
+    if(a==='renameCommitVisible109'||a==='renameCommitHidden109'){
+      if(rootMigrationBusy109||backupBusy78()||scanPending108||batch109||syncActive108||writes106.size||pendingCover||sourceRequest56||gameSession24()){
+        toast('Conclua a operação atual antes de renomear.');return;
+      }
+      const inventory=games.map(g=>({id:g.id,system:g.system,sourceUri53:g.sourceUri53||'',entryUri53:g.entryUri53||'',archiveMember60:g.archiveMember60||'',demo:!!g.demo}));
+      const serialized=JSON.stringify(inventory);
+      if(inventory.length>4096||serialized.length>4*1024*1024){toast('Biblioteca acima do limite de migração.');return}
+      // Persist only the launcher state: scheduling another per-game export
+      // would start a write while the native bridge is being frozen.
+      previousSave59();
+      try{
+        const storedGames=JSON.parse(localStorage.getItem('forja-visual-v1')||'{}').games;
+        if(JSON.stringify(storedGames)!==JSON.stringify(games))throw Error('Biblioteca não gravada');
+      }catch(e){toast('Não foi possível confirmar a biblioteca antes de renomear.');return}
+      modal=null;render();
+      rootMigrationFlow109(()=>window.ForjaFolders.beginRootMigration109(a==='renameCommitVisible109',serialized)).then(result=>{
+        if(result.complete){location.reload();return}
+        toast(result.message||'Migração cancelada.');
+        refreshSources56();scheduleSync108();flushLocal59();
+      });
       return;
     }
     if(a==='refreshGame109'){startNativeScan53('single109');return}
@@ -4137,6 +4273,9 @@ renderModal=function(){
   loading.innerHTML='<img src="assets/logos/forja-wordmark.svg" alt="Forja" style="width:min(48vw,220px)"><div>Carregando jogo…</div><progress style="accent-color:#d7b66d"></progress>';
   document.body.appendChild(loading);
 };
+const rootAct109=act,rootBack109=back;
+act=function(a){if(!rootMigrationBusy109)return rootAct109.apply(this,arguments)};
+back=function(){if(!rootMigrationBusy109)return rootBack109.apply(this,arguments)};
 loadAssets29();
 initCovers38();
 render();

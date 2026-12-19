@@ -209,6 +209,89 @@ public final class Block7Instrumentation extends Instrumentation {
         check(newId.equals(movedPublic.getString("gameId"))&&parent.toString().equals(movedPublic.getString("tree"))&&
             (plan.next+"/Nintendo/Extraídos/copy").equals(movedPublic.getString("document")),"Public ownership");
     }
+    /** Coordinator in the actual Android runtime, with a disposable filesystem
+     * backend in place of the interactive SAF picker. No user's data is used. */
+    private static void rootTransaction109(Context context,File root)throws Exception{
+        File area=new File(root,"migration-transaction"),privateDir=new File(area,"private"),parent=new File(area,"Documents");
+        check(privateDir.mkdirs()&&parent.mkdir(),"Migration fixture dirs");
+        File original=new File(parent,".Forja");check(original.mkdir(),"Migration fixture root");
+        Files.write(new File(original,".nomedia").toPath(),new byte[0]);
+        Files.write(new File(original,"save.data").toPath(),new byte[]{9,8,7});
+        String prefix="forja-root-test-"+UUID.randomUUID()+"-";
+        Set<String> prefs=new HashSet<>();
+        Activity sandbox=new Activity(){
+            @Override public File getFilesDir(){return privateDir;}
+            @Override public android.content.SharedPreferences getPreferences(int mode){return getSharedPreferences("main",mode);}
+            @Override public android.content.SharedPreferences getSharedPreferences(String name,int mode){
+                String isolated=prefix+name;prefs.add(isolated);return context.getSharedPreferences(isolated,mode);
+            }
+        };
+        try{
+            RootMigrationTransaction109.Backend backend=new RootMigrationTransaction109.Backend(){
+                public boolean writable(android.net.Uri uri){return true;}
+                public RootMigration109.Recovery rename(File at,RootMigrationJournal109 journal,File journalFile)throws Exception{
+                    File from=new File(at,journal.plan.previous.substring(journal.plan.previous.lastIndexOf('/')+1));
+                    File to=new File(at,journal.plan.next.substring(journal.plan.next.lastIndexOf('/')+1));
+                    Files.move(from.toPath(),to.toPath());return journal.inspect(at);
+                }
+                public void confirm(android.net.Uri uri,RootMigration109.Plan plan)throws Exception{
+                    RootMigrationAndroid109.checkParent(uri,plan);
+                    check(new File(parent,plan.next.substring(plan.next.lastIndexOf('/')+1)).isDirectory(),"Physical root not moved");
+                }
+            };
+            RootMigration109.Plan plan=new RootMigration109.Plan("primary:Documents/.Forja",true);
+            android.net.Uri oldTree=android.provider.DocumentsContract.buildTreeDocumentUri(RootMigration109.AUTHORITY,plan.previous);
+            android.net.Uri parentTree=android.provider.DocumentsContract.buildTreeDocumentUri(RootMigration109.AUTHORITY,plan.parent);
+            android.net.Uri source=android.provider.DocumentsContract.buildDocumentUriUsingTree(oldTree,plan.previous+"/Visual Novel/Game");
+            android.net.Uri entry=android.provider.DocumentsContract.buildDocumentUriUsingTree(oldTree,plan.previous+"/Visual Novel/Game/Game.exe");
+            String oldId=RootMigration109.gameId("vn",source.toString()),identity=RootMigration109.digest("fixture");
+            android.content.SharedPreferences main=sandbox.getPreferences(0);
+            check(main.edit().putString("forjaTree",oldTree.toString()).putString("forjaRootId",plan.previous)
+                .putString("game."+RootMigration109.digest(oldId),identity).commit(),"Fixture prefs");
+            JSONArray games=new JSONArray().put(new JSONObject().put("id",oldId).put("system","vn").put("sourceUri53",source.toString()).put("entryUri53",entry.toString()));
+            JSONArray rows=RootMigrationAndroid109.rows(games,plan,parentTree);
+            JSONObject row=rows.getJSONObject(0);String nextId=row.getString("to"),nextUri=row.getString("uri");
+            Map<String,String> roots=RootMigration109.privateRoots("vn",source.toString()),nextRoots=RootMigration109.privateRoots("vn",nextUri);
+            File save=new File(privateDir,roots.get("pc")+"/save.dat");check(save.getParentFile().mkdirs(),"Private data");
+            Files.write(save.toPath(),new byte[]{5,4,3});
+            String oldScope=RootMigration109.controlScopes("vn",source.toString()).get(0),nextScope=RootMigration109.controlScopes("vn",nextUri).get(0);
+            android.content.SharedPreferences oldControl=sandbox.getSharedPreferences("forja-touch-v1-"+oldScope,0);
+            check(oldControl.edit().putLong("long",1234567890123L).putStringSet("set",new HashSet<>()).putFloat("opacity",0.7f).commit(),"Typed fixture");
+            RootMigrationTransaction109 tx=new RootMigrationTransaction109(sandbox,backend);
+            RootMigrationJournal109 journal=tx.plan(plan,oldTree,parentTree,rows);
+            // Simulate a process interruption immediately after physical rename.
+            journal.prepare(parent,tx.journalFile());
+            RootMigrationData109 move=new RootMigrationData109(roots.get("pc"),nextRoots.get("pc"),journal.token);
+            check(move.prepare(privateDir),"Private marker");
+            backend.rename(parent,journal,tx.journalFile());
+            RootMigrationJournal109 recovered=tx.recover(parent,RootMigrationJournal109.read(tx.journalFile()));
+            check(recovered.published,"Native publication");
+            recovered=tx.recover(parent,RootMigrationJournal109.read(tx.journalFile()));
+            check(recovered.published&&nextId.equals(RootMigrationTransaction109.rows(recovered).getJSONObject(0).getString("to")),"Native replay");
+            File moved=new File(privateDir,nextRoots.get("pc")+"/save.dat");
+            check(!save.exists()&&Arrays.equals(Files.readAllBytes(moved.toPath()),new byte[]{5,4,3}),"Private save not preserved");
+            android.content.SharedPreferences nextControl=sandbox.getSharedPreferences("forja-touch-v1-"+nextScope,0);
+            check(oldControl.getAll().isEmpty()&&nextControl.getLong("long",0)==1234567890123L&&nextControl.getStringSet("set",null).isEmpty(),"Controls not migrated");
+            check(identity.equals(main.getString("game."+RootMigration109.digest(nextId),"")),"Game binding not migrated");
+            check(!main.contains("game."+RootMigration109.digest(oldId)),"Old binding not removed");
+            tx.acknowledge(parent,recovered);
+            check(!tx.journalFile().exists(),"Journal not acknowledged");
+            check(Arrays.equals(Files.readAllBytes(new File(parent,"Forja/save.data").toPath()),new byte[]{9,8,7}),"Public save not preserved");
+            // Once migrated, changing back must preserve *newer* local data.
+            Files.write(moved.toPath(),new byte[]{1,2,3});
+            RootMigration109.Plan reverse=new RootMigration109.Plan(plan.next,false);
+            JSONArray reverseInventory=new JSONArray().put(new JSONObject().put("id",nextId).put("system","vn").put("sourceUri53",nextUri).put("entryUri53",row.getString("entryUri")));
+            JSONArray reverseRows=RootMigrationAndroid109.rows(reverseInventory,reverse,parentTree);
+            RootMigrationJournal109 reverseJournal=tx.plan(reverse,parentTree,parentTree,reverseRows);
+            RootMigrationJournal109 reverseDone=tx.execute(parent,reverseJournal);
+            check(reverseDone!=null&&reverseDone.published,"Reverse publication");
+            JSONObject reverseRow=reverseRows.getJSONObject(0);
+            File newest=new File(privateDir,RootMigration109.privateRoots("vn",reverseRow.getString("uri")).get("pc")+"/save.dat");
+            check(Arrays.equals(Files.readAllBytes(newest.toPath()),new byte[]{1,2,3}),"Reverse lost current save");
+            tx.acknowledge(parent,reverseDone);
+            check(new File(parent,".Forja/save.data").isFile()&&!tx.journalFile().exists(),"Reverse root");
+        }finally{for(String name:prefs)context.deleteSharedPreferences(name);}
+    }
     @Override public void onCreate(Bundle arguments){
         super.onCreate(arguments);
         storageOnly=arguments!=null&&"true".equals(arguments.getString("storageOnly"));
@@ -266,6 +349,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 check(preview.startsWith("data:image/webp;base64,")&&preview.length()<132000,"Local cover preview");
                 libraryData109(context,root);
                 rootMigration109(root);
+                rootTransaction109(context,root);
                 pcImportTargets109(context,root);
                 translation(new File(root,"vn"),false);
                 translation(new File(root,"rpgm"),true);

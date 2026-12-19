@@ -47,8 +47,6 @@ final class RootMigrationAndroid109 {
                 if(!oldEntry.equals(newEntry))throw new IOException("Entrada de jogo externo aponta para a raiz");
                 continue;
             }
-            if(!Arrays.asList("vn","rpgm","nes","snes","n64").contains(system))
-                throw new IOException("Plataforma ainda não preparada para migração");
             if(entry.isEmpty()||oldEntry.equals(newEntry))throw new IOException("Entrada de jogo fora da raiz");
             String member=game.optString("archiveMember60","");
             String next=RootMigration109.migratedGameId(system,source,newSource.toString(),id,member);
@@ -84,6 +82,11 @@ final class RootMigrationAndroid109 {
             if(rename&&(cursor.getInt(3)&DocumentsContract.Document.FLAG_SUPPORTS_RENAME)==0)
                 throw new IOException("Provedor não permite renomear");
         }catch(SecurityException ex){throw new IOException("Permissão de pasta recusada",ex);}
+    }
+    static void confirmRenamed(Context context,Uri parentTree,RootMigration109.Plan plan)throws IOException{
+        checkParent(parentTree,plan);
+        if(!writable(context.getContentResolver(),parentTree))throw new IOException("Autorize a pasta-pai do Forja");
+        directory(context.getContentResolver(),parentTree,plan.next,false);
     }
     /**
      * Only the journal's prepared root may be renamed. If an interruption

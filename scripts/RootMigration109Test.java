@@ -112,6 +112,9 @@ public final class RootMigration109Test {
                     Path save=Files.write(old.resolve("current.save"),new byte[]{3,7,9});
                     String token=UUID.randomUUID().toString();
                     RootMigrationData109 move=new RootMigrationData109(before.get(scope),after.get(scope),token);
+                    eq(true,move.required(base.toFile()));
+                    move.cancelIfPrepared(base.toFile()); // intent persisted, marker not yet created
+                    eq(true,move.prepare(base.toFile()));move.cancelIfPrepared(base.toFile());
                     eq(true,move.prepare(base.toFile()));eq(true,Files.exists(save));
                     move.move(base.toFile());move.move(base.toFile()); // interrupted just after move
                     eq(false,Files.exists(old));eq(true,Files.exists(base.resolve(after.get(scope)).resolve("current.save")));

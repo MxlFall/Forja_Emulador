@@ -36,6 +36,20 @@ final class RootMigrationData109 {
         return file.isFile()&&!Files.isSymbolicLink(file.toPath())&&file.length()==token.length()&&
             token.equals(new String(Files.readAllBytes(file.toPath()),StandardCharsets.US_ASCII));
     }
+    /** Read-only preflight; the intent is persisted before a marker is created. */
+    boolean required(File root)throws IOException{
+        File old=resolve(root,source),next=resolve(root,destination);
+        if(exists(next))throw new IOException("Private destination already exists");
+        if(!exists(old))return false;
+        if(!old.isDirectory()||Files.isSymbolicLink(old.toPath()))throw new IOException("Private source is not a directory");
+        return true;
+    }
+    /** A crash before private reservation leaves the original unmarked. */
+    void cancelIfPrepared(File root)throws IOException{
+        File old=resolve(root,source),next=resolve(root,destination);
+        if(exists(next)||!old.isDirectory())throw new IOException("Private migration cannot be cancelled");
+        if(exists(marker(old)))cancel(root);
+    }
     /** Reserve only an existing source with no destination. */
     boolean prepare(File root)throws IOException{
         File old=resolve(root,source),next=resolve(root,destination);
