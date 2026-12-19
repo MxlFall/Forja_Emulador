@@ -1,6 +1,7 @@
 package com.mxlfall.forjaemulador;
 
 import android.util.Xml;
+import android.content.Context;
 import org.xmlpull.v1.XmlPullParser;
 import java.io.*;
 import java.util.*;
@@ -9,6 +10,14 @@ import java.util.*;
  * The engines run in separate processes. A .bak sibling means that Android
  * has not finished committing the replacement. Never certify that generation. */
 final class VaultPrefs109 {
+    /** Android may identify its trusted app-private directory as /data/user/0
+     * or /data/data. Resolve only that OS-provided base; still reject links in
+     * shared_prefs and in the requested XML file itself. */
+    static File file(Context ctx,String name)throws IOException{
+        File base=new File(ctx.getApplicationInfo().dataDir).getCanonicalFile();
+        File prefs=GameTree106.child(base,"shared_prefs");
+        return GameTree106.child(prefs,name+".xml");
+    }
     static File pending(File xml){return new File(xml.getPath()+".bak");}
     static Map<String,Object> read(File xml)throws Exception{
         Map<String,Object> result=new LinkedHashMap<>();

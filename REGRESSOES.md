@@ -140,3 +140,8 @@ A simulação não representa execução do núcleo em cada variante de Ren’Py
 ### Traduções alteradas na biblioteca, antes de abrir o jogo
 - Corrigido o vínculo para extração e alterações de tradução VN/RPGM; guardar catálogo, patch, estado e histórico após uma edição/importação/restauração/toggle ou extração, mesmo sem abrir partida. No tradutor offline a conferência ocorre após fechar o painel. A falta de identidade/raiz deve deixar a edição privada disponível e a cópia não confirmada.
 - Ensaio host de payload de ambas as plataformas aprovado. Instrumentação nova usa catálogo/ZIP/edições/histórico sintéticos, registro pendente e recuperação externa, verifica que os slots anteriores não mudam. Validar no Android, incluindo cancelar seletor, editar com armazenamento revogado, reabrir, trocar visibilidade da raiz e retomar rascunho offline. Não confundir teste do cofre com confirmação do fluxo de UI no aparelho.
+
+
+### Validação Android 50508845395 — preferências persistidas
+- Falha reproduzida na leitura do XML real do fixture: caminho não canônico da área privada fornecido pelo Android. A proteção contra links continua ativa. Resolução compartilhada da raiz confiável e teste de rejeição de link arbitrário, mais ensaio de cofre relativo à área privada real (chaves sintéticas únicas, não limpar dados).
+- Smoke Ren'Py/RPG Maker passou; o Bloco 7 não chegou à conclusão verde. Reexecutar a instrumentação completa com revisão de tradução incluída. Após aprovação, encerrar o lote de código, salvo regressão nova, e entregar candidato pessoal mediante autorização.

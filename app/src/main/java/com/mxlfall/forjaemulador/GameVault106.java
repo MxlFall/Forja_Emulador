@@ -93,7 +93,7 @@ final class GameVault106 {
         return i<0?"forja-console-v1":(i%2==0?"forja-touch-v1-":"forja-pad-v1-")+controls.get(i/2);
     }
     private File prefFile109(int i)throws IOException{
-        return new File(new File(ctx.getApplicationInfo().dataDir,"shared_prefs").getCanonicalFile(),prefName109(i)+".xml");
+        return VaultPrefs109.file(ctx,prefName109(i));
     }
     private boolean realPreferenceFiles109()throws IOException{
         return ctx.getFilesDir().getCanonicalFile().equals(new File(ctx.getApplicationInfo().dataDir,"files").getCanonicalFile());

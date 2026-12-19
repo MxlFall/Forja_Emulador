@@ -203,7 +203,10 @@ public final class Block7Instrumentation extends Instrumentation {
             android.content.SharedPreferences durable=context.getSharedPreferences(diskName,Context.MODE_PRIVATE);
             check(durable.edit().putLong("time",timestamp).putStringSet("set",values).putStringSet("empty",Collections.emptySet())
                 .putString("string","Ação < > &").putFloat("float",.25f).putInt("int",12).putBoolean("bool",true).commit(),"Commit disk preferences");
-            File xml=new File(new File(context.getApplicationInfo().dataDir,"shared_prefs"),diskName+".xml");
+            // Use the same trusted-base normalization as the actual vault;
+            // the Android 10 image exposes /data/user/0 as an OS alias.
+            File xml=VaultPrefs109.file(context,diskName);
+            check(xml.isFile()&&LocalGameDiscovery121.safe(xml),"Canonical Android preference file");
             check(durable.getAll().equals(VaultPrefs109.read(xml)),"Parse committed typed Android preferences");
             File copy=new File(root,"pref-fixture.xml");
             GameTree106.atomic(copy,Files.readAllBytes(xml.toPath()));
@@ -212,6 +215,38 @@ public final class Block7Instrumentation extends Instrumentation {
             rejects(()->VaultPrefs109.read(copy),"Do not read a pending preference commit");
             check(pendingPreference.delete(),"Remove fixture only");
             check(durable.getAll().equals(VaultPrefs109.read(copy)),"Read stable preference replacement");
+
+            // Keep the alias normalization confined to the trusted OS base.
+            // An arbitrary redirected XML remains forbidden.
+            File link=new File(root,"pref-redirect.xml");
+            Files.createSymbolicLink(link.toPath(),copy.toPath());
+            rejects(()->VaultPrefs109.read(link),"Do not follow preference redirect");
+            rejects(()->GameTree106.child(root,link.getName()),"Do not accept a linked data child");
+            check(link.delete(),"Remove fixture redirect");
+
+            // Exercise the actual vault path, including the persisted control
+            // group and reconstruction of missing keys in Android preferences.
+            // Only unique synthetic keys are added to the real preferences;
+            // never clear an existing configuration.
+            String realIdentity=GameTree106.key(sandboxPrefix+"real-controls");
+            String realPrefix="n64."+realIdentity+".";
+            android.content.SharedPreferences actual=context.getSharedPreferences("forja-console-v1",Context.MODE_PRIVATE);
+            try{
+                check(actual.edit().putLong(realPrefix+"time",timestamp).putStringSet(realPrefix+"set",values)
+                    .putString(realPrefix+"name","original").commit(),"Commit real control group");
+                GameVault106 realVault=new GameVault106(context,GameTree106.directory(root,"RealControls"),"n64",
+                    "saf53:n64:content://test/"+sandboxPrefix,realIdentity,()->false);
+                JSONObject report=realVault.backup109(realVault.snapshot109(null));
+                check("verified".equals(report.getString("status"))&&report.getInt("controlGroups")>0,"Real control group copy");
+                JSONObject group=GameVault106.read(realVault.index).getJSONObject("controls").getJSONObject("-1");
+                check(group.getJSONArray(realPrefix+"time").getLong(1)==timestamp,"Exact real timestamp in manifest");
+                check(actual.edit().remove(realPrefix+"time").remove(realPrefix+"set").putString(realPrefix+"name","preserved").commit(),"Simulate missing control keys");
+                realVault.restore();
+                check(actual.getLong(realPrefix+"time",-1)==timestamp&&values.equals(actual.getStringSet(realPrefix+"set",null)),"Real persisted controls recovered");
+                check("preserved".equals(actual.getString(realPrefix+"name","")),"Real private control preference preserved");
+            }finally{
+                check(actual.edit().remove(realPrefix+"time").remove(realPrefix+"set").remove(realPrefix+"name").commit(),"Clean only test control keys");
+            }
         }finally{
             for(String name:sandboxPreferences)context.deleteSharedPreferences(name);
             ZipExtraction.remove(root);
