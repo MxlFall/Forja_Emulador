@@ -577,7 +577,7 @@ public final class RpgModernActivity extends Activity {
         addTool("quick_save","Salvar rápido","03_comandos/salvamento_rapido.png",0);
         addTool("quick_load","Carregar rápido","03_comandos/carregamento_rapido.png",1);
         for(int i=0;i<ForjaProfileRules.OPTIONAL_TOOLS.length;i++)
-            if(!ForjaProfileRules.legacyTool(ForjaProfileRules.OPTIONAL_TOOLS[i]))addTool(ForjaProfileRules.OPTIONAL_TOOLS[i],ForjaProfileRules.OPTIONAL_TOOL_LABELS[i],ForjaProfileRules.OPTIONAL_TOOL_ART[i],i+2);
+            addTool(ForjaProfileRules.OPTIONAL_TOOLS[i],ForjaProfileRules.OPTIONAL_TOOL_LABELS[i],ForjaProfileRules.OPTIONAL_TOOL_ART[i],i+2);
         if(gamepad!=null){
             gamepad.setQuickActions(toolButtons.get("quick_save"),toolButtons.get("quick_load"));
             for(String id:ForjaProfileRules.OPTIONAL_TOOLS)gamepad.setToolAction(id,toolButtons.get(id));
@@ -585,8 +585,8 @@ public final class RpgModernActivity extends Activity {
     }
     private void addTool(String id,String label,String path,int index){
         View view=button(label,path);toolButtons.put(id,view);registerSkin(id,view);
-        if("controls_show".equals(id))
-            controls.addLauncher(id,label,view,46,24,-120,5);
+        if("controls_show".equals(id)||"controls_hide".equals(id))
+            controls.addLauncher(id,label,view,46,24,"controls_show".equals(id)?-120:120,5);
         else controls.add(id,label,view,46,24,true,75+(index%3)*48,12+(index/3)*28);
         controls.setControlEnabled(view,toolEnabled(id));
         view.setOnClickListener(v->runTool(id));
@@ -610,7 +610,8 @@ public final class RpgModernActivity extends Activity {
                 drawerContainer.setVisibility(View.VISIBLE);refreshControlVisibility();
                 requestSlots("list",0,"-","");break;
             case "settings":drawerContainer.setVisibility(View.VISIBLE);refreshControlVisibility();renderSettingsMenu();break;
-            case "controls_show":setGameControls(!gameControlsShown);break;
+            case "controls_show":setGameControls(true);break;
+            case "controls_hide":setGameControls(false);break;
             case "slots":slotsOpen=true;slotsMode="save";drawerContainer.setVisibility(View.VISIBLE);refreshControlVisibility();requestSlots("list",0,"-","");break;
             case "keyboard":showKeyboard();break;
             case "quit":quit();refreshControlVisibility();break;
@@ -620,7 +621,7 @@ public final class RpgModernActivity extends Activity {
         if(!canEditGameControls()||controlPrefs==null)return;
         List<String> ids=new ArrayList<>(toolButtons.keySet());
         String[] labels=new String[ids.size()];boolean[] selected=new boolean[ids.size()];
-        for(int i=0;i<ids.size();i++){String id=ids.get(i);labels[i]=("controls_show".equals(id)||"sound".equals(id))?ForjaProfileRules.OPTIONAL_TOOL_LABELS[ForjaProfileRules.toolIndex(id)]:String.valueOf(toolButtons.get(id).getContentDescription());selected[i]=toolEnabled(id);}
+        for(int i=0;i<ids.size();i++){String id=ids.get(i);labels[i]=String.valueOf(toolButtons.get(id).getContentDescription());selected[i]=toolEnabled(id);}
         new AlertDialog.Builder(this).setTitle("Funções da Forja")
             .setView(ForjaControlPreviews.choices(this,labels,selected,i->ForjaControlPreviews.view(toolButtons.get(ids.get(i)))))
             .setPositiveButton("Salvar",(d,x)->{
@@ -987,23 +988,12 @@ public final class RpgModernActivity extends Activity {
             refreshSkins(inheritedSkins);
         }).setNegativeButton("Cancelar",null).show();
     }
-    private boolean soundMuted(){return false;}
     private void applySkin(String id,String path){
         ImageButton b=skinButtons.get(id);
         if(b==null)return;
         android.graphics.Bitmap bitmap=buttonArt.load(path);
         if(bitmap!=null){b.setImageBitmap(bitmap);currentSkins.put(id,path);}
-        else{
-            android.graphics.Bitmap stateArt=null;
-            if("controls_show".equals(id))stateArt=buttonArt.load(ForjaProfileRules.controlToggleArt(gameControlsShown));
-            else if("sound".equals(id))stateArt=buttonArt.load(soundMuted()?"03_comandos/reativar_audio.png":"03_comandos/silenciar.png");
-            else if("forja".equals(id)&&drawerContainer!=null&&drawerContainer.getVisibility()==View.VISIBLE)stateArt=buttonArt.load("03_comandos/fechar_menu.png");
-            if(stateArt!=null)b.setImageBitmap(stateArt);else b.setImageDrawable(defaultSkins.get(id));
-            currentSkins.put(id,"");
-        }
-        if("controls_show".equals(id)){b.setSelected(gameControlsShown);b.setContentDescription(ForjaProfileRules.controlToggleLabel(gameControlsShown));}
-        else if("sound".equals(id)){b.setSelected(soundMuted());b.setContentDescription(soundMuted()?"Ativar som":"Silenciar");}
-        else if("forja".equals(id)){boolean open=drawerContainer!=null&&drawerContainer.getVisibility()==View.VISIBLE;b.setSelected(open);b.setContentDescription(ForjaProfileRules.menuToggleLabel(open));}
+        else{b.setImageDrawable(defaultSkins.get(id));currentSkins.put(id,"");}
         b.setColorFilter(ForjaControlPreviews.filter(goldColor()));
     }
     private void refreshSkins(Map<String,String> values){
@@ -1140,11 +1130,7 @@ public final class RpgModernActivity extends Activity {
     private void setGameControls(boolean visible){
         releaseKeys();gameControlsShown=visible;refreshControlVisibility();
     }
-    private void refreshControlVisibility(){if(controls!=null){boolean menuOpen=drawerContainer!=null&&drawerContainer.getVisibility()==View.VISIBLE;boolean show=gameControlsShown&&!menuOpen;if(!show)touchTimed.cancelAll();controls.showGameplay(show);controls.showMenuLauncher(menuOpen);
-        View toggle=toolButtons.get("controls_show");
-        if(toggle!=null&&toggle.isSelected()!=gameControlsShown)applySkin("controls_show",skinPreference("controls_show"));
-        if(menuControl!=null&&menuControl.isSelected()!=menuOpen)applySkin("forja",skinPreference("forja"));
-        ForjaVisual.showModal(menuShade,drawerContainer,menuOpen);if(menuOpen)controls.bringToFront();}}
+    private void refreshControlVisibility(){if(controls!=null){boolean menuOpen=drawerContainer!=null&&drawerContainer.getVisibility()==View.VISIBLE;boolean show=gameControlsShown&&!menuOpen;if(!show)touchTimed.cancelAll();controls.showGameplay(show);ForjaVisual.showModal(menuShade,drawerContainer,menuOpen);}}
     private void editControlLayout(){
         if(controls==null||controls.isEditing()||nativeVideo!=null||videoContainer!=null||!canEditGameControls())return;
         closeDrawer();releaseKeys();controlsBeforeEdit=gameControlsVisible();setGameControls(true);

@@ -111,3 +111,5 @@ A simulação não representa execução do núcleo em cada variante de Ren’Py
 
 ## 1.0.9 — Atalhos com estado único (19/12/2026)
 - Regressão relatada: botões opostos multiplicavam atalhos e, nos cartuchos, o de mostrar sumia junto com o de ocultar. Implementada a unificação e a migração de perfis em todos os motores ativos (ver PROGRESSO.md). Validar fisicamente: adicionar somente um atalho, alternar duas vezes, reabrir editor, confirmar a posição e skin; abrir/fechar menu pelo mesmo botão; verificar áudio; em VN, iniciar/parar skip e observar interrupção automática. Repetir com perfil antigo contendo só ocultar, só mostrar e ambos, inclusive gamepad. Não considerar relato encerrado por teste sintético.
+
+- CI 50449211149 interrompida na integridade de fontes originais (não no teste de atalho). Fontes fixadas restauradas e adaptação movida ao staging; não alterar os locks. Testes de instrumentação passam a injetar toques no mesmo controle físico de tela em NES/SNES/N64, sem depender somente de performClick. Ainda é necessária execução integrada e confirmação em aparelho.

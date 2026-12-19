@@ -153,6 +153,45 @@ public final class RetroAndroid {
         waitUntil(()->ui(()->game.isDestroyed()&&web.hasWindowFocus()),"Return");
         require(!session.thread.isAlive()&&session.track==null,"Leaked worker/audio");
     }
+    private void tap(View view)throws Exception{
+        int[] center=ui(()->{
+            require(view.isShown()&&view.getWidth()>0&&view.getHeight()>0,"Tap target visible");
+            int[] point=new int[2];view.getLocationOnScreen(point);
+            point[0]+=view.getWidth()/2;point[1]+=view.getHeight()/2;return point;
+        });
+        long now=SystemClock.uptimeMillis();
+        MotionEvent down=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,center[0],center[1],0);
+        MotionEvent up=MotionEvent.obtain(now,now+30,MotionEvent.ACTION_UP,center[0],center[1],0);
+        try{test.sendPointerSync(down);test.sendPointerSync(up);test.waitForIdleSync();}
+        finally{down.recycle();up.recycle();}
+    }
+    private void toggleShortcuts()throws Exception{
+        ForjaEngineOverlay overlay=(ForjaEngineOverlay)field(game,"overlay");
+        ForjaProfileMenu menu=(ForjaProfileMenu)field(overlay,"profiles");
+        SharedPreferences prefs=(SharedPreferences)field(overlay,"prefs");
+        String id="button.v1.controls_show", previous=prefs.getString(id,null);
+        try{
+            ui(()->{require(prefs.edit().putString(id,"default").commit(),"Enable shortcut");overlay.refreshProfiles();return true;});
+            waitUntil(()->ui(()->!menu.busy()&&key("Ocultar controles").isShown()),"Combined shortcut ready");
+            View toggle=ui(()->key("Ocultar controles"));
+            int[] where=ui(()->{int[] a=new int[2];toggle.getLocationOnScreen(a);return a;});
+            tap(toggle);
+            waitUntil(()->ui(()->find(game.getWindow().getDecorView(),"Mostrar controles")==toggle&&toggle.isShown()&&!key("A").isShown()),"Single shortcut hides controls but stays visible");
+            ui(()->{int[] a=new int[2];toggle.getLocationOnScreen(a);require(Arrays.equals(where,a),"Shortcut moved");return true;});
+            tap(toggle);
+            waitUntil(()->ui(()->find(game.getWindow().getDecorView(),"Ocultar controles")==toggle&&toggle.isShown()&&key("A").isShown()),"Same shortcut restores controls");
+            View forge=ui(()->key("Abrir menu Forja"));
+            int[] menuPoint=ui(()->{int[] a=new int[2];forge.getLocationOnScreen(a);return a;});
+            tap(forge);
+            waitUntil(()->ui(()->find(game.getWindow().getDecorView(),"Fechar menu Forja")==forge&&forge.isShown()&&!toggle.isShown()),"Same launcher remains above modal");
+            ui(()->{int[] a=new int[2];forge.getLocationOnScreen(a);require(Arrays.equals(menuPoint,a),"Launcher moved");return true;});
+            tap(forge); // real pointer injection verifies that panel/shade do not consume the close tap
+            waitUntil(()->session.playing&&ui(()->find(game.getWindow().getDecorView(),"Abrir menu Forja")==forge&&key("A").isShown()),"Same launcher closes modal and restores game");
+        }finally{
+            ui(()->{SharedPreferences.Editor e=prefs.edit();if(previous==null)e.remove(id);else e.putString(id,previous);e.commit();overlay.refreshProfiles();return true;});
+            waitUntil(()->ui(()->!menu.busy()),"Restore test shortcut preference");
+        }
+    }
     private void profiles(String sys)throws Exception{
         ForjaEngineOverlay overlay=(ForjaEngineOverlay)field(game,"overlay");
         ForjaProfileMenu menu=(ForjaProfileMenu)field(overlay,"profiles");
@@ -198,6 +237,7 @@ public final class RetroAndroid {
     }
     private void n64()throws Exception{
         open("n64");
+        toggleShortcuts();
         require(session.saves.root.getPath().contains("/n64/"),"N64 isolation");
         long start=SystemClock.elapsedRealtime(),initial=session.frames;
         Set<Integer> colors=new HashSet<>();
@@ -217,7 +257,7 @@ public final class RetroAndroid {
             stick(0,.82f,.5f);touch("A",0);return true;
         });
         waitUntil(()->worker(()->(RetroNative.probe(false)&0x8000ff00)<0&&(RetroNative.probe(false)&0xff00)!=0),"N64 SI");
-        click("Forja");
+        click("Abrir menu Forja");
         worker(()->{
             require(!session.playing&&session.stick==0&&session.buttons==0,"Pause and release");
             session.saves.save(1,session.frame);session.capture();
@@ -236,12 +276,13 @@ public final class RetroAndroid {
         closeGame();require(state.length()>0,"N64 continuity");
         open("n64");
         require(worker(()->RetroNative.probe(true))>=end,"N64 restored counter");
-        click("Forja");
+        click("Abrir menu Forja");
         worker(()->{session.restart();require(!state.exists()&&session.saves.current(1)!=null,"Restart");return true;});
         closeGame();
     }
     private void exercise(String sys)throws Exception{
         open(sys);
+        toggleShortcuts();
         boolean snes="snes".equals(sys);
         String root=session.saves.root.getPath();
         if(firstRoot==null)firstRoot=root;else require(!firstRoot.equals(root),"Save collision");
@@ -296,20 +337,20 @@ public final class RetroAndroid {
         require(session.buttons==0x190,"Multiple owners");
         byte[] held=worker(()->RetroNative.get(0));
         require((held[snes?1:0]&255)==(snes?9:137),"Cartridge input");
-        click("Forja");Thread.sleep(200);
+        click("Abrir menu Forja");Thread.sleep(200);
         long paused=session.frames;Thread.sleep(180);
         require(paused==session.frames&&!session.playing&&session.buttons==0,"Pause");
         click("Ocultar controle");
         require(ui(()->!key("A").isShown()),"Hide");
-        click("Forja");click("Mostrar controle");
-        click("Forja");click("Silenciar");
-        require(session.muted,"Mute");click("Forja");click("Ativar som");
+        click("Abrir menu Forja");click("Mostrar controle");
+        click("Abrir menu Forja");click("Silenciar");
+        require(session.muted,"Mute");click("Abrir menu Forja");click("Ativar som");
         require(!session.muted,"Unmute");
         ForjaEngineOverlay editorOverlay=(ForjaEngineOverlay)field(game,"overlay");
         ForjaProfileMenu editorProfiles=(ForjaProfileMenu)field(editorOverlay,"profiles");
         waitUntil(()->ui(()->!editorProfiles.busy()),"Profile readiness before editor");
         require(ui(()->!(Boolean)field(editorOverlay,"universal")),"Universal profile must be inactive for editing");
-        click("Forja");click("Config. jogo");
+        click("Abrir menu Forja");click("Config. jogo");
         chooseDialogOption("Configurações do jogo","Editar layout dos controles");
         long editorDeadline=SystemClock.elapsedRealtime()+8000;
         while(!ui(editorOverlay::editing)&&SystemClock.elapsedRealtime()<editorDeadline)Thread.sleep(100);
@@ -321,9 +362,9 @@ public final class RetroAndroid {
             overlay.directionChoice(1,2,2);overlay.finish(false);
             require(!key("Forja Joystick").isShown(),"Cancel draft");return true;
         });
-        click("Forja");click("Salvamento rápido");
+        click("Abrir menu Forja");click("Salvamento rápido");
         waitUntil(()->session.playing&&ui(()->!(Boolean)field(game,"busy")&&!(Boolean)field(game,"inMenu")&&key("A").isShown()),"Quick save returns to visible controls");
-        click("Forja");
+        click("Abrir menu Forja");
         worker(()->{
             RetroSaves slots=session.saves;
             slots.save(1,session.frame);
@@ -379,7 +420,7 @@ public final class RetroAndroid {
         int slow=worker(()->session.track.getPlaybackRate());
         require(slow==(int)Math.round(session.av[1])/2,"Playback rate");
         android.util.Log.i("ForjaRetro",sys+" frames="+frames+" elapsedMs="+elapsed+" PSS KiB="+Debug.getPss()+" audioHz="+slow+" "+session.report);
-        click("Forja");
+        click("Abrir menu Forja");
         worker(()->{
             byte[] b=RetroNative.get(0);b[100]=72;
             require(RetroNative.put(0,b),"RAM write");return true;

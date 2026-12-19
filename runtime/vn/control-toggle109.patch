@@ -1,0 +1,518 @@
+diff --git runtime/rpgm/legacy-source/app/src/main/java/com/mxlfall/forja/RpgModernActivity.java runtime/rpgm/legacy-source/app/src/main/java/com/mxlfall/forja/RpgModernActivity.java
+index b6fdb3a..c9a16e7 100644
+--- runtime/rpgm/legacy-source/app/src/main/java/com/mxlfall/forja/RpgModernActivity.java
++++ runtime/rpgm/legacy-source/app/src/main/java/com/mxlfall/forja/RpgModernActivity.java
+@@ -577,7 +577,7 @@ public final class RpgModernActivity extends Activity {
+         addTool("quick_save","Salvar rápido","03_comandos/salvamento_rapido.png",0);
+         addTool("quick_load","Carregar rápido","03_comandos/carregamento_rapido.png",1);
+         for(int i=0;i<ForjaProfileRules.OPTIONAL_TOOLS.length;i++)
+-            addTool(ForjaProfileRules.OPTIONAL_TOOLS[i],ForjaProfileRules.OPTIONAL_TOOL_LABELS[i],ForjaProfileRules.OPTIONAL_TOOL_ART[i],i+2);
++            if(!ForjaProfileRules.legacyTool(ForjaProfileRules.OPTIONAL_TOOLS[i]))addTool(ForjaProfileRules.OPTIONAL_TOOLS[i],ForjaProfileRules.OPTIONAL_TOOL_LABELS[i],ForjaProfileRules.OPTIONAL_TOOL_ART[i],i+2);
+         if(gamepad!=null){
+             gamepad.setQuickActions(toolButtons.get("quick_save"),toolButtons.get("quick_load"));
+             for(String id:ForjaProfileRules.OPTIONAL_TOOLS)gamepad.setToolAction(id,toolButtons.get(id));
+@@ -585,8 +585,8 @@ public final class RpgModernActivity extends Activity {
+     }
+     private void addTool(String id,String label,String path,int index){
+         View view=button(label,path);toolButtons.put(id,view);registerSkin(id,view);
+-        if("controls_show".equals(id)||"controls_hide".equals(id))
+-            controls.addLauncher(id,label,view,46,24,"controls_show".equals(id)?-120:120,5);
++        if("controls_show".equals(id))
++            controls.addLauncher(id,label,view,46,24,-120,5);
+         else controls.add(id,label,view,46,24,true,75+(index%3)*48,12+(index/3)*28);
+         controls.setControlEnabled(view,toolEnabled(id));
+         view.setOnClickListener(v->runTool(id));
+@@ -610,8 +610,7 @@ public final class RpgModernActivity extends Activity {
+                 drawerContainer.setVisibility(View.VISIBLE);refreshControlVisibility();
+                 requestSlots("list",0,"-","");break;
+             case "settings":drawerContainer.setVisibility(View.VISIBLE);refreshControlVisibility();renderSettingsMenu();break;
+-            case "controls_show":setGameControls(true);break;
+-            case "controls_hide":setGameControls(false);break;
++            case "controls_show":setGameControls(!gameControlsShown);break;
+             case "slots":slotsOpen=true;slotsMode="save";drawerContainer.setVisibility(View.VISIBLE);refreshControlVisibility();requestSlots("list",0,"-","");break;
+             case "keyboard":showKeyboard();break;
+             case "quit":quit();refreshControlVisibility();break;
+@@ -621,7 +620,7 @@ public final class RpgModernActivity extends Activity {
+         if(!canEditGameControls()||controlPrefs==null)return;
+         List<String> ids=new ArrayList<>(toolButtons.keySet());
+         String[] labels=new String[ids.size()];boolean[] selected=new boolean[ids.size()];
+-        for(int i=0;i<ids.size();i++){String id=ids.get(i);labels[i]=String.valueOf(toolButtons.get(id).getContentDescription());selected[i]=toolEnabled(id);}
++        for(int i=0;i<ids.size();i++){String id=ids.get(i);labels[i]=("controls_show".equals(id)||"sound".equals(id))?ForjaProfileRules.OPTIONAL_TOOL_LABELS[ForjaProfileRules.toolIndex(id)]:String.valueOf(toolButtons.get(id).getContentDescription());selected[i]=toolEnabled(id);}
+         new AlertDialog.Builder(this).setTitle("Funções da Forja")
+             .setView(ForjaControlPreviews.choices(this,labels,selected,i->ForjaControlPreviews.view(toolButtons.get(ids.get(i)))))
+             .setPositiveButton("Salvar",(d,x)->{
+@@ -988,12 +987,23 @@ public final class RpgModernActivity extends Activity {
+             refreshSkins(inheritedSkins);
+         }).setNegativeButton("Cancelar",null).show();
+     }
++    private boolean soundMuted(){return false;}
+     private void applySkin(String id,String path){
+         ImageButton b=skinButtons.get(id);
+         if(b==null)return;
+         android.graphics.Bitmap bitmap=buttonArt.load(path);
+         if(bitmap!=null){b.setImageBitmap(bitmap);currentSkins.put(id,path);}
+-        else{b.setImageDrawable(defaultSkins.get(id));currentSkins.put(id,"");}
++        else{
++            android.graphics.Bitmap stateArt=null;
++            if("controls_show".equals(id))stateArt=buttonArt.load(ForjaProfileRules.controlToggleArt(gameControlsShown));
++            else if("sound".equals(id))stateArt=buttonArt.load(soundMuted()?"03_comandos/reativar_audio.png":"03_comandos/silenciar.png");
++            else if("forja".equals(id)&&drawerContainer!=null&&drawerContainer.getVisibility()==View.VISIBLE)stateArt=buttonArt.load("03_comandos/fechar_menu.png");
++            if(stateArt!=null)b.setImageBitmap(stateArt);else b.setImageDrawable(defaultSkins.get(id));
++            currentSkins.put(id,"");
++        }
++        if("controls_show".equals(id)){b.setSelected(gameControlsShown);b.setContentDescription(ForjaProfileRules.controlToggleLabel(gameControlsShown));}
++        else if("sound".equals(id)){b.setSelected(soundMuted());b.setContentDescription(soundMuted()?"Ativar som":"Silenciar");}
++        else if("forja".equals(id)){boolean open=drawerContainer!=null&&drawerContainer.getVisibility()==View.VISIBLE;b.setSelected(open);b.setContentDescription(ForjaProfileRules.menuToggleLabel(open));}
+         b.setColorFilter(ForjaControlPreviews.filter(goldColor()));
+     }
+     private void refreshSkins(Map<String,String> values){
+@@ -1130,7 +1140,11 @@ public final class RpgModernActivity extends Activity {
+     private void setGameControls(boolean visible){
+         releaseKeys();gameControlsShown=visible;refreshControlVisibility();
+     }
+-    private void refreshControlVisibility(){if(controls!=null){boolean menuOpen=drawerContainer!=null&&drawerContainer.getVisibility()==View.VISIBLE;boolean show=gameControlsShown&&!menuOpen;if(!show)touchTimed.cancelAll();controls.showGameplay(show);ForjaVisual.showModal(menuShade,drawerContainer,menuOpen);}}
++    private void refreshControlVisibility(){if(controls!=null){boolean menuOpen=drawerContainer!=null&&drawerContainer.getVisibility()==View.VISIBLE;boolean show=gameControlsShown&&!menuOpen;if(!show)touchTimed.cancelAll();controls.showGameplay(show);controls.showMenuLauncher(menuOpen);
++        View toggle=toolButtons.get("controls_show");
++        if(toggle!=null&&toggle.isSelected()!=gameControlsShown)applySkin("controls_show",skinPreference("controls_show"));
++        if(menuControl!=null&&menuControl.isSelected()!=menuOpen)applySkin("forja",skinPreference("forja"));
++        ForjaVisual.showModal(menuShade,drawerContainer,menuOpen);if(menuOpen)controls.bringToFront();}}
+     private void editControlLayout(){
+         if(controls==null||controls.isEditing()||nativeVideo!=null||videoContainer!=null||!canEditGameControls())return;
+         closeDrawer();releaseKeys();controlsBeforeEdit=gameControlsVisible();setGameControls(true);
+diff --git runtime/rpgm/legacy-source/runtime/rpgm/ForjaRpgSharedControls.java runtime/rpgm/legacy-source/runtime/rpgm/ForjaRpgSharedControls.java
+index 7b5ba1f..3002e94 100644
+--- runtime/rpgm/legacy-source/runtime/rpgm/ForjaRpgSharedControls.java
++++ runtime/rpgm/legacy-source/runtime/rpgm/ForjaRpgSharedControls.java
+@@ -48,11 +48,32 @@ final class ForjaRpgSharedControls {
+     }
+     private void registerSkin(String id,String label,ImageButton view){
+         final android.graphics.drawable.Drawable original=view.getDrawable();
+-        editor.registerSkin(id,label,view,(bitmap,gold)->{if(bitmap==null)view.setImageDrawable(original);else view.setImageBitmap(bitmap);view.setColorFilter(gold?new LightingColorFilter(0xffd7b66d,0):null);});
++        editor.registerSkin(id,label,view,(bitmap,gold)->{
++            if("controls_show".equals(id)){
++                view.setSelected(controlVisible);view.setContentDescription(com.mxlfall.forja.ForjaProfileRules.controlToggleLabel(controlVisible));
++                if(bitmap==null)bitmap=editor.buttonImage(com.mxlfall.forja.ForjaProfileRules.controlToggleArt(controlVisible));
++            }else if("sound".equals(id)){
++                boolean muted=soundMuted();view.setSelected(muted);view.setContentDescription(muted?"Ativar som":"Silenciar");
++                if(bitmap==null)bitmap=editor.buttonImage(muted?"03_comandos/reativar_audio.png":"03_comandos/silenciar.png");
++            }else if("forja".equals(id)){
++                boolean open=drawerScroll!=null&&drawerScroll.getVisibility()==View.VISIBLE;
++                view.setSelected(open);view.setContentDescription(com.mxlfall.forja.ForjaProfileRules.menuToggleLabel(open));
++                if(bitmap==null&&open)bitmap=editor.buttonImage("03_comandos/fechar_menu.png");
++            }
++            if(bitmap==null)view.setImageDrawable(original);else view.setImageBitmap(bitmap);
++            view.setColorFilter(gold?new LightingColorFilter(0xffd7b66d,0):null);
++        });
+     }
++    private boolean soundMuted(){return false;}
++    private ImageButton controlsToggle,menuToggle;
+     private void refreshVisibility(){
++        boolean open=drawerScroll.getVisibility()==View.VISIBLE;
++        editor.setMenuOpen(open);
++        if(menuToggle!=null&&menuToggle.isSelected()!=open)editor.refreshSkin("forja");
++        if(controlsToggle!=null&&controlsToggle.isSelected()!=controlVisible)editor.refreshSkin("controls_show");
+         editor.setControlsVisible(hiddenControlsCover==null&&controlVisible&&drawerScroll.getVisibility()!=View.VISIBLE);
+         editor.setLaunchersVisible(hiddenControlsCover==null);com.mxlfall.forja.ForjaVisual.showModal(menuShade,drawerScroll,drawerScroll.getVisibility()==View.VISIBLE);
++        if(open)editor.bringToFront();
+         if(automaticKeyboard&&!useAutomaticKeyboard())dismissKeyboard();
+         maybeOpenKeyboard();
+     }
+@@ -230,7 +251,7 @@ final class ForjaRpgSharedControls {
+         addControl("hide","Ocultar",hide,54,24,true,9,9);
+         hide.setOnClickListener(v->hideControlsTemporarily());
+         ImageButton camera=icon("Captura","capture.png"),menu=icon("Abrir painel","forja-oval.png");
+-        registerSkin("capture","Captura",camera);registerSkin("forja","Forja",menu);
++        menuToggle=menu;registerSkin("capture","Captura",camera);registerSkin("forja","Forja",menu);
+         editor.addLauncher("capture","Captura",camera,66,29,-33,4);
+         editor.addLauncher("forja","Forja",menu,66,29,33,4);
+         drawer=col();drawer.setPadding(dp(6),dp(6),dp(6),dp(6));
+@@ -258,8 +279,7 @@ final class ForjaRpgSharedControls {
+         ImageButton button=new ImageButton(activity);
+         button.setContentDescription(label);button.setBackgroundColor(Color.TRANSPARENT);
+         button.setPadding(0,0,0,0);button.setScaleType(ImageView.ScaleType.FIT_CENTER);button.setImageBitmap(original);
+-        if("controls_show".equals(id)||"controls_hide".equals(id))
+-            editor.addLauncher(id,label,button,46,24,"controls_show".equals(id)?-108:108,5);
++        if("controls_show".equals(id)){controlsToggle=button;editor.addLauncher(id,label,button,46,24,-108,5);}
+         else editor.addControl(id,label,button,46,24,true,75+(index%3)*48,12+(index/3)*28);
+         registerSkin(id,label,button);button.setOnClickListener(v->runTool(id));return button;
+     }
+@@ -271,6 +291,7 @@ final class ForjaRpgSharedControls {
+         String[] labels=com.mxlfall.forja.ForjaProfileRules.OPTIONAL_TOOL_LABELS;
+         String[] art=com.mxlfall.forja.ForjaProfileRules.OPTIONAL_TOOL_ART;
+         for(int i=0;i<ids.length;i++){
++            if(com.mxlfall.forja.ForjaProfileRules.legacyTool(ids[i]))continue;
+             ImageButton button=toolButton(ids[i],labels[i],art[i],i+2);
+             if(button!=null)editor.setToolAction(ids[i],button);
+         }
+@@ -286,8 +307,7 @@ final class ForjaRpgSharedControls {
+             case "quick_save":case "quick_load":openSlotPanel(id);break;
+             case "slots":openSlotPanel("");break;
+             case "settings":drawerScroll.setVisibility(View.VISIBLE);renderSettings();refreshVisibility();break;
+-            case "controls_show":controlVisible=true;refreshVisibility();break;
+-            case "controls_hide":controlVisible=false;refreshVisibility();break;
++            case "controls_show":controlVisible=!controlVisible;refreshVisibility();break;
+             case "keyboard":showKeyboard(false);break;
+             case "quit":drawerScroll.setVisibility(View.VISIBLE);confirmQuit();refreshVisibility();break;
+         }
+diff --git runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaControlLayout.java runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaControlLayout.java
+index f5e219f..137e3f9 100644
+--- runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaControlLayout.java
++++ runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaControlLayout.java
+@@ -26,7 +26,7 @@ final class ForjaControlLayout extends FrameLayout {
+     private Selection listener;
+     private Item selected;
+     private boolean editing;
+-    private boolean gameplayVisible=true,launchersVisible=true;
++    private boolean gameplayVisible=true,launchersVisible=true,menuOnly;
+     private int pointer=-1;
+     private float deltaX,deltaY;
+     private int insetLeft,insetTop,insetRight,insetBottom;
+@@ -50,6 +50,7 @@ final class ForjaControlLayout extends FrameLayout {
+     ForjaControlLayout(Context context,SharedPreferences prefs){
+         super(context);
+         this.prefs=prefs;
++        if(prefs!=null)migrateToggle(prefs);
+         setMotionEventSplittingEnabled(true);setClipChildren(false);
+         setClipToPadding(false);setClickable(false);
+         outline.setColor(0xffe0b85f);outline.setStyle(Paint.Style.STROKE);
+@@ -80,11 +81,29 @@ final class ForjaControlLayout extends FrameLayout {
+     }
+     boolean isControlEnabled(View view){Item item=items.get(view);return item!=null&&item.enabled;}
+     boolean gameplayVisible(){return gameplayVisible;}
++    private static void migrateToggle(SharedPreferences prefs){
++        Map<String,?> old=prefs.getAll();
++        Map<String,Object> migrated=ForjaProfileRules.collapseControlToggle(old);
++        if(old.equals(migrated))return;
++        SharedPreferences.Editor edit=prefs.edit();
++        for(String key:old.keySet())if(!migrated.containsKey(key))edit.remove(key);
++        for(Map.Entry<String,Object> entry:migrated.entrySet()){
++            String key=entry.getKey();Object value=entry.getValue();
++            if(java.util.Objects.equals(old.get(key),value))continue;
++            if(value instanceof String)edit.putString(key,(String)value);
++            else if(value instanceof Float)edit.putFloat(key,(Float)value);
++            else if(value instanceof Integer)edit.putInt(key,(Integer)value);
++            else if(value instanceof Long)edit.putLong(key,(Long)value);
++            else if(value instanceof Boolean)edit.putBoolean(key,(Boolean)value);
++        }
++        edit.apply();
++    }
++    void showMenuLauncher(boolean show){if(menuOnly!=show){menuOnly=show;refreshVisibility();}}
+     void showGameplay(boolean show){gameplayVisible=show;refreshVisibility();}
+     void showLaunchers(boolean show){launchersVisible=show;refreshVisibility();}
+     private void refreshVisibility(){for(Item item:items.values())updateVisibility(item);requestLayout();}
+     private void updateVisibility(Item item){
+-        boolean show=item.enabled&&(editing||(item.launcher?launchersVisible:gameplayVisible));
++        boolean show=item.enabled&&(editing||(menuOnly?launchersVisible&&"forja".equals(item.id):(item.launcher?launchersVisible:gameplayVisible)));
+         item.view.setVisibility(show?VISIBLE:GONE);
+     }
+     private String value(String key){
+diff --git runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaEngineOverlay.java runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaEngineOverlay.java
+index b8a95dc..65c541f 100644
+--- runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaEngineOverlay.java
++++ runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaEngineOverlay.java
+@@ -328,7 +328,7 @@ public final class ForjaEngineOverlay extends FrameLayout {
+         else if(!comboButtons.contains(id)||!compatible(id,value))return;
+         if(!"off".equals(value)&&ForjaProfileRules.normalizeTouchBinding(commandEngine,value)==null)return;
+         resetJoystick();clearGamepad();if(stickInput!=null)stickInput.releaseAll();
+-        prefs.edit().putString(BUTTON+id,value).apply();refreshExtras();applyButtonVisibility();
++        prefs.edit().putString(BUTTON+id,value).apply();refreshExtras();applyButtonVisibility();applySkin(id);
+     }
+     private void warnUnsupportedButtons(){
+         List<String> unsupported=new ArrayList<>();
+@@ -440,6 +440,9 @@ public final class ForjaEngineOverlay extends FrameLayout {
+     public void registerSkin(String id,String label,View view,SkinTarget target){
+         skins.put(id,new SkinItem(label,view,target));applySkin(id);
+     }
++    public void refreshSkin(String id){applySkin(id);}
++    public boolean isAction(String id,String action){return action.equals(snapshotDefinition(id));}
++    public void setMenuOpen(boolean open){layout.showMenuLauncher(open);}
+     private void applySkin(String id){
+         SkinItem item=skins.get(id);
+         if(item==null)return;
+diff --git runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaGamepad.java runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaGamepad.java
+index 4b5a8fb..a2a8802 100644
+--- runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaGamepad.java
++++ runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaGamepad.java
+@@ -55,7 +55,13 @@ final class ForjaGamepad implements InputManager.InputDeviceListener {
+         int index=ForjaProfileRules.toolIndex(id);
+         if(index<0)throw new IllegalArgumentException("Função Forja inválida");
+         int code=-10100-index;
+-        if(view==null)toolViews.remove(code);else toolViews.put(code,view);
++        if(!ForjaProfileRules.legacyTool(id)){
++            if(view==null)toolViews.remove(code);else toolViews.put(code,view);
++            if("controls_show".equals(id)){
++                int alias=-10100-ForjaProfileRules.toolIndex("controls_hide");
++                if(view==null)toolViews.remove(alias);else toolViews.put(alias,view);
++            }
++        }
+         bindings.clear();clear();
+     }
+     private boolean gold;
+@@ -352,7 +358,7 @@ final class ForjaGamepad implements InputManager.InputDeviceListener {
+         java.util.ArrayList<android.view.View> previews=new java.util.ArrayList<>(java.util.Arrays.asList(forjaPreview,capturePreview));
+         if(quickSave!=null){labels.add(engine==ForjaProfileRules.CommandEngine.RGSS?"Copiar saves para slot rápido":"Salvar rápido");codes.add(QUICK_SAVE);previews.add(quickSavePreview);}
+         if(quickLoad!=null){labels.add(engine==ForjaProfileRules.CommandEngine.RGSS?"Recuperar cópia rápida":"Carregar rápido");codes.add(QUICK_LOAD);previews.add(quickLoadPreview);}
+-        for(int i=0;i<ForjaProfileRules.OPTIONAL_TOOLS.length;i++){int code=-10100-i;android.view.View view=toolViews.get(code);if(view!=null){labels.add(ForjaProfileRules.OPTIONAL_TOOL_LABELS[i]);codes.add(code);previews.add(view);}}
++        for(int i=0;i<ForjaProfileRules.OPTIONAL_TOOLS.length;i++){int code=-10100-i;android.view.View view=toolViews.get(code);if(view!=null&&!ForjaProfileRules.legacyTool(ForjaProfileRules.OPTIONAL_TOOLS[i])){labels.add(ForjaProfileRules.OPTIONAL_TOOL_LABELS[i]);codes.add(code);previews.add(view);}}
+         new AlertDialog.Builder(activity).setTitle("Funções da Forja")
+             .setAdapter(ForjaControlPreviews.rows(activity,labels.toArray(new String[0]),i->ForjaControlPreviews.view(previews.get(i))),(d,i)->{
+                 captureValue(activity,Integer.toString(codes.get(i)),labels.get(i));
+diff --git runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java
+index ed324bb..fd59863 100644
+--- runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java
++++ runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java
+@@ -36,7 +36,7 @@ public final class ForjaProfileRules {
+             if(system!=null&&(system.trim().isEmpty()||system.length()>128))
+                 throw new IllegalArgumentException("Invalid system identifier");
+             this.system=system;
+-            this.settings=immutable(settings);
++            this.settings=immutable(collapseControlToggle(settings));
+         }
+         public static Profile create(String name,String system,Map<String,String> settings){
+             return new Profile(UUID.randomUUID().toString(),name,system,settings);
+@@ -71,15 +71,15 @@ public final class ForjaProfileRules {
+         if(system==null||system.trim().isEmpty())throw new IllegalArgumentException("Missing system");
+         if(selected!=null&&(selected.universal()||!selected.compatible(system)))
+             throw new IllegalArgumentException("Profile is not scoped to this system");
+-        Map<String,String> effective=new LinkedHashMap<>(immutable(factory));
++        Map<String,String> effective=new LinkedHashMap<>(immutable(collapseControlToggle(factory)));
+         if(universal!=null&&universal.active){
+             if(projection==null)throw new IllegalArgumentException("Universal projection required");
+-            effective.putAll(immutable(projection.supportedSettings(system,universal.profile.settings)));
++            effective.putAll(immutable(collapseControlToggle(projection.supportedSettings(system,universal.profile.settings))));
+         }else{
+-            effective.putAll(immutable(general));
+-            effective.putAll(immutable(console));
++            effective.putAll(immutable(collapseControlToggle(general)));
++            effective.putAll(immutable(collapseControlToggle(console)));
+             if(selected!=null)effective.putAll(selected.settings);
+-            effective.putAll(immutable(game));
++            effective.putAll(immutable(collapseControlToggle(game)));
+         }
+         return Collections.unmodifiableMap(effective);
+     }
+@@ -87,10 +87,10 @@ public final class ForjaProfileRules {
+      * settings not represented by the current engine or its visible controls.
+      */
+     public static Map<String,String> mergeProfileUpdate(Map<String,String> current,Map<String,String> expected,Map<String,String> captured){
+-        Map<String,String> before=immutable(current);
+-        if(!before.equals(immutable(expected)))throw new IllegalStateException("O perfil mudou. Abra novamente as configurações.");
++        Map<String,String> before=immutable(collapseControlToggle(current));
++        if(!before.equals(immutable(collapseControlToggle(expected))))throw new IllegalStateException("O perfil mudou. Abra novamente as configurações.");
+         Map<String,String> merged=new LinkedHashMap<>(before);
+-        merged.putAll(immutable(captured));
++        merged.putAll(immutable(collapseControlToggle(captured)));
+         return immutable(merged);
+     }
+     /** Capturing a profile is not the same as projecting it into a motor.
+@@ -124,8 +124,32 @@ public final class ForjaProfileRules {
+      * Registration by the engine is required before a function can be offered.
+      */
+     public static final String[] OPTIONAL_TOOLS={"settings","controls_show","controls_hide","slots","keyboard","quit"};
+-    public static final String[] OPTIONAL_TOOL_LABELS={"Configurações","Mostrar controles","Ocultar controles","Slots de salvamento","Teclado Forja","Sair do jogo"};
++    public static final String[] OPTIONAL_TOOL_LABELS={"Configurações","Mostrar / ocultar controles","Mostrar / ocultar controles","Slots de salvamento","Teclado Forja","Sair do jogo"};
+     public static final String[] OPTIONAL_TOOL_ART={"14_forja/configuracoes.png","14_forja/ativar_controle.png","14_forja/desativar_controle.png","13_vn_rpgm/salvar_slot.png","13_vn_rpgm/teclado.png","14_forja/sair.png"};
++    // Keep legacy numeric gamepad indices stable; only the canonical shortcut is displayed.
++    public static boolean legacyTool(String id){return "controls_hide".equals(id);}
++    public static String canonicalTool(String id){return legacyTool(id)?"controls_show":id;}
++    public static String controlToggleLabel(boolean visible){return visible?"Ocultar controles":"Mostrar controles";}
++    public static String controlToggleArt(boolean visible){return visible?"14_forja/desativar_controle.png":"14_forja/ativar_controle.png";}
++    public static String menuToggleLabel(boolean open){return open?"Fechar menu Forja":"Abrir menu Forja";}
++    public static <T> Map<String,T> collapseControlToggle(Map<String,? extends T> source){
++        Map<String,T> out=new LinkedHashMap<>();
++        if(source==null)return out;
++        out.putAll(source);
++        String show="button.v1.controls_show",hide="button.v1.controls_hide";
++        boolean preferHide="default".equals(source.get(hide))&&!"default".equals(source.get(show));
++        for(String key:source.keySet()){
++            String canonical=null;
++            if(key.equals(hide))canonical=show;
++            else if(key.equals("skin.v1.controls_hide"))canonical="skin.v1.controls_show";
++            else if(key.startsWith("layout.v1.controls_hide."))canonical="layout.v1.controls_show."+key.substring("layout.v1.controls_hide.".length());
++            if(canonical!=null){
++                if(preferHide||!out.containsKey(canonical))out.put(canonical,source.get(key));
++                out.remove(key);
++            }
++        }
++        return out;
++    }
+     public static int toolIndex(String id){for(int i=0;i<OPTIONAL_TOOLS.length;i++)if(OPTIONAL_TOOLS[i].equals(id))return i;return -1;}
+     public static boolean optionalTool(String id){return "quick_save".equals(id)||"quick_load".equals(id)||toolIndex(id)>=0;}
+     /** All-or-nothing compatibility for a gameplay combination. An invalid
+diff --git runtime/vn/legacy-source/runtime/android/ForjaEdgeControls.java runtime/vn/legacy-source/runtime/android/ForjaEdgeControls.java
+index 38aea9a..a2c7f3e 100644
+--- runtime/vn/legacy-source/runtime/android/ForjaEdgeControls.java
++++ runtime/vn/legacy-source/runtime/android/ForjaEdgeControls.java
+@@ -10,6 +10,7 @@ import org.json.*;
+ import com.mxlfall.forja.ForjaEngineOverlay;
+ import com.mxlfall.forja.ForjaInputState;
+ import com.mxlfall.forja.ForjaVisual;
++import com.mxlfall.forja.ForjaProfileRules;
+ 
+ /** Android window coordinates, independent of the Ren'Py virtual scene. */
+ public final class ForjaEdgeControls extends RelativeLayout {
+@@ -27,7 +28,8 @@ public final class ForjaEdgeControls extends RelativeLayout {
+     private String menuPage="";
+     private int virtualW=0,virtualH=0,side=0;
+     private long sequence=0;
+-    private long lastState=-1;
++    private long lastState=-1,lastToggleState=-1;
++    private boolean skipping;
+     private JSONObject state=new JSONObject();
+     private String renderedSlots="";
+     private ForjaCompactKeyboard keyboard;
+@@ -52,6 +54,7 @@ public final class ForjaEdgeControls extends RelativeLayout {
+                     }
+                 }catch(Exception ignored){}
+             }
++            pollToggleState();
+             pollAutomaticKeyboard();
+             postDelayed(this,400);
+         }
+@@ -117,9 +120,23 @@ public final class ForjaEdgeControls extends RelativeLayout {
+             controlEditor.registerSkin(directionIds[i],directionLabels[i],button,button::setSkin);
+         }
+         controlEditor.registerSkin("ok","OK",ok,ok::setSkin);
+-        for(int i=0;i<functions.size();i++)controlEditor.registerSkin(ids[i],labels[i],functions.get(i),functions.get(i)::setSkin);
++        for(int i=0;i<functions.size();i++){
++            final IconButton button=functions.get(i);
++            if("advance".equals(ids[i]))controlEditor.registerSkin("advance",labels[i],button,(image,gold)->{
++                boolean active=controlEditor.isAction("advance","advance")&&skipping;
++                if(controlEditor.isAction("advance","advance"))button.setContentDescription(active?"Parar avanço rápido":"Avanço rápido");
++                else button.setContentDescription("Avançar • comando personalizado");
++                button.setSelected(active);
++                button.setSkin(image!=null?image:active?controlEditor.buttonImage("13_vn_rpgm/parar_de_pular_dialogos.png"):null,gold);
++            });
++            else controlEditor.registerSkin(ids[i],labels[i],button,button::setSkin);
++        }
+         controlEditor.registerSkin("capture","Captura",camera,camera::setSkin);
+-        controlEditor.registerSkin("forja","Forja",forge,forge::setSkin);
++        controlEditor.registerSkin("forja","Forja",forge,(image,gold)->{
++            forge.setContentDescription(ForjaProfileRules.menuToggleLabel(opened));
++            forge.setSelected(opened);
++            forge.setSkin(image!=null?image:opened?controlEditor.buttonImage("03_comandos/fechar_menu.png"):null,gold);
++        });
+         controlEditor.addLauncher("capture","Captura",camera,54,24,-27,9);
+         controlEditor.addLauncher("forja","Forja",forge,54,24,27,9);
+         controlEditor.setLauncherActions(forge,camera);
+@@ -181,7 +198,25 @@ public final class ForjaEdgeControls extends RelativeLayout {
+         gamepadBlocked=blocked;
+         controlEditor.setLaunchersVisible(ready&&!interfaceHidden);
+         controlEditor.setControlsVisible(ready&&!interfaceHidden&&visible&&!opened&&keyboard==null);
++        controlEditor.setMenuOpen(opened);
++        if(forge.isSelected()!=opened)controlEditor.refreshSkin("forja");
++        if(toggleButton!=null&&toggleButton.isSelected()!=visible)controlEditor.refreshSkin("controls_show");
++        if(soundToggle!=null&&soundToggle.isSelected()!=state.optBoolean("muted"))controlEditor.refreshSkin("sound");
+         drawer.setVisibility(ready&&!interfaceHidden&&opened&&!editing?VISIBLE:GONE);ForjaVisual.showModal(menuShade,drawer,drawer.getVisibility()==VISIBLE);
++        if(opened&&!editing)controlEditor.bringToFront();
++    }
++    private IconButton toggleButton,soundToggle;
++    private void pollToggleState(){
++        File file=new File(bridge,"toggle-state.json");
++        long modified=file.lastModified();
++        if(modified==0||modified==lastToggleState)return;
++        try(BufferedReader reader=new BufferedReader(new FileReader(file))){
++            String line=reader.readLine();
++            if(line==null||line.length()>1024)return;
++            boolean next=new JSONObject(line).optBoolean("skipping");
++            lastToggleState=modified;
++            if(next!=skipping){skipping=next;controlEditor.refreshSkin("advance");}
++        }catch(Exception ignored){}
+     }
+     private void send(String command){
+         if(!ready)return;
+@@ -200,12 +235,24 @@ public final class ForjaEdgeControls extends RelativeLayout {
+         String[] art=com.mxlfall.forja.ForjaProfileRules.OPTIONAL_TOOL_ART;
+         for(int i=0;i<ids.length;i++){
+             final String id=ids[i],path=art[i];
++            if(ForjaProfileRules.legacyTool(id))continue;
+             IconButton button=new IconButton(labels[i],path,true,null);
+             // The display toggles must remain accessible even when gameplay
+             // controls are hidden. Every additional tool is off by default.
+-            if("controls_show".equals(id)||"controls_hide".equals(id))controlEditor.addLauncher(id,labels[i],button,46,24,"controls_show".equals(id)?-100:100,9);
++            if("controls_show".equals(id)){toggleButton=button;controlEditor.addLauncher(id,labels[i],button,46,24,-100,9);}
+             else controlEditor.addControl(id,labels[i],button,46,24,true,75+(i%2)*50,60+(i/2)*25);
+-            controlEditor.registerSkin(id,labels[i],button,(image,gold)->button.setSkin(image!=null?image:controlEditor.buttonImage(path),gold));
++            if("sound".equals(id))soundToggle=button;
++            controlEditor.registerSkin(id,labels[i],button,(image,gold)->{
++                String activePath=path;
++                if("controls_show".equals(id)){
++                    button.setContentDescription(ForjaProfileRules.controlToggleLabel(visible));
++                    button.setSelected(visible);activePath=ForjaProfileRules.controlToggleArt(visible);
++                }else if("sound".equals(id)){
++                    boolean muted=state.optBoolean("muted");button.setSelected(muted);button.setContentDescription(muted?"Ativar som":"Silenciar");
++                    activePath=muted?"03_comandos/reativar_audio.png":"03_comandos/silenciar.png";
++                }
++                button.setSkin(image!=null?image:controlEditor.buttonImage(activePath),gold);
++            });
+             button.setOnClickListener(x->runTool(id));
+             controlEditor.setToolAction(id,button);
+         }
+@@ -215,8 +262,7 @@ public final class ForjaEdgeControls extends RelativeLayout {
+         releaseInput();
+         switch(id){
+             case "settings":opened=true;menuPage="settings";mode="";renderMenu();updateVisibility();break;
+-            case "controls_show":visible=true;updateVisibility();break;
+-            case "controls_hide":visible=false;updateVisibility();break;
++            case "controls_show":visible=!visible;updateVisibility();break;
+             case "slots":opened=true;mode="save";menuPage="";send("slots");renderMenu();updateVisibility();break;
+             case "keyboard":gameKeyboard();break;
+             case "quit":closeAndSend("quit");break;
+--- runtime/vn/legacy-source/runtime/forja_controls.rpy
++++ runtime/vn/legacy-source/runtime/forja_controls.rpy
+@@ -344,6 +344,29 @@
+             return "forja-quick" if str(number) == "7" else "forja-%s" % number
+         def _forja_slot_path(name):
+             return _forja_os.path.join(_forja_os.environ.get("FORJA_SLOT_DIR") or _forja_os.environ["FORJA_SAVE_DIR"], name + renpy.savegame_suffix)
++        def _forja_apply_imports():
++            if _forja_os.environ.get("FORJA_EXTRACT_ONLY"):
++                return
++            folder = _forja_os.environ.get("FORJA_SLOT_DIR")
++            if not folder or not _forja_os.path.isdir(folder):
++                return
++            for number in range(1, 7):
++                pending = _forja_os.path.join(folder, "forja-import-%s.pending" % number)
++                dest = _forja_slot_path(_forja_slot_name(number))
++                try:
++                    if not _forja_os.path.isfile(pending) or _forja_os.path.islink(pending):
++                        continue
++                    if _forja_os.path.dirname(dest) != folder or _forja_os.path.lexists(dest):
++                        continue
++                    # Atomic publication without overwrite. Same private folder / filesystem.
++                    _forja_os.link(pending, dest)
++                    _forja_os.unlink(pending)
++                except (OSError, IOError):
++                    # Preserve the staged copy to retry; no save is loaded here.
++                    pass
++
++        renpy.game.post_init.append(_forja_apply_imports)
++
+         def _forja_slot_revision(name):
+             try:
+                 info = _forja_os.stat(_forja_slot_path(name))
+@@ -463,10 +486,25 @@
+             except Exception:
+                 pass
+ 
++        # Separate small state file: skipping can also stop inside the game.
++        def _forja_poll_toggle_state(_previous=[None]):
++            try:
++                skipping = bool(Skip().get_selected())
++                if skipping == _previous[0]:
++                    return
++                path = _forja_os.path.join(_forja_bridge, "toggle-state.json")
++                with open(path + ".tmp", "w") as stream:
++                    _forja_json.dump({"skipping": skipping}, stream)
++                _forja_os.rename(path + ".tmp", path)
++                _previous[0] = skipping
++            except Exception:
++                pass
++
+         def _forja_poll_bridge(_initialized=[False]):
+             if not _forja_bridge:
+                 return
+             _forja_poll_input()
++            _forja_poll_toggle_state()
+             if not _initialized[0]:
+                 _forja_write_state()
+                 _initialized[0] = True

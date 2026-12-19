@@ -20,6 +20,8 @@ on:
       - 'runtime/vn/prepare-runtimes.py'
       - 'runtime/vn/stage-integrated.py'
       - 'runtime/vn/port_controls.py'
+      - 'runtime/vn/control_toggle109.py'
+      - 'runtime/vn/control-toggle109.patch'
       - 'runtime/vn/ForjaPanels.java'
       - 'runtime/vn/layout-editor.java.inc'
       - 'runtime/vn/licenses/**'
@@ -56,9 +58,11 @@ jobs:
           node scripts/validate-interface.mjs
           node scripts/test-scan-cross-engine.mjs
           node scripts/test-library-refresh109.mjs
+          python3 scripts/test-legacy-source-locks109.py
           python3 scripts/test-vn-periodic.py
           mkdir -p /tmp/forja-toggle-tests
-          javac -encoding UTF-8 -d /tmp/forja-toggle-tests runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java scripts/ControlToggle109Test.java
+          python3 runtime/vn/control_toggle109.py runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java /tmp/forja-toggle-tests/source/ForjaProfileRules.java
+          javac -encoding UTF-8 -d /tmp/forja-toggle-tests /tmp/forja-toggle-tests/source/ForjaProfileRules.java scripts/ControlToggle109Test.java
           java -cp /tmp/forja-toggle-tests com.mxlfall.forja.ControlToggle109Test
           python3 scripts/test-vn-metadata109.py
           python3 scripts/test-vn-import109.py
@@ -219,7 +223,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/forja-rgss-native
-          key: forja-rgss-ndk25-${{ runner.os }}-${{ hashFiles('runtime/rpgm/legacy-source/**', 'runtime/rpgm/build-native.py', 'runtime/vn/legacy-source/tools/forja_runtime_art.py', 'runtime/vn/port_controls.py', 'app/src/main/assets/assets/forja-buttons.json') }}
+          key: forja-rgss-ndk25-${{ runner.os }}-${{ hashFiles('runtime/rpgm/legacy-source/**', 'runtime/rpgm/build-native.py', 'runtime/vn/legacy-source/tools/forja_runtime_art.py', 'runtime/vn/port_controls.py', 'runtime/vn/control_toggle109.py', 'runtime/vn/control-toggle109.patch', 'app/src/main/assets/assets/forja-buttons.json') }}
       - uses: ruby/setup-ruby@v1
         if: steps.rgss-cache.outputs.cache-hit != 'true'
         with:

@@ -152,7 +152,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/forja-rgss-native
-          key: forja-rgss-ndk25-${{ runner.os }}-${{ hashFiles('runtime/rpgm/legacy-source/**', 'runtime/rpgm/build-native.py', 'runtime/vn/legacy-source/tools/forja_runtime_art.py', 'runtime/vn/port_controls.py', 'app/src/main/assets/assets/forja-buttons.json') }}
+          key: forja-rgss-ndk25-${{ runner.os }}-${{ hashFiles('runtime/rpgm/legacy-source/**', 'runtime/rpgm/build-native.py', 'runtime/vn/legacy-source/tools/forja_runtime_art.py', 'runtime/vn/port_controls.py', 'runtime/vn/control_toggle109.py', 'runtime/vn/control-toggle109.patch', 'app/src/main/assets/assets/forja-buttons.json') }}
       - uses: ruby/setup-ruby@v1
         if: steps.rgss-cache.outputs.cache-hit != 'true'
         with:

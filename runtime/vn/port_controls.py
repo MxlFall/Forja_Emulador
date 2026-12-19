@@ -8,10 +8,12 @@ import shutil
 import subprocess
 import os
 import zipfile
+import runpy
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
 LEGACY=HERE/"legacy-source"
+toggle109=runpy.run_path(str(HERE/"control_toggle109.py"))["apply"]
 SHARED=("ForjaEngineOverlay","ForjaInputState","ForjaControlLayout","ForjaVisual",
         "ForjaProfileMenu","ForjaProfileStore","ForjaProfileRules","ForjaButtonArt",
         "ForjaVirtualStick","ForjaGamepad","ForjaButtonFiles","ForjaEditorDrag","ForjaControlPreviews")
@@ -21,7 +23,7 @@ def replace(s,old,new):
     return s.replace(old,new,1)
 
 def controls(generation):
-    src=(LEGACY/"runtime/forja_controls.rpy").read_text(encoding="utf-8")
+    src=toggle109("forja_controls.rpy",(LEGACY/"runtime/forja_controls.rpy").read_text(encoding="utf-8"))
     if generation=="7":
         src=replace(src,"import os as _forja_os","import os as _forja_os\n    import io as _forja_io")
         src=replace(src,'with open(path, "r", encoding="utf-8")','with _forja_io.open(path, "r", encoding="utf-8")')
@@ -178,7 +180,7 @@ def stage_java(java):
     for name in SHARED:
         dest=target/(name+".java")
         if dest.exists(): raise RuntimeError("Duplicate control class "+name)
-        src=(legacy/(name+".java")).read_text(encoding="utf-8")
+        src=toggle109(name+".java",(legacy/(name+".java")).read_text(encoding="utf-8"))
         if name=="ForjaButtonArt":
             # Old paths such as 02_funcoes/menu.png already match selectable().
             # Resolve the packaged aliases before validating and caching the real path.
@@ -329,7 +331,7 @@ def stage_java(java):
         dest.write_text(src,encoding="utf-8")
     keyboard=(legacy/"ForjaCompactKeyboard.java").read_text(encoding="utf-8")
     java.with_name("ForjaCompactKeyboard.java").write_text(replace(keyboard,"package com.mxlfall.forja;","package org.renpy.android;"),encoding="utf-8")
-    edge=(LEGACY/"runtime/android/ForjaEdgeControls.java").read_text(encoding="utf-8")
+    edge=toggle109("ForjaEdgeControls.java",(LEGACY/"runtime/android/ForjaEdgeControls.java").read_text(encoding="utf-8"))
     edge=replace(edge,'import com.mxlfall.forja.ForjaVisual;', 'import com.mxlfall.forja.ForjaVisual;\nimport com.mxlfall.forja.ForjaPanels;')
     edge=replace(edge,'            image=bitmap;', '            image=bitmap;if(bitmap!=null)setTag(bitmap);')
     edge=replace(edge,'            case "quit":closeAndSend("quit");break;',"""            case "sound":closeAndSend(state.optBoolean("muted")?"unmute":"mute");break;

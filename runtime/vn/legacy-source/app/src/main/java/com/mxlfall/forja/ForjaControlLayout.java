@@ -26,7 +26,7 @@ final class ForjaControlLayout extends FrameLayout {
     private Selection listener;
     private Item selected;
     private boolean editing;
-    private boolean gameplayVisible=true,launchersVisible=true,menuOnly;
+    private boolean gameplayVisible=true,launchersVisible=true;
     private int pointer=-1;
     private float deltaX,deltaY;
     private int insetLeft,insetTop,insetRight,insetBottom;
@@ -50,7 +50,6 @@ final class ForjaControlLayout extends FrameLayout {
     ForjaControlLayout(Context context,SharedPreferences prefs){
         super(context);
         this.prefs=prefs;
-        if(prefs!=null)migrateToggle(prefs);
         setMotionEventSplittingEnabled(true);setClipChildren(false);
         setClipToPadding(false);setClickable(false);
         outline.setColor(0xffe0b85f);outline.setStyle(Paint.Style.STROKE);
@@ -81,29 +80,11 @@ final class ForjaControlLayout extends FrameLayout {
     }
     boolean isControlEnabled(View view){Item item=items.get(view);return item!=null&&item.enabled;}
     boolean gameplayVisible(){return gameplayVisible;}
-    private static void migrateToggle(SharedPreferences prefs){
-        Map<String,?> old=prefs.getAll();
-        Map<String,Object> migrated=ForjaProfileRules.collapseControlToggle(old);
-        if(old.equals(migrated))return;
-        SharedPreferences.Editor edit=prefs.edit();
-        for(String key:old.keySet())if(!migrated.containsKey(key))edit.remove(key);
-        for(Map.Entry<String,Object> entry:migrated.entrySet()){
-            String key=entry.getKey();Object value=entry.getValue();
-            if(java.util.Objects.equals(old.get(key),value))continue;
-            if(value instanceof String)edit.putString(key,(String)value);
-            else if(value instanceof Float)edit.putFloat(key,(Float)value);
-            else if(value instanceof Integer)edit.putInt(key,(Integer)value);
-            else if(value instanceof Long)edit.putLong(key,(Long)value);
-            else if(value instanceof Boolean)edit.putBoolean(key,(Boolean)value);
-        }
-        edit.apply();
-    }
-    void showMenuLauncher(boolean show){if(menuOnly!=show){menuOnly=show;refreshVisibility();}}
     void showGameplay(boolean show){gameplayVisible=show;refreshVisibility();}
     void showLaunchers(boolean show){launchersVisible=show;refreshVisibility();}
     private void refreshVisibility(){for(Item item:items.values())updateVisibility(item);requestLayout();}
     private void updateVisibility(Item item){
-        boolean show=item.enabled&&(editing||(menuOnly?launchersVisible&&"forja".equals(item.id):(item.launcher?launchersVisible:gameplayVisible)));
+        boolean show=item.enabled&&(editing||(item.launcher?launchersVisible:gameplayVisible));
         item.view.setVisibility(show?VISIBLE:GONE);
     }
     private String value(String key){

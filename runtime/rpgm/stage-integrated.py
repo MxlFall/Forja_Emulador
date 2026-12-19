@@ -5,10 +5,12 @@ import importlib.util
 from pathlib import Path
 import shutil
 import zipfile
+import runpy
 import xml.etree.ElementTree as ET
 
 HERE=Path(__file__).resolve().parent
 LEGACY=HERE/"legacy-source"
+toggle109=runpy.run_path(str(HERE.parent/"vn/control_toggle109.py"))["apply"]
 JAVA=LEGACY/"app/src/main/java/com/mxlfall/forja"
 NS="{http://schemas.android.com/apk/res/android}"
 def replace(source,old,new):
@@ -62,6 +64,7 @@ def classic_slots(src):
     return src
 
 def classic_menu(src):
+    src=toggle109("ForjaRpgSharedControls.java",src)
     src=replace(src,'            case "quit":drawerScroll',"""            case "sound":toggleSound();break;
             case "translate":ForjaPanels.translation(activity);break;
             case "speed":com.mxlfall.forja.RpgClassicPerformance.editGame(activity,
@@ -398,7 +401,7 @@ def stage(out,rgss):
              "RpgDesktopFiles","RpgPluginData","RpgCoreOverrides","RpgMvCompat")
     for name in classes:shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
     shutil.copy2(HERE/"RpgRuntimePaths113.java",java/"RpgRuntimePaths113.java")
-    src=(JAVA/"RpgModernActivity.java").read_text(encoding="utf-8")
+    src=toggle109("RpgModernActivity.java",(JAVA/"RpgModernActivity.java").read_text(encoding="utf-8"))
     src=replace(src,'    public final class SaveBridge {','''    public final class SaveBridge {
         @JavascriptInterface public String identity106(){return getIntent().getStringExtra("forja_content");}''')
     src=replace(src,'drawerItem("Confirmar",()->finish());drawerItem("Cancelar",()->renderHomeMenu());',

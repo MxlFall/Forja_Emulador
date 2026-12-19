@@ -1,13 +1,15 @@
 import os
+import runpy
 import tempfile
 import textwrap
 from pathlib import Path
 from types import SimpleNamespace
-source=Path("runtime/vn/legacy-source/runtime/forja_controls.rpy").read_text()
-start=source.index("        def _forja_slot_name(number):")
-end=source.index("        def _forja_slot_revision(name):",start)
-code=textwrap.dedent(source[start:end])
-for suffix in ("-LT1.save",".save"):
+controls=runpy.run_path(str(Path(__file__).resolve().parents[1]/"runtime/vn/port_controls.py"))["controls"]
+for generation,suffix in (("7","-LT1.save"),("8",".save")):
+    source=controls(generation)
+    start=source.index("        def _forja_slot_name(number):")
+    end=source.index("        def _forja_slot_revision(name):",start)
+    code=textwrap.dedent(source[start:end])
     with tempfile.TemporaryDirectory() as directory:
         root=Path(directory)
         callbacks=[]

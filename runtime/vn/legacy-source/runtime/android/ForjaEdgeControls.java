@@ -10,7 +10,6 @@ import org.json.*;
 import com.mxlfall.forja.ForjaEngineOverlay;
 import com.mxlfall.forja.ForjaInputState;
 import com.mxlfall.forja.ForjaVisual;
-import com.mxlfall.forja.ForjaProfileRules;
 
 /** Android window coordinates, independent of the Ren'Py virtual scene. */
 public final class ForjaEdgeControls extends RelativeLayout {
@@ -28,8 +27,7 @@ public final class ForjaEdgeControls extends RelativeLayout {
     private String menuPage="";
     private int virtualW=0,virtualH=0,side=0;
     private long sequence=0;
-    private long lastState=-1,lastToggleState=-1;
-    private boolean skipping;
+    private long lastState=-1;
     private JSONObject state=new JSONObject();
     private String renderedSlots="";
     private ForjaCompactKeyboard keyboard;
@@ -54,7 +52,6 @@ public final class ForjaEdgeControls extends RelativeLayout {
                     }
                 }catch(Exception ignored){}
             }
-            pollToggleState();
             pollAutomaticKeyboard();
             postDelayed(this,400);
         }
@@ -120,23 +117,9 @@ public final class ForjaEdgeControls extends RelativeLayout {
             controlEditor.registerSkin(directionIds[i],directionLabels[i],button,button::setSkin);
         }
         controlEditor.registerSkin("ok","OK",ok,ok::setSkin);
-        for(int i=0;i<functions.size();i++){
-            final IconButton button=functions.get(i);
-            if("advance".equals(ids[i]))controlEditor.registerSkin("advance",labels[i],button,(image,gold)->{
-                boolean active=controlEditor.isAction("advance","advance")&&skipping;
-                if(controlEditor.isAction("advance","advance"))button.setContentDescription(active?"Parar avanço rápido":"Avanço rápido");
-                else button.setContentDescription("Avançar • comando personalizado");
-                button.setSelected(active);
-                button.setSkin(image!=null?image:active?controlEditor.buttonImage("13_vn_rpgm/parar_de_pular_dialogos.png"):null,gold);
-            });
-            else controlEditor.registerSkin(ids[i],labels[i],button,button::setSkin);
-        }
+        for(int i=0;i<functions.size();i++)controlEditor.registerSkin(ids[i],labels[i],functions.get(i),functions.get(i)::setSkin);
         controlEditor.registerSkin("capture","Captura",camera,camera::setSkin);
-        controlEditor.registerSkin("forja","Forja",forge,(image,gold)->{
-            forge.setContentDescription(ForjaProfileRules.menuToggleLabel(opened));
-            forge.setSelected(opened);
-            forge.setSkin(image!=null?image:opened?controlEditor.buttonImage("03_comandos/fechar_menu.png"):null,gold);
-        });
+        controlEditor.registerSkin("forja","Forja",forge,forge::setSkin);
         controlEditor.addLauncher("capture","Captura",camera,54,24,-27,9);
         controlEditor.addLauncher("forja","Forja",forge,54,24,27,9);
         controlEditor.setLauncherActions(forge,camera);
@@ -198,25 +181,7 @@ public final class ForjaEdgeControls extends RelativeLayout {
         gamepadBlocked=blocked;
         controlEditor.setLaunchersVisible(ready&&!interfaceHidden);
         controlEditor.setControlsVisible(ready&&!interfaceHidden&&visible&&!opened&&keyboard==null);
-        controlEditor.setMenuOpen(opened);
-        if(forge.isSelected()!=opened)controlEditor.refreshSkin("forja");
-        if(toggleButton!=null&&toggleButton.isSelected()!=visible)controlEditor.refreshSkin("controls_show");
-        if(soundToggle!=null&&soundToggle.isSelected()!=state.optBoolean("muted"))controlEditor.refreshSkin("sound");
         drawer.setVisibility(ready&&!interfaceHidden&&opened&&!editing?VISIBLE:GONE);ForjaVisual.showModal(menuShade,drawer,drawer.getVisibility()==VISIBLE);
-        if(opened&&!editing)controlEditor.bringToFront();
-    }
-    private IconButton toggleButton,soundToggle;
-    private void pollToggleState(){
-        File file=new File(bridge,"toggle-state.json");
-        long modified=file.lastModified();
-        if(modified==0||modified==lastToggleState)return;
-        try(BufferedReader reader=new BufferedReader(new FileReader(file))){
-            String line=reader.readLine();
-            if(line==null||line.length()>1024)return;
-            boolean next=new JSONObject(line).optBoolean("skipping");
-            lastToggleState=modified;
-            if(next!=skipping){skipping=next;controlEditor.refreshSkin("advance");}
-        }catch(Exception ignored){}
     }
     private void send(String command){
         if(!ready)return;
@@ -235,24 +200,12 @@ public final class ForjaEdgeControls extends RelativeLayout {
         String[] art=com.mxlfall.forja.ForjaProfileRules.OPTIONAL_TOOL_ART;
         for(int i=0;i<ids.length;i++){
             final String id=ids[i],path=art[i];
-            if(ForjaProfileRules.legacyTool(id))continue;
             IconButton button=new IconButton(labels[i],path,true,null);
             // The display toggles must remain accessible even when gameplay
             // controls are hidden. Every additional tool is off by default.
-            if("controls_show".equals(id)){toggleButton=button;controlEditor.addLauncher(id,labels[i],button,46,24,-100,9);}
+            if("controls_show".equals(id)||"controls_hide".equals(id))controlEditor.addLauncher(id,labels[i],button,46,24,"controls_show".equals(id)?-100:100,9);
             else controlEditor.addControl(id,labels[i],button,46,24,true,75+(i%2)*50,60+(i/2)*25);
-            if("sound".equals(id))soundToggle=button;
-            controlEditor.registerSkin(id,labels[i],button,(image,gold)->{
-                String activePath=path;
-                if("controls_show".equals(id)){
-                    button.setContentDescription(ForjaProfileRules.controlToggleLabel(visible));
-                    button.setSelected(visible);activePath=ForjaProfileRules.controlToggleArt(visible);
-                }else if("sound".equals(id)){
-                    boolean muted=state.optBoolean("muted");button.setSelected(muted);button.setContentDescription(muted?"Ativar som":"Silenciar");
-                    activePath=muted?"03_comandos/reativar_audio.png":"03_comandos/silenciar.png";
-                }
-                button.setSkin(image!=null?image:controlEditor.buttonImage(activePath),gold);
-            });
+            controlEditor.registerSkin(id,labels[i],button,(image,gold)->button.setSkin(image!=null?image:controlEditor.buttonImage(path),gold));
             button.setOnClickListener(x->runTool(id));
             controlEditor.setToolAction(id,button);
         }
@@ -262,7 +215,8 @@ public final class ForjaEdgeControls extends RelativeLayout {
         releaseInput();
         switch(id){
             case "settings":opened=true;menuPage="settings";mode="";renderMenu();updateVisibility();break;
-            case "controls_show":visible=!visible;updateVisibility();break;
+            case "controls_show":visible=true;updateVisibility();break;
+            case "controls_hide":visible=false;updateVisibility();break;
             case "slots":opened=true;mode="save";menuPage="";send("slots");renderMenu();updateVisibility();break;
             case "keyboard":gameKeyboard();break;
             case "quit":closeAndSend("quit");break;

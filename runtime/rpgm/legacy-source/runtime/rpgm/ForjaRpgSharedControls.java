@@ -48,32 +48,11 @@ final class ForjaRpgSharedControls {
     }
     private void registerSkin(String id,String label,ImageButton view){
         final android.graphics.drawable.Drawable original=view.getDrawable();
-        editor.registerSkin(id,label,view,(bitmap,gold)->{
-            if("controls_show".equals(id)){
-                view.setSelected(controlVisible);view.setContentDescription(com.mxlfall.forja.ForjaProfileRules.controlToggleLabel(controlVisible));
-                if(bitmap==null)bitmap=editor.buttonImage(com.mxlfall.forja.ForjaProfileRules.controlToggleArt(controlVisible));
-            }else if("sound".equals(id)){
-                boolean muted=soundMuted();view.setSelected(muted);view.setContentDescription(muted?"Ativar som":"Silenciar");
-                if(bitmap==null)bitmap=editor.buttonImage(muted?"03_comandos/reativar_audio.png":"03_comandos/silenciar.png");
-            }else if("forja".equals(id)){
-                boolean open=drawerScroll!=null&&drawerScroll.getVisibility()==View.VISIBLE;
-                view.setSelected(open);view.setContentDescription(com.mxlfall.forja.ForjaProfileRules.menuToggleLabel(open));
-                if(bitmap==null&&open)bitmap=editor.buttonImage("03_comandos/fechar_menu.png");
-            }
-            if(bitmap==null)view.setImageDrawable(original);else view.setImageBitmap(bitmap);
-            view.setColorFilter(gold?new LightingColorFilter(0xffd7b66d,0):null);
-        });
+        editor.registerSkin(id,label,view,(bitmap,gold)->{if(bitmap==null)view.setImageDrawable(original);else view.setImageBitmap(bitmap);view.setColorFilter(gold?new LightingColorFilter(0xffd7b66d,0):null);});
     }
-    private boolean soundMuted(){return false;}
-    private ImageButton controlsToggle,menuToggle;
     private void refreshVisibility(){
-        boolean open=drawerScroll.getVisibility()==View.VISIBLE;
-        editor.setMenuOpen(open);
-        if(menuToggle!=null&&menuToggle.isSelected()!=open)editor.refreshSkin("forja");
-        if(controlsToggle!=null&&controlsToggle.isSelected()!=controlVisible)editor.refreshSkin("controls_show");
         editor.setControlsVisible(hiddenControlsCover==null&&controlVisible&&drawerScroll.getVisibility()!=View.VISIBLE);
         editor.setLaunchersVisible(hiddenControlsCover==null);com.mxlfall.forja.ForjaVisual.showModal(menuShade,drawerScroll,drawerScroll.getVisibility()==View.VISIBLE);
-        if(open)editor.bringToFront();
         if(automaticKeyboard&&!useAutomaticKeyboard())dismissKeyboard();
         maybeOpenKeyboard();
     }
@@ -251,7 +230,7 @@ final class ForjaRpgSharedControls {
         addControl("hide","Ocultar",hide,54,24,true,9,9);
         hide.setOnClickListener(v->hideControlsTemporarily());
         ImageButton camera=icon("Captura","capture.png"),menu=icon("Abrir painel","forja-oval.png");
-        menuToggle=menu;registerSkin("capture","Captura",camera);registerSkin("forja","Forja",menu);
+        registerSkin("capture","Captura",camera);registerSkin("forja","Forja",menu);
         editor.addLauncher("capture","Captura",camera,66,29,-33,4);
         editor.addLauncher("forja","Forja",menu,66,29,33,4);
         drawer=col();drawer.setPadding(dp(6),dp(6),dp(6),dp(6));
@@ -279,7 +258,8 @@ final class ForjaRpgSharedControls {
         ImageButton button=new ImageButton(activity);
         button.setContentDescription(label);button.setBackgroundColor(Color.TRANSPARENT);
         button.setPadding(0,0,0,0);button.setScaleType(ImageView.ScaleType.FIT_CENTER);button.setImageBitmap(original);
-        if("controls_show".equals(id)){controlsToggle=button;editor.addLauncher(id,label,button,46,24,-108,5);}
+        if("controls_show".equals(id)||"controls_hide".equals(id))
+            editor.addLauncher(id,label,button,46,24,"controls_show".equals(id)?-108:108,5);
         else editor.addControl(id,label,button,46,24,true,75+(index%3)*48,12+(index/3)*28);
         registerSkin(id,label,button);button.setOnClickListener(v->runTool(id));return button;
     }
@@ -291,7 +271,6 @@ final class ForjaRpgSharedControls {
         String[] labels=com.mxlfall.forja.ForjaProfileRules.OPTIONAL_TOOL_LABELS;
         String[] art=com.mxlfall.forja.ForjaProfileRules.OPTIONAL_TOOL_ART;
         for(int i=0;i<ids.length;i++){
-            if(com.mxlfall.forja.ForjaProfileRules.legacyTool(ids[i]))continue;
             ImageButton button=toolButton(ids[i],labels[i],art[i],i+2);
             if(button!=null)editor.setToolAction(ids[i],button);
         }
@@ -307,7 +286,8 @@ final class ForjaRpgSharedControls {
             case "quick_save":case "quick_load":openSlotPanel(id);break;
             case "slots":openSlotPanel("");break;
             case "settings":drawerScroll.setVisibility(View.VISIBLE);renderSettings();refreshVisibility();break;
-            case "controls_show":controlVisible=!controlVisible;refreshVisibility();break;
+            case "controls_show":controlVisible=true;refreshVisibility();break;
+            case "controls_hide":controlVisible=false;refreshVisibility();break;
             case "keyboard":showKeyboard(false);break;
             case "quit":drawerScroll.setVisibility(View.VISIBLE);confirmQuit();refreshVisibility();break;
         }

@@ -36,7 +36,7 @@ public final class ForjaProfileRules {
             if(system!=null&&(system.trim().isEmpty()||system.length()>128))
                 throw new IllegalArgumentException("Invalid system identifier");
             this.system=system;
-            this.settings=immutable(collapseControlToggle(settings));
+            this.settings=immutable(settings);
         }
         public static Profile create(String name,String system,Map<String,String> settings){
             return new Profile(UUID.randomUUID().toString(),name,system,settings);
@@ -71,15 +71,15 @@ public final class ForjaProfileRules {
         if(system==null||system.trim().isEmpty())throw new IllegalArgumentException("Missing system");
         if(selected!=null&&(selected.universal()||!selected.compatible(system)))
             throw new IllegalArgumentException("Profile is not scoped to this system");
-        Map<String,String> effective=new LinkedHashMap<>(immutable(collapseControlToggle(factory)));
+        Map<String,String> effective=new LinkedHashMap<>(immutable(factory));
         if(universal!=null&&universal.active){
             if(projection==null)throw new IllegalArgumentException("Universal projection required");
-            effective.putAll(immutable(collapseControlToggle(projection.supportedSettings(system,universal.profile.settings))));
+            effective.putAll(immutable(projection.supportedSettings(system,universal.profile.settings)));
         }else{
-            effective.putAll(immutable(collapseControlToggle(general)));
-            effective.putAll(immutable(collapseControlToggle(console)));
+            effective.putAll(immutable(general));
+            effective.putAll(immutable(console));
             if(selected!=null)effective.putAll(selected.settings);
-            effective.putAll(immutable(collapseControlToggle(game)));
+            effective.putAll(immutable(game));
         }
         return Collections.unmodifiableMap(effective);
     }
@@ -87,10 +87,10 @@ public final class ForjaProfileRules {
      * settings not represented by the current engine or its visible controls.
      */
     public static Map<String,String> mergeProfileUpdate(Map<String,String> current,Map<String,String> expected,Map<String,String> captured){
-        Map<String,String> before=immutable(collapseControlToggle(current));
-        if(!before.equals(immutable(collapseControlToggle(expected))))throw new IllegalStateException("O perfil mudou. Abra novamente as configurações.");
+        Map<String,String> before=immutable(current);
+        if(!before.equals(immutable(expected)))throw new IllegalStateException("O perfil mudou. Abra novamente as configurações.");
         Map<String,String> merged=new LinkedHashMap<>(before);
-        merged.putAll(immutable(collapseControlToggle(captured)));
+        merged.putAll(immutable(captured));
         return immutable(merged);
     }
     /** Capturing a profile is not the same as projecting it into a motor.
@@ -124,32 +124,8 @@ public final class ForjaProfileRules {
      * Registration by the engine is required before a function can be offered.
      */
     public static final String[] OPTIONAL_TOOLS={"settings","controls_show","controls_hide","slots","keyboard","quit"};
-    public static final String[] OPTIONAL_TOOL_LABELS={"Configurações","Mostrar / ocultar controles","Mostrar / ocultar controles","Slots de salvamento","Teclado Forja","Sair do jogo"};
+    public static final String[] OPTIONAL_TOOL_LABELS={"Configurações","Mostrar controles","Ocultar controles","Slots de salvamento","Teclado Forja","Sair do jogo"};
     public static final String[] OPTIONAL_TOOL_ART={"14_forja/configuracoes.png","14_forja/ativar_controle.png","14_forja/desativar_controle.png","13_vn_rpgm/salvar_slot.png","13_vn_rpgm/teclado.png","14_forja/sair.png"};
-    // Keep legacy numeric gamepad indices stable; only the canonical shortcut is displayed.
-    public static boolean legacyTool(String id){return "controls_hide".equals(id);}
-    public static String canonicalTool(String id){return legacyTool(id)?"controls_show":id;}
-    public static String controlToggleLabel(boolean visible){return visible?"Ocultar controles":"Mostrar controles";}
-    public static String controlToggleArt(boolean visible){return visible?"14_forja/desativar_controle.png":"14_forja/ativar_controle.png";}
-    public static String menuToggleLabel(boolean open){return open?"Fechar menu Forja":"Abrir menu Forja";}
-    public static <T> Map<String,T> collapseControlToggle(Map<String,? extends T> source){
-        Map<String,T> out=new LinkedHashMap<>();
-        if(source==null)return out;
-        out.putAll(source);
-        String show="button.v1.controls_show",hide="button.v1.controls_hide";
-        boolean preferHide="default".equals(source.get(hide))&&!"default".equals(source.get(show));
-        for(String key:source.keySet()){
-            String canonical=null;
-            if(key.equals(hide))canonical=show;
-            else if(key.equals("skin.v1.controls_hide"))canonical="skin.v1.controls_show";
-            else if(key.startsWith("layout.v1.controls_hide."))canonical="layout.v1.controls_show."+key.substring("layout.v1.controls_hide.".length());
-            if(canonical!=null){
-                if(preferHide||!out.containsKey(canonical))out.put(canonical,source.get(key));
-                out.remove(key);
-            }
-        }
-        return out;
-    }
     public static int toolIndex(String id){for(int i=0;i<OPTIONAL_TOOLS.length;i++)if(OPTIONAL_TOOLS[i].equals(id))return i;return -1;}
     public static boolean optionalTool(String id){return "quick_save".equals(id)||"quick_load".equals(id)||toolIndex(id)>=0;}
     /** All-or-nothing compatibility for a gameplay combination. An invalid
