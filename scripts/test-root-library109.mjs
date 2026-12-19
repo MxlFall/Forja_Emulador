@@ -9,7 +9,7 @@ const oldUri='content://com.android.externalstorage.documents/document/primary%3
 const uri='content://com.android.externalstorage.documents/tree/primary%3ADocuments/document/primary%3ADocuments%2FForja%2Fgame';
 const from='saf53:vn:'+oldUri,to='saf53:vn:'+uri;
 const rows=[{from,to,oldUri,uri,oldEntryUri:oldUri+'%2Fgame.exe',entryUri:uri+'%2Fgame.exe'}];
-const sourceGame={id:from,sourceUri53:oldUri,entryUri53:oldUri+'%2Fgame.exe',extractedUri64:oldUri,sha106:'a'.repeat(64),name:'Meu nome',favorite:true,last:123,playCount:4,libraryData109:{test:true}};
+const sourceGame={id:from,sourceUri53:oldUri,entryUri53:oldUri+'%2Fgame.exe',extractedUri64:oldUri,sha106:'a'.repeat(64),name:'Meu nome',favorite:true,last:123,playCount:4,libraryData109:{test:true},backup109:{path:'.Forja/PC/Visual Novel/- Dados dos Jogos/Jogo-fixture'}};
 const outside={id:'outside',name:'Outro',lastPublicExtraction88:{path:'.Forja/Nintendo/Extraídos/a'}};
 const state={games:[sourceGame,outside],prefs:{['game:'+from+'|video']:3,['skipAuto.'+from]:true,other:'manter'},slots:{[from]:{1:'slot'}},mappings:{['game:'+from+'|Jogador 1|A']:'button 1'},v4:{configs:{['layout:game:'+from+'|vn']:[['A',10,20]]},profiles:{['game:'+from]:{custom:{name:'perfil',mappings:{['game:'+from+'|A']:'yes'}}}}},v10:{translations:{['game:'+from]:{text:'fonte'}}},v11:{slotNames:{[from]:{1:'Nome'}}}};
 const plan=()=>ctx.planRootLibrary109(state,rows,'.Forja','Forja');
@@ -23,6 +23,7 @@ assert.equal(next.games[0].favorite,true);
 assert.equal(next.games[0].last,123);
 assert.equal(next.games[0].sha106,sourceGame.sha106);
 assert.equal(next.games[0].libraryData109,undefined);
+assert.equal(next.games[0].backup109.path,'Forja/PC/Visual Novel/- Dados dos Jogos/Jogo-fixture');
 assert.equal(next.games[1].lastPublicExtraction88.path,'Forja/Nintendo/Extraídos/a');
 assert.equal(next.prefs['game:'+to+'|video'],3);
 assert.equal(next.prefs['game:'+from+'|video'],undefined);

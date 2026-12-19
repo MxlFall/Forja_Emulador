@@ -113,6 +113,43 @@ public final class Block7Instrumentation extends Instrumentation {
             check(new String(Files.readAllBytes(recovered.index.toPath()),StandardCharsets.UTF_8).equals("{bad"),"Do not overwrite invalid index without a good baseline");
             GameVault106 different=new GameVault106(sandbox,console,"n64",before,GameTree106.key("modified"),()->false);
             check(!v.home.equals(different.home),"Separate versions");
+            // The same external inventory is used by every currently integrated platform.
+            for(String system:new String[]{"vn","rpgm","nes","snes","n64"}){
+                File platform=GameTree106.directory(root,"Fixture-"+system);
+                String gameId="saf53:"+system+":content://test/"+system;
+                GameVault106 each=new GameVault106(sandbox,platform,system,gameId,GameTree106.key("summary-"+system),()->false);
+                check(each.indexSummary109().getString("status").equals("empty"),"No copy reported before backup "+system);
+                boolean pc=system.equals("vn")||system.equals("rpgm");
+                String save=system.equals("vn")?"RenPy8/Saves/1-1.save":system.equals("rpgm")?"Saves/MV/file1.rpgsave":"cart.sram";
+                String slot=system.equals("vn")?"RenPy8/Slots/forja-quick-LT1.save":system.equals("rpgm")?"Slots/MV/quick.json":"continue.state";
+                File privateRoot=each.roots.get(pc?"pc":"cart");
+                for(String rel:new String[]{save,slot}){
+                    File file=new File(privateRoot,rel);
+                    Files.createDirectories(file.getParentFile().toPath());
+                    GameTree106.atomic(file,data);
+                }
+                if(pc){
+                    File translated=new File(each.roots.get("text"),"catalog.json");
+                    Files.createDirectories(translated.getParentFile().toPath());
+                    GameTree106.atomic(translated,data);
+                }
+                JSONObject report=each.backup();
+                check(report.getString("status").equals("verified")&&report.getInt("saves")==1&&report.getInt("slots")==1&&report.getInt("translations")== (pc?1:0),"Verified data counts "+system);
+                JSONObject indexed=each.indexSummary109();
+                check(indexed.getString("status").equals("indexed")&&indexed.getInt("slots")==1,"Indexed, not fully verified "+system);
+                JSONArray quick=report.getJSONArray("quick");
+                check(quick.length()==(system.equals("vn")?1:0),"Quick file only for VN");
+                if(system.equals("vn")){
+                    JSONObject info=quick.getJSONObject(0);
+                    File external=new File(new File(each.home,"Slots"),info.getString("file"));
+                    check(info.getString("engine").equals("RenPy8")&&Arrays.equals(data,Files.readAllBytes(external.toPath())),"Quick save external bytes");
+                }
+                ZipExtraction.remove(privateRoot);each.restore();
+                check(Arrays.equals(data,Files.readAllBytes(new File(privateRoot,slot).toPath())),"Restore slot "+system);
+                File external=new File(new File(each.home,"Slots"),GameTree106.sha(new File(privateRoot,slot),()->false)+".data");
+                check(external.delete(),"Delete fixture only");
+                rejects(each::indexSummary109,"Missing external file must not be confirmed "+system);
+            }
         }finally{
             for(String name:sandboxPreferences)context.deleteSharedPreferences(name);
             ZipExtraction.remove(root);

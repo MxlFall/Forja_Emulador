@@ -144,12 +144,14 @@ public final class ForjaFolders {
     // Hold the actual vault for the session independently of library cache eviction.
     private void prepareVault108(JSONObject data){
         activeVault108=null;
-        if(!data.has("brand")||!activity.getPreferences(0).contains("forjaTree")){warn106();return;}
+        if(!data.has("brand")||!activity.getPreferences(0).contains("forjaTree")){
+            backupEvent109(data.optString("gameId"),data.optString("sha106"),backupError109());warn106();return;
+        }
         try{
             GameVault106 v=vault106(data);
             v.restore();
             activeVault108=v;
-        }catch(Exception unavailable){warn106();}
+        }catch(Exception unavailable){backupEvent109(data.optString("gameId"),data.optString("sha106"),backupError109());warn106();}
     }
     void returned106(){
         if(closed||rootFreeze109)return;
@@ -157,9 +159,47 @@ public final class ForjaFolders {
             GameVault106 v=activeVault108;activeVault108=null;
             if(v!=null)try{
                 if(!LocalGameDiscovery121.within(managed106(),v.home))throw new IOException();
-                v.backup();
-            }catch(Exception e){warn106();}
+                JSONObject status=backupLocation109(v,v.backup());
+                backupEvent109(v.id,v.sha,status);warned106=false;
+            }catch(Exception e){backupEvent109(v.id,v.sha,backupError109());warn106();}
         });
+    }
+    private void backupEvent109(String id,String sha,JSONObject status){
+        evaluate("window.ForjaExternalBackup109 && window.ForjaExternalBackup109("+JSONObject.quote(id)+","+JSONObject.quote(sha)+","+status+")");
+    }
+    private JSONObject backupLocation109(GameVault106 v,JSONObject info)throws Exception{
+        File root=managed106().getCanonicalFile();
+        if(!LocalGameDiscovery121.within(root,v.home))throw new IOException("Dados fora da pasta autorizada");
+        return info.put("path",root.getName()+"/"+v.home.getPath().substring(root.getPath().length()+1));
+    }
+    private final java.util.concurrent.atomic.AtomicBoolean externalBackupBusy109=new java.util.concurrent.atomic.AtomicBoolean();
+    @JavascriptInterface public void confirmExternalBackup109(String json,String request){
+        if(request==null||!request.matches("[0-9]{1,40}"))return;
+        if(rootFreeze109||closed||json==null||json.length()>65536||!externalBackupBusy109.compareAndSet(false,true)){
+            evaluate("window.ForjaBackupConfirmed109 && window.ForjaBackupConfirmed109("+JSONObject.quote(request)+",\"\",\"\","+backupError109()+")");
+            return;
+        }
+        worker.execute(()->{
+            String id="",sha="";JSONObject status=backupError109();
+            try{
+                JSONObject data=new JSONObject(json);id=data.getString("gameId");sha=data.optString("sha106");
+                if(activeVault108!=null||activeExtraction.get()!=null||publicExport84.get()!=null||pcSaveBusy109.get()||
+                    vnPending102.get()!=null||rpgPending113.get()!=null||retroPending.get()!=null||((MainActivity)activity).vnSessionActive110())
+                    throw new IOException("Feche o jogo e aguarde a operação atual.");
+                if(Arrays.asList("vn","rpgm").contains(data.optString("system"))){
+                    ensurePcLaunchBinding109(data,()->closed);sha=data.optString("sha106");
+                }
+                GameVault106 vault=vault106(data);
+                status=backupLocation109(vault,vault.backup());warned106=false;
+            }catch(Exception failure){warn106();}
+            finally{externalBackupBusy109.set(false);}
+            evaluate("window.ForjaBackupConfirmed109 && window.ForjaBackupConfirmed109("+JSONObject.quote(request)+","+JSONObject.quote(id)+","+JSONObject.quote(sha)+","+status+")");
+        });
+    }
+    private JSONObject backupError109(){
+        JSONObject info=new JSONObject();
+        try{info.put("status","unavailable").put("checked",System.currentTimeMillis());}catch(Exception ignored){}
+        return info;
     }
     private JSONObject readVaultCovers109(GameVault106 v)throws Exception{
         JSONObject covers=new JSONObject();
@@ -188,6 +228,8 @@ public final class ForjaFolders {
                 LibraryData109.Result found=LibraryData109.inspect(v.home,v.sys,v.sha,()->closed||!request.equals(libraryDataRequest109));
                 result.put("candidates",found.candidates).put("foreign",found.foreign)
                     .put("invalid",found.invalid).put("coverFiles",found.covers).put("partial",found.partial);
+                try{result.put("backup",backupLocation109(v,v.indexSummary109()));}
+                catch(Exception unavailable){result.put("backup",backupError109());}
                 if(includeCovers)result.put("covers",readVaultCovers109(v));
             }catch(Exception e){try{result.put("error",true);}catch(Exception ignored){}}
             if(!closed&&request.equals(libraryDataRequest109))evaluate("window.ForjaLibraryData109 && window.ForjaLibraryData109("+JSONObject.quote(request)+","+result+")");
@@ -853,7 +895,7 @@ public final class ForjaFolders {
     private boolean rootIdle109(){
         return !closed&&activeVault108==null&&activeExtraction.get()==null&&publicExport84.get()==null&&
             vnPending102.get()==null&&rpgPending113.get()==null&&retroPending.get()==null&&
-            !((MainActivity)activity).vnSessionActive110()&&!pcSaveBusy109.get()&&!translationBusy117.get()&&
+            !((MainActivity)activity).vnSessionActive110()&&!pcSaveBusy109.get()&&!translationBusy117.get()&&!externalBackupBusy109.get()&&
             upload90==null&&download90==null&&pendingBackup79==null&&pendingLargeBackup90==null;
     }
     private void rootRelease109(boolean release){
@@ -949,7 +991,7 @@ public final class ForjaFolders {
                 rootNewGrant109=parent;rootNewGrantWasPresent109=canRead(parent);
                 int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                 if(flags!=(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION))throw new IOException("Autorize leitura e escrita.");
-                activity.getContentResolver().takePersistableUriPermission(parent,flags);
+                activity.getContentResolver().takePersistableUriPermission(parent,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                 if(recovery)rootRecover109();else rootPrepare109(parent);
             }catch(Exception ex){
                 if(!recovery)rootRelease109(true);
@@ -1267,6 +1309,42 @@ public final class ForjaFolders {
         String after=stamp==null?null:stamp108(new GameTree106(root,cancelled));
         if(stamp!=null&&stamp.equals(after))
             scanCache108().edit().putString(key(id),stamp+":"+expected).apply();
+    }
+    /** An incomplete catalog entry must not silently disable external backups. */
+    private void ensurePcLaunchBinding109(JSONObject data,java.util.function.BooleanSupplier cancelled)throws Exception{
+        if(!data.optString("sha106").isEmpty()){verifyPcIdentity108(data,cancelled);return;}
+        data.remove("sha106");
+        String id=data.getString("gameId"),system=data.getString("system"),uri=data.getString("uri");
+        if(!Arrays.asList("vn","rpgm").contains(system)||!id.equals("saf53:"+system+":"+uri))throw new SecurityException("Identidade inválida");
+        String bound=activity.getPreferences(0).getString("game."+key(id),"");
+        if(!data.optString("root","").isEmpty()){
+            // The extraction adapter still verifies its recorded tree before execution.
+            if(!bound.matches("[0-9a-f]{64}"))return;
+            data.put("sha106",bound);
+        }else if(bound.matches("[0-9a-f]{64}")){
+            data.put("sha106",bound);verifyPcIdentity108(data,cancelled);
+        }else{
+            if(!bound.isEmpty())throw new IOException("Identidade anterior inválida; escaneie novamente.");
+            String hash;
+            try{
+                File source=resolvePcFolder113(uri,system);
+                GameTree106 tree=new GameTree106(source,cancelled);
+                String stamp=stamp108(tree);
+                hash=tree.identity(system);
+                GameTree106.check(cancelled);
+                if(stamp!=null&&stamp.equals(stamp108(new GameTree106(source,cancelled))))
+                    scanCache108().edit().putString(key(id),stamp+":"+hash).apply();
+            }catch(IOException unavailable){
+                GameTree106.check(cancelled);
+                // Preserve playability for legitimate games whose identity cannot be
+                // hashed; prepareVault will explicitly report an unavailable copy.
+                return;
+            }
+            if(!activity.getPreferences(0).edit().putString("game."+key(id),hash).commit())
+                throw new IOException("Não foi possível guardar a identidade do jogo.");
+            data.put("sha106",hash);
+        }
+        evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(data.getString("sha106"))+")");
     }
     private RomCatalog108 romCatalog108;
     private synchronized RomCatalog108 romCatalog108(){
@@ -1948,8 +2026,8 @@ public final class ForjaFolders {
                 final String generalPerformance=vnPerformance108(data.optJSONObject("performanceGeneral")).toString();
                 final boolean universal=data.optBoolean("universal112",false);
                 final String captureDir=vnCaptureDir104();
-                if(data.has("sha106")&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(data.getString("gameId")),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
-                verifyPcIdentity108(data,()->closed||request!=vnPending102.get());
+                if(!data.optString("sha106").isEmpty()&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(data.getString("gameId")),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
+                ensurePcLaunchBinding109(data,()->closed||request!=vnPending102.get());
                 prepareVault108(data);
                 VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed||request!=vnPending102.get());
                 // Original game-local saves are imported on the worker, never
@@ -2245,8 +2323,8 @@ public final class ForjaFolders {
                 String kind=RpgLaunchSource113.kind(game);
                 if(cancelled.getAsBoolean())throw new java.io.IOException("Preparação cancelada");
                 if(!((MainActivity)activity).hasRpgActivity113(kind))throw new java.io.IOException("Motor RPG Maker indisponível nesta compilação.");
-                if(data.has("sha106")&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(id),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
-                verifyPcIdentity108(data,cancelled);
+                if(!data.optString("sha106").isEmpty()&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(id),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
+                ensurePcLaunchBinding109(data,cancelled);
                 prepareVault108(data);
                 final java.io.File selected=game,cleanup=workspace;
                 final String capture=vnCaptureDir104();
@@ -3456,7 +3534,7 @@ public final class ForjaFolders {
             }
             else if("extract".equals(action)){
                 if(!rpg){
-                    if(data.has("sha106")&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(data.getString("gameId")),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
+                    if(!data.optString("sha106").isEmpty()&&!data.getString("sha106").equals(activity.getPreferences(0).getString("game."+key(data.getString("gameId")),"")))throw new IOException("A pasta mudou. Localize a versão correta.");
                 verifyPcIdentity108(data,()->closed);
                 prepareVault108(data);
                 VnLaunchSource.Plan plan=prepareVnLaunch(data,()->closed);

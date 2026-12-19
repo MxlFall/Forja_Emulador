@@ -291,7 +291,51 @@ final class GameVault106 {
         if(settings!=null)preferences(settings,true);
         aliasProfiles();
     }
-    void backup()throws Exception{
+    /** Report the contents of the protected external copy separately from
+     * the loose files that the user may choose to import. */
+    private JSONObject summary109(JSONObject doc,String status)throws Exception{
+        JSONArray files=doc.optJSONArray("files"),quick=new JSONArray();
+        int saves=0,slots=0,text=0,configs=0;
+        if(files!=null)for(int i=0;i<files.length();i++){
+            JSONObject entry=files.getJSONObject(i);
+            String scope=entry.getString("scope"),rel=entry.getString("path"),hash=entry.getString("hash");
+            switch(bucket(scope,rel)){
+                case "Saves":saves++;break;
+                case "Slots":slots++;break;
+                case "Traduções":text++;break;
+                case "Confs":configs++;break;
+            }
+            if(sys.equals("vn")&&scope.equals("pc")&&rel.matches("RenPy[78]/Slots/forja-quick[^/]*\\.save")&&quick.length()<8)
+                quick.put(new JSONObject().put("engine",rel.substring(0,6)).put("file",hash+".data"));
+        }
+        JSONObject controls=doc.optJSONObject("controls");
+        return new JSONObject().put("status",status).put("checked",System.currentTimeMillis())
+            .put("saves",saves).put("slots",slots).put("translations",text).put("configs",configs)
+            .put("controlGroups",controls==null?0:controls.length()).put("quick",quick);
+    }
+    /** On a library refresh, check the current manifest and referenced file
+     * locations, but do not reread every potentially large backup blob. */
+    JSONObject indexSummary109()throws Exception{
+        if(!index.exists()){
+            if(child(conf,"anterior.json").exists()||child(conf,"recuperacao.json").exists())
+                throw new IOException("Índice atual ausente; existe geração anterior");
+            return summary109(new JSONObject(),"empty");
+        }
+        JSONObject doc=read(index);
+        if(!sha.equals(doc.optString("sha256")))throw new IOException("Identidade de backup divergente");
+        JSONArray files=doc.getJSONArray("files");Set<String> seen=new HashSet<>();
+        for(int i=0;i<files.length();i++){
+            check(stop);JSONObject item=files.getJSONObject(i);
+            String scope=item.getString("scope"),rel=item.getString("path"),hash=item.getString("hash");
+            if(!roots.containsKey(scope)||!allowed(scope,rel)||!hash.matches("[a-f0-9]{64}")||!seen.add(scope+"\n"+rel))
+                throw new IOException("Índice de dados inválido");
+            VnLaunchSource.within(roots.get(scope),rel);
+            File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");
+            if(!stored.isFile())throw new IOException("Arquivo de backup ausente");
+        }
+        return summary109(doc,"indexed");
+    }
+    JSONObject backup()throws Exception{
         JSONArray list=new JSONArray();JSONObject controls=new JSONObject();
         // Never rotate a malformed or incomplete current generation over a good prior.
         // Verify the fallback before publishing a new index, including occupied scopes.
@@ -330,7 +374,7 @@ final class GameVault106 {
             String scope=item.getString("scope");
             if(!populated.contains(generation108(scope,item.getString("path")))&&roots.containsKey(scope))list.put(item);
         }
-        if(list.length()==0&&controls.length()==0)return;
+        if(list.length()==0&&controls.length()==0)return summary109(new JSONObject(),"empty");
         JSONObject next=new JSONObject().put("sha256",sha).put("files",list).put("controls",controls);
         // If a nonempty scope lost individual files, retain one protected
         // pre-loss generation for recovery instead of discarding its blobs.
@@ -355,7 +399,7 @@ final class GameVault106 {
         try{current=read(index);}catch(Exception invalid){safeCleanup=false;}
         try{old=read(prior);}catch(Exception invalid){safeCleanup=false;}
         if(!previous.toString().equals(current.toString()))safeCleanup=false;
-        if(safeCleanup&&previous.toString().equals(next.toString()))return;
+        if(safeCleanup&&previous.toString().equals(next.toString()))return summary109(next,"verified");
         if(previous.length()>0)write(prior,previous);
         write(index,next);
         // Only retire blobs owned by our now obsolete generation, after both
@@ -363,9 +407,9 @@ final class GameVault106 {
         if(safeCleanup&&sha.equals(old.optString("sha256"))&&old.optJSONArray("files")!=null){
             Set<String> keep=new HashSet<>();
             JSONObject protectedCopy;
-            try{protectedCopy=read(recovery);}catch(Exception invalid){return;}
+            try{protectedCopy=read(recovery);}catch(Exception invalid){return summary109(next,"verified");}
             // If the protected manifest is not understood, do not retire any blobs.
-            if(protectedCopy.length()>0&&(!sha.equals(protectedCopy.optString("sha256"))||protectedCopy.optJSONArray("files")==null))return;
+            if(protectedCopy.length()>0&&(!sha.equals(protectedCopy.optString("sha256"))||protectedCopy.optJSONArray("files")==null))return summary109(next,"verified");
             for(JSONObject active:new JSONObject[]{next,previous,protectedCopy}){
                 if(!sha.equals(active.optString("sha256"))||active.optJSONArray("files")==null)continue;
                 JSONArray files=active.getJSONArray("files");
@@ -382,5 +426,6 @@ final class GameVault106 {
                 if(file.isFile()&&sha(file,stop).equals(digest))file.delete();
             }
         }
+        return summary109(next,"verified");
     }
 }
