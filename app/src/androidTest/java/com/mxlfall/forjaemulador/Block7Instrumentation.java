@@ -173,6 +173,27 @@ public final class Block7Instrumentation extends Instrumentation {
                 VaultPending109.finish(record);check(!record.exists(),"Only finish after copy");
                 ZipExtraction.remove(privateRoot);each.restore();
                 check(Arrays.equals(newer,Files.readAllBytes(new File(privateRoot,slot).toPath())),"Restore newest slot "+system);
+                // Exercise a real translation edit/import/history while no game
+                // session exists; private patch and catalog must reach the same vault.
+                if(pc){
+                    File textRoot=each.roots.get("text");
+                    ZipExtraction.remove(textRoot);
+                    Files.createDirectories(textRoot.getParentFile().toPath());
+                    File textRecord=pending.record(new JSONObject().put("brand","Fixture").put("console",platform.getName()),root,each);
+                    translation(textRoot,system.equals("rpgm"));
+                    JSONObject textPatch=ForjaTranslations.patch(textRoot);
+                    check(textPatch.length()>0,"Translation committed outside game "+system);
+                    JSONObject textCopy=each.backup109(each.snapshot109(null));
+                    check("verified".equals(textCopy.getString("status"))&&textCopy.getInt("translations")>0,"Translation copied outside game "+system);
+                    VaultPending109.finish(textRecord);
+                    ZipExtraction.remove(textRoot);each.restore();
+                    JSONObject restoredText=ForjaTranslations.patch(textRoot);
+                    check(textPatch.length()==restoredText.length(),"Restore translation count "+system);
+                    for(Iterator<String> it=textPatch.keys();it.hasNext();){
+                        String k=it.next();check(textPatch.getString(k).equals(restoredText.getString(k)),"Restore latest translation "+system);
+                    }
+                    check(Arrays.equals(newer,Files.readAllBytes(new File(privateRoot,slot).toPath())),"Translation did not replace an existing slot "+system);
+                }
                 File external=new File(new File(each.home,"Slots"),GameTree106.sha(new File(privateRoot,slot),()->false)+".data");
                 check(external.delete(),"Delete fixture only");
                 rejects(each::indexSummary109,"Missing external file must not be confirmed "+system);

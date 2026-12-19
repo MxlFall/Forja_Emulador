@@ -4295,9 +4295,12 @@ settings=function(){
 function translationRequest(g,action,prefs){
   if(!g||g.demo||!['vn','rpgm'].includes(g.system)||!g.sourceUri53||g.id!=='saf53:'+g.system+':'+g.sourceUri53)
     return {error:'Escolha um jogo da biblioteca'};
-  if(action==='extract')return g.system==='vn'?vnPayload102(g,preferredVnEngine(g,prefs)):rpgPayload113(g);
-  // Existing text catalogs belong to the game ID and survive removal of a temporary extraction.
-  return {gameId:g.id,system:g.system,uri:g.sourceUri53};
+  const data=action==='extract'?(g.system==='vn'?vnPayload102(g,preferredVnEngine(g,prefs)):rpgPayload113(g)):
+    {gameId:g.id,system:g.system,uri:g.sourceUri53};
+  if(data.error)return data;
+  // The catalog can outlive a temporary workspace, but external persistence
+  // must retain the same native identity and the canonical platform folder.
+  return {...data,brand:'PC',console:g.system==='vn'?'Visual Novel':'RPG Maker',...(g.sha106?{sha106:g.sha106}:{})};
 }
 if(window.ForjaFolders&&typeof window.ForjaFolders.translation117==='function'){
   translationPage10=function(){

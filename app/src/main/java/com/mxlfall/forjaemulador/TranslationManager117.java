@@ -8,7 +8,9 @@ import org.json.JSONObject;
 final class TranslationManager117 {
     final Activity host;final ExecutorService worker;final File dir;final boolean rpg;
     private volatile String fileFilter="";
-    TranslationManager117(Activity h,ExecutorService w,File d,boolean r){host=h;worker=w;dir=d;rpg=r;}
+    interface SaveHook {void begin()throws Exception;void finish();}
+    final SaveHook backup;
+    TranslationManager117(Activity h,ExecutorService w,File d,boolean r,SaveHook hook){host=h;worker=w;dir=d;rpg=r;backup=hook;}
     void msg(String s){host.runOnUiThread(()->{if(!host.isFinishing())Toast.makeText(host,s,Toast.LENGTH_LONG).show();});}
     void open(String q,int filter,int page){
         worker.execute(()->{try{
@@ -84,7 +86,9 @@ final class TranslationManager117 {
                             JSONObject next=new JSONObject(base.toString());
                             next.put(source,target);
                             boolean enabled=ForjaTranslations.enabled(dir);
+                            backup.begin();
                             ForjaTranslationStudio.commitPatch(dir,base,next,enabled,enabled);
+                            backup.finish();
                         }
                     }catch(Exception failure){error="Falha ao salvar. O rascunho continua aqui.";}
                     String message=error;
@@ -137,7 +141,9 @@ final class TranslationManager117 {
                         JSONObject current=ForjaTranslations.patch(dir);
                         if(!revision.equals(ForjaTranslationStudio.revision(current)))throw new IOException("A tradução mudou durante a revisão.");
                         boolean enabled=ForjaTranslations.enabled(dir);
+                        backup.begin();
                         ForjaTranslationStudio.commitPatch(dir,current,next,enabled,enabled);
+                        backup.finish();
                         msg(edits+" textos atualizados. A versão anterior está no histórico.");open(q,filter,page);
                     }catch(Exception e){msg("Substituição não aplicada. A tradução anterior foi mantida.");}}));
                     confirm.show();
@@ -147,6 +153,6 @@ final class TranslationManager117 {
     }
     void history(){worker.execute(()->{try{
         File[] list=ForjaTranslationStudio.backups(dir);String[] names=new String[list.length];for(int i=0;i<list.length;i++)names[i]=new Date(list[i].lastModified()).toString();
-        host.runOnUiThread(()->new AlertDialog.Builder(host).setTitle("Histórico").setItems(names,(d,n)->new AlertDialog.Builder(host).setMessage("Restaurar revisão?").setNegativeButton("Cancelar",null).setPositiveButton("Restaurar",(x,w)->worker.execute(()->{try{ForjaTranslationStudio.restore(dir,list[n].getName(),rpg);open("",0,0);}catch(Exception e){msg("Revisão inválida.");}})).show()).setNegativeButton("Fechar",null).show());
+        host.runOnUiThread(()->new AlertDialog.Builder(host).setTitle("Histórico").setItems(names,(d,n)->new AlertDialog.Builder(host).setMessage("Restaurar revisão?").setNegativeButton("Cancelar",null).setPositiveButton("Restaurar",(x,w)->worker.execute(()->{try{backup.begin();ForjaTranslationStudio.restore(dir,list[n].getName(),rpg);backup.finish();open("",0,0);}catch(Exception e){msg("Revisão inválida.");}})).show()).setNegativeButton("Fechar",null).show());
     }catch(Exception e){msg("Histórico indisponível.");}});}
 }

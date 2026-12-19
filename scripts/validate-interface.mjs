@@ -692,13 +692,27 @@ assert.ok(vnPayload102({...vnArchive103,size:11},'Ren’Py 7').error);
 assert.ok(vnPayload102({...vnArchive103,extractedUri64:'wrong'},'Ren’Py 7').error);
 console.log('VN launch request validated');
 
-const trRequest=vm.runInNewContext(source.slice(source.indexOf("function translationRequest("),source.indexOf("if(window.ForjaFolders&&typeof window.ForjaFolders.translation117"))+";translationRequest",{vnPayload102,preferredVnEngine:preferred});
+const rpgPayloadTr109=vm.runInNewContext(source.slice(source.indexOf("function rpgPayload113("),source.indexOf("// END RPG Maker native launch request"))+";rpgPayload113",{vnPayload102});
+const trRequest=vm.runInNewContext(source.slice(source.indexOf("function translationRequest("),source.indexOf("if(window.ForjaFolders&&typeof window.ForjaFolders.translation117"))+";translationRequest",{vnPayload102,rpgPayload113:rpgPayloadTr109,preferredVnEngine:preferred});
 const noExtraction={...vnGame102,archiveMember60:'game/script.rpy'};
 assert.equal(trRequest(noExtraction,'extract',{}).extract,true);
 for(const action of ['export','toggle','import','manage','missing','offline','prompt']){
   assert.equal(trRequest(noExtraction,action,{}).gameId,noExtraction.id);
   assert.ok(trRequest({...noExtraction,id:'wrong'},action,{}).error);
 }
+// Translation changes must carry the same canonical vault identity even
+// without an active game or a remaining extracted workspace.
+for(const [system,consoleName] of [['vn','Visual Novel'],['rpgm','RPG Maker']]){
+  const game={...vnGame102,system,id:'saf53:'+system+':'+vnGame102.sourceUri53,sha106:'d'.repeat(64)};
+  for(const action of ['extract','toggle','import','manage','offline']){
+    const request=trRequest(game,action,{});
+    assert.equal(request.brand,'PC');assert.equal(request.console,consoleName);
+    assert.equal(request.sha106,game.sha106);assert.equal(request.gameId,game.id);
+  }
+  const incomplete=trRequest({...game,sha106:undefined},'manage',{});
+  assert.equal(incomplete.sha106,undefined);assert.equal(incomplete.console,consoleName);
+}
+console.log('Translation vault binding: both PC platforms, known and incomplete identity');
 const vnDefaultsStart104=source.indexOf('// BEGIN VN launcher control defaults'),vnDefaultsEnd104=source.indexOf('// END VN launcher control defaults',vnDefaultsStart104);
 assert.ok(vnDefaultsStart104>=0&&vnDefaultsEnd104>vnDefaultsStart104);
 const vnDefaults104=vm.runInNewContext(source.slice(vnDefaultsStart104,vnDefaultsEnd104)+';vnControlDefaults104');
