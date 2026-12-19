@@ -133,7 +133,17 @@ public final class Block7Instrumentation extends Instrumentation {
                     Files.createDirectories(translated.getParentFile().toPath());
                     GameTree106.atomic(translated,data);
                 }
-                JSONObject report=each.backup();
+                JSONObject report=null;
+                // Checkpoint during the session, before final return. A new
+                // LiveVault watches the private save tree, not the game APK.
+                try(LiveVault109 live=new LiveVault109(each)){
+                    check(live.tick()==null,"First sample is not a confirmed write "+system);
+                    for(int attempt=0;attempt<30&&report==null;attempt++){
+                        Thread.sleep(100);report=live.tick();
+                    }
+                    check(report!=null,"External checkpoint while game is open "+system);
+                    check(each.index.isFile(),"Manifest published before exit "+system);
+                }
                 check(report.getString("status").equals("verified")&&report.getInt("saves")==1&&report.getInt("slots")==1&&report.getInt("translations")== (pc?1:0),"Verified data counts "+system);
                 JSONObject indexed=each.indexSummary109();
                 check(indexed.getString("status").equals("indexed")&&indexed.getInt("slots")==1,"Indexed, not fully verified "+system);
@@ -144,12 +154,43 @@ public final class Block7Instrumentation extends Instrumentation {
                     File external=new File(new File(each.home,"Slots"),info.getString("file"));
                     check(info.getString("engine").equals("RenPy8")&&Arrays.equals(data,Files.readAllBytes(external.toPath())),"Quick save external bytes");
                 }
+                byte[] oldIndex=Files.readAllBytes(each.index.toPath());
+                String oldSnapshot=each.snapshot109(null);
+                File slotFile=new File(privateRoot,slot);
+                byte[] newer={7,8,9,10,11};
+                GameTree106.atomic(slotFile,newer);
+                rejects(()->each.backup109(oldSnapshot),"Unsettled data must not publish "+system);
+                check(Arrays.equals(oldIndex,Files.readAllBytes(each.index.toPath())),"Previous manifest intact "+system);
+                // Simulate losing the process after a save but before the
+                // checkpoint. The record is reloadable independently of live state.
+                VaultPending109 pending=new VaultPending109(root);
+                File record=pending.record(new JSONObject().put("brand","Fixture").put("console",platform.getName()),root,each);
+                JSONObject recoveredPending=new VaultPending109(root).read(record);
+                check(recoveredPending.getString("gameId").equals(gameId)&&recoveredPending.getString("sha106").equals(each.sha),"Recovery identity "+system);
+                check(record.exists(),"Pending must survive an unsuccessful checkpoint");
+                JSONObject committed=each.backup109(each.snapshot109(null));
+                check("verified".equals(committed.getString("status")),"Interrupted session recovered "+system);
+                VaultPending109.finish(record);check(!record.exists(),"Only finish after copy");
                 ZipExtraction.remove(privateRoot);each.restore();
-                check(Arrays.equals(data,Files.readAllBytes(new File(privateRoot,slot).toPath())),"Restore slot "+system);
+                check(Arrays.equals(newer,Files.readAllBytes(new File(privateRoot,slot).toPath())),"Restore newest slot "+system);
                 File external=new File(new File(each.home,"Slots"),GameTree106.sha(new File(privateRoot,slot),()->false)+".data");
                 check(external.delete(),"Delete fixture only");
                 rejects(each::indexSummary109,"Missing external file must not be confirmed "+system);
             }
+            String diskName=sandboxPrefix+"disk";
+            sandboxPreferences.add(diskName);
+            android.content.SharedPreferences durable=context.getSharedPreferences(diskName,Context.MODE_PRIVATE);
+            check(durable.edit().putLong("time",timestamp).putStringSet("set",values).putStringSet("empty",Collections.emptySet())
+                .putString("string","Ação < > &").putFloat("float",.25f).putInt("int",12).putBoolean("bool",true).commit(),"Commit disk preferences");
+            File xml=new File(new File(context.getApplicationInfo().dataDir,"shared_prefs"),diskName+".xml");
+            check(durable.getAll().equals(VaultPrefs109.read(xml)),"Parse committed typed Android preferences");
+            File copy=new File(root,"pref-fixture.xml");
+            GameTree106.atomic(copy,Files.readAllBytes(xml.toPath()));
+            File pendingPreference=VaultPrefs109.pending(copy);
+            GameTree106.atomic(pendingPreference,new byte[]{1});
+            rejects(()->VaultPrefs109.read(copy),"Do not read a pending preference commit");
+            check(pendingPreference.delete(),"Remove fixture only");
+            check(durable.getAll().equals(VaultPrefs109.read(copy)),"Read stable preference replacement");
         }finally{
             for(String name:sandboxPreferences)context.deleteSharedPreferences(name);
             ZipExtraction.remove(root);

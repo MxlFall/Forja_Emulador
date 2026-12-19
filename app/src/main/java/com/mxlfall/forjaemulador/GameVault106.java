@@ -89,15 +89,86 @@ final class GameVault106 {
         if(scope.equals("text"))return "Traduções";
         return rel.startsWith("slot-")||rel.startsWith("Slots/")||rel.contains("/Slots/")||rel.equals("continue.state")?"Slots":"Saves";
     }
+    private String prefName109(int i){
+        return i<0?"forja-console-v1":(i%2==0?"forja-touch-v1-":"forja-pad-v1-")+controls.get(i/2);
+    }
+    private File prefFile109(int i)throws IOException{
+        return new File(new File(ctx.getApplicationInfo().dataDir,"shared_prefs").getCanonicalFile(),prefName109(i)+".xml");
+    }
+    private boolean realPreferenceFiles109()throws IOException{
+        return ctx.getFilesDir().getCanonicalFile().equals(new File(ctx.getApplicationInfo().dataDir,"files").getCanonicalFile());
+    }
+    /** Only private save/config trees and committed preference files are polled.
+     * Names, sizes and high-resolution attributes detect writes; verification
+     * of the actual bytes is still performed by backup before publishing. */
+    String snapshot109(Set<File> directories)throws Exception{
+        StringBuilder key=new StringBuilder();
+        for(Map.Entry<String,File> root:roots.entrySet()){
+            File base=root.getValue();
+            watchParent109(base,directories);
+            key.append(root.getKey()).append('\n');
+            if(!base.exists())continue;
+            for(File file:new GameTree106(base,stop).items){
+                if(file.isDirectory()){if(directories!=null)directories.add(file);continue;}
+                if(capturable109(root.getKey(),rel109(base,file)))
+                    stamp109(key,base,file);
+            }
+        }
+        if(realPreferenceFiles109())for(int i=-1;i<controls.size()*2;i++){
+            File pref=prefFile109(i);watchParent109(pref,directories);
+            if(VaultPrefs109.pending(pref).exists())throw new IOException("Preferências em gravação");
+            if(pref.exists())stamp109(key,pref.getParentFile(),pref);
+        }else{
+            JSONObject controls=new JSONObject();preferences(controls,false);
+            key.append(controls.toString());
+        }
+        return GameTree106.key(key.toString());
+    }
+    private static String rel109(File root,File file){return file.getPath().substring(root.getPath().length()+1);}
+    private static void watchParent109(File f,Set<File> dirs)throws IOException{
+        if(dirs==null)return;
+        File parent=f.getParentFile();
+        while(parent!=null&&!parent.isDirectory())parent=parent.getParentFile();
+        if(parent!=null&&LocalGameDiscovery121.safe(parent))dirs.add(parent);
+    }
+    private static void stamp109(StringBuilder key,File base,File file)throws IOException{
+        java.nio.file.attribute.BasicFileAttributes attrs=Files.readAttributes(file.toPath(),java.nio.file.attribute.BasicFileAttributes.class,java.nio.file.LinkOption.NOFOLLOW_LINKS);
+        if(!attrs.isRegularFile()||!LocalGameDiscovery121.safe(file))throw new IOException("Arquivo de dados inválido");
+        key.append(rel109(base,file)).append('\0').append(attrs.size()).append('\0').append(attrs.lastModifiedTime()).append('\0').append(attrs.fileKey()).append('\n');
+        if(key.length()>16777216)throw new IOException("Inventário muito grande");
+    }
+    boolean tracks109(File file){
+        String path=file.getAbsolutePath();
+        for(Map.Entry<String,File> root:roots.entrySet()){
+            String prefix=root.getValue().getAbsolutePath()+File.separator;
+            if(path.startsWith(prefix)&&capturable109(root.getKey(),path.substring(prefix.length())))return true;
+        }
+        try{if(realPreferenceFiles109())for(int i=-1;i<controls.size()*2;i++)if(path.equals(prefFile109(i).getAbsolutePath()))return true;}
+        catch(IOException ignored){}
+        return false;
+    }
     private void preferences(JSONObject state,boolean restore)throws Exception{
         for(int i=-1;i<controls.size()*2;i++){
             String prefix=sys+"."+sha+".";
-            String name=i<0?"forja-console-v1":(i%2==0?"forja-touch-v1-":"forja-pad-v1-")+controls.get(i/2);
-            SharedPreferences p=ctx.getSharedPreferences(name,Context.MODE_PRIVATE);
+            String name=prefName109(i);
             String index=String.valueOf(i);
             if(restore){
                 JSONObject values=state.optJSONObject(index);
                 if(values==null)continue;
+                boolean real=realPreferenceFiles109();
+                Map<String,?> disk=real?VaultPrefs109.read(prefFile109(i)):null;
+                if(real){
+                    boolean missing=false;
+                    for(Iterator<String> it=values.keys();it.hasNext();){
+                        String k=it.next();
+                        if(!disk.containsKey(k)&&(i>=0||k.startsWith(prefix))&&k.length()<=300){missing=true;break;}
+                    }
+                    if(!missing)continue;
+                }
+                // Ask Android to reload the preference cache, and verify it
+                // against the committed on-disk map before editing any key.
+                SharedPreferences p=ctx.getSharedPreferences(name,real?Context.MODE_MULTI_PROCESS:Context.MODE_PRIVATE);
+                if(real&&!p.getAll().equals(disk))throw new IOException("Preferências locais ainda não sincronizadas");
                 SharedPreferences.Editor edit=p.edit();
                 for(Iterator<String> it=values.keys();it.hasNext();){
                     String k=it.next();
@@ -122,10 +193,11 @@ final class GameVault106 {
                         }
                     }
                 }
-                edit.apply();
+                if(!edit.commit())throw new IOException("Não foi possível restaurar preferências");
             }else{
                 JSONObject obj=new JSONObject();
-                for(Map.Entry<String,?> e:p.getAll().entrySet()){
+                Map<String,?> values=realPreferenceFiles109()?VaultPrefs109.read(prefFile109(i)):ctx.getSharedPreferences(name,Context.MODE_PRIVATE).getAll();
+                for(Map.Entry<String,?> e:values.entrySet()){
                     if(i<0&&!e.getKey().startsWith(prefix))continue;
                     Object v=e.getValue();
                     if(v instanceof Set<?>){
@@ -149,6 +221,13 @@ final class GameVault106 {
         if(scope.equals("profiles"))return rel.equals("library.json");
         if(scope.equals("cart"))return rel.matches("cart\\.(sram|rtc)|continue\\.state|slot-[1-7](\\.current|-[0-9a-f-]{36}\\.(state|png))");
         return !rel.endsWith("checkpoint.flag")&&!rel.endsWith(".partial")&&!rel.endsWith(".lock")&&!rel.endsWith(".tmp")&&!rel.startsWith(".");
+    }
+    // A legacy manifest may already contain temporary files; keep it readable,
+    // but do not admit new working files into the verified snapshot.
+    private static boolean capturable109(String scope,String rel){
+        if(!allowed(scope,rel)||rel.endsWith(".part"))return false;
+        for(String segment:rel.split("/"))if(segment.startsWith(".forja-")||segment.startsWith(".restore-"))return false;
+        return true;
     }
     boolean alias(String identity){return aliases.contains(identity);}
     private String profileKey(String system,String gameId){
@@ -335,7 +414,9 @@ final class GameVault106 {
         }
         return summary109(doc,"indexed");
     }
-    JSONObject backup()throws Exception{
+    JSONObject backup()throws Exception{return backup109(null);}
+    JSONObject backup109(String snapshot)throws Exception{return backup109(snapshot,()->true);}
+    JSONObject backup109(String snapshot,BooleanSupplier stable)throws Exception{
         JSONArray list=new JSONArray();JSONObject controls=new JSONObject();
         // Never rotate a malformed or incomplete current generation over a good prior.
         // Verify the fallback before publishing a new index, including occupied scopes.
@@ -347,12 +428,13 @@ final class GameVault106 {
         }
         preferences(controls,false);
         Set<String> populated=new HashSet<>();
+        List<File> newBlobs=new ArrayList<>();
         for(Map.Entry<String,File> root:roots.entrySet()){
             if(!root.getValue().isDirectory())continue;
             GameTree106 tree=new GameTree106(root.getValue(),stop);
             for(File src:tree.items)if(src.isFile()){
                 String scope=root.getKey(),rel=tree.relative(src);
-                if(!allowed(scope,rel))continue;
+                if(!capturable109(scope,rel))continue;
                 String hash=sha(src,stop);
                 File dir=directory(home,bucket(scope,rel)),dst=child(dir,hash+".data");
                 if(!dst.exists()){
@@ -360,7 +442,7 @@ final class GameVault106 {
                     try{
                         copyFile(src,stage,stop,null,0,0);
                         if(!hash.equals(sha(stage,stop)))throw new IOException("Dados em uso");
-                        publish(stage,dst,false);
+                        publish(stage,dst,false);newBlobs.add(dst);
                     }finally{stage.delete();}
                 }else if(!hash.equals(sha(dst,stop)))throw new IOException("Cópia externa danificada");
                 list.put(new JSONObject().put("scope",scope).put("path",rel).put("hash",hash));
@@ -373,6 +455,11 @@ final class GameVault106 {
             JSONObject item=oldFiles.getJSONObject(i);
             String scope=item.getString("scope");
             if(!populated.contains(generation108(scope,item.getString("path")))&&roots.containsKey(scope))list.put(item);
+        }
+        if(snapshot!=null&&(!snapshot.equals(snapshot109(null))||!stable.getAsBoolean())){
+            // These blobs were created by this unpublished attempt alone.
+            for(File blob:newBlobs)blob.delete();
+            throw new IOException("Dados mudaram durante a cópia");
         }
         if(list.length()==0&&controls.length()==0)return summary109(new JSONObject(),"empty");
         JSONObject next=new JSONObject().put("sha256",sha).put("files",list).put("controls",controls);

@@ -2253,7 +2253,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     const backup=normalizeBackup109(data,sha);
     if(!g||!backup)return;
     g.backup109=backup;previousSave59();
-    if(backup.status==='verified'&&(backup.slots||backup.saves))toast('Cópia externa de saves confirmada.');
+    if(!data.live&&backup.status==='verified'&&(backup.slots||backup.saves))toast('Cópia externa de saves confirmada.');
   };
   window.ForjaBackupConfirmed109=(request,id,sha,data)=>{
     if(request!==externalBackupRequest109)return;
@@ -4154,7 +4154,7 @@ if(window.ForjaFolders){
     const request=String(Date.now())+String(++vnSequence102);
     vnPending102={request,id:g.id,uri:g.sourceUri53};
     modal={type:'gameLoading',request};render();
-    {const sys=systems.find(x=>x.id===g.system);Object.assign(data,{brand:sys.brand,console:safeName21(sys.name)});if(g.sha106)data.sha106=g.sha106}
+    {Object.assign(data,{brand:'PC',console:'Visual Novel'});if(g.sha106)data.sha106=g.sha106}
     try{window.ForjaFolders.launchVn102(JSON.stringify(data),request)}
     catch(e){window.ForjaVnResult102(request,{launched:false,message:'Falha ao solicitar o motor VN.'})}
   };
@@ -4205,7 +4205,7 @@ if(window.ForjaFolders){
     const request=String(Date.now())+String(++rpgSeq113);
     rpgPending113={request,id:g.id,uri:g.sourceUri53};
     modal={type:'gameLoading',request};render();
-    {const sys=systems.find(x=>x.id===g.system);Object.assign(data,{brand:sys.brand,console:safeName21(sys.name)});if(g.sha106)data.sha106=g.sha106}
+    {Object.assign(data,{brand:'PC',console:'RPG Maker'});if(g.sha106)data.sha106=g.sha106}
     try{window.ForjaFolders.launchRpg113(JSON.stringify(data),request)}
     catch(e){window.ForjaRpgResult113(request,{launched:false,message:'Falha ao solicitar RPG Maker.'})}
   };

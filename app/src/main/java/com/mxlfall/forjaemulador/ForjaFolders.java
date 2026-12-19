@@ -109,6 +109,59 @@ public final class ForjaFolders {
         evaluate("window.ForjaStorage106 && window.ForjaStorage106()");
     }
     private GameVault106 activeVault108;
+    private LiveVault109 liveVault109;
+    private File activePending109;
+    private java.util.concurrent.ScheduledFuture<?> liveTask109;
+    private int liveFailures109;
+    private void stopLive109(){
+        liveFailures109=0;
+        if(liveTask109!=null){liveTask109.cancel(false);liveTask109=null;}
+        if(liveVault109!=null){liveVault109.close();liveVault109=null;}
+    }
+    private boolean pendingForCurrentRoot109()throws Exception{
+        VaultPending109 pending=new VaultPending109(activity.getFilesDir());
+        File[] files=pending.list();
+        if(files.length==0)return false;
+        String root=managed106().getCanonicalPath();
+        for(File file:files)if(root.equals(pending.read(file).getString("rootPath")))return true;
+        return false;
+    }
+    /** Reconcile a crash before replacing the session or renaming its root.
+     * Private data and the old backup are both preserved on failure. */
+    private void recoverPending109(){
+        if(closed||rootFreeze109||activeVault108!=null||((MainActivity)activity).vnSessionActive110())return;
+        try{
+            VaultPending109 pending=new VaultPending109(activity.getFilesDir());
+            File[] records=pending.list();
+            if(records.length==0)return;
+            String root=managed106().getCanonicalPath();
+            for(File record:records){
+                if(closed)return;
+                try{
+                    JSONObject data=pending.read(record);
+                    if(!root.equals(data.getString("rootPath")))continue;
+                    GameVault106 v=vault106(data);
+                    if(!LocalGameDiscovery121.within(managed106(),v.home))throw new IOException("Pasta mudou");
+                    JSONObject status=backupLocation109(v,v.backup109(v.snapshot109(null)));
+                    VaultPending109.finish(record);backupEvent109(v.id,v.sha,status);
+                }catch(Exception unavailable){warn106();}
+            }
+        }catch(Exception unavailable){warn106();}
+    }
+    private void checkpointLive109(){
+        if(closed||rootFreeze109||liveVault109==null||activeVault108==null)return;
+        try{
+            GameVault106 v=activeVault108;
+            if(!LocalGameDiscovery121.within(managed106(),v.home))throw new IOException("Pasta mudou");
+            JSONObject status=liveVault109.tick();
+            if(status!=null){backupEvent109(v.id,v.sha,backupLocation109(v,status).put("live",true));warned106=false;liveFailures109=0;}
+        }catch(Exception retry){
+            // Save is still being written, storage is temporarily unavailable, or
+            // copy verification failed. Keep the journal and retry on the worker.
+            if(++liveFailures109==3&&activeVault108!=null)
+                backupEvent109(activeVault108.id,activeVault108.sha,backupError109());
+        }
+    }
     private final Map<String,GameVault106> linked106=new HashMap<>();
     private String dataName106(String id,String fallback){
         GameVault106 linked=linked106.get(id);
@@ -143,25 +196,38 @@ public final class ForjaFolders {
     // A cached vault is a location, not proof of a successful restore.
     // Hold the actual vault for the session independently of library cache eviction.
     private void prepareVault108(JSONObject data){
-        activeVault108=null;
+        stopLive109();activeVault108=null;activePending109=null;
+        recoverPending109();
         if(!data.has("brand")||!activity.getPreferences(0).contains("forjaTree")){
             backupEvent109(data.optString("gameId"),data.optString("sha106"),backupError109());warn106();return;
         }
         try{
             GameVault106 v=vault106(data);
             v.restore();
+            // Commit the native identity before the first data checkpoint.
+            if(!activity.getPreferences(0).edit().putString("game."+key(v.id),v.sha).commit())
+                throw new IOException("Identidade do jogo não persistida");
+            activePending109=new VaultPending109(activity.getFilesDir()).record(data,managed106(),v);
             activeVault108=v;
+            liveVault109=new LiveVault109(v);
+            // Establish watches before the engine starts, including directories
+            // that will be created later. No save I/O on the UI or emulation thread.
+            checkpointLive109();
+            liveTask109=worker.scheduleWithFixedDelay(this::checkpointLive109,2,2,java.util.concurrent.TimeUnit.SECONDS);
         }catch(Exception unavailable){backupEvent109(data.optString("gameId"),data.optString("sha106"),backupError109());warn106();}
     }
     void returned106(){
         if(closed||rootFreeze109)return;
         worker.execute(()->{
-            GameVault106 v=activeVault108;activeVault108=null;
+            GameVault106 v=activeVault108;File pending=activePending109;
+            stopLive109();activeVault108=null;activePending109=null;
             if(v!=null)try{
                 if(!LocalGameDiscovery121.within(managed106(),v.home))throw new IOException();
-                JSONObject status=backupLocation109(v,v.backup());
+                JSONObject status=backupLocation109(v,v.backup109(v.snapshot109(null)));
+                VaultPending109.finish(pending);
                 backupEvent109(v.id,v.sha,status);warned106=false;
             }catch(Exception e){backupEvent109(v.id,v.sha,backupError109());warn106();}
+            else recoverPending109();
         });
     }
     private void backupEvent109(String id,String sha,JSONObject status){
@@ -190,7 +256,15 @@ public final class ForjaFolders {
                     ensurePcLaunchBinding109(data,()->closed);sha=data.optString("sha106");
                 }
                 GameVault106 vault=vault106(data);
-                status=backupLocation109(vault,vault.backup());warned106=false;
+                status=backupLocation109(vault,vault.backup109(vault.snapshot109(null)));
+                // The manual action also completes a pending interrupted session.
+                VaultPending109 pending=new VaultPending109(activity.getFilesDir());
+                for(File file:pending.list()){
+                    JSONObject row=pending.read(file);
+                    if(vault.id.equals(row.optString("gameId"))&&vault.sha.equals(row.optString("sha106"))&&
+                        managed106().getCanonicalPath().equals(row.optString("rootPath")))VaultPending109.finish(file);
+                }
+                warned106=false;
             }catch(Exception failure){warn106();}
             finally{externalBackupBusy109.set(false);}
             evaluate("window.ForjaBackupConfirmed109 && window.ForjaBackupConfirmed109("+JSONObject.quote(request)+","+JSONObject.quote(id)+","+JSONObject.quote(sha)+","+status+")");
@@ -622,7 +696,7 @@ public final class ForjaFolders {
 
     private final Activity activity;
     private final WebView web;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
     private final Map<String,String> ids = new HashMap<>();
     private final Map<String,String> tokens = new HashMap<>();
     private int sequence;
@@ -893,6 +967,7 @@ public final class ForjaFolders {
         }catch(Exception e){evaluate("window.ForjaRootMigrationEvent109 && window.ForjaRootMigrationEvent109({phase:'blocked',message:'Registro de migração inválido.'})");}
     }
     private boolean rootIdle109(){
+        try{if(pendingForCurrentRoot109())return false;}catch(Exception unavailable){return false;}
         return !closed&&activeVault108==null&&activeExtraction.get()==null&&publicExport84.get()==null&&
             vnPending102.get()==null&&rpgPending113.get()==null&&retroPending.get()==null&&
             !((MainActivity)activity).vnSessionActive110()&&!pcSaveBusy109.get()&&!translationBusy117.get()&&!externalBackupBusy109.get()&&
@@ -3503,7 +3578,7 @@ public final class ForjaFolders {
     }
     private void notifyChange(String error) { evaluate("window.ForjaNativeFolderChanged && window.ForjaNativeFolderChanged("+JSONObject.quote(error)+")"); }
     private void evaluate(String script) { activity.runOnUiThread(() -> { if(!closed) web.evaluateJavascript(script,null); }); }
-    void close() { closed=true;artWorker109.shutdownNow();cancel106();scanWorker107.shutdownNow();vnPending102.set(null);rpgPending113.set(null);pendingBackup79=null;pendingBackupRequest79=null;if(pendingLargeBackup90!=null)pendingLargeBackup90.delete();pendingLargeBackup90=null;worker.execute(()->{clearUpload90();clearDownload90();});worker.shutdown(); }
+    void close() { closed=true;artWorker109.shutdownNow();cancel106();scanWorker107.shutdownNow();vnPending102.set(null);rpgPending113.set(null);pendingBackup79=null;pendingBackupRequest79=null;if(pendingLargeBackup90!=null)pendingLargeBackup90.delete();pendingLargeBackup90=null;worker.execute(()->{stopLive109();clearUpload90();clearDownload90();});worker.shutdown(); }
 
     static final int TRANSLATION_REQUEST117=117;
     private java.io.File translationPending117;
