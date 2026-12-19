@@ -65,6 +65,10 @@ final class LibraryData109 {
                                 "rpgm".equals(system)&&name.matches(".*\\.(lsd|rxdata|rvdata|rvdata2|rpgsave|rmmzsave|sav)")){
                             // Native formats remain candidates until an engine-specific import validates them.
                             out.candidates++;
+                        }else if(("vn".equals(system)&&PcSaveImport109.candidate(file,"RenPy7"))||
+                                 ("rpgm".equals(system)&&(PcSaveImport109.candidate(file,"XP")||PcSaveImport109.candidate(file,"VX")||
+                                     PcSaveImport109.candidate(file,"VX Ace")||PcSaveImport109.candidate(file,"MZ")))){
+                            out.candidates++;
                         }
                     }catch(IOException|SecurityException unavailable){out.partial=true;}
                 }

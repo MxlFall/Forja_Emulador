@@ -145,6 +145,22 @@ public final class Block7Instrumentation extends Instrumentation {
             check(removed.candidates==0&&removed.covers==0,"Library data removed "+sys);
         }
     }
+    private static void pcImportTargets109(Context context,File root)throws Exception{
+        Class<?> webSaves=Class.forName("com.mxlfall.forja.RpgWebSaves",true,context.getClassLoader());
+        java.lang.reflect.Method encode=webSaves.getDeclaredMethod("encodeKey",String.class);
+        encode.setAccessible(true);
+        String six=(String)encode.invoke(null,"forja-6");
+        check(six.equals(PcSaveImport109.targetName("MV",6))&&six.equals(PcSaveImport109.targetName("MZ",6)),"MV/MZ import key mismatch");
+        File dir=GameTree106.directory(root,"import-targets");
+        String json="{\"system\":{},\"party\":{},\"map\":{},\"player\":{}}";
+        File mz=new File(dir,"native.rmmzsave");
+        try(java.util.zip.DeflaterOutputStream out=new java.util.zip.DeflaterOutputStream(new java.io.FileOutputStream(mz))){
+            out.write(json.getBytes(StandardCharsets.UTF_8));
+        }
+        check(json.equals(PcSaveImport109.modernContents(mz,"MZ",()->false)),"MZ native decoding");
+        File occupied=new File(dir,"Save01.rxdata");Files.write(occupied.toPath(),new byte[]{4,8});
+        check(PcSaveImport109.occupied(dir,"XP",1)&&!PcSaveImport109.occupied(dir,"XP",2),"RGSS slot aliases");
+    }
     @Override public void onCreate(Bundle arguments){
         super.onCreate(arguments);
         storageOnly=arguments!=null&&"true".equals(arguments.getString("storageOnly"));
@@ -201,6 +217,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 String preview=LocalGameCover.find(cover,"vn");
                 check(preview.startsWith("data:image/webp;base64,")&&preview.length()<132000,"Local cover preview");
                 libraryData109(context,root);
+                pcImportTargets109(context,root);
                 translation(new File(root,"vn"),false);
                 translation(new File(root,"rpgm"),true);
             }finally{remove(root);}

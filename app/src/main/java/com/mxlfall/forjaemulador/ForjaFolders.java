@@ -3,6 +3,9 @@ package com.mxlfall.forjaemulador;
 import android.app.Activity;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.util.*;
 import static com.mxlfall.forjaemulador.GameTree106.*;
 import android.content.Intent;
@@ -188,6 +191,140 @@ public final class ForjaFolders {
                 if(includeCovers)result.put("covers",readVaultCovers109(v));
             }catch(Exception e){try{result.put("error",true);}catch(Exception ignored){}}
             if(!closed&&request.equals(libraryDataRequest109))evaluate("window.ForjaLibraryData109 && window.ForjaLibraryData109("+JSONObject.quote(request)+","+result+")");
+        });
+    }
+    private final java.util.concurrent.atomic.AtomicBoolean pcSaveBusy109=new java.util.concurrent.atomic.AtomicBoolean();
+    private static final class PcImport109 {
+        final GameVault106 vault;final String engine;final File dest;final List<File> files;final JSONObject binding;
+        PcImport109(GameVault106 v,String e,File d,List<File> f,JSONObject b){vault=v;engine=e;dest=d;files=f;binding=b;}
+    }
+    private boolean pcImportStopped109(){return closed||activity.isFinishing();}
+    private void pcImportMessage109(String msg){
+        pcSaveBusy109.set(false);
+        activity.runOnUiThread(()->{
+            if(!pcImportStopped109())new android.app.AlertDialog.Builder(activity).setTitle("Importar saves").setMessage(msg).setPositiveButton("Fechar",null).show();
+        });
+    }
+    private File pcImportDirectory109(File target)throws IOException{
+        File root=activity.getFilesDir().getCanonicalFile();
+        if(!target.getAbsoluteFile().equals(target.getCanonicalFile())||!LocalGameDiscovery121.within(root,target))throw new IOException("Destino inválido.");
+        if(!target.isDirectory()&&!target.mkdirs())throw new IOException("Não foi possível preparar a pasta.");
+        return target;
+    }
+    @JavascriptInterface public boolean pcSaveImportBusy109(){return pcSaveBusy109.get();}
+    @JavascriptInterface public void importPcSaves109(String json){
+        if(closed||json==null||json.length()>65536)return;
+        if(!pcSaveBusy109.compareAndSet(false,true))return;
+        worker.execute(()->{
+            try{
+                if(pcImportStopped109()||vnPending102.get()!=null||rpgPending113.get()!=null||retroPending.get()!=null||((MainActivity)activity).vnSessionActive110())throw new IOException("Feche o jogo e aguarde as outras operações.");
+                JSONObject data=new JSONObject(json);
+                if(!data.optString("member").isEmpty()||!data.optString("root").isEmpty())throw new IOException("Importação disponível para jogo local descompactado e cadastrado. Escaneie a pasta extraída.");
+                GameVault106 v=vault106(data);
+                if(!Arrays.asList("vn","rpgm").contains(v.sys))throw new IOException("Use Importados no menu do console.");
+                verifyPcIdentity108(data,this::pcImportStopped109);
+                File game=resolvePcFolder113(data.getString("uri"),v.sys);
+                String engine;File dest;
+                if("vn".equals(v.sys)){
+                    VnLaunchSource.Plan plan=VnLaunchSource.plan(VnLaunchSource.gameDirectory(game),new File(activity.getFilesDir().getCanonicalFile(),"vn-data"),v.id,data.optString("engine","auto"));
+                    engine="RenPy"+plan.engine;dest=plan.slots;
+                }else{
+                    String type=PcGameValidator.rpg(game);
+                    if(!type.startsWith("RPG Maker "))throw new IOException("Motor RPG Maker não reconhecido.");
+                    engine=type.substring("RPG Maker ".length());
+                    if(!PcSaveImport109.classic(engine)&&!PcSaveImport109.modern(engine))throw new IOException("Importação ainda indisponível para este motor.");
+                    dest=VnLaunchSource.within(v.roots.get("pc"),PcSaveImport109.modern(engine)?"Slots/"+engine:"Saves");
+                }
+                List<File> files=PcSaveImport109.list(v.home,engine,this::pcImportStopped109);
+                if(files.isEmpty()){pcImportMessage109("Coloque os saves do mesmo jogo em Saves ou Slots de:\n"+v.home.getAbsolutePath()+"\n\nNenhum arquivo candidato encontrado.");return;}
+                PcImport109 plan=new PcImport109(v,engine,dest,files,data);
+                activity.runOnUiThread(()->{
+                    if(pcImportStopped109()){pcSaveBusy109.set(false);return;}
+                    String[] names=files.stream().map(f->f.getParentFile().getName()+" / "+f.getName()).toArray(String[]::new);
+                    new android.app.AlertDialog.Builder(activity).setTitle("Importar saves · "+engine).setItems(names,(d,i)->pcSaveSlot109(plan,files.get(i)))
+                        .setNegativeButton("Cancelar",(d,w)->pcSaveBusy109.set(false)).setOnCancelListener(d->pcSaveBusy109.set(false)).show();
+                });
+            }catch(Exception e){pcImportMessage109(e instanceof IOException&&e.getMessage()!=null?e.getMessage():"Não foi possível conferir o jogo ou a pasta de saves.");}
+        });
+    }
+    private void pcSaveSlot109(PcImport109 plan,File source){
+        if(pcImportStopped109()){pcSaveBusy109.set(false);return;}
+        boolean modern=PcSaveImport109.modern(plan.engine);
+        int count=modern?1:PcSaveImport109.vn(plan.engine)?6:16;
+        String[] labels=new String[count];
+        for(int i=0;i<count;i++)labels[i]="Slot "+(modern?6:i+1);
+        new android.app.AlertDialog.Builder(activity).setTitle("Escolher um slot vazio").setItems(labels,(d,i)->{
+            int slot=modern?6:i+1;
+            new android.app.AlertDialog.Builder(activity).setTitle("Confirmar importação")
+                .setMessage(source.getName()+" → "+labels[i]+"\n\nUse apenas um save confiável, do mesmo jogo, versão e motor. A estrutura será conferida, mas o Forja não pode garantir compatibilidade de todo o conteúdo. Nenhum slot ocupado será substituído e o save não será carregado automaticamente.")
+                .setPositiveButton("Importar",(dialog,w)->pcSaveCopy109(plan,source,slot)).setNegativeButton("Cancelar",(dialog,w)->pcSaveBusy109.set(false)).setOnCancelListener(dialog->pcSaveBusy109.set(false)).show();
+        }).setNegativeButton("Cancelar",(d,w)->pcSaveBusy109.set(false)).setOnCancelListener(d->pcSaveBusy109.set(false)).show();
+    }
+    private void pcSaveCopy109(PcImport109 plan,File original,int slot){
+        java.util.concurrent.atomic.AtomicBoolean cancel=new java.util.concurrent.atomic.AtomicBoolean();
+        android.app.AlertDialog progress=new android.app.AlertDialog.Builder(activity).setTitle("Importando save…")
+            .setMessage("Conferindo a cópia. O arquivo original será preservado.").setCancelable(false)
+            .setNegativeButton("Cancelar",(d,w)->cancel.set(true)).show();
+        worker.execute(()->{
+            File staged=null,converted=null;boolean published=false;String message;
+            java.util.function.BooleanSupplier stopped=()->pcImportStopped109()||cancel.get();
+            try{
+                if(((MainActivity)activity).vnSessionActive110()||vnPending102.get()!=null||rpgPending113.get()!=null)throw new IOException("Feche o jogo antes de importar.");
+                // The original external copy must still belong to this registered game's vault.
+                if(!plan.files.contains(original)||!PcSaveImport109.candidate(original,plan.engine)||
+                    !(original.getParentFile().equals(new File(plan.vault.home,"Saves"))||original.getParentFile().equals(new File(plan.vault.home,"Slots")))||
+                    !LocalGameDiscovery121.within(managed106(),plan.vault.home))throw new IOException("Arquivo alterado ou indisponível.");
+                PcSaveImport109.check(stopped);
+                verifyPcIdentity108(plan.binding,stopped);
+                plan.vault.restore(); // Recover an existing empty private scope before checking for slot collisions.
+                File dest=pcImportDirectory109(plan.dest);
+                if(PcSaveImport109.occupied(dest,plan.engine,slot))throw new IOException("O slot está ocupado. Nenhum dado foi substituído.");
+                staged=child(dest,".forja-import-"+UUID.randomUUID()+".partial");
+                if(dest.getUsableSpace()<original.length()+16L*1024*1024)throw new IOException("Espaço insuficiente para importar.");
+                long sourceSize=original.length(),sourceModified=original.lastModified();
+                GameTree106.copyFile(original,staged,stopped,null,0,0);
+                if(original.length()!=sourceSize||original.lastModified()!=sourceModified||!sha(original,stopped).equals(sha(staged,stopped)))throw new IOException("Save alterado durante a leitura.");
+                File output=staged;
+                if(PcSaveImport109.vn(plan.engine))PcSaveImport109.renpy(staged,plan.engine,stopped);
+                else if(PcSaveImport109.classic(plan.engine)){
+                    try(InputStream in=new FileInputStream(staged)){if(in.read()!=4||in.read()!=8)throw new IOException("Cabeçalho RGSS inválido.");}
+                }else{
+                    String raw=PcSaveImport109.modernContents(staged,plan.engine,stopped);
+                    PcSaveImport109.jsonBounds(raw);
+                    org.json.JSONTokener tokener=new org.json.JSONTokener(raw);
+                    Object parsed=tokener.nextValue();
+                    if(!(parsed instanceof JSONObject)||tokener.nextClean()!=0)throw new IOException("Save MV/MZ inválido.");
+                    JSONObject contents=(JSONObject)parsed;
+                    // A Forja extra slot can also be copied out under a different name.
+                    // Discard its previous revision, timestamp, label and thumbnail.
+                    if(contents.opt("contents") instanceof String&&contents.opt("revision") instanceof String){
+                        raw=contents.getString("contents");
+                        PcSaveImport109.jsonBounds(raw);
+                        org.json.JSONTokener inner=new org.json.JSONTokener(raw);
+                        Object value=inner.nextValue();
+                        if(!(value instanceof JSONObject)||inner.nextClean()!=0)throw new IOException("Slot Forja inválido.");
+                        contents=(JSONObject)value;
+                    }
+                    for(String key:new String[]{"system","party","map","player"})if(!(contents.opt(key) instanceof JSONObject))throw new IOException("Conteúdo RPG Maker incompleto.");
+                    long now=System.currentTimeMillis();
+                    JSONObject envelope=new JSONObject().put("contents",raw).put("revision",now+"-"+UUID.randomUUID()).put("time",now).put("name","Importado").put("thumb","");
+                    byte[] bytes=envelope.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    if(bytes.length>8*1024*1024)throw new IOException("Save excede o limite do motor.");
+                    converted=child(dest,".forja-import-"+UUID.randomUUID()+".partial");
+                    if(!converted.createNewFile())throw new IOException("Destino temporário ocupado.");
+                    try(FileOutputStream out=new FileOutputStream(converted)){out.write(bytes);out.getFD().sync();}
+                    output=converted;
+                }
+                PcSaveImport109.check(stopped);
+                if(PcSaveImport109.occupied(dest,plan.engine,slot))throw new IOException("O slot ficou ocupado. Arquivo original preservado.");
+                GameTree106.publish(output,child(dest,PcSaveImport109.targetName(plan.engine,slot)),false);
+                published=true;
+                message=PcSaveImport109.vn(plan.engine)?"Save preparado. Abra a VN para concluir a importação no slot escolhido; o progresso não será carregado automaticamente.":"Save importado para o slot "+slot+". Carregue pelo próprio jogo"+(PcSaveImport109.modern(plan.engine)?" (Salvar e carregar do Forja).":".");
+                try{plan.vault.backup();}catch(Exception backup){message+=" Não foi possível confirmar a cópia externa dos dados privados; o arquivo de origem continua preservado.";}
+            }catch(Exception failure){message=published?"Save copiado; confira o slot.":failure instanceof IOException&&failure.getMessage()!=null?failure.getMessage():"Save inválido ou incompatível. O original foi preservado.";}
+            finally{if(staged!=null)staged.delete();if(converted!=null)converted.delete();}
+            final String result=message;
+            activity.runOnUiThread(()->{if(progress.isShowing())progress.dismiss();pcImportMessage109(result);});
         });
     }
     @JavascriptInterface public void sync106(String json,boolean refresh){
@@ -1588,6 +1725,7 @@ public final class ForjaFolders {
         worker.execute(()->{
             try{
                 if(vnPending102.get()!=request)return;
+                if(pcSaveBusy109.get())throw new IOException("Outra operação em andamento");
                 if(rpgPending113.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Outra operação em andamento");
                 if(!vnRuntimeAvailable102())throw new java.io.IOException("Motor VN indisponível neste APK");
                 JSONObject data=new JSONObject(json);
@@ -1883,6 +2021,7 @@ public final class ForjaFolders {
             java.io.File workspace=null;
             try{
                 if(rpgPending113.get()!=request)return;
+                if(pcSaveBusy109.get())throw new IOException("Outra operação em andamento");
                 if(activeExtraction.get()!=null||publicExport84.get()!=null||vnPending102.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Outra operação em andamento");
                 JSONObject data=new JSONObject(json);
                 String id=data.getString("gameId"),source=data.getString("uri"),name=data.getString("name");

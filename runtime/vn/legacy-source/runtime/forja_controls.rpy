@@ -344,6 +344,29 @@ init 999 python:
             return "forja-quick" if str(number) == "7" else "forja-%s" % number
         def _forja_slot_path(name):
             return _forja_os.path.join(_forja_os.environ.get("FORJA_SLOT_DIR") or _forja_os.environ["FORJA_SAVE_DIR"], name + renpy.savegame_suffix)
+        def _forja_apply_imports():
+            if _forja_os.environ.get("FORJA_EXTRACT_ONLY"):
+                return
+            folder = _forja_os.environ.get("FORJA_SLOT_DIR")
+            if not folder or not _forja_os.path.isdir(folder):
+                return
+            for number in range(1, 7):
+                pending = _forja_os.path.join(folder, "forja-import-%s.pending" % number)
+                dest = _forja_slot_path(_forja_slot_name(number))
+                try:
+                    if not _forja_os.path.isfile(pending) or _forja_os.path.islink(pending):
+                        continue
+                    if _forja_os.path.dirname(dest) != folder or _forja_os.path.lexists(dest):
+                        continue
+                    # Atomic publication without overwrite. Same private folder / filesystem.
+                    _forja_os.link(pending, dest)
+                    _forja_os.unlink(pending)
+                except (OSError, IOError):
+                    # Preserve the staged copy to retry; no save is loaded here.
+                    pass
+
+        renpy.game.post_init.append(_forja_apply_imports)
+
         def _forja_slot_revision(name):
             try:
                 info = _forja_os.stat(_forja_slot_path(name))
