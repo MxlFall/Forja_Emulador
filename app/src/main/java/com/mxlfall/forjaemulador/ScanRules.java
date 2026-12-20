@@ -2,6 +2,8 @@ package com.mxlfall.forjaemulador;
 
 import java.io.*;
 import java.util.*;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /**
  * Shared scanning rules used by all discovery modes (general, folder, manual).

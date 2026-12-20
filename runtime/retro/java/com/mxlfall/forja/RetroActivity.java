@@ -29,7 +29,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private RetroSession session;
     private SharedPreferences prefs;
     private String game;
-    private String gameName;
+    String gameName;
     private ResultReceiver completion;
     private boolean disk,n64;
     private static final int BIOS_REQUEST=105;
