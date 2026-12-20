@@ -16,6 +16,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.json.JSONException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -109,15 +110,8 @@ public final class ForjaFolders {
         evaluate("window.ForjaStorage106 && window.ForjaStorage106()");
     }
     private GameVault106 activeVault108;
-    private LiveVault109 liveVault109;
     private File activePending109;
-    private java.util.concurrent.ScheduledFuture<?> liveTask109;
-    private int liveFailures109;
-    private void stopLive109(){
-        liveFailures109=0;
-        if(liveTask109!=null){liveTask109.cancel(false);liveTask109=null;}
-        if(liveVault109!=null){liveVault109.close();liveVault109=null;}
-    }
+    private void stopLive109(){}
     private boolean pendingForCurrentRoot109()throws Exception{
         VaultPending109 pending=new VaultPending109(activity.getFilesDir());
         File[] files=pending.list();
@@ -148,20 +142,6 @@ public final class ForjaFolders {
             }
         }catch(Exception unavailable){warn106();}
     }
-    private void checkpointLive109(){
-        if(closed||rootFreeze109||liveVault109==null||activeVault108==null)return;
-        try{
-            GameVault106 v=activeVault108;
-            if(!LocalGameDiscovery121.within(managed106(),v.home))throw new IOException("Pasta mudou");
-            JSONObject status=liveVault109.tick();
-            if(status!=null){backupEvent109(v.id,v.sha,backupLocation109(v,status).put("live",true));warned106=false;liveFailures109=0;}
-        }catch(Exception retry){
-            // Save is still being written, storage is temporarily unavailable, or
-            // copy verification failed. Keep the journal and retry on the worker.
-            if(++liveFailures109==3&&activeVault108!=null)
-                backupEvent109(activeVault108.id,activeVault108.sha,backupError109());
-        }
-    }
     private final Map<String,GameVault106> linked106=new HashMap<>();
     private String dataName106(String id,String fallback){
         GameVault106 linked=linked106.get(id);
@@ -185,10 +165,11 @@ public final class ForjaFolders {
         String hash=activity.getPreferences(0).getString("game."+key(id),"");
         if(hash.isEmpty()||!hash.equals(data.optString("sha106",hash)))throw new IOException("Escaneie o jogo novamente.");
         File console=console106(data);
+        String displayName=data.optString("name","");
         GameVault106 v=linked106.get(id);
         if(v==null||!v.sha.equals(hash)||!v.home.getParentFile().getParentFile().equals(console)||!v.index.getParentFile().isDirectory()){
             if(linked106.size()>=2000)linked106.clear();
-            v=new GameVault106(activity,console,sys,id,hash,()->closed);
+            v=new GameVault106(activity,console,sys,id,hash,displayName,()->closed);
             linked106.put(id,v);
         }
         return v;
@@ -209,11 +190,6 @@ public final class ForjaFolders {
                 throw new IOException("Identidade do jogo não persistida");
             activePending109=new VaultPending109(activity.getFilesDir()).record(data,managed106(),v);
             activeVault108=v;
-            liveVault109=new LiveVault109(v);
-            // Establish watches before the engine starts, including directories
-            // that will be created later. No save I/O on the UI or emulation thread.
-            checkpointLive109();
-            liveTask109=worker.scheduleWithFixedDelay(this::checkpointLive109,2,2,java.util.concurrent.TimeUnit.SECONDS);
         }catch(Exception unavailable){backupEvent109(data.optString("gameId"),data.optString("sha106"),backupError109());warn106();}
     }
     void returned106(){
@@ -342,7 +318,8 @@ public final class ForjaFolders {
                 File game=resolvePcFolder113(data.getString("uri"),v.sys);
                 String engine;File dest;
                 if("vn".equals(v.sys)){
-                    VnLaunchSource.Plan plan=VnLaunchSource.plan(VnLaunchSource.gameDirectory(game),new File(activity.getFilesDir().getCanonicalFile(),"vn-data"),v.id,data.optString("engine","auto"));
+                    // Use the external vault Saves folder for VN saves, consistent with RPGM.
+                    VnLaunchSource.Plan plan=VnLaunchSource.plan(VnLaunchSource.gameDirectory(game),v.roots.get("pc"),v.id,data.optString("engine","auto"));
                     engine="RenPy"+plan.engine;dest=plan.slots;
                 }else{
                     String type=PcGameValidator.rpg(game);
@@ -1539,8 +1516,8 @@ public final class ForjaFolders {
         void add(LocalGameDiscovery121.Game game)throws Exception{
             if(game==null||!ext.containsKey(game.system))return;
             if(groups.length()>=gameLimit){partial=true;return;}
-            String key=game.system+":"+game.root.getPath();
-            if(seen.add(key)){
+            String key=ScanRules.dedupeKey(game.system,game.root);
+            if(key!=null&&seen.add(key)){
                 if(inspectOnly){if(detected.size()>=gameLimit){partial=true;return;}detected.add(game);return;}
                 JSONObject group=localGroup121(game,roots);
                 partial|=group.optBoolean("incomplete106");
@@ -1560,13 +1537,28 @@ public final class ForjaFolders {
                 reportScan107(job,job.phase,false);
             }
             JSONArray batch=new JSONArray();
+            // Identity-based reconciliation: map SHA to the first group seen.
+            // Later duplicates with the same identity are merged, preserving
+            // user data (favorites, custom names, covers) from all duplicates.
+            Map<String,JSONObject> byIdentity=new LinkedHashMap<>();
             for(LocalGameDiscovery121.Game game:detected){
                 if(stopped106()||groups.length()>=gameLimit){partial=true;break;}
                 try{
                     JSONObject group=localGroup121(game,roots);
                     partial|=group.optBoolean("incomplete106");
+                    String sha=group.optString("sha106","");
+                    if(sha.matches("[0-9a-f]{64}")){
+                        String ikey=ScanRules.identityKey(game.system,sha);
+                        JSONObject existing=byIdentity.get(ikey);
+                        if(existing!=null){
+                            // Duplicate identity: merge user data, keep first entry.
+                            mergeDuplicateGroups(existing,group);
+                            continue;
+                        }
+                        byIdentity.put(ikey,group);
+                    }
                     groups.put(group);
-                    if(group.optString("sha106").matches("[0-9a-f]{64}"))batch.put(group);
+                    if(sha.matches("[0-9a-f]{64}"))batch.put(group);
                 }catch(java.io.InterruptedIOException cancelled){throw cancelled;}
                 catch(Exception unavailable){partial=true;}
                 if(job!=null){
@@ -1587,6 +1579,28 @@ public final class ForjaFolders {
                 reportScan107(job,job.phase,false);
             }
         }
+
+        /** Merge user-editable fields from a duplicate group into the primary. */
+        private void mergeDuplicateGroups(JSONObject primary,JSONObject duplicate)throws JSONException{
+            // Preserve favorites and custom names from the duplicate.
+            if(duplicate.optBoolean("favorite",false))primary.put("favorite",true);
+            String dupName=duplicate.optString("name","");
+            String primName=primary.optString("name","");
+            // If the duplicate has a custom name and primary does not, keep it.
+            if(!dupName.isEmpty()&&!dupName.equals(primName)&&primName.equals(duplicate.optString("filename",""))){
+                primary.put("name",dupName);
+            }
+            // Merge aliases so the duplicate path is recognized as the same game.
+            String dupUri=duplicate.optString("uri","");
+            String primUri=primary.optString("uri","");
+            if(!dupUri.isEmpty()&&!dupUri.equals(primUri)){
+                JSONArray aliases=primary.optJSONArray("aliases106");
+                if(aliases==null){aliases=new JSONArray();primary.put("aliases106",aliases);}
+                boolean found=false;
+                for(int i=0;i<aliases.length();i++)if(dupUri.equals(aliases.optString(i,""))) {found=true;break;}
+                if(!found)aliases.put(dupUri);
+            }
+        }
         void walk(java.io.File folder,int depth,boolean storageRoot)throws Exception{
             if(stopped106()||depth>60||groups.length()>=gameLimit){partial=true;return;}
             if(!LocalGameDiscovery121.safe(folder)||!folder.isDirectory())return;
@@ -1601,7 +1615,7 @@ public final class ForjaFolders {
             for(java.io.File entry:entries){
                 // Entries in this directory have already been charged to the budget.
                 if(stopped106()||groups.length()>=gameLimit){partial=true;return;}
-                if(!LocalGameDiscovery121.safe(entry)||LocalGameDiscovery121.ignored(entry))continue;
+                if(!LocalGameDiscovery121.safe(entry)||ScanRules.ignored(entry))continue;
                 if(entry.isDirectory()){
                     if(storageRoot&&entry.getName().equalsIgnoreCase("Android"))continue;
                     try{walk(entry,depth+1,false);}
@@ -2255,6 +2269,13 @@ public final class ForjaFolders {
         if(closed||activeExtraction.get()!=null||publicExport84.get()!=null)throw new java.io.IOException("Operação de arquivos em andamento");
         String id=data.getString("gameId"),source=data.getString("uri"),choice=data.optString("engine","auto");
         if(!"vn".equals(data.getString("system"))||!id.equals("saf53:vn:"+source)||id.length()>4096)throw new SecurityException("Identidade VN inválida");
+        // Use the external vault Saves folder for VN saves.
+        java.io.File externalRoot=null;
+        try{
+            GameVault106 v=vault106(data);
+            externalRoot=v.roots.get("pc");
+        }catch(Exception ignored){}
+        if(externalRoot==null)externalRoot=new java.io.File(activity.getFilesDir(),"vn-data");
         java.io.File game;
         String token=data.optString("root","");
         if(!token.isEmpty()){
@@ -2267,7 +2288,7 @@ public final class ForjaFolders {
             String hash=owner.optString("treeHash83","");
             if(cancelled.getAsBoolean()||!hash.matches("[0-9a-f]{64}"))throw new java.io.IOException("Cópia VN inválida");
             game=VnLaunchSource.archiveDirectory(root,member);
-            VnLaunchSource.Plan original=VnLaunchSource.plan(game,new java.io.File(activity.getFilesDir(),"vn-data"),id,choice);
+            VnLaunchSource.Plan original=VnLaunchSource.plan(game,externalRoot,id,choice);
             java.io.File writable=VnWorkspace103.prepare(root,game,hash,cancelled);
             return VnLaunchSource.working(original,writable);
         }else{
@@ -2275,7 +2296,7 @@ public final class ForjaFolders {
 
         }
         if(cancelled.getAsBoolean()||game==null)throw new java.io.IOException("Arquivos-base VN ausentes");
-        return VnLaunchSource.plan(game,new java.io.File(activity.getFilesDir(),"vn-data"),id,choice);
+        return VnLaunchSource.plan(game,externalRoot,id,choice);
     }
 
     private java.io.File resolvePcFolder113(String source,String platform)throws Exception{
@@ -2342,6 +2363,7 @@ public final class ForjaFolders {
                 evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(cart.hash)+")");
                 android.content.Intent intent=new android.content.Intent().setClassName(activity,RETRO)
                     .putExtra("system",system).putExtra("id",id).putExtra("sha",cart.hash)
+                    .putExtra("name",data.optString("name",cart.title))
                     .putExtra("vault109",activeVault108==null?null:activeVault108.home.getAbsolutePath())
                     .putExtra("rom",cart.file.getPath()).putExtra("capture",vnCaptureDir104())
                     .putExtra("forja_universal112",data.optBoolean("universal"))

@@ -1,6 +1,13 @@
 # Forja — Registro de defeitos e testes de regressão
 
-Atualizado em 19/12/2026. Testes físicos relatados com 1.0.8 no segundo aparelho. Desenvolvimento em forja/update-109. Motores GB/GBC/GBA em branch vibe/gb-gba-engines.
+Atualizado em 20/12/2026. Testes físicos relatados com 1.0.8 no segundo aparelho. Desenvolvimento em vibe/storage-restructure (PR #9).
+
+## Correções GB/GBC/GBA (20/12/2026)
+
+- **GBA entry point byte order:** `Cartridge105.inspect()` usava `readInt()` (big-endian) para validar a instruction ARM do entry point GBA. GBA é little-endian. Corrigido com `Integer.reverseBytes()`. Sem esta correção, ROMs GBA válidas eram rejeitadas.
+- **Engine incorreto no scan:** `forja-start.js` atribuía `Snes9x` como engine padrão para todos os systems cartridge (gb, gbc, gba recebiam engine errado). Corrigido para atribuir engines corretos por system.
+- **Listing de cores GB/GBC/GBA:** `forja-start.js` listava `mGBA, VBA` como cores, mas os motores integrados são gambatte (GB/GBC) e beetle-gba (GBA). Listing corrigida.
+- **Fechamento do GB:** causa provável era ROM inválida passando na validação (relacionada ao bug de byte order). Validação corrigida. Confirmação depende de teste em aparelho físico.
 
 ## Regra de revisão transversal (19/12/2026)
 

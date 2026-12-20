@@ -61,9 +61,11 @@ final class RetroSession {
     private final File cart;
     private final String system;
     private final boolean n64,gb,gba;
+    private final String gameName;
     RetroSession(RetroActivity a,SurfaceHolder surface){
         host=a;holder=surface;system=a.system;n64="n64".equals(system);
         gb="gb".equals(system)||"gbc".equals(system);gba="gba".equals(system);
+        gameName=a.gameName;
         cart=new File(a.getIntent().getStringExtra("rom"));
         thread.start();worker=new Handler(thread.getLooper());
     }
@@ -86,12 +88,22 @@ final class RetroSession {
                     java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
                     byte[] buf=new byte[4096];int n;
                     while((n=in.read(buf))!=-1)bytes.write(buf,0,n);
-                    JSONObject row=new JSONObject(bytes.toString("UTF-8")).getJSONObject(system);
+                    String sourceKey="gbc".equals(system)?"gb":system;
+                    JSONObject row=new JSONObject(bytes.toString("UTF-8")).getJSONObject(sourceKey);
                     version=row.getString("repo")+"@"+row.getString("revision");
                 }
                 report=system+" "+version+" "+abi;
                 ForjaDiagnostics116.begin(host,system,report);
-                File root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
+                // Use the external game vault folder for saves when available.
+                // Fall back to private storage if vault path is not provided.
+                String vaultPath=host.getIntent().getStringExtra("vault109");
+                File root;
+                if(vaultPath!=null&&!vaultPath.isEmpty()){
+                    File vault=new File(vaultPath);
+                    File savesDir=new File(vault,"Saves");
+                    if(!savesDir.isDirectory()&&!savesDir.mkdirs())root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
+                    else root=savesDir;
+                }else root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
                 saves=new RetroSaves(root,sha,version+"/"+abi+(n64?"/ram"+palette:""));
                 RetroNative.open(n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
                 opened=true;
@@ -235,8 +247,22 @@ final class RetroSession {
         String path=host.getIntent().getStringExtra("capture");
         File dir=path==null||path.isEmpty()?new File(host.getExternalFilesDir(null),"- Capturas de Tela"):new File(path);
         if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException();
-        File image=new File(dir,system+"-"+System.currentTimeMillis()+".png");
-        RetroSaves.atomic(image,out->{if(!frame.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException();});
+        // Sanitize the game name for use in a file name.
+        String safeName=gameName==null?system:gameName.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]","_").trim();
+        if(safeName.isEmpty())safeName=system;
+        if(safeName.length()>80)safeName=safeName.substring(0,80);
+        // Find the next available capture number for this game.
+        int num=1;
+        String base=safeName+" - captura ";
+        while(true){
+            File image=new File(dir,String.format(Locale.ROOT,"%s%03d.png",base,num));
+            if(!image.exists()){
+                RetroSaves.atomic(image,out->{if(!frame.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException();});
+                return;
+            }
+            num++;
+            if(num>9999)throw new IOException("Muitas capturas para este jogo.");
+        }
     }
     private void flush(){
         if(ready)try{saves.battery(false);}catch(Exception e){host.notice("Não foi possível gravar a memória do cartucho.");}

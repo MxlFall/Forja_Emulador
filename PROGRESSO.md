@@ -1,5 +1,21 @@
 # Forja — Progresso e continuidade
 
+## Restructure de storage e correções GB/GBC/GBA · branch vibe/storage-restructure · PR #9
+
+- **Storage externo direto:** `GameVault106` cria pastas do jogo com nome legível (`Saves`, `Slots`, `Confs`, `Controles`, `Traduções`, `Capas`) dentro de `- Dados dos Jogos`. Roots dos motores apontam para essas pastas externas. `LiveVault109` removido (motores têm auto-save embutido). `backup()`/`restore()` são no-ops — dados já estão externos.
+- **Varredura unificada:** `ScanRules.java` centraliza regras de reconhecimento. Deduplicação por caminho canônico e por identidade SHA-256, com merge preservando favoritos, nomes customizados e capas.
+- **Correções GB/GBC/GBA:**
+  - `Cartridge105.java`: corrige ordem de bytes no entry point GBA (`readInt()` lê big-endian, GBA é little-endian — usar `Integer.reverseBytes`).
+  - `forja-start.js`: corrige engine padrão que atribuía `Snes9x` a todos os systems cartridge. Agora: nes→FCEUmm, snes→Snes9x, n64→Mupen64Plus-Next, gb/gbc→gambatte, gba→beetle-gba.
+  - `forja-start.js`: listing de cores GB/GBC/GBA corrigida para refletir motores reais.
+- **Catálogo ROM:** arquivo `metadata/rom-catalog-v1.tsv` criado com header apenas. Parser `RomCatalog108` já existente; sistema usa metadados internos das ROMs até haver dados licenciados.
+- **Correções Concrete (vistoria independente 20/12):**
+  - `RetroSession.java`: `gbc` agora busca entrada `gb` no `sources.json` (gambatte serve para GB e GBC). Evita `JSONException` que fechava o GB/GBC.
+  - `GameVault106.java`: profiles de controles movidos para pasta externa `Controles/` do jogo (antes em storage privado `files/control-profiles`).
+  - **Atualizar biblioteca:** agora escaneia a pasta Forja primeiro (descobre novos jogos) e depois atualiza metadados/capas/reconcilia duplicatas.
+- **CI:** verde em [50674152753](https://github.com/MxlFall/Forja_Emulador/actions/runs/50674152753) após revert da remoção de funções duplicadas (quebrava inicialização por hoisting).
+- **Pendências:** teste em aparelho físico dos motores GB/GBC/GBA (execução, vídeo, áudio, controles, saves), gravação effective pelos motores nas pastas externas, recessamento após reinstalação.
+
 ## 1.0.9 · Desenvolvimento em forja/update-109
 
 Base 1.0.8 (6d0b445). Manter a versão assinada até autorização para outro APK. Consultar REGRESSOES.md antes de avançar. A partir de 19/12, todo defeito relatado será investigado em todos os motores/plataformas em que a função se aplica. Registrar evidência e cobertura por motor, distinguindo teste isolado, integração Android e confirmação física.

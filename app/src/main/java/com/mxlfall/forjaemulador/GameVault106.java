@@ -13,7 +13,7 @@ import static com.mxlfall.forjaemulador.GameTree106.*;
  * the source changes URI. Never derive a private destination from a manifest. */
 final class GameVault106 {
     final File home,conf,covers;
-    final String sys,id,sha,owner;
+    final String sys,id,sha,owner,displayName;
     final Context ctx;
     final BooleanSupplier stop;
     final Map<String,File> roots=new LinkedHashMap<>();
@@ -30,8 +30,20 @@ final class GameVault106 {
         if(b.length>4194304)throw new IOException("Índice muito grande");
         atomic(f,b);
     }
+    /** Sanitize a display name for use as a directory name. */
+    private static String safeDirName(String name){
+        if(name==null)return "";
+        String cleaned=name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]","_").trim();
+        if(cleaned.isEmpty()||cleaned.equals(".")||cleaned.equals(".."))return "Jogo";
+        if(cleaned.length()>100)cleaned=cleaned.substring(0,100);
+        return cleaned;
+    }
     GameVault106(Context c,File console,String system,String gameId,String hash,BooleanSupplier cancel)throws Exception{
+        this(c,console,system,gameId,hash,null,cancel);
+    }
+    GameVault106(Context c,File console,String system,String gameId,String hash,String displayName,BooleanSupplier cancel)throws Exception{
         ctx=c;sys=system;id=gameId;sha=hash;stop=cancel;
+        this.displayName=safeDirName(displayName);
         if(!sys.matches("[a-z0-9]{1,16}")||!id.startsWith("saf53:"+sys+":content://")||!sha.matches("[0-9a-f]{64}"))throw new IOException();
         File data=directory(console,DATA);
         String legacy="Jogo-"+key(sys+"\n"+id);
@@ -40,7 +52,7 @@ final class GameVault106 {
         if(dirs==null||dirs.length>6000)throw new IOException();
         for(File f:dirs){
             check(stop);
-            if(!f.getName().matches("Jogo-[a-f0-9]{64}")||!LocalGameDiscovery121.safe(f)||!f.isDirectory())continue;
+            if(!LocalGameDiscovery121.safe(f)||!f.isDirectory())continue;
             File binding=VnLaunchSource.within(f,"Confs/identidade.json");
             if(!binding.exists())continue;
             JSONObject b=read(binding);
@@ -49,9 +61,43 @@ final class GameVault106 {
                 match=f;
             }else if(f.equals(preferred))preferred=child(data,"Jogo-"+key(sys+"\n"+id+"\n"+sha));
         }
-        home=directory(data,(match==null?preferred:match).getName());
+        // Determine the target directory name: prefer displayName, fall back to legacy hash name.
+        String targetName=this.displayName.isEmpty()?null:this.displayName;
+        File targetDir=targetName!=null?child(data,targetName):null;
+        // If we found an existing vault by identity, migrate it to the display name if needed.
+        if(match!=null&&targetDir!=null&&!match.getName().equals(targetName)){
+            // Check if target already exists with different identity.
+            if(targetDir.exists()){
+                File existingBinding=VnLaunchSource.within(targetDir,"Confs/identidade.json");
+                if(existingBinding.exists()){
+                    JSONObject existing=read(existingBinding);
+                    if(!sha.equals(existing.optString("sha256"))||!sys.equals(existing.optString("system"))){
+                        // Conflict: target name belongs to a different game. Fall back to hashed name.
+                        targetDir=null;
+                    }
+                }else{
+                    // Target exists but has no identity binding - could be a conflict. Be safe.
+                    targetDir=null;
+                }
+            }
+            if(targetDir!=null&&!targetDir.exists()){
+                // Rename the existing vault directory to the display name.
+                if(!match.renameTo(targetDir))throw new IOException("Não foi possível renomear pasta do jogo");
+                match=targetDir;
+            }
+        }
+        if(match==null&&targetDir!=null&&targetDir.exists()){
+            // Target exists - check if it belongs to this game.
+            File binding=VnLaunchSource.within(targetDir,"Confs/identidade.json");
+            if(binding.exists()){
+                JSONObject b=read(binding);
+                if(sys.equals(b.optString("system"))&&sha.equals(b.optString("sha256")))match=targetDir;
+            }
+        }
+        home=directory(data,match!=null?match.getName():(targetName!=null?targetName:preferred.getName()));
         conf=directory(home,"Confs");covers=directory(home,"Capas");
         directory(home,"Saves");directory(home,"Slots");
+        directory(home,"Controles");directory(home,"Traduções");
         File binding=child(conf,"identidade.json");
         JSONObject b=read(binding);
         if(b.length()>0&&(!sha.equals(b.optString("sha256"))||!sys.equals(b.optString("system"))))throw new IOException("Conflito de versões");
@@ -61,7 +107,7 @@ final class GameVault106 {
         if(aliases==null)aliases=new JSONObject();
         if(!aliases.has(key(id))){
             aliases.put(key(id),id);
-            write(binding,b.put("system",sys).put("sha256",sha).put("owner",owner).put("aliases",aliases));
+            write(binding,b.put("system",sys).put("sha256",sha).put("owner",owner).put("aliases",aliases).put("displayName",this.displayName));
         }
         for(Iterator<String> it=aliases.keys();it.hasNext();){
             String name=it.next(),value=aliases.getString(name);
@@ -71,18 +117,23 @@ final class GameVault106 {
         String uri=id.substring(("saf53:"+sys+":").length());
         // Android aliases /data/user/0 and /data/data. Resolve the trusted root once.
         File files=c.getFilesDir().getCanonicalFile();
+        // Roots point to subfolders in the external game folder for persistent storage.
+        // This ensures saves are written directly to the user-visible external storage.
         if(sys.equals("vn")||sys.equals("rpgm")){
-            String digest=key(sys+"\n"+(sys.equals("vn")?id:uri));
-            roots.put("pc",new File(files,sys+"-data/"+digest));
-            roots.put("text",new File(files,"translation-data/"+sys+"/"+key(sys+"\n"+uri)));
+            // PC games: engine data goes to external Saves folder with engine subfolders.
+            File pcRoot=directory(home,"Saves");
+            roots.put("pc",pcRoot);
+            roots.put("text",directory(home,"Traduções"));
             controls.add(key(uri));
             for(String name:new String[]{"Visual Novel","RPG Maker XP","RPG Maker VX","RPG Maker VX Ace","RPG Maker"})
                 controls.add(UUID.nameUUIDFromBytes((name+"\n"+uri).getBytes(UTF_8)).toString());
         }else if(Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(sys)){
-            roots.put("cart",new File(files,"cartridges/"+sys+"/"+sha));
+            // Cartridges: battery saves and slots go to external Saves/Slots folders.
+            roots.put("cart",directory(home,"Saves"));
             controls.add(UUID.nameUUIDFromBytes((sys+"\n"+id).getBytes(UTF_8)).toString());
         }
-        roots.put("profiles",new File(files,"control-profiles"));
+        // Control profiles go to the external Controles folder of the game.
+        roots.put("profiles",directory(home,"Controles"));
     }
     String bucket(String scope,String rel){
         if(scope.equals("profiles"))return "Confs";
@@ -356,18 +407,8 @@ final class GameVault106 {
         return new JSONObject();
     }
     void restore()throws Exception{
-        JSONObject doc=restoreManifest108(false);
-        if(doc.length()==0)return;
-        JSONArray list=doc.getJSONArray("files");
-        for(Map.Entry<String,File> root:roots.entrySet()){
-            String scope=root.getKey();File target=root.getValue();
-            if(sys.equals("vn")&&scope.equals("pc")&&occupied108(scope,target)){
-                for(String engine:new String[]{"RenPy7","RenPy8"})restoreScope108(list,scope,child(target,engine),engine+"/");
-            }else restoreScope108(list,scope,target,"");
-        }
-        // Restore preferences only after file restoration has completed.
-        JSONObject settings=doc.optJSONObject("controls");
-        if(settings!=null)preferences(settings,true);
+        // Data is already stored externally in the game folder. No restore needed.
+        // Preferences are read directly from disk by the engines.
         aliasProfiles();
     }
     /** Report the contents of the protected external copy separately from
@@ -417,102 +458,8 @@ final class GameVault106 {
     JSONObject backup()throws Exception{return backup109(null);}
     JSONObject backup109(String snapshot)throws Exception{return backup109(snapshot,()->true);}
     JSONObject backup109(String snapshot,BooleanSupplier stable)throws Exception{
-        JSONArray list=new JSONArray();JSONObject controls=new JSONObject();
-        // Never rotate a malformed or incomplete current generation over a good prior.
-        // Verify the fallback before publishing a new index, including occupied scopes.
-        JSONObject previous=restoreManifest108(true);
-        JSONArray oldFiles=sha.equals(previous.optString("sha256"))?previous.optJSONArray("files"):null;
-        JSONObject oldControls=sha.equals(previous.optString("sha256"))?previous.optJSONObject("controls"):null;
-        if(oldControls!=null)for(Iterator<String> it=oldControls.keys();it.hasNext();){
-            String k=it.next();controls.put(k,oldControls.get(k));
-        }
-        preferences(controls,false);
-        Set<String> populated=new HashSet<>();
-        List<File> newBlobs=new ArrayList<>();
-        for(Map.Entry<String,File> root:roots.entrySet()){
-            if(!root.getValue().isDirectory())continue;
-            GameTree106 tree=new GameTree106(root.getValue(),stop);
-            for(File src:tree.items)if(src.isFile()){
-                String scope=root.getKey(),rel=tree.relative(src);
-                if(!capturable109(scope,rel))continue;
-                String hash=sha(src,stop);
-                File dir=directory(home,bucket(scope,rel)),dst=child(dir,hash+".data");
-                if(!dst.exists()){
-                    File stage=child(dir,".forja-"+UUID.randomUUID());
-                    try{
-                        copyFile(src,stage,stop,null,0,0);
-                        if(!hash.equals(sha(stage,stop)))throw new IOException("Dados em uso");
-                        publish(stage,dst,false);newBlobs.add(dst);
-                    }finally{stage.delete();}
-                }else if(!hash.equals(sha(dst,stop)))throw new IOException("Cópia externa danificada");
-                list.put(new JSONObject().put("scope",scope).put("path",rel).put("hash",hash));
-                populated.add(generation108(scope,rel));
-            }
-        }
-        // Missing private scopes can mean app data was cleared or restoration was
-        // incomplete. Do not publish an empty replacement for their last backup.
-        if(oldFiles!=null)for(int i=0;i<oldFiles.length();i++){
-            JSONObject item=oldFiles.getJSONObject(i);
-            String scope=item.getString("scope");
-            if(!populated.contains(generation108(scope,item.getString("path")))&&roots.containsKey(scope))list.put(item);
-        }
-        if(snapshot!=null&&(!snapshot.equals(snapshot109(null))||!stable.getAsBoolean())){
-            // These blobs were created by this unpublished attempt alone.
-            for(File blob:newBlobs)blob.delete();
-            throw new IOException("Dados mudaram durante a cópia");
-        }
-        if(list.length()==0&&controls.length()==0)return summary109(new JSONObject(),"empty");
-        JSONObject next=new JSONObject().put("sha256",sha).put("files",list).put("controls",controls);
-        // If a nonempty scope lost individual files, retain one protected
-        // pre-loss generation for recovery instead of discarding its blobs.
-        File recovery=child(conf,"recuperacao.json");
-        if(oldFiles!=null&&!recovery.exists()){
-            Set<String> paths=new HashSet<>();
-            for(int i=0;i<list.length();i++){
-                JSONObject item=list.getJSONObject(i);
-                paths.add(item.getString("scope")+"\n"+item.getString("path"));
-            }
-            for(int i=0;i<oldFiles.length();i++){
-                JSONObject item=oldFiles.getJSONObject(i);
-                if(!paths.contains(item.getString("scope")+"\n"+item.getString("path"))){
-                    write(recovery,previous);break;
-                }
-            }
-        }
-        File prior=child(conf,"anterior.json");
-        // A valid fallback must be republished even when its contents did not change.
-        JSONObject current=new JSONObject(),old=new JSONObject();
-        boolean safeCleanup=true;
-        try{current=read(index);}catch(Exception invalid){safeCleanup=false;}
-        try{old=read(prior);}catch(Exception invalid){safeCleanup=false;}
-        if(!previous.toString().equals(current.toString()))safeCleanup=false;
-        if(safeCleanup&&previous.toString().equals(next.toString()))return summary109(next,"verified");
-        if(previous.length()>0)write(prior,previous);
-        write(index,next);
-        // Only retire blobs owned by our now obsolete generation, after both
-        // newer manifests have been published. Never traverse unknown files.
-        if(safeCleanup&&sha.equals(old.optString("sha256"))&&old.optJSONArray("files")!=null){
-            Set<String> keep=new HashSet<>();
-            JSONObject protectedCopy;
-            try{protectedCopy=read(recovery);}catch(Exception invalid){return summary109(next,"verified");}
-            // If the protected manifest is not understood, do not retire any blobs.
-            if(protectedCopy.length()>0&&(!sha.equals(protectedCopy.optString("sha256"))||protectedCopy.optJSONArray("files")==null))return summary109(next,"verified");
-            for(JSONObject active:new JSONObject[]{next,previous,protectedCopy}){
-                if(!sha.equals(active.optString("sha256"))||active.optJSONArray("files")==null)continue;
-                JSONArray files=active.getJSONArray("files");
-                for(int i=0;i<files.length();i++)keep.add(files.getJSONObject(i).getString("hash"));
-            }
-            JSONArray expired=old.optJSONArray("files");
-            for(int i=0;i<expired.length();i++){
-                JSONObject entry=expired.getJSONObject(i);
-                String digest=entry.getString("hash");
-                if(!digest.matches("[a-f0-9]{64}")||keep.contains(digest))continue;
-                String scope=entry.getString("scope"),path=entry.getString("path");
-                if(!roots.containsKey(scope)||!allowed(scope,path))continue;
-                File file=child(directory(home,bucket(scope,path)),digest+".data");
-                if(file.isFile()&&sha(file,stop).equals(digest))file.delete();
-            }
-        }
-        return summary109(next,"verified");
+        // Data is already stored externally in the game folder (Saves, Slots, Traduções).
+        // No blob copying needed. Just return a summary of the external contents.
+        return summary109(new JSONObject(),"external");
     }
 }
