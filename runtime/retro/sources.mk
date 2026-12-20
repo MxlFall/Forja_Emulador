@@ -17,7 +17,7 @@ NEED_BLIP = 1
 NEED_STEREO_SOUND = 1
 NEED_CRC32 = 0
 include $(SRC)/Makefile.common
-FLAGS := $(INCFLAGS) -D__LIBRETRO__ -DHAVE_STRINGS_H
+FLAGS += $(INCFLAGS) -D__LIBRETRO__ -DHAVE_STRINGS_H
 else
 CORE_DIR := $(SRC)
 include $(SRC)/libretro/Makefile.common
