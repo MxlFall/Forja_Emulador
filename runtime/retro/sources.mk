@@ -5,7 +5,7 @@ HAVE_NTSC := 1
 include $(SRC)/Makefile.common
 FLAGS := $(INCFLAGS) $(COREDEFINES) -DPSS_STYLE=1
 else ifeq ($(CORE),gb)
-CORE_DIR := $(SRC)/libgambatte
+CORE_DIR := $(SRC)/libgambatte/src
 include $(SRC)/Makefile.common
 FLAGS := $(INCFLAGS) -D__LIBRETRO__ -DHAVE_STRINGS_H
 else ifeq ($(CORE),gba)
