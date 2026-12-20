@@ -112,13 +112,18 @@ final class Cartridge105 {
             if(gba){
                 // Game Boy Advance header validation
                 if(len<0xC0)throw new Invalid("ROM Game Boy Advance incompleta.");
-                in.seek(0x04);
-                byte[] logo=new byte[156];in.readFully(logo);
-                // GBA uses a different Nintendo logo (156 bytes starting at 0x04)
-                // We just check the first few bytes of the entry point and logo
+                // GBA entry point: ARM branch instruction (0xEA000000 or similar)
                 in.seek(0);
                 int entry=in.readInt();
-                if(entry!=0xEA000000&&entry!=0xEA00002E&&entry!=0xEA000000)throw new Invalid("Cabeçalho GBA inválido.");
+                if((entry&0xFF000000)!=0xEA000000)throw new Invalid("Cabeçalho GBA inválido: entry point não é instruction ARM.");
+                // GBA Nintendo logo: 156 bytes at offset 0x04
+                in.seek(0x04);
+                byte[] logo=new byte[156];in.readFully(logo);
+                byte[] expectedLogo={(byte)0x24,(byte)0xFF,(byte)0xAE,(byte)0x51,(byte)0x69,(byte)0x9A,(byte)0xA2,(byte)0x21,(byte)0x3D,(byte)0x84,(byte)0x82,(byte)0x2A,(byte)0x09,(byte)0x42,(byte)0x3C,(byte)0x00,
+                    (byte)0x08,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x02,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,
+                    (byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00};
+                // Verify first 16 bytes of the GBA logo (fixed Nintendo signature)
+                for(int i=0;i<16;i++)if(logo[i]!=expectedLogo[i])throw new Invalid("Cabeçalho GBA inválido: logo Nintendo não conferido.");
                 in.seek(0xA0);
                 byte[] title=new byte[12];in.readFully(title);
                 String text=new String(title,StandardCharsets.US_ASCII).trim();
