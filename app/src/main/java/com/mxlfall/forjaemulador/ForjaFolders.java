@@ -317,7 +317,8 @@ public final class ForjaFolders {
                 File game=resolvePcFolder113(data.getString("uri"),v.sys);
                 String engine;File dest;
                 if("vn".equals(v.sys)){
-                    VnLaunchSource.Plan plan=VnLaunchSource.plan(VnLaunchSource.gameDirectory(game),new File(activity.getFilesDir().getCanonicalFile(),"vn-data"),v.id,data.optString("engine","auto"));
+                    // Use the external vault Saves folder for VN saves, consistent with RPGM.
+                    VnLaunchSource.Plan plan=VnLaunchSource.plan(VnLaunchSource.gameDirectory(game),v.roots.get("pc"),v.id,data.optString("engine","auto"));
                     engine="RenPy"+plan.engine;dest=plan.slots;
                 }else{
                     String type=PcGameValidator.rpg(game);
@@ -2267,6 +2268,13 @@ public final class ForjaFolders {
         if(closed||activeExtraction.get()!=null||publicExport84.get()!=null)throw new java.io.IOException("Operação de arquivos em andamento");
         String id=data.getString("gameId"),source=data.getString("uri"),choice=data.optString("engine","auto");
         if(!"vn".equals(data.getString("system"))||!id.equals("saf53:vn:"+source)||id.length()>4096)throw new SecurityException("Identidade VN inválida");
+        // Use the external vault Saves folder for VN saves.
+        java.io.File externalRoot=null;
+        try{
+            GameVault106 v=vault106(data);
+            externalRoot=v.roots.get("pc");
+        }catch(Exception ignored){}
+        if(externalRoot==null)externalRoot=new java.io.File(activity.getFilesDir(),"vn-data");
         java.io.File game;
         String token=data.optString("root","");
         if(!token.isEmpty()){
@@ -2279,7 +2287,7 @@ public final class ForjaFolders {
             String hash=owner.optString("treeHash83","");
             if(cancelled.getAsBoolean()||!hash.matches("[0-9a-f]{64}"))throw new java.io.IOException("Cópia VN inválida");
             game=VnLaunchSource.archiveDirectory(root,member);
-            VnLaunchSource.Plan original=VnLaunchSource.plan(game,new java.io.File(activity.getFilesDir(),"vn-data"),id,choice);
+            VnLaunchSource.Plan original=VnLaunchSource.plan(game,externalRoot,id,choice);
             java.io.File writable=VnWorkspace103.prepare(root,game,hash,cancelled);
             return VnLaunchSource.working(original,writable);
         }else{
@@ -2287,7 +2295,7 @@ public final class ForjaFolders {
 
         }
         if(cancelled.getAsBoolean()||game==null)throw new java.io.IOException("Arquivos-base VN ausentes");
-        return VnLaunchSource.plan(game,new java.io.File(activity.getFilesDir(),"vn-data"),id,choice);
+        return VnLaunchSource.plan(game,externalRoot,id,choice);
     }
 
     private java.io.File resolvePcFolder113(String source,String platform)throws Exception{
