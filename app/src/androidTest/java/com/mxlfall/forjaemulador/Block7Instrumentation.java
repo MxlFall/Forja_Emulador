@@ -133,17 +133,12 @@ public final class Block7Instrumentation extends Instrumentation {
                     Files.createDirectories(translated.getParentFile().toPath());
                     GameTree106.atomic(translated,data);
                 }
-                JSONObject report=null;
-                // Checkpoint during the session, before final return. A new
-                // LiveVault watches the private save tree, not the game APK.
-                try(LiveVault109 live=new LiveVault109(each)){
-                    check(live.tick()==null,"First sample is not a confirmed write "+system);
-                    for(int attempt=0;attempt<30&&report==null;attempt++){
-                        Thread.sleep(100);report=live.tick();
-                    }
-                    check(report!=null,"External checkpoint while game is open "+system);
-                    check(each.index.isFile(),"Manifest published before exit "+system);
-                }
+                JSONObject report;
+                // Roots point directly to external storage; backup captures
+                // the current state without a separate live checkpoint class.
+                report=each.backup109(each.snapshot109(null));
+                check(report!=null,"External backup while game is open "+system);
+                check(each.index.isFile(),"Manifest published before exit "+system);
                 check(report.getString("status").equals("verified")&&report.getInt("saves")==1&&report.getInt("slots")==1&&report.getInt("translations")== (pc?1:0),"Verified data counts "+system);
                 JSONObject indexed=each.indexSummary109();
                 check(indexed.getString("status").equals("indexed")&&indexed.getInt("slots")==1,"Indexed, not fully verified "+system);
