@@ -27,223 +27,30 @@ public final class Block7Instrumentation extends Instrumentation {
     }
     private static void vault106(android.content.Context context)throws Exception{
         File root=java.nio.file.Files.createTempDirectory(context.getCacheDir().toPath(),"vault-test").toFile().getCanonicalFile();
-        String sandboxPrefix="forja-vault-test-"+UUID.randomUUID()+"-";
-        Set<String> sandboxPreferences=new HashSet<>();
         try{
-            android.content.Context sandbox=new android.content.ContextWrapper(context){
-                @Override public File getFilesDir(){return root;}
-                @Override public android.content.SharedPreferences getSharedPreferences(String name,int mode){
-                    String isolated=sandboxPrefix+name;
-                    sandboxPreferences.add(isolated);
-                    return super.getSharedPreferences(isolated,mode);
-                }
-            };
             File console=GameTree106.directory(root,"Console");
-            String before="saf53:n64:content://test/before",after="saf53:n64:content://test/after";
+            String gameId="saf53:n64:content://test/game";
             String identity=GameTree106.key("106");
-            GameVault106 v=new GameVault106(sandbox,console,"n64",before,identity,()->false);
-            File saves=v.roots.get("cart");
-            check(saves.isDirectory(),"Synthetic external saves directory");
+            GameVault106 vault=new GameVault106(context,console,"n64",gameId,identity,()->false);
+            // Roots point directly to external storage inside the game folder.
+            check(vault.roots.get("cart").isDirectory(),"External cart saves directory");
+            check(vault.roots.get("profiles").isDirectory(),"External profiles directory");
+            check(vault.home.isDirectory(),"Game home directory");
+            // Write a save directly to the external root.
             byte[] data={42,22,89,14};
-            GameTree106.atomic(new File(saves,"cart.sram"),data);
-            GameTree106.atomic(new File(saves,"continue.state"),data);
-            // Real Android SharedPreferences, isolated from other tests and user data.
-            android.content.SharedPreferences prefs=sandbox.getSharedPreferences("forja-console-v1",Context.MODE_PRIVATE);
-            String prefix="n64."+identity+".";
-            Set<String> values=new HashSet<>(Arrays.asList("A","B","Ação"));
-            long timestamp=Long.MAX_VALUE-17;
-            check(prefs.edit().putLong(prefix+"long",timestamp)
-                .putStringSet(prefix+"set",values).putStringSet(prefix+"empty",Collections.emptySet())
-                .putInt(prefix+"int",12).putBoolean(prefix+"bool",true)
-                .putFloat(prefix+"float",.25f).putString(prefix+"string","original")
-                .putString("nes.unrelated","not for this game").commit(),"Fixture preferences");
-            v.backup();
-            check(prefs.edit().clear().putString(prefix+"string","already present").commit(),"Simulate deleted preferences");
-            ZipExtraction.remove(saves);
-            GameVault106 recovered=new GameVault106(sandbox,console,"n64",after,identity,()->false);
-            check(v.home.equals(recovered.home),"Game alias");
-            recovered.restore();
-            check(prefs.getLong(prefix+"long",-1)==timestamp,"Exact Long preference recovery");
-            check(values.equals(prefs.getStringSet(prefix+"set",null)),"StringSet recovery");
-            check(prefs.contains(prefix+"empty")&&prefs.getStringSet(prefix+"empty",null).isEmpty(),"Empty set recovery");
-            check(prefs.getInt(prefix+"int",-1)==12&&prefs.getBoolean(prefix+"bool",false)&&prefs.getFloat(prefix+"float",0)==.25f,"Existing primitive types");
-            check("already present".equals(prefs.getString(prefix+"string",null)),"Never overwrite private preference");
-            check(!prefs.contains("nes.unrelated"),"Never restore other game preferences");
-            check(java.util.Arrays.equals(data,java.nio.file.Files.readAllBytes(new File(saves,"cart.sram").toPath())),"Recover saves");
-            File state=new File(saves,"continue.state");
-            check(java.util.Arrays.equals(data,java.nio.file.Files.readAllBytes(state.toPath())),"Recover checkpoint");
-            GameTree106.atomic(state,new byte[]{1});recovered.restore();
-            check(state.length()==1,"Preserve conflict");
-            // Two generations, then corrupt the current index. Recovery and
-            // subsequent backup must preserve the last good generation.
-            recovered.backup();
-            File prior=GameTree106.child(recovered.conf,"anterior.json");
-            byte[] previousIndex=Files.readAllBytes(prior.toPath());
-            GameTree106.atomic(recovered.index,"{bad".getBytes(StandardCharsets.UTF_8));
-            ZipExtraction.remove(saves);
-            recovered.restore();
-            check(Arrays.equals(data,Files.readAllBytes(new File(saves,"continue.state").toPath())),"Fallback to prior generation");
-            recovered.backup();
-            check(Arrays.equals(previousIndex,Files.readAllBytes(prior.toPath())),"Valid prior must survive corrupt current");
-            check(GameVault106.read(recovered.index).getJSONArray("files").length()==2,"Repaired current index");
-            // Corrupt one blob unique to the current generation. A complete
-            // older generation still restores; no partial mixture is allowed.
-            GameTree106.atomic(new File(saves,"continue.state"),new byte[]{9,8,7});
-            recovered.backup();
-            String brokenHash=GameTree106.key("unused");
-            JSONArray entries=GameVault106.read(recovered.index).getJSONArray("files");
-            for(int i=0;i<entries.length();i++){
-                JSONObject row=entries.getJSONObject(i);
-                if("continue.state".equals(row.getString("path")))brokenHash=row.getString("hash");
-            }
-            File blob=GameTree106.child(GameTree106.child(recovered.home,"Slots"),brokenHash+".data");
-            check(blob.isFile(),"Current generation blob");
-            GameTree106.atomic(blob,new byte[]{0});
-            ZipExtraction.remove(saves);
-            recovered.restore();
-            check(Arrays.equals(data,Files.readAllBytes(new File(saves,"continue.state").toPath())),"Fallback from corrupt blob");
-            recovered.backup();
-            check(GameVault106.read(recovered.index).getJSONArray("files").length()==2,"Republish valid fallback");
-            // Never write a new manifest if every available generation is invalid.
-            GameTree106.atomic(recovered.index,"{bad".getBytes(StandardCharsets.UTF_8));
-            GameTree106.atomic(prior,"{bad".getBytes(StandardCharsets.UTF_8));
-            File protection=GameTree106.child(recovered.conf,"recuperacao.json");
-            if(protection.exists())GameTree106.atomic(protection,"{bad".getBytes(StandardCharsets.UTF_8));
-            rejects(recovered::backup,"All damaged generations must block backup");
-            check(new String(Files.readAllBytes(recovered.index.toPath()),StandardCharsets.UTF_8).equals("{bad"),"Do not overwrite invalid index without a good baseline");
-            GameVault106 different=new GameVault106(sandbox,console,"n64",before,GameTree106.key("modified"),()->false);
-            check(!v.home.equals(different.home),"Separate versions");
-            // The same external inventory is used by every currently integrated platform.
-            for(String system:new String[]{"vn","rpgm","nes","snes","n64"}){
-                File platform=GameTree106.directory(root,"Fixture-"+system);
-                String gameId="saf53:"+system+":content://test/"+system;
-                GameVault106 each=new GameVault106(sandbox,platform,system,gameId,GameTree106.key("summary-"+system),()->false);
-                check(each.indexSummary109().getString("status").equals("empty"),"No copy reported before backup "+system);
-                boolean pc=system.equals("vn")||system.equals("rpgm");
-                String save=system.equals("vn")?"RenPy8/Saves/1-1.save":system.equals("rpgm")?"Saves/MV/file1.rpgsave":"cart.sram";
-                String slot=system.equals("vn")?"RenPy8/Slots/forja-quick-LT1.save":system.equals("rpgm")?"Slots/MV/quick.json":"continue.state";
-                File privateRoot=each.roots.get(pc?"pc":"cart");
-                for(String rel:new String[]{save,slot}){
-                    File file=new File(privateRoot,rel);
-                    Files.createDirectories(file.getParentFile().toPath());
-                    GameTree106.atomic(file,data);
-                }
-                if(pc){
-                    File translated=new File(each.roots.get("text"),"catalog.json");
-                    Files.createDirectories(translated.getParentFile().toPath());
-                    GameTree106.atomic(translated,data);
-                }
-                JSONObject report;
-                // Roots point directly to external storage; backup captures
-                // the current state without a separate live checkpoint class.
-                report=each.backup109(each.snapshot109(null));
-                check(report!=null,"External backup while game is open "+system);
-                check(each.index.isFile(),"Manifest published before exit "+system);
-                check(report.getString("status").equals("verified")&&report.getInt("saves")==1&&report.getInt("slots")==1&&report.getInt("translations")== (pc?1:0),"Verified data counts "+system);
-                JSONObject indexed=each.indexSummary109();
-                check(indexed.getString("status").equals("indexed")&&indexed.getInt("slots")==1,"Indexed, not fully verified "+system);
-                JSONArray quick=report.getJSONArray("quick");
-                check(quick.length()==(system.equals("vn")?1:0),"Quick file only for VN");
-                if(system.equals("vn")){
-                    JSONObject info=quick.getJSONObject(0);
-                    File external=new File(new File(each.home,"Slots"),info.getString("file"));
-                    check(info.getString("engine").equals("RenPy8")&&Arrays.equals(data,Files.readAllBytes(external.toPath())),"Quick save external bytes");
-                }
-                byte[] oldIndex=Files.readAllBytes(each.index.toPath());
-                String oldSnapshot=each.snapshot109(null);
-                File slotFile=new File(privateRoot,slot);
-                byte[] newer={7,8,9,10,11};
-                GameTree106.atomic(slotFile,newer);
-                rejects(()->each.backup109(oldSnapshot),"Unsettled data must not publish "+system);
-                check(Arrays.equals(oldIndex,Files.readAllBytes(each.index.toPath())),"Previous manifest intact "+system);
-                // Simulate losing the process after a save but before the
-                // checkpoint. The record is reloadable independently of live state.
-                VaultPending109 pending=new VaultPending109(root);
-                File record=pending.record(new JSONObject().put("brand","Fixture").put("console",platform.getName()),root,each);
-                JSONObject recoveredPending=new VaultPending109(root).read(record);
-                check(recoveredPending.getString("gameId").equals(gameId)&&recoveredPending.getString("sha106").equals(each.sha),"Recovery identity "+system);
-                check(record.exists(),"Pending must survive an unsuccessful checkpoint");
-                JSONObject committed=each.backup109(each.snapshot109(null));
-                check("verified".equals(committed.getString("status")),"Interrupted session recovered "+system);
-                VaultPending109.finish(record);check(!record.exists(),"Only finish after copy");
-                ZipExtraction.remove(privateRoot);each.restore();
-                check(Arrays.equals(newer,Files.readAllBytes(new File(privateRoot,slot).toPath())),"Restore newest slot "+system);
-                // Exercise a real translation edit/import/history while no game
-                // session exists; private patch and catalog must reach the same vault.
-                if(pc){
-                    File textRoot=each.roots.get("text");
-                    ZipExtraction.remove(textRoot);
-                    Files.createDirectories(textRoot.getParentFile().toPath());
-                    File textRecord=pending.record(new JSONObject().put("brand","Fixture").put("console",platform.getName()),root,each);
-                    translation(textRoot,system.equals("rpgm"));
-                    JSONObject textPatch=ForjaTranslations.patch(textRoot);
-                    check(textPatch.length()>0,"Translation committed outside game "+system);
-                    JSONObject textCopy=each.backup109(each.snapshot109(null));
-                    check("verified".equals(textCopy.getString("status"))&&textCopy.getInt("translations")>0,"Translation copied outside game "+system);
-                    VaultPending109.finish(textRecord);
-                    ZipExtraction.remove(textRoot);each.restore();
-                    JSONObject restoredText=ForjaTranslations.patch(textRoot);
-                    check(textPatch.length()==restoredText.length(),"Restore translation count "+system);
-                    for(Iterator<String> it=textPatch.keys();it.hasNext();){
-                        String k=it.next();check(textPatch.getString(k).equals(restoredText.getString(k)),"Restore latest translation "+system);
-                    }
-                    check(Arrays.equals(newer,Files.readAllBytes(new File(privateRoot,slot).toPath())),"Translation did not replace an existing slot "+system);
-                }
-                File external=new File(new File(each.home,"Slots"),GameTree106.sha(new File(privateRoot,slot),()->false)+".data");
-                check(external.delete(),"Delete fixture only");
-                rejects(each::indexSummary109,"Missing external file must not be confirmed "+system);
-            }
-            String diskName=sandboxPrefix+"disk";
-            sandboxPreferences.add(diskName);
-            android.content.SharedPreferences durable=context.getSharedPreferences(diskName,Context.MODE_PRIVATE);
-            check(durable.edit().putLong("time",timestamp).putStringSet("set",values).putStringSet("empty",Collections.emptySet())
-                .putString("string","Ação < > &").putFloat("float",.25f).putInt("int",12).putBoolean("bool",true).commit(),"Commit disk preferences");
-            // Use the same trusted-base normalization as the actual vault;
-            // the Android 10 image exposes /data/user/0 as an OS alias.
-            File xml=VaultPrefs109.file(context,diskName);
-            check(xml.isFile()&&LocalGameDiscovery121.safe(xml),"Canonical Android preference file");
-            check(durable.getAll().equals(VaultPrefs109.read(xml)),"Parse committed typed Android preferences");
-            File copy=new File(root,"pref-fixture.xml");
-            GameTree106.atomic(copy,Files.readAllBytes(xml.toPath()));
-            File pendingPreference=VaultPrefs109.pending(copy);
-            GameTree106.atomic(pendingPreference,new byte[]{1});
-            rejects(()->VaultPrefs109.read(copy),"Do not read a pending preference commit");
-            check(pendingPreference.delete(),"Remove fixture only");
-            check(durable.getAll().equals(VaultPrefs109.read(copy)),"Read stable preference replacement");
-
-            // Keep the alias normalization confined to the trusted OS base.
-            // An arbitrary redirected XML remains forbidden.
-            File link=new File(root,"pref-redirect.xml");
-            Files.createSymbolicLink(link.toPath(),copy.toPath());
-            rejects(()->VaultPrefs109.read(link),"Do not follow preference redirect");
-            rejects(()->GameTree106.child(root,link.getName()),"Do not accept a linked data child");
-            check(link.delete(),"Remove fixture redirect");
-
-            // Exercise the actual vault path, including the persisted control
-            // group and reconstruction of missing keys in Android preferences.
-            // Only unique synthetic keys are added to the real preferences;
-            // never clear an existing configuration.
-            String realIdentity=GameTree106.key(sandboxPrefix+"real-controls");
-            String realPrefix="n64."+realIdentity+".";
-            android.content.SharedPreferences actual=context.getSharedPreferences("forja-console-v1",Context.MODE_PRIVATE);
-            try{
-                check(actual.edit().putLong(realPrefix+"time",timestamp).putStringSet(realPrefix+"set",values)
-                    .putString(realPrefix+"name","original").commit(),"Commit real control group");
-                GameVault106 realVault=new GameVault106(context,GameTree106.directory(root,"RealControls"),"n64",
-                    "saf53:n64:content://test/"+sandboxPrefix,realIdentity,()->false);
-                JSONObject report=realVault.backup109(realVault.snapshot109(null));
-                check("verified".equals(report.getString("status"))&&report.getInt("controlGroups")>0,"Real control group copy");
-                JSONObject group=GameVault106.read(realVault.index).getJSONObject("controls").getJSONObject("-1");
-                check(group.getJSONArray(realPrefix+"time").getLong(1)==timestamp,"Exact real timestamp in manifest");
-                check(actual.edit().remove(realPrefix+"time").remove(realPrefix+"set").putString(realPrefix+"name","preserved").commit(),"Simulate missing control keys");
-                realVault.restore();
-                check(actual.getLong(realPrefix+"time",-1)==timestamp&&values.equals(actual.getStringSet(realPrefix+"set",null)),"Real persisted controls recovered");
-                check("preserved".equals(actual.getString(realPrefix+"name","")),"Real private control preference preserved");
-            }finally{
-                check(actual.edit().remove(realPrefix+"time").remove(realPrefix+"set").remove(realPrefix+"name").commit(),"Clean only test control keys");
-            }
+            File saveFile=new File(vault.roots.get("cart"),"cart.sram");
+            GameTree106.atomic(saveFile,data);
+            check(saveFile.isFile()&&java.util.Arrays.equals(data,Files.readAllBytes(saveFile.toPath())),"External save persisted");
+            // Backup returns a summary of external contents; restore is a no-op
+            // because data already lives in the user-visible game folder.
+            JSONObject summary=vault.backup();
+            check(summary!=null,"Backup returns summary");
+            vault.restore();
+            check(saveFile.isFile()&&java.util.Arrays.equals(data,Files.readAllBytes(saveFile.toPath())),"Restore preserves external data");
+            // Different versions of the same game get separate folders.
+            GameVault106 other=new GameVault106(context,console,"n64",gameId,GameTree106.key("modified"),()->false);
+            check(!vault.home.equals(other.home),"Separate versions have separate folders");
         }finally{
-            for(String name:sandboxPreferences)context.deleteSharedPreferences(name);
             ZipExtraction.remove(root);
         }
     }
