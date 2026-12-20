@@ -1857,6 +1857,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   // Explicit local library scan: keep original documents, preserve existing records.
   let scanRequest53='',scanCandidates53=[],scanPartial53=false,scanUpdates54=[],autoTarget57='';
   let scanGroups87=[],scanRetry87=[],scanOnly87=null,scanMode121='';
+  let libraryScanAfter109=false;
   let scanTimer107=null;
   let scanMinimized108=false,scanPending108=null,scanDone108=0,scanTotal108=0,scanAdded108=0;
   let scanChunkRequest108='',scanChunks108=[];
@@ -2190,6 +2191,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(mode==='manual'||mode==='general'||mode==='forja'&&!scanCandidates53.some(g=>g.archiveMember60)&&!scanRetry87.length){
       if(n||u){act('nativeScanImport53');if(scanPartial53)toast('Busca parcial: alguns locais não puderam ser lidos.');}
       else{modal=null;render();toast(addedDuringScan108?addedDuringScan108+' jogo(s) adicionado(s) durante a busca'+(scanPartial53?' parcial.':'.'):scanPartial53?'Nenhum jogo novo nesta busca parcial.':'Nenhum jogo novo encontrado.');}
+      if(libraryScanAfter109){libraryScanAfter109=false;setTimeout(()=>startLibrary109(),300);}
       return;
     }
     dlg10('Jogos encontrados',note10(n+' novo(s) jogo(s) reconhecido(s) · '+u+' registro(s) para atualizar. Os arquivos originais permanecem no local.')+(scanPartial53?note10('A busca atingiu um limite de segurança. Apenas dados verificados serão atualizados. Escaneie por console.'):'' )+((data.zipInspected||data.zipSkipped||data.otherArchives)?note10((data.zipInspected||0)+' compactado(s) inspecionado(s); '+zipUnrecognized+' sem jogo único reconhecido; '+(data.zipSkipped||0)+' não inspecionado(s) por erro ou limite; '+(data.otherArchives||0)+' pacote(s) de outro formato. Nenhum pacote foi extraído.'):'' )+scanCandidates53.slice(0,100).map(g=>note10(g.name+' · '+(systems.find(s=>s.id===g.system)?.name||g.system)+(g.archiveMember60?' · Compactado (referência)':''))).join('')+(n>100?note10('Mais '+(n-100)+' jogos reconhecidos.'):'')+(u?note10('Nomes personalizados, favoritos, histórico, capas e configurações serão preservados.'):'')+(scanRetry87.length?note10('Compactados não inspecionados: tente novamente com senha se necessário (confira a senha, os volumes e a variante do formato).')+scanRetry87.map((r,i)=>item(r.name,'lock','','nativeScanPassword87:'+i)).join(''):'') ,'<button data-act="dismiss">Fechar</button>'+((n||u)?'<button data-act="nativeScanImport53">'+(u?'Sincronizar':'Adicionar '+n)+'</button>'+(scanCandidates53.some(extractable82)?'<button data-act="nativeScanExtract82">Adicionar e extrair compactados</button>':''):''));
@@ -3551,7 +3553,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       const g=selected;if(!g?.sha106||g.archiveMember60||!['vn','rpgm'].includes(g.system)||backupBusy78()||gameSession24()){toast('Conclua as operações e selecione um jogo local.');return}
       try{window.ForjaFolders.importPcSaves109(JSON.stringify({...payload106(g),engine:g.system==='vn'?vnPayload102(g,preferredVnEngine(g,prefs)).engine:g.engine}))}catch(e){toast('Importação de saves indisponível.')}return
     }
-    if(a==='manualScan28'){startLibrary109();return}
+    if(a==='manualScan28'){libraryScanAfter109=true;startNativeScan53('forja');return}
     if(a==='art109'){options109();return}
     if(a==='toggleArt109'){prefs.onlineArt109=prefs.onlineArt109!==true;save();nativeOriginal38.clear();options109();return}
     if(a==='stopArt109'){batch109=null;modal=null;render();toast('Busca interrompida.');return}
