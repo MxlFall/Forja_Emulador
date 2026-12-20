@@ -93,7 +93,16 @@ final class RetroSession {
                 }
                 report=system+" "+version+" "+abi;
                 ForjaDiagnostics116.begin(host,system,report);
-                File root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
+                // Use the external game vault folder for saves when available.
+                // Fall back to private storage if vault path is not provided.
+                String vaultPath=host.getIntent().getStringExtra("vault109");
+                File root;
+                if(vaultPath!=null&&!vaultPath.isEmpty()){
+                    File vault=new File(vaultPath);
+                    File savesDir=new File(vault,"Saves");
+                    if(!savesDir.isDirectory()&&!savesDir.mkdirs())root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
+                    else root=savesDir;
+                }else root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
                 saves=new RetroSaves(root,sha,version+"/"+abi+(n64?"/ram"+palette:""));
                 RetroNative.open(n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
                 opened=true;
