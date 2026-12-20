@@ -43,7 +43,7 @@ public final class Block7Instrumentation extends Instrumentation {
             String identity=GameTree106.key("106");
             GameVault106 v=new GameVault106(sandbox,console,"n64",before,identity,()->false);
             File saves=v.roots.get("cart");
-            check(saves.mkdirs(),"Synthetic private saves");
+            check(saves.isDirectory(),"Synthetic external saves directory");
             byte[] data={42,22,89,14};
             GameTree106.atomic(new File(saves,"cart.sram"),data);
             GameTree106.atomic(new File(saves,"continue.state"),data);
