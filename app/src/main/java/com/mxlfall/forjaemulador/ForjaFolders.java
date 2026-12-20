@@ -1535,13 +1535,28 @@ public final class ForjaFolders {
                 reportScan107(job,job.phase,false);
             }
             JSONArray batch=new JSONArray();
+            // Identity-based reconciliation: map SHA to the first group seen.
+            // Later duplicates with the same identity are merged, preserving
+            // user data (favorites, custom names, covers) from all duplicates.
+            Map<String,JSONObject> byIdentity=new LinkedHashMap<>();
             for(LocalGameDiscovery121.Game game:detected){
                 if(stopped106()||groups.length()>=gameLimit){partial=true;break;}
                 try{
                     JSONObject group=localGroup121(game,roots);
                     partial|=group.optBoolean("incomplete106");
+                    String sha=group.optString("sha106","");
+                    if(sha.matches("[0-9a-f]{64}")){
+                        String ikey=ScanRules.identityKey(game.system,sha);
+                        JSONObject existing=byIdentity.get(ikey);
+                        if(existing!=null){
+                            // Duplicate identity: merge user data, keep first entry.
+                            mergeDuplicateGroups(existing,group);
+                            continue;
+                        }
+                        byIdentity.put(ikey,group);
+                    }
                     groups.put(group);
-                    if(group.optString("sha106").matches("[0-9a-f]{64}"))batch.put(group);
+                    if(sha.matches("[0-9a-f]{64}"))batch.put(group);
                 }catch(java.io.InterruptedIOException cancelled){throw cancelled;}
                 catch(Exception unavailable){partial=true;}
                 if(job!=null){
@@ -1560,6 +1575,28 @@ public final class ForjaFolders {
                 job.done108=0;job.total108=0;
                 job.phase="Conferindo demais arquivos";
                 reportScan107(job,job.phase,false);
+            }
+        }
+
+        /** Merge user-editable fields from a duplicate group into the primary. */
+        private void mergeDuplicateGroups(JSONObject primary,JSONObject duplicate){
+            // Preserve favorites and custom names from the duplicate.
+            if(duplicate.optBoolean("favorite",false))primary.put("favorite",true);
+            String dupName=duplicate.optString("name","");
+            String primName=primary.optString("name","");
+            // If the duplicate has a custom name and primary does not, keep it.
+            if(!dupName.isEmpty()&&!dupName.equals(primName)&&primName.equals(duplicate.optString("filename",""))){
+                primary.put("name",dupName);
+            }
+            // Merge aliases so the duplicate path is recognized as the same game.
+            String dupUri=duplicate.optString("uri","");
+            String primUri=primary.optString("uri","");
+            if(!dupUri.isEmpty()&&!dupUri.equals(primUri)){
+                JSONArray aliases=primary.optJSONArray("aliases106");
+                if(aliases==null){aliases=new JSONArray();primary.put("aliases106",aliases);}
+                boolean found=false;
+                for(int i=0;i<aliases.length();i++)if(dupUri.equals(aliases.optString(i,""))) {found=true;break;}
+                if(!found)aliases.put(dupUri);
             }
         }
         void walk(java.io.File folder,int depth,boolean storageRoot)throws Exception{
