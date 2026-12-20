@@ -1514,8 +1514,8 @@ public final class ForjaFolders {
         void add(LocalGameDiscovery121.Game game)throws Exception{
             if(game==null||!ext.containsKey(game.system))return;
             if(groups.length()>=gameLimit){partial=true;return;}
-            String key=game.system+":"+game.root.getPath();
-            if(seen.add(key)){
+            String key=ScanRules.dedupeKey(game.system,game.root);
+            if(key!=null&&seen.add(key)){
                 if(inspectOnly){if(detected.size()>=gameLimit){partial=true;return;}detected.add(game);return;}
                 JSONObject group=localGroup121(game,roots);
                 partial|=group.optBoolean("incomplete106");
@@ -1576,7 +1576,7 @@ public final class ForjaFolders {
             for(java.io.File entry:entries){
                 // Entries in this directory have already been charged to the budget.
                 if(stopped106()||groups.length()>=gameLimit){partial=true;return;}
-                if(!LocalGameDiscovery121.safe(entry)||LocalGameDiscovery121.ignored(entry))continue;
+                if(!LocalGameDiscovery121.safe(entry)||ScanRules.ignored(entry))continue;
                 if(entry.isDirectory()){
                     if(storageRoot&&entry.getName().equalsIgnoreCase("Android"))continue;
                     try{walk(entry,depth+1,false);}
