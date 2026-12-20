@@ -45,7 +45,10 @@ for(const [file,expected] of Object.entries(reference.pendingOriginalAssets||{})
   const target=path.join(root,file);
   if(fs.existsSync(target))assert.equal(createHash('sha256').update(fs.readFileSync(target)).digest('hex'),reference.approvedBrandAssets?.[file]||expected,'Recurso original diferente: '+file);
 }
-const declaredFunctions=new Set([...source.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map(m=>m[1]));
+const declaredFunctions=new Set([
+  ...[...source.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map(m=>m[1]),
+  ...[...source.matchAll(/\b([A-Za-z_$][\w$]*)\s*=\s*function\s*\(/g)].map(m=>m[1])
+]);
 const declaredActions=new Set([...source.matchAll(/(?:data-act="|case'|case"|a==='|a===")([A-Za-z][\w-]*)(?=[:'"|])/g)].map(m=>m[1]));
 for(const name of reference.functions)assert.ok(declaredFunctions.has(name),'Função de referência ausente: '+name);
 for(const name of reference.actions)assert.ok(declaredActions.has(name),'Ação de referência ausente: '+name);
