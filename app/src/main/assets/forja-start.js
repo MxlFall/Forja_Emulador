@@ -63,7 +63,7 @@ async function stageRestore80(target,covers){
       const oldBase=m[0]+r.oldUri,newBase=m[0]+r.uri;
       const suffix=r.from.slice(oldBase.length);
       if(!r.from.startsWith(oldBase)||r.to!==newBase+suffix||
-          (suffix!==''&&(!['nes','snes','n64'].includes(m[1])||suffix!=='\n'+r.member||
+          (suffix!==''&&(!['nes','snes','n64','gb','gbc','gba'].includes(m[1])||suffix!=='\n'+r.member||
             !r.member||/[\\\x00-\x1f\x7f]/.test(r.member)||r.member.split('/').some(x=>!x||x==='.'||x==='..'))))
         throw Error('Identidade inválida');
       from.set(r.from,r);to.set(r.to,r);
@@ -584,8 +584,8 @@ window.addEventListener('resize',keyBounds32);window.visualViewport?.addEventLis
 const oldTitle10=title;title=function(){return ({translationPC:'Tradução',pluginsPC:'Plugins',resourcesPC:'Recursos do jogo',diagnosticsPC:'Diagnóstico'}[page]||oldTitle10())};
 const oldRender10=render;render=function(){let pages={translationPC:translationPage10,pluginsPC:pluginPage10,resourcesPC:resourcesPage10,diagnosticsPC:diagnosticPage10};if(pages[page]){app.innerHTML=top()+pages[page]();renderModal()}else oldRender10();let c=prefs['global|Aparência|Cor de destaque'],colors={'Azul':'#51aaff','Dourado':'#d4af37','Verde':'#64b58a','Vermelho':'#e06e69'};document.documentElement.style.setProperty('--accent',colors[c]||'');persist10()};
 const oldConfig10=configPage4;configPage4=function(){let h=oldConfig10();if(isPC10())h=h.replace('</main>',group('Motor específico',item('Motor e compatibilidade','chip',engine10(),'page:Motor e compatibilidade')+item('Tradução','globe','','translationPC')+item('Recursos do jogo','folder','','resourcesPC')+item('Diagnóstico','info','','diagnosticsPC'))+'</main>');return h};
-const oldGameOptions10=gameOptions;gameOptions=function(){let h=oldGameOptions10();return h.replace('</main>',group('Gerenciamento',item('Editar jogo','key','','editPC')+(window.ForjaFolders?.confirmExternalBackup109&&selected?.sourceUri53&&['vn','rpgm','nes','snes','n64'].includes(selected.system)?item('Confirmar cópia externa','save','Guardar e localizar saves, slots e configurações','confirmExternalBackup109'):'')+(selected?.sourceUri53&&!selected.archiveMember60&&['vn','rpgm','n64','snes','nes'].includes(selected.system)?item('Atualizar metadados','restart','Conferir somente este jogo','refreshGame109'):'')+item('Exportar configuração do jogo','upload','','exportGamePC')+item('Localizar pasta','folder','','locatePC')+(isPC10()?item('Motor e compatibilidade','chip',engine10(),'page:Motor e compatibilidade')+item('Tradução','globe','','translationPC')+item('Recursos do jogo','folder','','resourcesPC')+item('Diagnóstico','info','','diagnosticsPC'):''))+'</main>')};
-const oldModal10=renderModal;renderModal=function(){oldModal10();let dialogEl=document.querySelector('.dialog');if(!dialogEl||!modal)return;if(modal.type==='add'&&!window.ForjaFolders){let actions=dialogEl.querySelector('.dialog-actions');actions?.insertAdjacentHTML('beforebegin',group('Jogos de PC',item('Adicionar manualmente','add','','manualPC')+item('Importar pacote compactado','folder','Inspecionar ZIP ou registrar outro pacote','archivePC')))}if(modal.type==='game'){let actions=dialogEl.querySelector('.dialog-actions');actions?.insertAdjacentHTML('beforebegin',item('Editar jogo','key','','editPC')+(selected?.sourceUri53&&!selected.archiveMember60&&['vn','rpgm','n64','snes','nes'].includes(selected.system)?item('Atualizar metadados','restart','Conferir somente este jogo','refreshGame109'):'')+(window.ForjaFolders&&selected?.sha106&&['vn','rpgm'].includes(selected.system)&&!selected.archiveMember60&&!/2000|2003/.test(selected.engine||'')?item('Importar saves','download','Dos dados individuais do jogo','importPcSaves109'):'')+item('Exportar configuração','upload','','exportGamePC')+item('Localizar pasta','folder','','locatePC')+(isPC10()?item('Tradução','globe','','translationPC')+item('Motor e compatibilidade','chip',engine10(),'page:Motor e compatibilidade'):'') )}};
+const oldGameOptions10=gameOptions;gameOptions=function(){let h=oldGameOptions10();return h.replace('</main>',group('Gerenciamento',item('Editar jogo','key','','editPC')+(window.ForjaFolders?.confirmExternalBackup109&&selected?.sourceUri53&&['vn','rpgm','nes','snes','n64','gb','gbc','gba'].includes(selected.system)?item('Confirmar cópia externa','save','Guardar e localizar saves, slots e configurações','confirmExternalBackup109'):'')+(selected?.sourceUri53&&!selected.archiveMember60&&['vn','rpgm','n64','snes','nes','gb','gbc','gba'].includes(selected.system)?item('Atualizar metadados','restart','Conferir somente este jogo','refreshGame109'):'')+item('Exportar configuração do jogo','upload','','exportGamePC')+item('Localizar pasta','folder','','locatePC')+(isPC10()?item('Motor e compatibilidade','chip',engine10(),'page:Motor e compatibilidade')+item('Tradução','globe','','translationPC')+item('Recursos do jogo','folder','','resourcesPC')+item('Diagnóstico','info','','diagnosticsPC'):''))+'</main>')};
+const oldModal10=renderModal;renderModal=function(){oldModal10();let dialogEl=document.querySelector('.dialog');if(!dialogEl||!modal)return;if(modal.type==='add'&&!window.ForjaFolders){let actions=dialogEl.querySelector('.dialog-actions');actions?.insertAdjacentHTML('beforebegin',group('Jogos de PC',item('Adicionar manualmente','add','','manualPC')+item('Importar pacote compactado','folder','Inspecionar ZIP ou registrar outro pacote','archivePC')))}if(modal.type==='game'){let actions=dialogEl.querySelector('.dialog-actions');actions?.insertAdjacentHTML('beforebegin',item('Editar jogo','key','','editPC')+(selected?.sourceUri53&&!selected.archiveMember60&&['vn','rpgm','n64','snes','nes','gb','gbc','gba'].includes(selected.system)?item('Atualizar metadados','restart','Conferir somente este jogo','refreshGame109'):'')+(window.ForjaFolders&&selected?.sha106&&['vn','rpgm'].includes(selected.system)&&!selected.archiveMember60&&!/2000|2003/.test(selected.engine||'')?item('Importar saves','download','Dos dados individuais do jogo','importPcSaves109'):'')+item('Exportar configuração','upload','','exportGamePC')+item('Localizar pasta','folder','','locatePC')+(isPC10()?item('Tradução','globe','','translationPC')+item('Motor e compatibilidade','chip',engine10(),'page:Motor e compatibilidade'):'') )}};
 const prevButtons10=buttons;buttons=function(){if(isPC10()&&mapMode4!=='functions')return ['↑','↓','←','→','Enter','Escape','Space','Shift','Ctrl','Alt','Tab','Backspace','Clique esquerdo','Clique direito','Cursor','Avançar','Retroceder','Leitura automática','Teclado','Ocultar','Captura','Menu'];return prevButtons10()};
 const prevLayout10=gameLayout;gameLayout=function(){let sys=system4();if(!isPC10())return prevLayout10();let scoped=V4.configs['layout:'+scopeKey4()+'|'+sys]||V4.configs['layout:global|'+sys];return scoped||[['Menu',50,94,'menub'],['Teclado',9,92,'menub'],['Ocultar',91,92,'menub'],['Cursor',15,72,'pad'],['Enter',85,76,''],['Escape',73,76,''],['Avançar',88,35,'shoulder'],['Retroceder',12,35,'shoulder'],['Captura',50,8,'menub']]};
 const prevGame10=renderGame;renderGame=function(){let h=prevGame10();if(isPC10()&&!editMode){let hide=prefValue4('Sem controles ativos por padrão',true,'Controles de PC');if(hide&&!P10.showControls){h=h.replace(/<button class="ctrl [^"]*"[^>]*data-control="([^"]+)"[^>]*>[\s\S]*?<\/button>/g,(s,b)=>['Menu','Captura','Teclado','Ocultar'].includes(b)?s:'')}h=h.replace(/data-control="Teclado"/g,'data-control="Teclado" data-act="keyboardPC"').replace(/data-control="Ocultar"/g,'data-control="Ocultar" data-act="togglePCControls"').replace(/data-control="Captura"/g,'data-control="Captura" data-act="capturePC"')}return h};
@@ -1529,7 +1529,7 @@ async function initCovers38(){try{coverRecords38=await coverDB38('covers38')||{}
 function exactCover38(g,shape){return coverRecords38[coverKey38(g.id,shape)]}
 function size106(g){
   const unit=n=>!Number.isFinite(n)||n<0?'Tamanho desconhecido':n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?Math.round(n/1024)+' KB':n+' B';
-  const archiveSize=g.extractedRoot61&&Number.isSafeInteger(g.extractedGameBytes108)?unit(g.extractedGameBytes108)+' do jogo':unit(g.unpackedSize60)+(['nes','snes','n64'].includes(g.system)?' da ROM':' descompactado (estimativa)');
+  const archiveSize=g.extractedRoot61&&Number.isSafeInteger(g.extractedGameBytes108)?unit(g.extractedGameBytes108)+' do jogo':unit(g.unpackedSize60)+(['nes','snes','n64','gb','gbc','gba'].includes(g.system)?' da ROM':' descompactado (estimativa)');
   return (g.archiveMember60?unit(g.size)+' (pacote) · '+archiveSize:unit(g.size))+
     (g.region106?' · '+esc(g.region106):'')+(g.revision106!=null?' · Revisão '+esc(g.revision106):'');
 }
@@ -1550,7 +1550,7 @@ viewDialog17=function(){let [mode,size]=viewMode().split(' ');if(page==='browser
 function updateView38(k,v){if(!viewDraft38)return;let valid={mode:['Lista','Grade'],size:['pequena','média','grande'],shape:shapes38.map(x=>x[0])};if(!valid[k]?.includes(v))return;viewDraft38[k]=v;document.querySelectorAll('[data-act^="viewSelect38:"]').forEach(e=>{let [a,b]=e.dataset.act.slice(13).split('|'),on=viewDraft38[a]===b;e.classList.toggle('active38',on);e.setAttribute('aria-pressed',String(on))})}
 function coverExt38(file){let ext=String(file.name||'').split('.').pop().toLowerCase();return ['jpg','jpeg','png','webp'].includes(ext)?ext:''}
 async function validateCover38(file){let ext=coverExt38(file);if(!ext||file.size>20*1024*1024)throw Error('Use JPG, JPEG, PNG ou WebP de até 20 MB.');let b=new Uint8Array(await file.slice(0,16).arrayBuffer()),jpg=b[0]===255&&b[1]===216&&b[2]===255,png=[137,80,78,71,13,10,26,10].every((n,i)=>b[i]===n),webp=String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP';if(!(ext==='png'?png:ext==='webp'?webp:jpg))throw Error('Formato de imagem não corresponde à extensão.');let url=URL.createObjectURL(file);try{let img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(Error('Imagem inválida'));img.src=url});if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>50000000)throw Error('Dimensão de imagem inválida ou muito grande.');return {blob:new Blob([file],{type:png?'image/png':webp?'image/webp':'image/jpeg'}),ext,width:img.naturalWidth,height:img.naturalHeight}}finally{URL.revokeObjectURL(url)}}
-function coverRows38(g){return '<section class="cover-edit38"><h3>Capas</h3>'+(['nes','snes','n64'].includes(g.system)&&!g.demo?'<button class="cover-sync38" data-act="singleArt109">Buscar capa online · Libretro</button>':'')+shapes38.map(([id,label,ratio])=>{let u=coverSrc38(g,id),r=exactCover38(g,id);return '<div class="cover-edit-row38"><div class="cover-preview38 ratio-'+id+'">'+(u?'<img src="'+esc(u)+'" alt="">':I('screen'))+'</div><span><strong>'+label+' ('+ratio+')</strong><small>'+esc(coverName38(id,r?.ext||'png'))+'</small></span><button data-act="pickCover38:'+id+'" aria-label="Adicionar capa '+ratio+'">'+I('add')+'</button>'+(customCover38(g,id)?'<button data-act="removeCover38:'+id+'" aria-label="Remover capa '+ratio+'">'+I('trash')+'</button>':'')+'</div>'}).join('')+'<button class="cover-sync38" data-act="syncCovers38">'+I('folder')+' Sincronizar pasta Capas</button><small class="cover-note38">JPG, JPEG, PNG ou WebP. Use os nomes indicados. Se faltar a capa de uma proporção, será usada a capa original do jogo.</small></section>'}
+function coverRows38(g){return '<section class="cover-edit38"><h3>Capas</h3>'+(['nes','snes','n64','gb','gbc','gba'].includes(g.system)&&!g.demo?'<button class="cover-sync38" data-act="singleArt109">Buscar capa online · Libretro</button>':'')+shapes38.map(([id,label,ratio])=>{let u=coverSrc38(g,id),r=exactCover38(g,id);return '<div class="cover-edit-row38"><div class="cover-preview38 ratio-'+id+'">'+(u?'<img src="'+esc(u)+'" alt="">':I('screen'))+'</div><span><strong>'+label+' ('+ratio+')</strong><small>'+esc(coverName38(id,r?.ext||'png'))+'</small></span><button data-act="pickCover38:'+id+'" aria-label="Adicionar capa '+ratio+'">'+I('add')+'</button>'+(customCover38(g,id)?'<button data-act="removeCover38:'+id+'" aria-label="Remover capa '+ratio+'">'+I('trash')+'</button>':'')+'</div>'}).join('')+'<button class="cover-sync38" data-act="syncCovers38">'+I('folder')+' Sincronizar pasta Capas</button><small class="cover-note38">JPG, JPEG, PNG ou WebP. Use os nomes indicados. Se faltar a capa de uma proporção, será usada a capa original do jogo.</small></section>'}
 function updateCoverEditor38(g){let section=document.querySelector('.cover-edit38');if(section&&editGame10===g.id){section.outerHTML=coverRows38(g);ensureFocus15()}else if(!modal&&!inGame15())render()}
 const prevImportForm38=importForm10;importForm10=function(c,editing=false){prevImportForm38(c,editing);if(editing&&selected){let a=document.querySelector('.dialog .dialog-actions');a?.insertAdjacentHTML('beforebegin',coverRows38(selected));ensureFocus15()}};
 async function storeCovers38(next){await coverDB38('covers38',true,next);coverRecords38=next;refreshCoverUrls38()}
@@ -1941,7 +1941,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     const all=records.concat(candidates);
     for(let i=0;i<all.length;i++){
       const g=all[i];
-      const entry=JSON.stringify([g.system,g.entryUri53,['nes','snes','n64'].includes(g.system)?g.archiveMember60:null]);
+      const entry=JSON.stringify([g.system,g.entryUri53,['nes','snes','n64','gb','gbc','gba'].includes(g.system)?g.archiveMember60:null]);
       if(i>=records.length){
         if(ids.has(g.id)||entries.has(entry))continue;
         accepted.push(g);
@@ -1952,7 +1952,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   function planNativeLibrary54(records,candidates,partial){
     const byId=new Map(),byEntry=new Map(),byContent=new Map();
-    const entryKey=g=>JSON.stringify([g.system,g.entryUri53,['nes','snes','n64'].includes(g.system)?g.archiveMember60:null]);
+    const entryKey=g=>JSON.stringify([g.system,g.entryUri53,['nes','snes','n64','gb','gbc','gba'].includes(g.system)?g.archiveMember60:null]);
     for(const g of records){
       if(!byId.has(g.id))byId.set(g.id,g);if(g.sha106)byContent.set(g.system+':'+g.sha106,g);
       if(g.entryUri53&&!byEntry.has(entryKey(g)))byEntry.set(entryKey(g),g);
@@ -2050,7 +2050,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     }else{
       let matches=files.filter(f=>sys.ext.includes(ext(f))&&!['zip','rar','7z','tar','gz','xapk','apks'].includes(ext(f)));
       if(matches.some(f=>['cue','gdi'].includes(ext(f))))matches=matches.filter(f=>['cue','gdi'].includes(ext(f)));
-      if(['nes','snes','n64'].includes(sys.id)&&matches.length>1){
+      if(['nes','snes','n64','gb','gbc','gba'].includes(sys.id)&&matches.length>1){
         return matches.map(f=>{
           const [record]=archiveCandidate60({...group,files:[f]},sys);
           return {...record,id:record.id+'\n'+f.path,entry:f.path,name:f.path.replace(/\.[^.]+$/,''),fileCount:1,
@@ -2061,7 +2061,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(matches.length!==1)return [];
       entry=matches[0];
     }
-    return [{id:'saf53:'+sys.id+':'+group.uri,name:group.name.replace(/\.(zip|rar|7z)$/i,''),system:sys.id,engine,filename:group.name,entry:entry.path,folder:group.name,sourceUri53:group.uri,entryUri53:group.uri,size:Number(group.archiveSize)||0,fileCount:files.length,evidence:[...evidence,'Índice do compactado; conteúdo não extraído'],storage28:'reference',archive:group.name,archiveMember60:entry.path,archiveModified64:Number(group.archiveModified)||0,unpackedSize60:['nes','snes','n64'].includes(sys.id)?(Number.isSafeInteger(entry.size)&&entry.size>=0?entry.size:null):(files.every(f=>Number.isSafeInteger(f.size)&&f.size>=0)?files.reduce((n,f)=>n+f.size,0):null)}];
+    return [{id:'saf53:'+sys.id+':'+group.uri,name:group.name.replace(/\.(zip|rar|7z)$/i,''),system:sys.id,engine,filename:group.name,entry:entry.path,folder:group.name,sourceUri53:group.uri,entryUri53:group.uri,size:Number(group.archiveSize)||0,fileCount:files.length,evidence:[...evidence,'Índice do compactado; conteúdo não extraído'],storage28:'reference',archive:group.name,archiveMember60:entry.path,archiveModified64:Number(group.archiveModified)||0,unpackedSize60:['nes','snes','n64','gb','gbc','gba'].includes(sys.id)?(Number.isSafeInteger(entry.size)&&entry.size>=0?entry.size:null):(files.every(f=>Number.isSafeInteger(f.size)&&f.size>=0)?files.reduce((n,f)=>n+f.size,0):null)}];
   }
   // END native ZIP recognition
   function scanCandidate53(group){
@@ -2094,7 +2094,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     let matches=files.filter(f=>sys.ext.includes(ext(f))&&!['zip','rar','7z','tar','gz','xapk','apks'].includes(ext(f)));
     // A CUE/GDI descriptor takes precedence over its disc tracks.
     if(matches.some(f=>['cue','gdi'].includes(ext(f))))matches=matches.filter(f=>['cue','gdi'].includes(ext(f)));
-    if(['nes','snes','n64'].includes(sys.id))return matches.filter(f=>f.uri).map(f=>({
+    if(['nes','snes','n64','gb','gbc','gba'].includes(sys.id))return matches.filter(f=>f.uri).map(f=>({
       ...build(f,group.nativeTitle122||f.name.replace(/\.[^.]+$/,''),f.uri,sys.id==='nes'?'FCEUmm':sys.id==='n64'?'Mupen64Plus-Next':'Snes9x'),version:group.nativeVersion122||'',metadataOrigin:group.catalog108?'Catálogo ROM':group.nativeTitle122?'Metadados internos':'Nome do arquivo (alternativo)'}));
     if(group.dir&&matches.length===1)return [build(matches[0],group.name,group.uri)];
     return matches.map(f=>build(f,f.name.replace(/\.[^.]+$/,''),f.uri));
@@ -2225,7 +2225,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   // BEGIN explicit library refresh 109
   let libraryRefresh109=null,externalBackupRequest109="";
   const libraryDirtyCovers109=new Set();
-  const librarySupported109=g=>g&&!g.demo&&g.sourceUri53&&['vn','rpgm','nes','snes','n64'].includes(g.system);
+  const librarySupported109=g=>g&&!g.demo&&g.sourceUri53&&['vn','rpgm','nes','snes','n64','gb','gbc','gba'].includes(g.system);
   // BEGIN external backup visibility
   function normalizeBackup109(data,sha){
     if(!data||!['empty','indexed','verified','unavailable'].includes(data.status))return null;
@@ -2274,7 +2274,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       (Number.isSafeInteger(data.checked)?note10('Última conferência: '+new Date(data.checked).toLocaleString('pt-BR')):'')+
       (data.foreign||data.invalid?note10(data.foreign+' de outra ROM · '+data.invalid+' cabeçalho(s) inválido(s).'):'')+
       (data.partial?note10('Leitura parcial. Confira as permissões.'):'')+
-      (data.candidates?note10(['nes','snes','n64'].includes(g.system)?'Abra Salvar e carregar → Importados para validar e escolher um estado.':g.archiveMember60?'Cadastre uma pasta descompactada para importar saves nativos.':/2000|2003/.test(g.engine||'')?'Este motor ainda não está integrado.':'Use Importar saves em Gerenciamento para selecionar um arquivo confiável e um slot vazio.'):'');
+      (data.candidates?note10(['nes','snes','n64','gb','gbc','gba'].includes(g.system)?'Abra Salvar e carregar → Importados para validar e escolher um estado.':g.archiveMember60?'Cadastre uma pasta descompactada para importar saves nativos.':/2000|2003/.test(g.engine||'')?'Este motor ainda não está integrado.':'Use Importar saves em Gerenciamento para selecionar um arquivo confiável e um slot vazio.'):'');
   };
   function paintLibrary109(phase){
     const b=libraryRefresh109,label=document.getElementById('scanPhase107'),bar=document.getElementById('scanBar108');
@@ -2433,7 +2433,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     return -1;
   }
   // END art109
-  const console109=g=>g&&!g.demo&&['nes','snes','n64'].includes(g.system);
+  const console109=g=>g&&!g.demo&&['nes','snes','n64','gb','gbc','gba'].includes(g.system);
   let batch109=null;
   function options109(){
     const active=prefs.onlineArt109===true;
@@ -2861,7 +2861,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     }
     if(/^[a-f0-9]{64}$/.test(result.sha106||'')){
       g.sha106=result.sha106;
-      if(['nes','snes','n64'].includes(g.system)){
+      if(['nes','snes','n64','gb','gbc','gba'].includes(g.system)){
         g.region106=result.region106;g.revision106=result.revision106;
         if(!g.nameEdited&&typeof result.nativeTitle122==='string'&&result.nativeTitle122.trim()&&result.nativeTitle122.length<=256&&(result.catalog108||g.metadataOrigin!=='Catálogo ROM')){g.name=result.nativeTitle122;g.metadataOrigin=result.catalog108?'Catálogo ROM':'Metadados internos'}
         if(!g.versionEdited&&result.catalog108&&typeof result.nativeVersion122==='string'&&result.nativeVersion122.trim()&&result.nativeVersion122.length<=256)g.version=result.nativeVersion122;
@@ -3916,7 +3916,7 @@ function vnControlDefaults104(g,prefs,configs,styles,layouts,system='vn'){
     'joystick.model':String(Math.max(1,Math.min(5,Math.round(Number(get('Aparência dos controles','Modelo de joystick','1'))||1))))};
   const aliases={'Forja':'forja','Menu':'forja','Captura':'capture','Captura de tela':'capture','↑':'up','↓':'down','←':'left','→':'right','OK':'ok','Enter':'ok','Escape':'back','Voltar':'back','Space':'advance','Avançar':'advance','Analógico 1':'stick','Joystick':'stick','Cursor':'stick','Ocultar':'hide','Teclado':'keyboard','Configurações':'settings','Salvar estado':'slots','Salvar rápido':'quick_save','Carregar rápido':'quick_load','Sair':'quit','Mostrar':'controls_show','Mostrar / ocultar controles':'controls_show','Ocultar controles':'controls_hide'};
   if(system==='n64')Object.assign(aliases,{A:'a',B:'b',Start:'start',Z:'z',L:'l',R:'r','C↑':'cu','C↓':'cd','C←':'cl','C→':'cr'});
-  if(system==='nes'||system==='snes')Object.assign(aliases,{A:'a',B:'b',Start:'start',Select:'select'},system==='snes'?{X:'x',Y:'y',L:'l',R:'r'}:{});
+  if(system==='nes'||system==='snes'||system==='gb'||system==='gbc'||system==='gba')Object.assign(aliases,{A:'a',B:'b',Start:'start',Select:'select'},system==='snes'?{X:'x',Y:'y',L:'l',R:'r'}:{});
   if(system==='rpgm')Object.assign(aliases,{'Z':'advance','X':'menu','Shift':'dash','Page Up':'pageup','Page Down':'pagedown','Q':'pageup','W':'pagedown'});
   let layout=null,appearance={};
   for(const scope of chain){
@@ -3928,7 +3928,7 @@ function vnControlDefaults104(g,prefs,configs,styles,layouts,system='vn'){
   if(layout){
     const analog=layout.some(e=>Array.isArray(e)&&aliases[e[0]]==='stick');
     const digital=layout.some(e=>Array.isArray(e)&&['D-pad','↑','↓','←','→'].includes(e[0]));
-    if(analog!==digital)out.joystick=String(analog);if((analog||digital)&&['nes','snes','n64'].includes(system)){out.joystick=String(analog);out['joystick.dual']=String(analog&&digital);}
+    if(analog!==digital)out.joystick=String(analog);if((analog||digital)&&['nes','snes','n64','gb','gbc','gba'].includes(system)){out.joystick=String(analog);out['joystick.dual']=String(analog&&digital);}
     const assigned=new Set();
     const showToggle=layout.some(e=>Array.isArray(e)&&aliases[e[0]]==="controls_show");
     for(let i=0;i<Math.min(layout.length,128);i++){
@@ -3953,9 +3953,9 @@ function vnMappings105(g,mappings,combos,universal,system='vn'){
   const actions={'Enter':'confirm','OK':'confirm','Escape':'cancel','Voltar':'cancel','Space':'advance','Avançar':'advance','↑':'up','↓':'down','←':'left','→':'right'};
   const tools={'Menu do jogo':'forja.menu','Captura de tela':'forja.capture','Salvar rápido':'forja.quick_save','Carregar rápido':'forja.quick_load','Ocultar controles':'forja.controls_show','Mostrar':'forja.controls_show','Mostrar / ocultar controles':'forja.controls_show'};
   if(system==='n64')Object.assign(actions,{A:'a',B:'b',Start:'start',Z:'z',L:'l',R:'r','C↑':'cu','C↓':'cd','C←':'cl','C→':'cr'});
-  if(system==='nes'||system==='snes')Object.assign(actions,{A:'a',B:'b',Start:'start',Select:'select'},system==='snes'?{X:'x',Y:'y',L:'l',R:'r'}:{});
+  if(system==='nes'||system==='snes'||system==='gb'||system==='gbc'||system==='gba')Object.assign(actions,{A:'a',B:'b',Start:'start',Select:'select'},system==='snes'?{X:'x',Y:'y',L:'l',R:'r'}:{});
   if(system==='rpgm')Object.assign(actions,{'Z':'advance','X':'menu','Shift':'dash','Page Up':'pageup','Page Down':'pagedown','Q':'pageup','W':'pagedown'});
-  if(['nes','snes','n64'].includes(system))for(const name of ['Enter','OK','Escape','Voltar','Space','Avançar'])delete actions[name];
+  if(['nes','snes','n64','gb','gbc','gba'].includes(system))for(const name of ['Enter','OK','Escape','Voltar','Space','Avançar'])delete actions[name];
   const out={},selected=new Map();
   function binding(name,player){
     if(player==='Jogador 1'&&universal?.active){
@@ -3994,7 +3994,7 @@ function vnMappings105(g,mappings,combos,universal,system='vn'){
   }
   const defaults={0:'Enter',1:'Escape',12:'↑',13:'↓',14:'←',15:'→'};
   if(system==='n64')Object.assign(defaults,{0:'A',1:'B',2:'C↓',3:'C↑',4:'L',5:'R',6:'Z',9:'Start',10:'C←',11:'C→'});
-  if(['nes','snes'].includes(system))Object.assign(defaults,{0:'A',1:'B',8:'Select',9:'Start'},system==='snes'?{2:'X',3:'Y',4:'L',5:'R'}:{});
+  if(['nes','snes','gb','gbc','gba'].includes(system))Object.assign(defaults,{0:'A',1:'B',8:'Select',9:'Start'},system==='snes'?{2:'X',3:'Y',4:'L',5:'R'}:{});
   for(const [index,name] of Object.entries(defaults)){
     if(selected.has(Number(index)))continue;
     if(binding(name,'Jogador 1')!==undefined)selected.set(Number(index),'');
@@ -4002,7 +4002,7 @@ function vnMappings105(g,mappings,combos,universal,system='vn'){
   for(const [index,value] of selected)out['pad.v1.standard:key:'+keys[index]]=value;
   const touch={'Enter':'ok','OK':'ok','Escape':'back','Voltar':'back','Space':'advance','Avançar':'advance','↑':'up','↓':'down','←':'left','→':'right'};
   if(system==='n64')Object.assign(touch,{A:'a',B:'b',Start:'start',Z:'z',L:'l',R:'r','C↑':'cu','C↓':'cd','C←':'cl','C→':'cr'});
-  if(system==='nes'||system==='snes')Object.assign(touch,{A:'a',B:'b',Start:'start',Select:'select'},system==='snes'?{X:'x',Y:'y',L:'l',R:'r'}:{});
+  if(system==='nes'||system==='snes'||system==='gb'||system==='gbc'||system==='gba')Object.assign(touch,{A:'a',B:'b',Start:'start',Select:'select'},system==='snes'?{X:'x',Y:'y',L:'l',R:'r'}:{});
   if(system==='rpgm')Object.assign(touch,{'Z':'advance','X':'menu','Shift':'dash','Page Up':'pageup','Page Down':'pagedown','Q':'pageup','W':'pagedown'});
   for(const [name,id] of Object.entries(touch)){
     const value=command(name);
@@ -4232,7 +4232,7 @@ function cartridge105(g,prefs,configs,styles,layouts,mappings,combos,universal){
 if(window.ForjaFolders){
   let pending=null,serial=0;
   const previous=startGame,previousAct=act;
-  const cartridge=g=>g&&!g.demo&&(g.system==='nes'||g.system==='snes'||g.system==='n64');
+  const cartridge=g=>g&&!g.demo&&(g.system==='nes'||g.system==='snes'||g.system==='n64'||g.system==='gb'||g.system==='gbc'||g.system==='gba');
   window.ForjaRetroResult105=function(request,ok,message,title){
     if(!pending||pending.request!==request)return;
     const g=games.find(x=>x.id===pending.id);

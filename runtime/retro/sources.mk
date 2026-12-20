@@ -4,6 +4,14 @@ CORE_DIR := $(SRC)/src
 HAVE_NTSC := 1
 include $(SRC)/Makefile.common
 FLAGS := $(INCFLAGS) $(COREDEFINES) -DPSS_STYLE=1
+else ifeq ($(CORE),gb)
+CORE_DIR := $(SRC)/libgambatte
+include $(SRC)/Makefile.common
+FLAGS := $(INCFLAGS) -D__LIBRETRO__ -DHAVE_STRINGS_H
+else ifeq ($(CORE),gba)
+CORE_DIR := $(SRC)
+include $(SRC)/Makefile.common
+FLAGS := $(INCFLAGS) -D__LIBRETRO__ -DHAVE_STRINGS_H -DNEED_DEINTERLACER=0
 else
 CORE_DIR := $(SRC)
 include $(SRC)/libretro/Makefile.common

@@ -76,7 +76,8 @@ def compile_lib(name,src,out,tools,target):
         opts,paths=output('make','--no-print-directory','-s','-f',ROOT/'sources.mk','CORE='+name,'SRC='+str(src),'list').splitlines()
         flags+=opts.split()
         files=paths.split()
-        script=src/('src/drivers/libretro/link.T' if name=='nes' else 'libretro/link.T')
+        link_scripts={'nes':'src/drivers/libretro/link.T','gb':'libgambatte/libretro/link.T','gba':'link.T'}
+        script=src/link_scripts.get(name,'libretro/link.T')
         link+=['-Wl,--version-script='+str(script)]
     with tempfile.TemporaryDirectory() as obj:
         def compile_unit(pair):
@@ -144,6 +145,6 @@ def main():
         tools=None if args.host else Path(os.environ['ANDROID_HOME'])/'ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin'
         dest=out/'jni'/abi
         dest.mkdir(parents=True,exist_ok=True)
-        for name in ['retro','nes','snes','n64']:
+        for name in ['retro','nes','snes','n64','gb','gba']:
             compile_lib(name,src.get(name,src['nes']),dest/('libforja_'+name+'.so'),tools,ABIS.get(abi))
 if __name__=='__main__':main()

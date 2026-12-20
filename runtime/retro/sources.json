@@ -36,5 +36,23 @@
       "GLideN64/licenses/readerwriterqueue/LICENSE.md"
     ],
     "license": "GPL-2.0, see component notices"
+  },
+  "gb": {
+    "repo": "gambatte-libretro",
+    "revision": "c0d68b5558324305da54bd5d1a31af66c4b0bf5a",
+    "sha256": "44d9ed0e7326abf2b0581e058944174b625bc63c81fd96b538dd308087df9146",
+    "notices": [
+      "COPYING"
+    ],
+    "license": "GPL-2.0, see COPYING"
+  },
+  "gba": {
+    "repo": "beetle-gba-libretro",
+    "revision": "b158166237b17253188cfdbe73a8a0b9fe4b3a8c",
+    "sha256": "cc217427f76b45f06003be8882f9f259c6d77eceff1b205a16a57c283236490d",
+    "notices": [
+      "COPYING"
+    ],
+    "license": "GPL-2.0, see COPYING"
   }
 }

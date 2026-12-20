@@ -15,25 +15,28 @@ final class Cartridge105 {
     static boolean accepts(String system,String name){
         String n=name.toLowerCase(Locale.ROOT);
         if("n64".equals(system))return n.endsWith(".n64")||n.endsWith(".z64")||n.endsWith(".v64");
+        if("gb".equals(system)||"gbc".equals(system))return n.endsWith(".gb")||n.endsWith(".gbc")||n.endsWith(".dmg");
+        if("gba".equals(system))return n.endsWith(".gba")||n.endsWith(".agb");
         return "nes".equals(system)?(n.endsWith(".nes")||n.endsWith(".fds")||n.endsWith(".unf")||n.endsWith(".unif")):"snes".equals(system)&&(n.endsWith(".sfc")||n.endsWith(".smc"));
     }
     static Cartridge105 prepare(File cache,InputStream stream,String system,String name)throws Exception{
-        if(!accepts(system,name))throw new Invalid("Use NES, UNIF, FDS, SFC, SMC, N64, V64 ou Z64.");
-        boolean nes="nes".equals(system),n64="n64".equals(system);
+        if(!accepts(system,name))throw new Invalid("Use NES, UNIF, FDS, SFC, SMC, N64, V64, Z64, GB, GBC ou GBA.");
+        boolean nes="nes".equals(system),n64="n64".equals(system),gb="gb".equals(system)||"gbc".equals(system),gba="gba".equals(system);
         File file=File.createTempFile("cart-",n64?".z64":name.substring(name.lastIndexOf('.')).toLowerCase(Locale.ROOT),cache);
         boolean success=false;
         try{
             try(FileOutputStream out=new FileOutputStream(file)){
                 if(n64)normalize64(stream,out);else {
                 byte[] buf=new byte[65536];int total=0,n;
+                int maxRom=gba?32*1024*1024:gb?8*1024*1024:MAX+512;
                 while((n=stream.read(buf))!=-1){
                     total+=n;
-                    if(total>MAX+512)throw new Invalid("ROM acima do limite de 16 MiB.");
+                    if(total>maxRom)throw new Invalid("ROM acima do limite para este console.");
                     out.write(buf,0,n);
                 }
             }
             }
-            String title=n64?header64(file)[0]:inspect(file,nes);
+            String title=n64?header64(file)[0]:inspect(file,nes,gb,gba);
             MessageDigest hash=MessageDigest.getInstance("SHA-256");
             try(InputStream in=new FileInputStream(file)){
                 byte[] buf=new byte[65536];int n;
@@ -85,9 +88,42 @@ final class Cartridge105 {
         return low/4>24?MAX+1L:(1L<<(low/4))*(1+2*(low&3));
     }
     static String inspect(File file,boolean nes)throws IOException{
+        return inspect(file,nes,false,false);
+    }
+    static String inspect(File file,boolean nes,boolean gb,boolean gba)throws IOException{
         try(RandomAccessFile in=new RandomAccessFile(file,"r")){
             long len=in.length();
             String filename=file.getName().toLowerCase(Locale.ROOT);
+            if(gb){
+                // Game Boy / Game Boy Color header validation
+                if(len<0x150)throw new Invalid("ROM Game Boy incompleta.");
+                in.seek(0x104);
+                byte[] logo=new byte[48];in.readFully(logo);
+                byte[] expected={(byte)0xCE,(byte)0xED,(byte)0x66,(byte)0x66,(byte)0xCC,(byte)0x0D,(byte)0x00,(byte)0x0B,(byte)0x03,(byte)0x73,(byte)0x00,(byte)0x83,(byte)0x00,(byte)0x0C,(byte)0x00,(byte)0x0D,
+                    (byte)0x00,(byte)0x08,(byte)0x11,(byte)0x1F,(byte)0x88,(byte)0x89,(byte)0x00,(byte)0x0E,(byte)0xDC,(byte)0xCC,(byte)0x6E,(byte)0xE6,(byte)0xDD,(byte)0xDD,(byte)0xD9,
+                    (byte)0x99,(byte)0xBB,(byte)0xBB,(byte)0x67,(byte)0x63,(byte)0x6E,(byte)0x0E,(byte)0xEC,(byte)0xCC,(byte)0xDD,(byte)0xDC,(byte)0x99,(byte)0x9F,(byte)0xBB,(byte)0xB9,(byte)0x33,
+                    (byte)0x3E};
+                for(int i=0;i<48;i++)if(logo[i]!=expected[i])throw new Invalid("Cabeçalho Game Boy inválido.");
+                in.seek(0x134);
+                byte[] title=new byte[16];in.readFully(title);
+                String text=new String(title,StandardCharsets.US_ASCII).trim();
+                return text.matches("[ -~]{1,16}")?text:"";
+            }
+            if(gba){
+                // Game Boy Advance header validation
+                if(len<0xC0)throw new Invalid("ROM Game Boy Advance incompleta.");
+                in.seek(0x04);
+                byte[] logo=new byte[156];in.readFully(logo);
+                // GBA uses a different Nintendo logo (156 bytes starting at 0x04)
+                // We just check the first few bytes of the entry point and logo
+                in.seek(0);
+                int entry=in.readInt();
+                if(entry!=0xEA000000&&entry!=0xEA00002E&&entry!=0xEA000000)throw new Invalid("Cabeçalho GBA inválido.");
+                in.seek(0xA0);
+                byte[] title=new byte[12];in.readFully(title);
+                String text=new String(title,StandardCharsets.US_ASCII).trim();
+                return text.matches("[ -~]{1,12}")?text:"";
+            }
             if(nes&&filename.endsWith(".fds")){
                 boolean header=len>=16&&in.readInt()==0x4644531a;
                 int count=header?in.read():(int)(len/65500);

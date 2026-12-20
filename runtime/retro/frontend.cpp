@@ -28,7 +28,7 @@ struct Session {
 #undef FN
     Graphics graphics;
     int axis[2]={};
-    bool n64=false,videoRead=true,freshVideo=false;
+    bool n64=false,gb=false,gba=false,videoRead=true,freshVideo=false;
     void *lib=nullptr;
     bool init=false,loaded=false,stop=false;
     std::string folder,path;
@@ -149,7 +149,10 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
     if(g)return error(e,"Sessão ocupada");
     g=new Session();
     g->n64=system==2;
-    g->lib=dlopen(g->n64?"libforja_n64.so":system==1?"libforja_snes.so":"libforja_nes.so",RTLD_NOW|RTLD_LOCAL);
+    g->gb=system==3;
+    g->gba=system==4;
+    const char *lib=g->n64?"libforja_n64.so":g->gba?"libforja_gba.so":g->gb?"libforja_gb.so":system==1?"libforja_snes.so":"libforja_nes.so";
+    g->lib=dlopen(lib,RTLD_NOW|RTLD_LOCAL);
     if(!g->lib)return error(e,"Biblioteca do console indisponível");
 #define FN(name) if(!(g->p_##name=reinterpret_cast<decltype(&name)>(dlsym(g->lib,#name))))return error(e,"API incompleta: " #name);
     API
@@ -167,6 +170,15 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
 #if !defined(__ANDROID__) || !(defined(__aarch64__) || defined(__arm__))
         g->options["mupen64plus-cpucore"]="cached_interpreter";
 #endif
+    }
+    if(g->gb){
+        // Gambatte options for Game Boy / Game Boy Color
+        if(palette==1)g->options["gambatte_gb_colorization"]="internal";
+        else if(palette==2)g->options["gambatte_gb_colorization"]="disabled";
+    }
+    if(g->gba){
+        // Beetle GBA options
+        if(crop==1)g->options["beetle_gba_cpu_core"]="interpreter";
     }
     if(region==1||region==2){
         g->options["fceumm_region"]=region==1?"NTSC":"PAL";
@@ -188,7 +200,8 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
     if(!info.need_fullpath){
         std::ifstream f(game.path,std::ios::binary|std::ios::ate);
         auto len=f.tellg();
-        if(len<=0||len>(g->n64?64:17)*1024*1024)return error(e,"Tamanho da ROM inválido");
+        size_t maxRom=g->n64?64:g->gba?32:g->gb?8:17;
+        if(len<=0||len>(long)maxRom*1024*1024)return error(e,"Tamanho da ROM inválido");
         g->rom.resize(size_t(len));f.seekg(0);
         if(!f.read(g->rom.data(),len))return error(e,"Leitura incompleta");
         game.data=g->rom.data();game.size=g->rom.size();
