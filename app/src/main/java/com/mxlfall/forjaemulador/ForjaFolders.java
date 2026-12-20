@@ -109,15 +109,8 @@ public final class ForjaFolders {
         evaluate("window.ForjaStorage106 && window.ForjaStorage106()");
     }
     private GameVault106 activeVault108;
-    private LiveVault109 liveVault109;
     private File activePending109;
-    private java.util.concurrent.ScheduledFuture<?> liveTask109;
-    private int liveFailures109;
-    private void stopLive109(){
-        liveFailures109=0;
-        if(liveTask109!=null){liveTask109.cancel(false);liveTask109=null;}
-        if(liveVault109!=null){liveVault109.close();liveVault109=null;}
-    }
+    private void stopLive109(){}
     private boolean pendingForCurrentRoot109()throws Exception{
         VaultPending109 pending=new VaultPending109(activity.getFilesDir());
         File[] files=pending.list();
@@ -147,20 +140,6 @@ public final class ForjaFolders {
                 }catch(Exception unavailable){warn106();}
             }
         }catch(Exception unavailable){warn106();}
-    }
-    private void checkpointLive109(){
-        if(closed||rootFreeze109||liveVault109==null||activeVault108==null)return;
-        try{
-            GameVault106 v=activeVault108;
-            if(!LocalGameDiscovery121.within(managed106(),v.home))throw new IOException("Pasta mudou");
-            JSONObject status=liveVault109.tick();
-            if(status!=null){backupEvent109(v.id,v.sha,backupLocation109(v,status).put("live",true));warned106=false;liveFailures109=0;}
-        }catch(Exception retry){
-            // Save is still being written, storage is temporarily unavailable, or
-            // copy verification failed. Keep the journal and retry on the worker.
-            if(++liveFailures109==3&&activeVault108!=null)
-                backupEvent109(activeVault108.id,activeVault108.sha,backupError109());
-        }
     }
     private final Map<String,GameVault106> linked106=new HashMap<>();
     private String dataName106(String id,String fallback){
@@ -210,11 +189,6 @@ public final class ForjaFolders {
                 throw new IOException("Identidade do jogo não persistida");
             activePending109=new VaultPending109(activity.getFilesDir()).record(data,managed106(),v);
             activeVault108=v;
-            liveVault109=new LiveVault109(v);
-            // Establish watches before the engine starts, including directories
-            // that will be created later. No save I/O on the UI or emulation thread.
-            checkpointLive109();
-            liveTask109=worker.scheduleWithFixedDelay(this::checkpointLive109,2,2,java.util.concurrent.TimeUnit.SECONDS);
         }catch(Exception unavailable){backupEvent109(data.optString("gameId"),data.optString("sha106"),backupError109());warn106();}
     }
     void returned106(){
