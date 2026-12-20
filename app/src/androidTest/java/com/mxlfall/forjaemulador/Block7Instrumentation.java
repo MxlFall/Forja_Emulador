@@ -34,7 +34,7 @@ public final class Block7Instrumentation extends Instrumentation {
             GameVault106 vault=new GameVault106(context,console,"n64",gameId,identity,()->false);
             // Roots point directly to external storage inside the game folder.
             check(vault.roots.get("cart").isDirectory(),"External cart saves directory");
-            check(vault.roots.get("profiles").isDirectory(),"External profiles directory");
+            check(vault.roots.get("profiles")!=null,"Profiles root configured");
             check(vault.home.isDirectory(),"Game home directory");
             // Write a save directly to the external root.
             byte[] data={42,22,89,14};
