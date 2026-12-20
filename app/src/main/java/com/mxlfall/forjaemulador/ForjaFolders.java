@@ -185,10 +185,11 @@ public final class ForjaFolders {
         String hash=activity.getPreferences(0).getString("game."+key(id),"");
         if(hash.isEmpty()||!hash.equals(data.optString("sha106",hash)))throw new IOException("Escaneie o jogo novamente.");
         File console=console106(data);
+        String displayName=data.optString("name","");
         GameVault106 v=linked106.get(id);
         if(v==null||!v.sha.equals(hash)||!v.home.getParentFile().getParentFile().equals(console)||!v.index.getParentFile().isDirectory()){
             if(linked106.size()>=2000)linked106.clear();
-            v=new GameVault106(activity,console,sys,id,hash,()->closed);
+            v=new GameVault106(activity,console,sys,id,hash,displayName,()->closed);
             linked106.put(id,v);
         }
         return v;

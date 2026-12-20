@@ -13,7 +13,7 @@ import static com.mxlfall.forjaemulador.GameTree106.*;
  * the source changes URI. Never derive a private destination from a manifest. */
 final class GameVault106 {
     final File home,conf,covers;
-    final String sys,id,sha,owner;
+    final String sys,id,sha,owner,displayName;
     final Context ctx;
     final BooleanSupplier stop;
     final Map<String,File> roots=new LinkedHashMap<>();
@@ -30,8 +30,20 @@ final class GameVault106 {
         if(b.length>4194304)throw new IOException("Índice muito grande");
         atomic(f,b);
     }
+    /** Sanitize a display name for use as a directory name. */
+    private static String safeDirName(String name){
+        if(name==null)return "";
+        String cleaned=name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]","_").trim();
+        if(cleaned.isEmpty()||cleaned.equals(".")||cleaned.equals(".."))return "Jogo";
+        if(cleaned.length()>100)cleaned=cleaned.substring(0,100);
+        return cleaned;
+    }
     GameVault106(Context c,File console,String system,String gameId,String hash,BooleanSupplier cancel)throws Exception{
+        this(c,console,system,gameId,hash,null,cancel);
+    }
+    GameVault106(Context c,File console,String system,String gameId,String hash,String displayName,BooleanSupplier cancel)throws Exception{
         ctx=c;sys=system;id=gameId;sha=hash;stop=cancel;
+        this.displayName=safeDirName(displayName);
         if(!sys.matches("[a-z0-9]{1,16}")||!id.startsWith("saf53:"+sys+":content://")||!sha.matches("[0-9a-f]{64}"))throw new IOException();
         File data=directory(console,DATA);
         String legacy="Jogo-"+key(sys+"\n"+id);
@@ -40,7 +52,7 @@ final class GameVault106 {
         if(dirs==null||dirs.length>6000)throw new IOException();
         for(File f:dirs){
             check(stop);
-            if(!f.getName().matches("Jogo-[a-f0-9]{64}")||!LocalGameDiscovery121.safe(f)||!f.isDirectory())continue;
+            if(!LocalGameDiscovery121.safe(f)||!f.isDirectory())continue;
             File binding=VnLaunchSource.within(f,"Confs/identidade.json");
             if(!binding.exists())continue;
             JSONObject b=read(binding);
@@ -49,9 +61,43 @@ final class GameVault106 {
                 match=f;
             }else if(f.equals(preferred))preferred=child(data,"Jogo-"+key(sys+"\n"+id+"\n"+sha));
         }
-        home=directory(data,(match==null?preferred:match).getName());
+        // Determine the target directory name: prefer displayName, fall back to legacy hash name.
+        String targetName=this.displayName.isEmpty()?null:this.displayName;
+        File targetDir=targetName!=null?child(data,targetName):null;
+        // If we found an existing vault by identity, migrate it to the display name if needed.
+        if(match!=null&&targetDir!=null&&!match.getName().equals(targetName)){
+            // Check if target already exists with different identity.
+            if(targetDir.exists()){
+                File existingBinding=VnLaunchSource.within(targetDir,"Confs/identidade.json");
+                if(existingBinding.exists()){
+                    JSONObject existing=read(existingBinding);
+                    if(!sha.equals(existing.optString("sha256"))||!sys.equals(existing.optString("system"))){
+                        // Conflict: target name belongs to a different game. Fall back to hashed name.
+                        targetDir=null;
+                    }
+                }else{
+                    // Target exists but has no identity binding - could be a conflict. Be safe.
+                    targetDir=null;
+                }
+            }
+            if(targetDir!=null&&!targetDir.exists()){
+                // Rename the existing vault directory to the display name.
+                if(!match.renameTo(targetDir))throw new IOException("Não foi possível renomear pasta do jogo");
+                match=targetDir;
+            }
+        }
+        if(match==null&&targetDir!=null&&targetDir.exists()){
+            // Target exists - check if it belongs to this game.
+            File binding=VnLaunchSource.within(targetDir,"Confs/identidade.json");
+            if(binding.exists()){
+                JSONObject b=read(binding);
+                if(sys.equals(b.optString("system"))&&sha.equals(b.optString("sha256")))match=targetDir;
+            }
+        }
+        home=directory(data,match!=null?match.getName():(targetName!=null?targetName:preferred.getName()));
         conf=directory(home,"Confs");covers=directory(home,"Capas");
         directory(home,"Saves");directory(home,"Slots");
+        directory(home,"Controles");directory(home,"Traduções");
         File binding=child(conf,"identidade.json");
         JSONObject b=read(binding);
         if(b.length()>0&&(!sha.equals(b.optString("sha256"))||!sys.equals(b.optString("system"))))throw new IOException("Conflito de versões");
@@ -61,7 +107,7 @@ final class GameVault106 {
         if(aliases==null)aliases=new JSONObject();
         if(!aliases.has(key(id))){
             aliases.put(key(id),id);
-            write(binding,b.put("system",sys).put("sha256",sha).put("owner",owner).put("aliases",aliases));
+            write(binding,b.put("system",sys).put("sha256",sha).put("owner",owner).put("aliases",aliases).put("displayName",this.displayName));
         }
         for(Iterator<String> it=aliases.keys();it.hasNext();){
             String name=it.next(),value=aliases.getString(name);
