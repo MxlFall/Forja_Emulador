@@ -113,8 +113,9 @@ final class Cartridge105 {
                 // Game Boy Advance header validation
                 if(len<0xC0)throw new Invalid("ROM Game Boy Advance incompleta.");
                 // GBA entry point: ARM branch instruction (0xEA000000 or similar)
+                // GBA is little-endian; readInt() reads big-endian, so reverse.
                 in.seek(0);
-                int entry=in.readInt();
+                int entry=Integer.reverseBytes(in.readInt());
                 if((entry&0xFF000000)!=0xEA000000)throw new Invalid("Cabeçalho GBA inválido: entry point não é instruction ARM.");
                 // GBA Nintendo logo: 156 bytes at offset 0x04
                 in.seek(0x04);
