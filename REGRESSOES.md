@@ -11,12 +11,13 @@ O motor em que o proprietário observou o defeito indica onde reproduzir primeir
 3. Registrar por motor se o comportamento foi reproduzido, se houve correção, qual teste realmente passou (estático, isolado, integração Android ou aparelho físico), se a função é inaplicável ou se ainda falta evidência.
 4. Se o defeito estiver em biblioteca, armazenamento, menus, controles, saves ou metadados, incluir os demais motores compatívels nas verificações de regressão. Testes do proprietário são amostras do uso real, não uma obrigação de conferir todas as combinações.
 
-### Motores GB / GBC / GBA — branch vibe/gb-gba-engines
+### Motores GB / GBC / GBA — branch vibe/gb-gba-engines · PR #8
 
 - **Motores:** Game Boy e Game Boy Color (gambatte-libretro, GPL-2.0), Game Boy Advance (beetle-gba-libretro, GPL-2.0).
 - **Implementação:** Build system, frontend C++ (systems 3/4), Java (Cartridge105, RetroSession, RetroActivity, ForjaFolders), UI (forja-start.js).
-- **Validações pendentes:** CI completa, testes em aparelho físico, compatibilidade com jogos reais, saves/battery, controles, desempenho no Moto E7.
-- **Casos de teste prioritários:** ROMs .gb, .gbc, .gba; saves battery; states serielizados; controles digitais; proporões de tela.
+- **CI verde:** [50583541045](https://github.com/MxlFall/Forja_Emulador/actions/runs/50583541045) — compilação e testes automatizados passaram.
+- **Validações pendentes:** Testes em aparelho físico, compatibilidade com jogos reais, saves/battery, controles, desempenho no Moto E7.
+- **Casos de teste prioritários:** ROMs .gb, .gbc, .gba; saves battery; states serializados; controles digitais; proporções de tela.
 
 ### Primeira revisão do relato de reescaneamento
 
