@@ -9,6 +9,10 @@
   - `forja-start.js`: corrige engine padrão que atribuía `Snes9x` a todos os systems cartridge. Agora: nes→FCEUmm, snes→Snes9x, n64→Mupen64Plus-Next, gb/gbc→gambatte, gba→beetle-gba.
   - `forja-start.js`: listing de cores GB/GBC/GBA corrigida para refletir motores reais.
 - **Catálogo ROM:** arquivo `metadata/rom-catalog-v1.tsv` criado com header apenas. Parser `RomCatalog108` já existente; sistema usa metadados internos das ROMs até haver dados licenciados.
+- **Correções Concrete (vistoria independente 20/12):**
+  - `RetroSession.java`: `gbc` agora busca entrada `gb` no `sources.json` (gambatte serve para GB e GBC). Evita `JSONException` que fechava o GB/GBC.
+  - `GameVault106.java`: profiles de controles movidos para pasta externa `Controles/` do jogo (antes em storage privado `files/control-profiles`).
+  - **Atualizar biblioteca:** agora escaneia a pasta Forja primeiro (descobre novos jogos) e depois atualiza metadados/capas/reconcilia duplicatas.
 - **CI:** verde em [50674152753](https://github.com/MxlFall/Forja_Emulador/actions/runs/50674152753) após revert da remoção de funções duplicadas (quebrava inicialização por hoisting).
 - **Pendências:** teste em aparelho físico dos motores GB/GBC/GBA (execução, vídeo, áudio, controles, saves), gravação effective pelos motores nas pastas externas, recessamento após reinstalação.
 
