@@ -2343,6 +2343,7 @@ public final class ForjaFolders {
                 evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(cart.hash)+")");
                 android.content.Intent intent=new android.content.Intent().setClassName(activity,RETRO)
                     .putExtra("system",system).putExtra("id",id).putExtra("sha",cart.hash)
+                    .putExtra("name",data.optString("name",cart.title))
                     .putExtra("vault109",activeVault108==null?null:activeVault108.home.getAbsolutePath())
                     .putExtra("rom",cart.file.getPath()).putExtra("capture",vnCaptureDir104())
                     .putExtra("forja_universal112",data.optBoolean("universal"))

@@ -61,9 +61,11 @@ final class RetroSession {
     private final File cart;
     private final String system;
     private final boolean n64,gb,gba;
+    private final String gameName;
     RetroSession(RetroActivity a,SurfaceHolder surface){
         host=a;holder=surface;system=a.system;n64="n64".equals(system);
         gb="gb".equals(system)||"gbc".equals(system);gba="gba".equals(system);
+        gameName=a.gameName;
         cart=new File(a.getIntent().getStringExtra("rom"));
         thread.start();worker=new Handler(thread.getLooper());
     }
@@ -235,8 +237,22 @@ final class RetroSession {
         String path=host.getIntent().getStringExtra("capture");
         File dir=path==null||path.isEmpty()?new File(host.getExternalFilesDir(null),"- Capturas de Tela"):new File(path);
         if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException();
-        File image=new File(dir,system+"-"+System.currentTimeMillis()+".png");
-        RetroSaves.atomic(image,out->{if(!frame.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException();});
+        // Sanitize the game name for use in a file name.
+        String safeName=gameName==null?system:gameName.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]","_").trim();
+        if(safeName.isEmpty())safeName=system;
+        if(safeName.length()>80)safeName=safeName.substring(0,80);
+        // Find the next available capture number for this game.
+        int num=1;
+        String base=safeName+" - captura ";
+        while(true){
+            File image=new File(dir,String.format(Locale.ROOT,"%s%03d.png",base,num));
+            if(!image.exists()){
+                RetroSaves.atomic(image,out->{if(!frame.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException();});
+                return;
+            }
+            num++;
+            if(num>9999)throw new IOException("Muitas capturas para este jogo.");
+        }
     }
     private void flush(){
         if(ready)try{saves.battery(false);}catch(Exception e){host.notice("Não foi possível gravar a memória do cartucho.");}

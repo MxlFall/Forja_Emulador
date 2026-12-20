@@ -29,6 +29,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private RetroSession session;
     private SharedPreferences prefs;
     private String game;
+    private String gameName;
     private ResultReceiver completion;
     private boolean disk,n64;
     private static final int BIOS_REQUEST=105;
@@ -41,6 +42,8 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         completion=getIntent().getParcelableExtra("ready");
         prefs=getSharedPreferences("forja-console-v1",0);
         game=system+"."+getIntent().getStringExtra("sha");
+        gameName=getIntent().getStringExtra("name");
+        if(gameName==null||gameName.trim().isEmpty())gameName=system.toUpperCase(java.util.Locale.ROOT);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         root=new FrameLayout(this);root.setBackgroundColor(Color.BLACK);
         SurfaceView screen=new SurfaceView(this);
