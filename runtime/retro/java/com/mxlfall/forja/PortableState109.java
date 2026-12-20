@@ -36,7 +36,7 @@ final class PortableState109 {
         return direct(f)&&Files.isRegularFile(f.toPath(),LinkOption.NOFOLLOW_LINKS);
     }
     static InputStream open(File home,File file)throws IOException{
-        if(home==null||!direct(home)||!home.getName().matches("Jogo-[0-9a-f]{64}")||
+        if(home==null||!direct(home)||!home.isDirectory()||
             !(new File(home,"Saves").equals(file.getParentFile())||new File(home,"Slots").equals(file.getParentFile()))||
             !candidate(file))throw new IOException();
         return Files.newInputStream(file.toPath(),LinkOption.NOFOLLOW_LINKS);

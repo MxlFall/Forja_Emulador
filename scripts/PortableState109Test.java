@@ -19,7 +19,7 @@ public final class PortableState109Test {
     public static void main(String[] args)throws Exception{
         Path tmp=Files.createTempDirectory("forja-import-").toRealPath();
         try{
-            File home=tmp.resolve("Jogo-"+"a".repeat(64)).toFile();
+            File home=tmp.resolve("Meu jogo portátil").toFile();
             File slots=new File(home,"Slots"),saves=new File(home,"Saves");
             check(slots.mkdirs()&&saves.mkdir());
             File a=new File(slots,"A - minha fase"),b=new File(saves,"B.versão.2");

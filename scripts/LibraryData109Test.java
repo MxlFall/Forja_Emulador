@@ -15,8 +15,8 @@ public final class LibraryData109Test {
     public static void main(String[] args)throws Exception{
         Path root=Files.createTempDirectory("library-data109");
         try{
-            for(String sys:new String[]{"vn","rpgm","nes","snes","n64"}){
-                Path home=Files.createDirectory(root.resolve("Jogo-"+String.format("%064x",sys.hashCode())));
+            for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
+                Path home=Files.createDirectory(root.resolve("Meu jogo "+sys));
                 Path saves=Files.createDirectory(home.resolve("Saves")),slots=Files.createDirectory(home.resolve("Slots")),covers=Files.createDirectory(home.resolve("Capas"));
                 LibraryData109.Result before=LibraryData109.inspect(home.toFile(),sys,SHA,()->false);
                 require(before.candidates==0&&before.covers==0,"empty "+sys);
@@ -24,7 +24,7 @@ public final class LibraryData109Test {
                 Files.write(covers.resolve("unrelated.png"),new byte[]{1});
                 Files.write(saves.resolve("backup.data"),new byte[]{42});
                 Files.write(saves.resolve("random.txt"),new byte[]{99});
-                boolean console=sys.matches("nes|snes|n64");
+                boolean console=sys.matches("nes|snes|n64|gb|gbc|gba");
                 Path renamed=slots.resolve(console?"my exported state":sys.equals("vn")?"2-1-LT1.save":"file1.rpgsave");
                 if(console){
                     state(renamed,SHA,20,20);
@@ -44,7 +44,7 @@ public final class LibraryData109Test {
                 try{LibraryData109.inspect(home.toFile(),sys,SHA,()->true);throw new AssertionError("cancel");}
                 catch(InterruptedIOException expected){}
             }
-            System.out.println("Library inventory: VN/RPGM/NES/SNES/N64 additions, removals, renamed states, conflicts, cancellation, no writes OK");
+            System.out.println("Library inventory: VN/RPGM/NES/SNES/N64/GB/GBC/GBA additions, removals, renamed states, conflicts, cancellation, no writes OK");
         }finally{
             try(java.util.stream.Stream<Path> walk=Files.walk(root)){for(Path p:walk.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}
         }

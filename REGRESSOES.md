@@ -1,5 +1,14 @@
 # Forja — Registro de defeitos e testes de regressão
 
+## 20/12 — candidata 1.1.1, revisão do armazenamento e varredura
+
+- F-04/F-05: varredura geral não deve ignorar `.Forja` por caixa alta; progresso deve contabilizar duplicatas e biblioteca preferir a cópia interna. Host JS passou para oito sistemas; verificar Android/SD.
+- F-07/F-09: nomes legíveis aceitos pelos leitores de saves/capas; metadados GB/GBC/GBA e título CGB corrigidos. Testes host com fixtures sintéticos passaram.
+- F-13: 1.1.0 desativava o backup/restauração sem redirecionar todos os motores. Reintroduzidos contratos diretos, migração não destrutiva e cópias verificadas. Instrumentação adicional preparada, não declarar encerrado até CI e teste físico após reinstalação. Não limpar dados reais sem backup independente.
+- F-14: diagnóstico aceitava apenas os cinco motores iniciais e podia impedir GB/GBC/GBA de abrir; corrigido whitelist e relatório geral. Falta executar os novos motores em aparelho.
+- A 1.1.1 não elimina cópias antigas nem resolve conflitos automaticamente; mudanças são candidatas, sem APK validado neste registro.
+
+
 Atualizado em 20/12/2026. Testes físicos relatados com 1.0.8 no segundo aparelho. Desenvolvimento em vibe/storage-restructure (PR #9).
 
 ## Correções GB/GBC/GBA (20/12/2026)

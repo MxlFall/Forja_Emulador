@@ -80,9 +80,20 @@ public final class VnLaunchSourceTest {
         check(found.isEmpty(),"cancelled scan");
         check(LocalGameDiscovery121.discoverPc(console,"vn",0,1,()->false,found)==0&&found.size()<=1,"bounded scan");
     }
+    static void readableDataPlan(File root)throws Exception{
+        File game=new File(root,"readable-game");
+        put(game,"script.rpy","label start:\n    return\n");
+        File direct=new File(root,"Saves/RenPy");
+        VnLaunchSource.Plan a=VnLaunchSource.planAtHome(game,direct,"old-uri","7");
+        VnLaunchSource.Plan b=VnLaunchSource.planAtHome(game,direct,"new-uri","7");
+        check(a.saves.equals(b.saves)&&a.slots.equals(b.slots),"Changing URI must not change stable data path");
+        check(a.saves.equals(new File(direct,"RenPy7/Saves")),"Readable RenPy save directory");
+        check(!a.saves.equals(VnLaunchSource.planAtHome(game,direct,"new-uri","8").saves),"RenPy generations stay separate");
+    }
     public static void main(String[] args)throws Exception{
         File root=Files.createTempDirectory("forja-vn-test").toFile().getCanonicalFile();
         try{
+            readableDataPlan(root);
             File wrapper=new File(root,"wrapped");
             put(wrapper,"game/script.rpy","label start:\n    return\n");
             put(wrapper,"game/options.rpy","define config.name = 'Test'");

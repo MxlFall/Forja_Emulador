@@ -11,7 +11,7 @@ import java.nio.file.Files;
 /** Debug-only normal-process exercise of the same launch methods as the library. */
 public final class RuntimeSmokeActivity extends MainActivity {
     private final Handler handler=new Handler(Looper.getMainLooper());
-    private File root,report,marker,logs,privateSave,originalSave;
+    private File root,report,marker,logs,privateSave,originalSave,fixtureRpgData,fixtureVnSave;
     private int phase=0,initialOrientation;
     private long deadline;
     private boolean done;
@@ -45,6 +45,7 @@ public final class RuntimeSmokeActivity extends MainActivity {
             }else if(phase==1||phase==3){
                 String expected=phase==1?"7.":"8.";
                 if(read(marker).contains(expected)){
+                    if(fixtureVnSave==null||!fixtureVnSave.isDirectory())throw new AssertionError("VN data path not created");
                     if(phase==1){
                         int version=getResources().getIdentifier("forja7_private_version","string",getPackageName());
                         if(version==0||!getString(version).equals(read(new File(getFilesDir(),"vn-runtime/7.8.7/private/forja7_private.version"))))
@@ -56,11 +57,13 @@ public final class RuntimeSmokeActivity extends MainActivity {
                 finishActivity(RPG_REQUEST113);
                 phase=6;deadline=now+30000;
             }else if(phase==7&&read(marker).contains("runtime-fixture-js-executed-MZ-landscape")){
+                if(fixtureRpgData==null||!new File(fixtureRpgData,"Saves/MZ").isDirectory())
+                    throw new AssertionError("MZ did not use the direct data path");
                 finishActivity(RPG_REQUEST113);
                 phase=8;deadline=now+30000;
             }else if(phase>=9&&read(marker).equals("PASS RGSS "+(phase/2-3))){
                 if(!privateSave.isFile()||privateSave.length()==0||originalSave.exists())
-                    throw new AssertionError("RGSS save outside the private game folder");
+                    throw new AssertionError("RGSS save outside the expected game data folder");
                 finishActivity(RPG_REQUEST113);
                 phase++;deadline=now+30000;
                 // The previous isolated Ruby process terminates after onDestroy.
@@ -69,6 +72,14 @@ public final class RuntimeSmokeActivity extends MainActivity {
             if(now>=deadline)throw new AssertionError("Timeout phase "+phase+"; "+read(new File(getFilesDir(),phase>=5?"diagnostic-rpgm.txt":"diagnostic-vn.txt"))+"; startup: "+read(logs==null?null:new File(logs,"startup.txt"))+"; traceback: "+read(logs==null?null:new File(logs,"traceback.txt")));
             handler.postDelayed(tick,300);
         }catch(Throwable e){fail(e);}
+    }
+    @Override File rpgData110(String uri){return fixtureRpgData;}
+    private File fixtureData110(String sys,String uri)throws Exception{
+        File console=new File(root,"data-"+sys);
+        if(!console.isDirectory()&&!console.mkdir())throw new java.io.IOException("Fixture data console");
+        String id="saf53:"+sys+":"+uri;
+        GameVault106 game=new GameVault106(this,console,sys,id,GameTree106.key(id),"Smoke "+GameTree106.key(id).substring(0,8),()->false);
+        return game.roots.get("pc");
     }
     private void startVn(String version)throws Exception{
         if("7".equals(version)){
@@ -108,7 +119,10 @@ public final class RuntimeSmokeActivity extends MainActivity {
             +"    return\n";
         Files.write(new File(game,"script.rpy").toPath(),script.getBytes(StandardCharsets.UTF_8));
         String uri="content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+version;
-        VnLaunchSource.Plan plan=VnLaunchSource.plan(game,new File(getFilesDir(),"vn-data"),"saf53:vn:"+uri,version);
+        VnLaunchSource.Plan plan="8".equals(version)?
+            VnLaunchSource.planAtHome(game,fixtureData110("vn",uri),"saf53:vn:"+uri,version):
+            VnLaunchSource.plan(game,new File(getFilesDir(),"vn-data"),"saf53:vn:"+uri,version);
+        fixtureVnSave=plan.saves;
         logs=new File(plan.saves.getParentFile(),"logs");
         String performance="7".equals(version)?"{\"limitedRam\":true,\"reduceTransitions\":true}":"{\"cache\":128,\"predict\":16}";
         openVn102(plan,false,"manual","{}","","saf53:vn:"+uri,performance,"{}",false,false);
@@ -125,14 +139,19 @@ public final class RuntimeSmokeActivity extends MainActivity {
         Files.write(new File(js,core).toPath(),script.getBytes(StandardCharsets.UTF_8));
         Files.write(new File(data,"System.json").toPath(),"{}".getBytes(StandardCharsets.UTF_8));
         marker=new File(getFilesDir(),"diagnostic-rpgm.txt");
-        openRpg113(game,null,"modern","content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+engine,"Forja "+engine+" fixture","","{}",false,false,"{}",false);
+        String uri="content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+engine;
+        fixtureRpgData="MZ".equals(engine)?fixtureData110("rpgm",uri):null;
+        openRpg113(game,null,"modern",uri,"Forja "+engine+" fixture","","{}",false,false,"{}",false);
     }
     private void startClassic(int generation)throws Exception{
         File game=new File(root,"rgss"+generation);
         ClassicSmokeGame.create(game,generation);
         String uri="content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+"rgss"+generation;
         String save="Save01."+ClassicSmokeGame.EXT[generation-1];
-        privateSave=new File(getFilesDir(),"rpgm-data/"+ForjaTranslations.digest("rpgm\n"+uri)+"/Saves/"+save);
+        fixtureRpgData=generation>=2?fixtureData110("rpgm",uri):null;
+        privateSave=fixtureRpgData==null?
+            new File(getFilesDir(),"rpgm-data/"+ForjaTranslations.digest("rpgm\n"+uri)+"/Saves/"+save):
+            new File(fixtureRpgData,"Saves/"+save);
         originalSave=new File(game,save);
         marker=new File(game,"started.txt");
         openRpg113(game,null,RpgLaunchSource113.kind(game),uri,"Forja RGSS "+generation,"","{}",false,false,"{}",false);

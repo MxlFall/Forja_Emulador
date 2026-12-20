@@ -43,8 +43,8 @@ final class LibraryData109 {
     }
     static Result inspect(File home,String system,String sha,BooleanSupplier stopped)throws IOException{
         Result out=new Result();
-        if(!plain(home)||!home.isDirectory()||!home.getName().matches("Jogo-[a-f0-9]{64}"))throw new IOException("Pasta de dados inválida");
-        boolean console=system.matches("nes|snes|n64");
+        if(!plain(home)||!home.isDirectory())throw new IOException("Pasta de dados inválida");
+        boolean console=system.matches("nes|snes|n64|gb|gbc|gba");
         for(String bucket:new String[]{"Capas","Saves","Slots"}){
             if(stopped.getAsBoolean())throw new InterruptedIOException("Cancelado");
             File folder=new File(home,bucket);

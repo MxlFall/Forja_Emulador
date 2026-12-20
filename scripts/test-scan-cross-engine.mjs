@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const source=fs.readFileSync('app/src/main/assets/forja-start.js','utf8');
 const systems=vm.runInNewContext(source.slice(source.indexOf('const systems=['),source.indexOf('const paths='))+';systems');
 const modes=['forja','general'];
-const extensions={vn:'script.rpy',rpgm:'Game.ini',nes:'rom.nes',snes:'rom.sfc',n64:'rom.z64'};
+const extensions={vn:'script.rpy',rpgm:'Game.ini',nes:'rom.nes',snes:'rom.sfc',n64:'rom.z64',gb:'rom.gb',gbc:'rom.gbc',gba:'rom.gba'};
 const ids=Object.keys(extensions);
 const getGroup=(id,round)=>{
   const pc=['vn','rpgm'].includes(id),uri='content://test/'+id+'/'+round;
@@ -22,7 +22,7 @@ for(const mode of modes){
   vm.runInContext("startNativeScan53('"+mode+"')",ctx);
   const first=requests.at(-1).request,old=ids.map(id=>getGroup(id,1));
   ctx.window.ForjaScanBatch108(first,old);
-  assert.equal(records.length,5);
+  assert.equal(records.length,ids.length);
   for(const row of records){row.name='Manual '+row.system;row.nameEdited=true;row.version='Manual';row.versionEdited=true}
   vm.runInContext("scanMinimized108=true",ctx);
   ctx.window.ForjaNativeScanResult(first,{groups:old});
@@ -30,15 +30,15 @@ for(const mode of modes){
   vm.runInContext("startNativeScan53('"+mode+"')",ctx);
   assert.equal(requests.length,2);
   const second=requests.at(-1).request,newer=ids.map(id=>getGroup(id,2));
-  ctx.window.ForjaScanBatch108(first,newer);assert.equal(records.length,5);
+  ctx.window.ForjaScanBatch108(first,newer);assert.equal(records.length,ids.length);
   ctx.window.ForjaScanBatch108(second,[...old,...newer,...newer]);
-  assert.equal(records.length,10);
+  assert.equal(records.length,ids.length*2);
   ctx.window.ForjaNativeScanResult(second,{groups:[...old,...newer]});
-  assert.equal(records.length,10);
+  assert.equal(records.length,ids.length*2);
   for(const id of ids){
     const same=records.filter(g=>g.system===id);
     assert.equal(same.length,2);assert.equal(same[0].name,'Manual '+id);assert.equal(same[0].version,'Manual');
     assert.equal(same[1].name,'Título '+id+' 2');assert.equal(same[1].version,'1.0');
   }
-  console.log(mode+' • VN/RPG Maker/NES/SNES/N64: nova leitura, cinco novas entradas, nomes personalizados e duplicatas corretos');
+  console.log(mode+' • VN/RPG Maker/NES/SNES/N64/GB/GBC/GBA: nova leitura, oito novas entradas, nomes personalizados e duplicatas corretos');
 }
