@@ -1,15 +1,22 @@
 # Forja — Registro de defeitos e testes de regressão
 
-Atualizado em 19/12/2026. Testes físicos relatados com 1.0.8 no segundo aparelho. Desenvolvimento em forja/update-109.
+Atualizado em 19/12/2026. Testes físicos relatados com 1.0.8 no segundo aparelho. Desenvolvimento em forja/update-109. Motores GB/GBC/GBA em branch vibe/gb-gba-engines.
 
 ## Regra de revisão transversal (19/12/2026)
 
 O motor em que o proprietário observou o defeito indica onde reproduzir primeiro. Não determina sozinho o alcance do problema. Para cada relato novo:
 
-1. Identificar as implementações compartilhadas e específicas e verificar o mesmo fluxo em toda plataforma/motor em que a função existe, incluindo VN (Ren’Py 7/8), RPG Maker (2000/2003, XP/VX/VX Ace, MV/MZ), NES, SNES e N64. Repetir a conferência quando novos motores forem integrados.
+1. Identificar as implementações compartilhadas e específicas e verificar o mesmo fluxo em toda plataforma/motor em que a função existe, incluindo VN (Ren’Py 7/8), RPG Maker (2000/2003, XP/VX/VX Ace, MV/MZ), NES, SNES, N64, GB, GBC e GBA. Repetir a conferência quando novos motores forem integrados.
 2. Corrigir a causa compartilhada e as variantes afetadas no mesmo conjunto. Respeitar as diferenças reais entre motores (por exemplo, a origem de uma capa ou o formato de um save).
 3. Registrar por motor se o comportamento foi reproduzido, se houve correção, qual teste realmente passou (estático, isolado, integração Android ou aparelho físico), se a função é inaplicável ou se ainda falta evidência.
-4. Se o defeito estiver em biblioteca, armazenamento, menus, controles, saves ou metadados, incluir os demais motores compatíveis nas verificações de regressão. Testes do proprietário são amostras do uso real, não uma obrigação de conferir todas as combinações.
+4. Se o defeito estiver em biblioteca, armazenamento, menus, controles, saves ou metadados, incluir os demais motores compatívels nas verificações de regressão. Testes do proprietário são amostras do uso real, não uma obrigação de conferir todas as combinações.
+
+### Motores GB / GBC / GBA — branch vibe/gb-gba-engines
+
+- **Motores:** Game Boy e Game Boy Color (gambatte-libretro, GPL-2.0), Game Boy Advance (beetle-gba-libretro, GPL-2.0).
+- **Implementação:** Build system, frontend C++ (systems 3/4), Java (Cartridge105, RetroSession, RetroActivity, ForjaFolders), UI (forja-start.js).
+- **Validações pendentes:** CI completa, testes em aparelho físico, compatibilidade com jogos reais, saves/battery, controles, desempenho no Moto E7.
+- **Casos de teste prioritários:** ROMs .gb, .gbc, .gba; saves battery; states serielizados; controles digitais; proporões de tela.
 
 ### Primeira revisão do relato de reescaneamento
 
