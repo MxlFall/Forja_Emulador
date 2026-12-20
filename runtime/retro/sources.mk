@@ -10,8 +10,14 @@ include $(SRC)/Makefile.common
 FLAGS := $(INCFLAGS) -D__LIBRETRO__ -DHAVE_STRINGS_H
 else ifeq ($(CORE),gba)
 CORE_DIR := $(SRC)
+FRONTEND_SUPPORTS_RGB565 = 1
+TILED_RENDERING = 1
+NEED_BPP = 32
+NEED_BLIP = 1
+NEED_STEREO_SOUND = 1
+NEED_CRC32 = 0
 include $(SRC)/Makefile.common
-FLAGS := $(INCFLAGS) -D__LIBRETRO__ -DHAVE_STRINGS_H -DNEED_DEINTERLACER=0
+FLAGS := $(INCFLAGS) -D__LIBRETRO__ -DHAVE_STRINGS_H
 else
 CORE_DIR := $(SRC)
 include $(SRC)/libretro/Makefile.common
