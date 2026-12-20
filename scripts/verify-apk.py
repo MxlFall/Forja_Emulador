@@ -80,7 +80,7 @@ def main():
             require(hashlib.sha256(apk.read("assets/forja-art/Forja_Botoes.zip")).hexdigest()==report["control_art_sha256"],"Arte VN alterada")
             manifest=subprocess.check_output([str(sdk/"aapt"),"dump","xmltree",str(args.apk),"AndroidManifest.xml"],text=True)
             require("com.mxlfall.forja.RetroActivity" in manifest,"Activity NES/SNES ausente")
-            require("versionName='1.0.9'" in badging and "versionCode='10'" in badging,"Versão incorreta")
+            require("versionName='1.1.0'" in badging and "versionCode='11'" in badging,"Versão incorreta")
             launcher=ROOT/"app/src/main/assets/forja-start.js"
             if os.environ.get("FORJA_VN_GENERATED"):
                 launcher=Path(os.environ["FORJA_VN_GENERATED"])/"webview74"/launcher.name
