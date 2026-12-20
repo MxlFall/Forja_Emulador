@@ -2301,13 +2301,51 @@ if(typeof window.ForjaFolders!=='undefined'){
     clearScanTimer107();libraryRefresh109=null;scanRequest53='';scanMode121='';
     if(b.done||b.updated)previousSave59();
     if(modal?.scan106)modal=null;
-    const summary=b.done+' jogo(s) · '+b.updated+' metadados atualizados · '+b.inspected+' pastas de dados conferidas';
+    // Reconcile duplicate library entries by system+SHA identity.
+    // Merges user data (favorites, custom names, covers) and removes duplicates.
+    const merged=reconcileLibrary109();
+    const summary=b.done+' jogo(s) · '+b.updated+' metadados atualizados · '+b.inspected+' pastas de dados conferidas'+(merged?' · '+merged+' duplicata(s) reconciliada(s)':'');
     if(!document.hidden)dlg10('Biblioteca atualizada',note10(summary)+note10(b.covers+' arquivo(s) de capa · '+b.saves+' arquivo(s) de save para conferir')+
       (b.unverified||b.errors||b.partial?note10('Origem não confirmada ou compactada: '+b.unverified+' · Dados indisponíveis: '+b.errors+' · Leitura parcial: '+b.partial):'')+
       (b.foreign||b.invalid?note10('Estados de outra ROM: '+b.foreign+' · Cabeçalhos inválidos: '+b.invalid):'')+
       note10('Nenhum save foi carregado ou substituído.'),'<button data-act="dismiss">Fechar</button>');
     else toast(summary);
     scheduleSync108();
+  }
+  // Merge duplicate library entries that share the same system+SHA identity.
+  // Preserves favorites, custom names, covers and history from all duplicates.
+  function reconcileLibrary109(){
+    const byIdentity=new Map();
+    for(const g of games){
+      if(!g.sha106||!g.system)continue;
+      const key=g.system+':'+g.sha106;
+      if(!byIdentity.has(key))byIdentity.set(key,[]);
+      byIdentity.get(key).push(g);
+    }
+    let merged=0;
+    for(const [key,list] of byIdentity){
+      if(list.length<2)continue;
+      // Keep the first entry as primary, merge user data from others.
+      const primary=list[0];
+      for(let i=1;i<list.length;i++){
+        const dup=list[i];
+        if(dup.favorite)primary.favorite=true;
+        if(dup.last&&(!primary.last||dup.last>primary.last))primary.last=dup.last;
+        // Keep a custom name if primary has the default filename name.
+        if(dup.name&&dup.name!==dup.filename&&(!primary.name||primary.name===primary.filename))primary.name=dup.name;
+        // Keep a cover if primary has none.
+        if(dup.cover&&!primary.cover)primary.cover=dup.cover;
+        // Merge aliases for cross-reference.
+        if(dup.sourceUri53&&dup.sourceUri53!==primary.sourceUri53){
+          primary.aliases106=primary.aliases106||[];
+          if(!primary.aliases106.includes(dup.sourceUri53))primary.aliases106.push(dup.sourceUri53);
+        }
+        games=games.filter(g=>g!==dup);
+        merged++;
+      }
+    }
+    if(merged>0)save();
+    return merged;
   }
   function libraryNext109(){
     const b=libraryRefresh109;if(!b)return;
