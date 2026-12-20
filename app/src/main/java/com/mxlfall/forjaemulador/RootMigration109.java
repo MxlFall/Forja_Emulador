@@ -72,7 +72,7 @@ final class RootMigration109 {
     static String gameId(String system,String uri,String member){
         String base=gameId(system,uri);
         if(member==null||member.isEmpty())return base;
-        if(!Arrays.asList("nes","snes","n64").contains(system)||member.length()>4096||
+        if(!Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(system)||member.length()>4096||
             member.indexOf('\\')>=0||member.chars().anyMatch(Character::isISOControl))
             throw new IllegalArgumentException("Membro inválido");
         for(String segment:member.split("/",-1))
@@ -110,7 +110,7 @@ final class RootMigration109 {
             result.add(digest(uri));
             for(String name:new String[]{"Visual Novel","RPG Maker XP","RPG Maker VX","RPG Maker VX Ace","RPG Maker"})
                 result.add(UUID.nameUUIDFromBytes((name+"\n"+uri).getBytes(StandardCharsets.UTF_8)).toString());
-        }else if(Arrays.asList("nes","snes","n64").contains(system)){
+        }else if(Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(system)){
             result.add(UUID.nameUUIDFromBytes((system+"\n"+id).getBytes(StandardCharsets.UTF_8)).toString());
         }
         return result;

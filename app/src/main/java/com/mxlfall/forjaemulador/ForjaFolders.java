@@ -586,9 +586,9 @@ public final class ForjaFolders {
         if(game==null)throw new IOException("Jogo não identificado.");
         if(game.root.isFile()&&Arrays.asList("cue","gdi","bin","m3u","ccd","mds","img").contains(LocalGameDiscovery121.extension(game.root)))
             throw new IOException("Disco com arquivos associados. Mantenha a pasta completa na origem.");
-        if(game.root.isFile()&&Arrays.asList("nes","snes","n64").contains(game.system)){
+        if(game.root.isFile()&&Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(game.system)){
             if("n64".equals(game.system))Cartridge105.header64(game.root);
-            else Cartridge105.inspect(game.root,"nes".equals(game.system));
+            else Cartridge105.inspect(game.root,"nes".equals(game.system),"gb".equals(game.system)||"gbc".equals(game.system),"gba".equals(game.system));
         }
     }
     private void import106(LocalScan121 scan,File archive,String request){
@@ -1346,7 +1346,7 @@ public final class ForjaFolders {
     }
     private String scanIdentity108(GameTree106 tree,String system,String id)throws IOException{
         boolean pc=tree.root.isDirectory()&&Arrays.asList("vn","rpgm").contains(system);
-        if(!pc&&(!tree.root.isFile()||!Arrays.asList("nes","snes","n64").contains(system)))return tree.identity(system);
+        if(!pc&&(!tree.root.isFile()||!Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(system)))return tree.identity(system);
         String stamp=stamp108(tree),cached=scanCache108().getString(key(id),"");
         String old=activity.getPreferences(0).getString("game."+key(id),"");
         if(stamp!=null&&cached.matches("[0-9a-f]{64}:[0-9a-f]{64}(:1)?")&&cached.startsWith(stamp+":")){
@@ -1484,7 +1484,7 @@ public final class ForjaFolders {
             if("n64".equals(game.system)){
                 String[] h=Cartridge105.header64(game.root);title=h[0];
                 info.put("region106",h[1]).put("revision106",h[2]);
-            }else if("snes".equals(game.system)||"nes".equals(game.system))title=Cartridge105.inspect(game.root,"nes".equals(game.system));
+            }else if("snes".equals(game.system)||"nes".equals(game.system)||"gb".equals(game.system)||"gbc".equals(game.system)||"gba".equals(game.system))title=Cartridge105.inspect(game.root,"nes".equals(game.system),"gb".equals(game.system)||"gbc".equals(game.system),"gba".equals(game.system));
             String id="saf53:"+game.system+":"+uri;
             String digest=scanIdentity108(tree,game.system,id);
             info.put("sha106",digest);
@@ -1493,7 +1493,7 @@ public final class ForjaFolders {
                 if(!runtime[0].isEmpty())title=runtime[0];
                 if(!runtime[1].isEmpty())version=runtime[1];
             }
-            if(Arrays.asList("nes","snes","n64").contains(game.system)){
+            if(Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(game.system)){
                 RomCatalog108.Entry metadata=romCatalog108().find(game.system,digest);
                 if(metadata!=null){
                     title=metadata.title;version=metadata.version;
@@ -1640,7 +1640,7 @@ public final class ForjaFolders {
         ScanJob107 job=newScan107(request);
         scanTask107(job,false,()->{
             try{
-                if(source==null||source.length()>8192||!Arrays.asList("vn","rpgm","nes","snes","n64").contains(system))throw new IOException();
+                if(source==null||source.length()>8192||!Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba").contains(system))throw new IOException();
                 Map<String,File> roots=roots121();
                 File file=resolveLocal121(Uri.parse(source),roots);
                 if(!LocalGameDiscovery121.safe(file))throw new IOException();
@@ -1880,7 +1880,7 @@ public final class ForjaFolders {
         for(int i=0;i<config.length()&&!closed;i++){
             JSONObject row=config.getJSONObject(i);
             String system=row.getString("id");
-            if(tree==null&&("nes".equals(system)||"snes".equals(system)||"n64".equals(system))){
+            if(tree==null&&("nes".equals(system)||"snes".equals(system)||"n64".equals(system)||"gb".equals(system)||"gbc".equals(system)||"gba".equals(system))){
                 LocalScan121 carts=new LocalScan121(new JSONArray().put(row),groups,roots);
                 for(java.io.File library:libraries){
                     java.io.File base=new java.io.File(new java.io.File(library,"Nintendo"),validName(row.getString("folder")));
@@ -1966,7 +1966,7 @@ public final class ForjaFolders {
                         }else if(!entry.directory()&&(lower.endsWith(".tar")||lower.endsWith(".gz"))){
                             if(!p.optBoolean("automatic",false))limit.otherArchives++;
                             continue;
-                        }else if(localPc&&!p.optBoolean("automatic")&&java.util.Arrays.asList("vn","rpgm","nes","snes","n64").contains(system)){
+                        }else if(localPc&&!p.optBoolean("automatic")&&java.util.Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba").contains(system)){
                             continue;
                         }else if(entry.directory()&&pc){
                             if(localPc)continue; // Direct walk above already covered these folders.
@@ -2326,7 +2326,7 @@ public final class ForjaFolders {
                 String system=data.getString("system"),id=data.getString("gameId"),uri=data.getString("uri");
                 String member=data.optString("member","");
                 String base="saf53:"+system+":"+uri;
-                if(!("nes".equals(system)||"snes".equals(system)||"n64".equals(system))||id.length()>8192||
+                if(!("nes".equals(system)||"snes".equals(system)||"n64".equals(system)||"gb".equals(system)||"gbc".equals(system)||"gba".equals(system))||id.length()>8192||
                     !(id.equals(base)||!member.isEmpty()&&id.equals(base+"\n"+member)))throw new SecurityException();
                 Cartridge105 cart;
                 try(java.io.InputStream in=cartridgeStream(data)){
@@ -2742,18 +2742,18 @@ public final class ForjaFolders {
                     String[] metadata=RpgMetadata.read(identified);
                     result.put("nativeTitle122",metadata[0]).put("nativeVersion122",metadata[1]);
                 }
-                if(Arrays.asList("nes","snes","n64").contains(system106)){
+                if(Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(system106)){
                     identified=VnLaunchSource.within(stage,data.getString("member"));
                     if(system106.equals("n64")){
                         String[] h=Cartridge105.header64(identified);
                         result.put("nativeTitle122",h[0]).put("region106",h[1]).put("revision106",h[2]);
-                    }else result.put("nativeTitle122",Cartridge105.inspect(identified,"nes".equals(system106)));
+                    }else result.put("nativeTitle122",Cartridge105.inspect(identified,"nes".equals(system106),"gb".equals(system106)||"gbc".equals(system106),"gba".equals(system106)));
                 }
                 if(identified!=null){
                     GameTree106 identifiedTree=new GameTree106(identified.getCanonicalFile(),()->extractionCancelled(request));
                     String digest=identifiedTree.identity(system106);
                     result.put("sha106",digest).put("gameBytes108",identifiedTree.size);
-                    if(Arrays.asList("nes","snes","n64").contains(system106)){
+                    if(Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(system106)){
                         RomCatalog108.Entry metadata=romCatalog108().find(system106,digest);
                         if(metadata!=null)result.put("nativeTitle122",metadata.title).put("nativeVersion122",metadata.version).put("catalog108",true);
                     }
@@ -3208,7 +3208,7 @@ public final class ForjaFolders {
     private final ExecutorService artWorker109=Executors.newSingleThreadExecutor();
     private final ConsoleArt109 art109=new ConsoleArt109();
     @JavascriptInterface public void previewConsole109(String system,String source,int index,boolean online,boolean refresh,String request){if(rootFreeze109)return;
-        if(closed||request==null||!request.matches("[0-9]{1,40}")||!Arrays.asList("nes","snes","n64").contains(system))return;
+        if(closed||request==null||!request.matches("[0-9]{1,40}")||!Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(system))return;
         artWorker109.execute(()->{
             String image="";boolean error=false;
             try{

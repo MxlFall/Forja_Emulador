@@ -60,9 +60,10 @@ final class RetroSession {
     private boolean opened,ready,running;
     private final File cart;
     private final String system;
-    private final boolean n64;
+    private final boolean n64,gb,gba;
     RetroSession(RetroActivity a,SurfaceHolder surface){
         host=a;holder=surface;system=a.system;n64="n64".equals(system);
+        gb="gb".equals(system)||"gbc".equals(system);gba="gba".equals(system);
         cart=new File(a.getIntent().getStringExtra("rom"));
         thread.start();worker=new Handler(thread.getLooper());
     }
@@ -92,7 +93,7 @@ final class RetroSession {
                 ForjaDiagnostics116.begin(host,system,report);
                 File root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
                 saves=new RetroSaves(root,sha,version+"/"+abi+(n64?"/ram"+palette:""));
-                RetroNative.open(n64?2:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
+                RetroNative.open(n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
                 opened=true;
                 updateAv();saves.battery(true);
                 report+=String.format(Locale.ROOT," %s %.3f FPS %.0f Hz",av[3]==1?"PAL":"NTSC",av[0],av[1]);

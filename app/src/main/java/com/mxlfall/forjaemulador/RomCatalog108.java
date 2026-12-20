@@ -35,7 +35,7 @@ final class RomCatalog108 {
                 if(line.isEmpty()||line.startsWith("#"))continue;
                 if(++count>60000)throw new IOException("Limite de catálogo");
                 String[] p=line.split("\\t",-1);
-                if(p.length!=4||!Arrays.asList("nes","snes","n64").contains(p[0])||
+                if(p.length!=4||!Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(p[0])||
                     !p[1].matches("[0-9a-f]{64}")||!valid(p[2],false)||!valid(p[3],true))
                     throw new IOException("Registro de catálogo inválido");
                 String key=p[0]+":"+p[1];

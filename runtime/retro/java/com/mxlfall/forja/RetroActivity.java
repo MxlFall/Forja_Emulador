@@ -234,7 +234,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             if(editing&&!overlay.editing()){editing=false;resumeGame();}
         });
         root.addView(overlay);
-        boolean snes=system.equals("snes");
+        boolean snes=system.equals("snes"),gb=system.equals("gb")||system.equals("gbc"),gba=system.equals("gba");
         ForjaProfileRules.CommandEngine engine=n64?ForjaProfileRules.CommandEngine.N64:snes?ForjaProfileRules.CommandEngine.SNES:ForjaProfileRules.CommandEngine.NES;
         String[] ids=ForjaProfileRules.commandIds(engine),labels=ForjaProfileRules.commandLabels(engine);
         int[] codes=n64?new int[]{1,2,8,4096,64,16,128,32,4,8192,512,256,1024,2048}:Arrays.copyOf(KEYS,ids.length);
@@ -644,11 +644,13 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     }
     private void settings(String scope){
         pauseMenu();Runnable back=()->settings(scope);
+        boolean gb=system.equals("gb")||system.equals("gbc"),gba=system.equals("gba");
         String[] names={"Predefinição","Proporção","Filtro","Posição","Região ao abrir","Volume","Silenciar",
             "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles","Sensibilidade do analógico","Zona morta do analógico","Editar layout dos controles","Editor de tela"};
         if(n64){names[15]="Resolução interna ao abrir";names[16]="Memória ao abrir";}
         ArrayList<String> rows=new ArrayList<>(Arrays.asList(names));
         if(n64)rows.remove(names[4]);else{rows.remove(names[18]);rows.remove(names[19]);}
+        if(gb||gba){rows.remove(names[4]);rows.remove(names[15]);rows.remove(names[16]);}
         if(!system.equals("nes")&&!n64)rows.remove(names[16]);
         if(scope.equals(game))rows.remove(names[17]);else rows.remove(names[20]);
         String[] symbols={"flash","screen","screen","screen","globe","sound","mute","flash","folderopen","key",

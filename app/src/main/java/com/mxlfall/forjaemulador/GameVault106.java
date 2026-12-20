@@ -78,7 +78,7 @@ final class GameVault106 {
             controls.add(key(uri));
             for(String name:new String[]{"Visual Novel","RPG Maker XP","RPG Maker VX","RPG Maker VX Ace","RPG Maker"})
                 controls.add(UUID.nameUUIDFromBytes((name+"\n"+uri).getBytes(UTF_8)).toString());
-        }else if(Arrays.asList("nes","snes","n64").contains(sys)){
+        }else if(Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(sys)){
             roots.put("cart",new File(files,"cartridges/"+sys+"/"+sha));
             controls.add(UUID.nameUUIDFromBytes((sys+"\n"+id).getBytes(UTF_8)).toString());
         }

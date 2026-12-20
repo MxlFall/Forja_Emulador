@@ -4,6 +4,17 @@
 
 Base 1.0.8 (6d0b445). Manter a versão assinada até autorização para outro APK. Consultar REGRESSOES.md antes de avançar. A partir de 19/12, todo defeito relatado será investigado em todos os motores/plataformas em que a função se aplica. Registrar evidência e cobertura por motor, distinguindo teste isolado, integração Android e confirmação física.
 
+### Motores Game Boy / GBC / GBA · branch vibe/gb-gba-engines · PR #8
+
+- **Motores adicionados:** Game Boy e Game Boy Color usando **gambatte-libretro** (GPL-2.0), Game Boy Advance usando **beetle-gba-libretro** (GPL-2.0). Fontes fixadas em `runtime/retro/sources.json` com revisões e hashes SHA-256.
+- **Build:** `sources.mk` e `build.py` adaptado para compilar os novos núcleos para ARM 32/64 e x86_64. System IDs: 3 = GB/GBC (gambatte), 4 = GBA (beetle-gba).
+- **Frontend C++:** `frontend.cpp` suporta os novos systems com loading de `libforja_gb.so` e `libforja_gba.so`. Limites de ROM: GB/GBC até 8 MiB, GBA até 32 MiB.
+- **Java/Android:** `Cartridge105.java` valida headers de GB (logo Nintendo em 0x104) e GBA (entry point ARM). `RetroSession.java`, `RetroActivity.java` e `ForjaFolders.java` aceitam `gb`, `gbc`, `gba` em todos os fluxos de launch, biblioteca, saves e migração.
+- **UI:** `forja-start.js` atualizado com listas de consoles, layouts de botões (GB/GBC: A/B/Start/Select; GBA: A/B/L/R/Start/Select) e aliases de controles.
+- **CI verde:** [50583541045](https://github.com/MxlFall/Forja_Emulador/actions/runs/50583541045) — compilação, testes host, instrumentação Android e smoke tests dos motores passaram.
+- **PR:** [#8](https://github.com/MxlFall/Forja_Emulador/pull/8) — aguardando revisão.
+- **Pendências:** Testes em aparelho físico, validação de compatibilidade com jogos reais, desempenho no Moto E7.
+
 ### Migração da pasta existente (.Forja ↔ Forja) — andamento
 
 - CI verde da base 1.0.9: [50449861016](https://github.com/MxlFall/Forja_Emulador/actions/runs/50449861016), commit 4bb044f. Inclui revisão de atualização da biblioteca, saves e atalhos dos motores testados. A execução não contém o novo código de migração.
