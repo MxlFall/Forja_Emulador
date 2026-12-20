@@ -1580,7 +1580,7 @@ public final class ForjaFolders {
         }
 
         /** Merge user-editable fields from a duplicate group into the primary. */
-        private void mergeDuplicateGroups(JSONObject primary,JSONObject duplicate){
+        private void mergeDuplicateGroups(JSONObject primary,JSONObject duplicate)throws JSONException{
             // Preserve favorites and custom names from the duplicate.
             if(duplicate.optBoolean("favorite",false))primary.put("favorite",true);
             String dupName=duplicate.optString("name","");
