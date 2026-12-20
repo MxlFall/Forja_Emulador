@@ -88,7 +88,8 @@ final class RetroSession {
                     java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
                     byte[] buf=new byte[4096];int n;
                     while((n=in.read(buf))!=-1)bytes.write(buf,0,n);
-                    JSONObject row=new JSONObject(bytes.toString("UTF-8")).getJSONObject(system);
+                    String sourceKey="gbc".equals(system)?"gb":system;
+                    JSONObject row=new JSONObject(bytes.toString("UTF-8")).getJSONObject(sourceKey);
                     version=row.getString("repo")+"@"+row.getString("revision");
                 }
                 report=system+" "+version+" "+abi;

@@ -132,8 +132,8 @@ final class GameVault106 {
             roots.put("cart",directory(home,"Saves"));
             controls.add(UUID.nameUUIDFromBytes((sys+"\n"+id).getBytes(UTF_8)).toString());
         }
-        // Profiles remain in private storage (global, not per-game).
-        roots.put("profiles",new File(files,"control-profiles"));
+        // Control profiles go to the external Controles folder of the game.
+        roots.put("profiles",directory(home,"Controles"));
     }
     String bucket(String scope,String rel){
         if(scope.equals("profiles"))return "Confs";
