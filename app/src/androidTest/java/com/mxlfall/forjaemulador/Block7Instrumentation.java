@@ -31,25 +31,47 @@ public final class Block7Instrumentation extends Instrumentation {
             File console=GameTree106.directory(root,"Console");
             String gameId="saf53:n64:content://test/game";
             String identity=GameTree106.key("106");
-            GameVault106 vault=new GameVault106(context,console,"n64",gameId,identity,()->false);
-            // Roots point directly to external storage inside the game folder.
-            check(vault.roots.get("cart").isDirectory(),"External cart saves directory");
-            check(vault.roots.get("profiles")!=null,"Profiles root configured");
-            check(vault.home.isDirectory(),"Game home directory");
-            // Write a save directly to the external root.
+            GameVault106 vault=new GameVault106(context,console,"n64",gameId,identity,"Jogo Teste",()->false);
+            check("Jogo Teste".equals(vault.home.getName()),"Readable identity folder");
+            File old=new File(vault.home,"Saves/cart.sram");
             byte[] data={42,22,89,14};
-            File saveFile=new File(vault.roots.get("cart"),"cart.sram");
-            GameTree106.atomic(saveFile,data);
-            check(saveFile.isFile()&&java.util.Arrays.equals(data,Files.readAllBytes(saveFile.toPath())),"External save persisted");
-            // Backup returns a summary of external contents; restore is a no-op
-            // because data already lives in the user-visible game folder.
-            JSONObject summary=vault.backup();
-            check(summary!=null,"Backup returns summary");
+            GameTree106.atomic(old,data);
             vault.restore();
-            check(saveFile.isFile()&&java.util.Arrays.equals(data,Files.readAllBytes(saveFile.toPath())),"Restore preserves external data");
-            // Different versions of the same game get separate folders.
-            GameVault106 other=new GameVault106(context,console,"n64",gameId,GameTree106.key("modified"),()->false);
-            check(!vault.home.equals(other.home),"Separate versions have separate folders");
+            File saveFile=new File(vault.roots.get("cart"),"cart.sram");
+            check(saveFile.isFile()&&Arrays.equals(data,Files.readAllBytes(saveFile.toPath())),"Legacy direct save migrated");
+            check(old.isFile(),"Original remains unchanged");
+            JSONObject summary=vault.backup();
+            check("verified".equals(summary.getString("status"))&&summary.getInt("saves")>=1,"Real verified external backup");
+            check(vault.index.isFile(),"Manifest persisted");
+            byte[] newer={11,23,41};
+            GameTree106.atomic(saveFile,newer);
+            vault.backup();
+            check(saveFile.delete()&&saveFile.getParentFile().delete(),"Remove disposable live fixture only");
+            vault.restore();
+            check(Arrays.equals(newer,Files.readAllBytes(saveFile.toPath())),"Restore from latest verified blob, never resurrect old originals");
+            check(Arrays.equals(data,Files.readAllBytes(old.toPath())),"Legacy original preserved");
+            GameVault106 renamed=new GameVault106(context,console,"n64",gameId,identity,"Novo título",()->false);
+            check(vault.home.equals(renamed.home),"Display title cannot relocate existing game data");
+            GameVault106 other=new GameVault106(context,console,"n64",gameId,GameTree106.key("modified"),"Jogo Teste",()->false);
+            check(!vault.home.equals(other.home),"Same name different versions have independent folders");
+            check(!ScanRules.isHidden(".Forja")&&!ScanRules.isHidden(".FORJA")&&ScanRules.isHidden(".cache"),"General scan includes hidden Forja root only");
+            for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
+                String id="saf53:"+sys+":content://test/"+UUID.randomUUID();
+                String hash=GameTree106.key(id);
+                GameVault106 v=new GameVault106(context,console,sys,id,hash,"Fixture "+sys,()->false);
+                String scope=ScanRules.isCartridgeSystem(sys)?"cart":"pc";
+                File direct=v.roots.get(scope);
+                String kind=sys.equals("vn")?"RenPy":sys.equals("rpgm")?"RPG Maker":"Retro";
+                check(ForjaDiagnostics116.directData110(direct,kind),"Runtime path validated "+sys);
+                if(sys.equals("vn")){
+                    File path=VnLaunchSource.within(direct,"RenPy8/Saves");
+                    check(ForjaDiagnostics116.directVn110(path,"RenPy8","Saves"),"VN external path accepted");
+                    check(!ForjaDiagnostics116.directVn110(path,"RenPy7","Saves"),"VN engine mismatch rejected");
+                }
+                ForjaDiagnostics116.begin(context,sys,"Fixture");
+                ForjaDiagnostics116.record(context,sys,"Startup");
+            }
+
         }finally{
             ZipExtraction.remove(root);
         }
@@ -57,7 +79,7 @@ public final class Block7Instrumentation extends Instrumentation {
 
     private boolean storageOnly;
     private static void libraryData109(Context context,File root)throws Exception{
-        for(String sys:new String[]{"vn","rpgm","nes","snes","n64"}){
+        for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
             File console=GameTree106.directory(root,"inventory-"+sys);
             String identity=GameTree106.key("inventory-"+sys);
             GameVault106 vault=new GameVault106(context,console,sys,"saf53:"+sys+":content://test/inventory",identity,()->false);
@@ -66,7 +88,7 @@ public final class Block7Instrumentation extends Instrumentation {
             File cover=new File(vault.covers,"capa_3x4.png");
             try(InputStream stream=context.getAssets().open("android-presplash.png")){Files.copy(stream,cover.toPath());}
             check(!LocalGameCover.thumbnail(cover).isEmpty(),"Personal cover "+sys);
-            boolean retro=sys.matches("nes|snes|n64");
+            boolean retro=ScanRules.isCartridgeSystem(sys);
             File state=new File(new File(vault.home,"Saves"),retro?"renamed":sys.equals("vn")?"1-1.save":"file1.rpgsave");
             try(java.io.DataOutputStream out=new java.io.DataOutputStream(new java.io.FileOutputStream(state))){
                 if(retro){out.writeUTF("state-v1/test/arm");out.writeUTF(identity);out.writeInt(1);out.write(new byte[32]);}
@@ -430,7 +452,7 @@ public final class Block7Instrumentation extends Instrumentation {
         check(manual.apply()==1&&tb.equals(ForjaTranslations.patch(dir).getString(b)),"Manual edit");
     }
     static void diagnostics(Context c)throws Exception{
-        for(String system:new String[]{"vn","rpgm","nes","snes","n64"}){
+        for(String system:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
             ForjaDiagnostics116.begin(c,system,"fixture");
             ForjaDiagnostics116.record(c,system,"senha=fixture_secret /storage/emulated/0/private_file");
             String report=new String(Files.readAllBytes(new File(c.getFilesDir(),"diagnostic-"+system+".txt").toPath()),StandardCharsets.UTF_8);

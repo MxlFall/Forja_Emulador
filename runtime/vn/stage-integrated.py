@@ -25,11 +25,12 @@ ENV = r'''
             File game = new File(getIntent().getStringExtra("forja_game_dir")).getCanonicalFile();
             File save = new File(getIntent().getStringExtra("forja_save_dir")).getCanonicalFile();
             File data = new File(getFilesDir(),"vn-data").getCanonicalFile();
-            if (!game.isDirectory() || !game.canRead() ||
-                !save.getPath().startsWith(data.getPath()+File.separator) ||
-                !"Saves".equals(save.getName()) ||
-                !(this instanceof ForjaLegacyActivity ? "RenPy7" : "RenPy8").equals(save.getParentFile().getName()) ||
-                !save.getParentFile().getParentFile().getName().matches("[0-9a-f]{64}"))
+            String engine=this instanceof ForjaLegacyActivity ? "RenPy7" : "RenPy8";
+            boolean privateSave=save.getPath().startsWith(data.getPath()+File.separator) &&
+                "Saves".equals(save.getName()) && engine.equals(save.getParentFile().getName()) &&
+                save.getParentFile().getParentFile().getName().matches("[0-9a-f]{64}");
+            boolean directSave=com.mxlfall.forjaemulador.ForjaDiagnostics116.directVn110(save,engine,"Saves");
+            if (!game.isDirectory() || !game.canRead() || !(privateSave||directSave))
                 throw new java.io.IOException("Invalid Forja VN launch");
             File slots = new File(save.getParentFile(),"Slots").getCanonicalFile();
             File logs = new File(save.getParentFile(),"logs").getCanonicalFile();

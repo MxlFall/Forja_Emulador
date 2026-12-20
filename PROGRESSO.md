@@ -1,5 +1,15 @@
 # Forja — Progresso e continuidade
 
+## 1.1.1 · Recuperação de armazenamento e estabilidade (candidato sobre main 1.1.0)
+
+- Vistoria real de `main` (4278c758): integra PR #9, motores GB/GBC/GBA e storage. Não usar branch antiga como base.
+- Corrigidos contratos de armazenamento: Ren'Py 7/8, RPGM (RGSS/MV/MZ) e cartuchos recebem caminhos válidos em `Saves/RenPy`, `Saves/RPG Maker` e `Saves/Retro` do cofre identificado. Ren'Py 7/8 mantêm subpastas separadas; o cofre não muda com URI ou título. Sem destino externo autorizado, permanece o fluxo privado anterior com aviso. Falha na preparação de um cofre autorizado bloqueia a abertura em vez de iniciar outro conjunto de saves.
+- Migração conservadora: cópias verificadas com publicação de diretório completo e marcador de identidade. Não apagar privados, blobs ou arquivos externos antigos. Quando duas gerações existem, preservar as duas origens e preferir a geração direta de 1.1.0 (cartuchos/VN) ou a privada usada efetivamente (RPGM); não mesclar conflitos. Marcador impede ressuscitar a geração legada depois de migração.
+- Restaurados backup, restauração e checkpoint verificados que haviam sido reduzidos a no-op; traduções e perfis globais ainda usam os contratos privados originais com cópias verificadas. As pastas legíveis coexistem com as gerações de recuperação por hash; não remover esses blobs. Leitores de configurações/capas/importações deixam de depender de nomes antigos com hash.
+- Corrigidos diagnóstico GB/GBC/GBA (rejeição do identificador de sistema), títulos CGB (flag no campo de nome), revisão GB/GBC/GBA e limite de tamanho. Busca geral aceita `.Forja` independentemente de maiúsculas; a reconciliação de SHA volta à biblioteca, que conhece preferências e prioriza a cópia dentro da Forja, sem descartar grupos antes de atualizar progresso.
+- Testes locais confirmados: varredura JS nos oito sistemas, recuperação da biblioteca, migração da raiz, ponte RPGM, importação VN/PC, inventário com nomes legíveis, estado portátil, validadores de cartucho (incluindo GB/CGB/GBA sintéticos), origem VN/RPGM, identidade/transferência e locks das fontes. O host não possui SDK Android nem dependências exatas de renderização dos PNGs aprovados: validação de APK, lint e execução Android devem acontecer na CI. Instrumentação ampliada para migração/backup real, nomes iguais, diagnósticos e caminhos diretos; smoke Android passa a exercitar o caminho direto em Ren'Py 8, MZ e RGSS 2/3 e privado nos demais fixtures.
+- Versão 1.1.1 (versionCode 12) somente candidata; não trocar assinatura, pacote, UI ou publicar APK antes da CI conjunta e testes físicos em jogos descartáveis.
+
 ## Restructure de storage e correções GB/GBC/GBA · branch vibe/storage-restructure · PR #9
 
 - **Storage externo direto:** `GameVault106` cria pastas do jogo com nome legível (`Saves`, `Slots`, `Confs`, `Controles`, `Traduções`, `Capas`) dentro de `- Dados dos Jogos`. Roots dos motores apontam para essas pastas externas. `LiveVault109` removido (motores têm auto-save embutido). `backup()`/`restore()` são no-ops — dados já estão externos.

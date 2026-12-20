@@ -87,6 +87,13 @@ final class Cartridge105 {
         if(high!=15)return (low+256L*high)*unit;
         return low/4>24?MAX+1L:(1L<<(low/4))*(1+2*(low&3));
     }
+    static String[] handheld(File file,boolean gba)throws IOException{
+        String title=inspect(file,false,!gba,gba);
+        try(RandomAccessFile in=new RandomAccessFile(file,"r")){
+            in.seek(gba?0xbc:0x14c);
+            return new String[]{title,Integer.toString(in.readUnsignedByte())};
+        }
+    }
     static String inspect(File file,boolean nes)throws IOException{
         return inspect(file,nes,false,false);
     }
@@ -96,7 +103,7 @@ final class Cartridge105 {
             String filename=file.getName().toLowerCase(Locale.ROOT);
             if(gb){
                 // Game Boy / Game Boy Color header validation
-                if(len<0x150)throw new Invalid("ROM Game Boy incompleta.");
+                if(len<32768||len>8L*1024*1024)throw new Invalid("ROM Game Boy incompleta ou acima de 8 MiB.");
                 in.seek(0x104);
                 byte[] logo=new byte[48];in.readFully(logo);
                 byte[] expected={(byte)0xCE,(byte)0xED,(byte)0x66,(byte)0x66,(byte)0xCC,(byte)0x0D,(byte)0x00,(byte)0x0B,(byte)0x03,(byte)0x73,(byte)0x00,(byte)0x83,(byte)0x00,(byte)0x0C,(byte)0x00,(byte)0x0D,
@@ -104,14 +111,18 @@ final class Cartridge105 {
                     (byte)0x99,(byte)0xBB,(byte)0xBB,(byte)0x67,(byte)0x63,(byte)0x6E,(byte)0x0E,(byte)0xEC,(byte)0xCC,(byte)0xDD,(byte)0xDC,(byte)0x99,(byte)0x9F,(byte)0xBB,(byte)0xB9,(byte)0x33,
                     (byte)0x3E};
                 for(int i=0;i<48;i++)if(logo[i]!=expected[i])throw new Invalid("Cabeçalho Game Boy inválido.");
+                in.seek(0x143);
+                int flag=in.readUnsignedByte();
+                // CGB headers reserve four manufacturer bytes and the color flag.
                 in.seek(0x134);
-                byte[] title=new byte[16];in.readFully(title);
-                String text=new String(title,StandardCharsets.US_ASCII).trim();
+                byte[] title=new byte[(flag&0x80)!=0?11:16];in.readFully(title);
+                int end=0;while(end<title.length&&title[end]!=0)end++;
+                String text=new String(title,0,end,StandardCharsets.US_ASCII).trim();
                 return text.matches("[ -~]{1,16}")?text:"";
             }
             if(gba){
                 // Game Boy Advance header validation
-                if(len<0xC0)throw new Invalid("ROM Game Boy Advance incompleta.");
+                if(len<0xC0||len>32L*1024*1024)throw new Invalid("ROM Game Boy Advance incompleta ou acima de 32 MiB.");
                 // GBA entry point: ARM branch instruction (0xEA000000 or similar)
                 // GBA is little-endian; readInt() reads big-endian, so reverse.
                 in.seek(0);

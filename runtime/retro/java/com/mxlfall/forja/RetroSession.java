@@ -94,15 +94,15 @@ final class RetroSession {
                 }
                 report=system+" "+version+" "+abi;
                 ForjaDiagnostics116.begin(host,system,report);
-                // Use the external game vault folder for saves when available.
-                // Fall back to private storage if vault path is not provided.
+                // The authorized library migrates old saves before starting.
+                // Never silently switch to a different save set if the SD fails.
                 String vaultPath=host.getIntent().getStringExtra("vault109");
                 File root;
                 if(vaultPath!=null&&!vaultPath.isEmpty()){
-                    File vault=new File(vaultPath);
-                    File savesDir=new File(vault,"Saves");
-                    if(!savesDir.isDirectory()&&!savesDir.mkdirs())root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
-                    else root=savesDir;
+                    root=new File(vaultPath,"Saves/Retro");
+                    if(!ForjaDiagnostics116.directData110(root,"Retro")||
+                        (!root.isDirectory()&&!root.mkdirs())||!root.canWrite())
+                        throw new IOException("Pasta externa de saves indisponível");
                 }else root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
                 saves=new RetroSaves(root,sha,version+"/"+abi+(n64?"/ram"+palette:""));
                 RetroNative.open(n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);

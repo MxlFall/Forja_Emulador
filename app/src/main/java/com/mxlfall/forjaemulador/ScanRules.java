@@ -62,7 +62,7 @@ final class ScanRules {
 
     /** Hidden files/folders (starting with .) except the .forja marker. */
     static boolean isHidden(String name){
-        return name!=null&&name.startsWith(".")&&!name.equals(".forja");
+        return name!=null&&name.startsWith(".")&&!name.equalsIgnoreCase(".forja");
     }
 
     /** Should this file/directory be ignored during discovery? */

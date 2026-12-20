@@ -125,10 +125,15 @@ final class VnLaunchSource {
     static Plan plan(File game,File privateRoot,String id,String choice)throws Exception{
         if(game==null||!game.isDirectory()||id==null||id.isEmpty()||id.length()>4096)throw new IOException("Jogo VN inválido");
         if(!Arrays.asList("auto","7","8").contains(choice))throw new IOException("Motor VN inválido");
+        String digest=hex(MessageDigest.getInstance("SHA-256").digest(("vn\n"+id).getBytes(StandardCharsets.UTF_8)));
+        return planAtHome(game,within(privateRoot,digest),id,choice);
+    }
+    static Plan planAtHome(File game,File dataHome,String id,String choice)throws Exception{
+        if(game==null||!game.isDirectory()||id==null||id.isEmpty()||id.length()>4096)throw new IOException("Jogo VN inválido");
+        if(!Arrays.asList("auto","7","8").contains(choice))throw new IOException("Motor VN inválido");
         String version=detect(game);
         String engine="auto".equals(choice)?(version.startsWith("7.")?"7":"8"):choice;
-        String digest=hex(MessageDigest.getInstance("SHA-256").digest(("vn\n"+id).getBytes(StandardCharsets.UTF_8)));
-        File home=within(privateRoot,digest+"/RenPy"+engine);
+        File home=within(dataHome,"RenPy"+engine);
         return new Plan(game,within(home,"Saves"),within(home,"Slots"),version,engine);
     }
 }

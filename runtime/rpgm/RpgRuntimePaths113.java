@@ -54,6 +54,14 @@ final class GameData {
     static File ensure(Context c,Game g)throws Exception{
         if(!"RPG Maker".equals(g.system))throw new IOException("Sistema incompatível.");
         RenPyGames.resolveExternalFolder(c,g.uri);
+        String direct=((Activity)c).getIntent().getStringExtra("forja_rpg_data_dir");
+        if(direct!=null){
+            File root=new File(direct);
+            if(!com.mxlfall.forjaemulador.ForjaDiagnostics116.directData110(root,"RPG Maker")||
+                (!root.isDirectory()&&!root.mkdirs())||!root.canWrite())
+                throw new IOException("Pasta externa de dados RPG Maker indisponível.");
+            return root;
+        }
         File root=ForjaFolders.dir(c.getFilesDir(),"rpgm-data");
         return ForjaFolders.dir(root,RenPyGames.digest("rpgm\n"+g.uri));
     }

@@ -328,6 +328,7 @@ public class MainActivity extends Activity {
             return info.enabled&&!info.exported&&(getPackageName()+("modern".equals(kind)?":modern":":rgss")).equals(info.processName);
         }catch(Exception ex){return false;}
     }
+    java.io.File rpgData110(String uri){return folders==null?null:folders.activeRpgData110(uri);}
     void openRpg113(java.io.File game,java.io.File workspace,String kind,String uri,String name,String capture,String controls,boolean show,boolean universal,String performance,boolean portrait)throws IOException{
         openRpg117(game,workspace,kind,uri,name,capture,controls,show,universal,performance,portrait,false);
     }
@@ -339,6 +340,9 @@ public class MainActivity extends Activity {
         intent.putExtra("forja_uri",uri).putExtra("forja_name",name).putExtra("forja_rgss_uri",uri).putExtra("forja_rgss_title",name);
         intent.putExtra("forja_translation_dir",ForjaTranslations.directory(this,"rpgm",uri).getPath());
         intent.putExtra("forja_game_dir",game.getCanonicalPath()).putExtra("forja_capture_dir",capture);
+        java.io.File direct=rpgData110(uri);
+        if(direct!=null)intent.putExtra("forja_rpg_data_dir",direct.getAbsolutePath());
+
         if(workspace!=null)intent.putExtra("forja_workspace_id109",workspace.getName());
         intent.putExtra("forja_control_defaults",controls).putExtra("forja_show_controls",show).putExtra("forja_universal112",universal);
         intent.putExtra("forja_rpg_performance116",performance).putExtra("forja_portrait",portrait);

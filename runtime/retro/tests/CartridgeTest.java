@@ -91,6 +91,24 @@ public final class CartridgeTest {
             try{Cartridge105.prepare(root,new ByteArrayInputStream(copy),"n64","test."+ext);throw new AssertionError();}
             catch(Cartridge105.Invalid expected){}
         }
+        // Original synthetic handheld headers, no game content.
+        byte[] gb=new byte[32768];
+        byte[] signature=java.util.HexFormat.of().parseHex("ceed6666cc0d000b03730083000c000d0008111f8889000edccc6ee6ddddd999bbbb67636e0eecccdddc999fbbb9333e".replace(" ",""));
+        System.arraycopy(signature,0,gb,0x104,48);
+        System.arraycopy("FORJA TEST".getBytes(java.nio.charset.StandardCharsets.US_ASCII),0,gb,0x134,10);
+        gb[0x143]=(byte)0xc0;gb[0x14c]=3;
+        Cartridge105 color=Cartridge105.prepare(root,new ByteArrayInputStream(gb),"gbc","fixture.gbc");
+        if(!"FORJA TEST".equals(color.title)||!"3".equals(Cartridge105.handheld(color.file,false)[1]))throw new AssertionError("CGB title/revision");
+        Cartridge105.prepare(root,new ByteArrayInputStream(gb),"gb","fixture.gb");
+        try{Cartridge105.prepare(root,new ByteArrayInputStream(Arrays.copyOf(gb,512)),"gb","truncated.gb");throw new AssertionError("GB truncated");}
+        catch(Cartridge105.Invalid expected){}
+        byte[] gba=new byte[32768];
+        gba[3]=(byte)0xea;
+        System.arraycopy(java.util.HexFormat.of().parseHex("24ffae51699aa2213d84822a09423c00"),0,gba,4,16);
+        System.arraycopy("FORJA GBA".getBytes(java.nio.charset.StandardCharsets.US_ASCII),0,gba,0xa0,9);
+        gba[0xbc]=7;
+        Cartridge105 advance=Cartridge105.prepare(root,new ByteArrayInputStream(gba),"gba","fixture.gba");
+        if(!"FORJA GBA".equals(advance.title)||!"7".equals(Cartridge105.handheld(advance.file,true)[1]))throw new AssertionError("GBA title/revision");
         for(File file:root.listFiles())file.delete();root.delete();
         System.out.println("Cartridge import: NES 2.0, SNES, copier, invalid and truncated passed");
     }

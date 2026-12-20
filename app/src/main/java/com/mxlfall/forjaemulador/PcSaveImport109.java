@@ -43,7 +43,7 @@ final class PcSaveImport109 {
         return false;
     }
     static List<File> list(File home,String engine,BooleanSupplier stop)throws IOException{
-        if(!plain(home)||!home.isDirectory()||!home.getName().matches("Jogo-[a-f0-9]{64}"))throw new IOException("Pasta de dados inválida.");
+        if(!plain(home)||!home.isDirectory())throw new IOException("Pasta de dados inválida.");
         List<File> result=new ArrayList<>();
         for(String folder:new String[]{"Saves","Slots"}){
             File dir=new File(home,folder);
