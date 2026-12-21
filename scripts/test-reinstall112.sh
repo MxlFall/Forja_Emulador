@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Only the throwaway AVD created by the validation workflow.
+[[ "${GITHUB_ACTIONS:-}" == true && "${ANDROID_SERIAL:-}" == emulator-5554 ]]
+adb="$ANDROID_HOME/platform-tools/adb"
+[[ "$("$adb" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+pkg=com.mxlfall.forjaemulador
+verify_reinstall(){
+    local log="$RUNNER_TEMP/forja-reinstall-$1.txt"
+    timeout 90 "$adb" shell am instrument -w -r -e reinstall112 "$1" "$pkg.test/$pkg.Block7Instrumentation" | tr -d '\r' | tee "$log"
+    grep -Fxq 'INSTRUMENTATION_RESULT: forja_reinstall=PASS' "$log"
+    grep -Fxq 'INSTRUMENTATION_CODE: -1' "$log"
+}
+verify_reinstall seed
+"$adb" uninstall "$pkg.test"
+"$adb" uninstall "$pkg"
+"$adb" install -t app/build/outputs/apk/debug/app-debug.apk
+"$adb" install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+"$adb" shell pm grant "$pkg" android.permission.READ_EXTERNAL_STORAGE
+"$adb" shell pm grant "$pkg" android.permission.WRITE_EXTERNAL_STORAGE
+verify_reinstall verify

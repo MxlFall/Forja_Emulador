@@ -515,6 +515,16 @@ final class GameVault106 {
         }
         return summary109(doc,"indexed");
     }
+    // The verified manifest remains authoritative for restoration, including
+    // older installations. Publish a readable control copy only after commit.
+    private void mirrorControls112(JSONObject controls)throws Exception{
+        if(controls.length()==0)return;
+        File target=child(directory(home,"Controles"),"forja-controles.json");
+        JSONObject previous=read(target);
+        if(target.exists()&&(!sha.equals(previous.optString("sha256"))||!sys.equals(previous.optString("system"))))return;
+        JSONObject copy=new JSONObject().put("system",sys).put("sha256",sha).put("preferences",controls);
+        if(!copy.toString().equals(previous.toString()))write(target,copy);
+    }
     JSONObject backup()throws Exception{return backup109(null);}
     JSONObject backup109(String snapshot)throws Exception{return backup109(snapshot,()->true);}
     JSONObject backup109(String snapshot,BooleanSupplier stable)throws Exception{
@@ -587,9 +597,13 @@ final class GameVault106 {
         try{current=read(index);}catch(Exception invalid){safeCleanup=false;}
         try{old=read(prior);}catch(Exception invalid){safeCleanup=false;}
         if(!previous.toString().equals(current.toString()))safeCleanup=false;
-        if(safeCleanup&&previous.toString().equals(next.toString()))return summary109(next,"verified");
+        if(safeCleanup&&previous.toString().equals(next.toString())){
+            mirrorControls112(controls);
+            return summary109(next,"verified");
+        }
         if(previous.length()>0)write(prior,previous);
         write(index,next);
+        mirrorControls112(controls);
         // Only retire blobs owned by our now obsolete generation, after both
         // newer manifests have been published. Never traverse unknown files.
         if(safeCleanup&&sha.equals(old.optString("sha256"))&&old.optJSONArray("files")!=null){

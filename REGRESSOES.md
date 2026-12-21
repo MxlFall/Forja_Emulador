@@ -1,5 +1,11 @@
 # Forja — Registro de defeitos e testes de regressão
 
+## 1.1.2 · Casos de regressão
+
+- Verificar títulos de cartuchos pelo catálogo sem alterar a identidade dos dados. Conferir 4.096 jogos na segunda leitura, nomes manuais, formatos antigos e novos de capa e compactados em subpastas autorizadas.
+- Testar a sequência de capturas em Ren’Py 7 e 8 e validar PNG de GBA no Android. Preservar arquivos existentes e remover saídas incompletas.
+- O fluxo de validação Android executa `scripts/test-reinstall112.sh` apenas no emulador descartável. O teste cria dados sintéticos de VN, reinstala o aplicativo, confirma a limpeza dos privados e verifica dados persistidos, preferências, traduções, três capas, saves, slot e numeração. O teste não reproduz as permissões de todos os aparelhos ou cartões SD físicos.
+
 ## Correções de biblioteca e portáteis sobre 1.1.1
 
 - VN e RPG Maker · testes locais de descoberta, metadados literais, importação e ponte de saves. Testes Android adicionados para System.json com BOM, título de MV, arte de menu Ren’Py e miniatura persistida. Conferir em jogos reais as edições empacotadas e os catálogos de tradução.

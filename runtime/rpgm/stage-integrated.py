@@ -303,6 +303,13 @@ def stage_classic_java(out):
     (native/"MainActivity.java").write_text(src,encoding="utf-8")
     src=(LEGACY/"runtime/rpgm/ForjaRpgSharedControls.java").read_text(encoding="utf-8")
     src=classic_menu(src)
+    src=panel_section(src,'                    File dest=new File(dir,isTest?', '                    Toast.makeText(activity,isTest?', '''                    if(isTest){
+                        File dest=new File(dir,"rgss"+generation+".png");
+                        try(FileOutputStream out=new FileOutputStream(dest)){
+                            if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encode");
+                        }
+                    }else com.mxlfall.forjaemulador.GameCapture112.write(dir,activity.getIntent().getStringExtra("forja_name"),bitmap);
+''')
     src=replace(src,'if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Capture directory");','if(dir==null||!dir.isDirectory()||!dir.canWrite())throw new IOException("Capture directory");')
     src=replace(src,'        drawerPage="game";closePanel();drawer.removeAllViews();','        drawerPage="game";closePanel();drawer.removeAllViews();\n        item("Copiar diagnóstico",android.R.drawable.ic_menu_info_details,()->{closeDrawer();com.mxlfall.forjaemulador.ForjaDiagnostics116.show(activity,"rpgm");});')
     (native/"ForjaRpgSharedControls.java").write_text(src,encoding="utf-8")
@@ -417,6 +424,8 @@ def stage(out,rgss):
     src=replace(src,'import java.io.*;','import java.io.*;\nimport com.mxlfall.forjaemulador.ForjaTranslations;')
     # Preserve original data-only MV/MZ translation response.
     src=replace(src,'ForjaFolders.captureRoot(ForjaFolders.root())','ForjaFolders.capture(this)')
+    src=panel_section(src,'            File target=GameData.safeChild(folder,new java.text.SimpleDateFormat(', '            Toast.makeText(this,"Captura salva.",', '''            com.mxlfall.forjaemulador.GameCapture112.write(folder,getIntent().getStringExtra("forja_name"),bitmap);
+''')
     # ForjaButtonArt already resolves approved legacy aliases and private installed art.
     # Do not revive the old VirtualButtons installer or unbounded fallback decoding.
     src=replace(src,"            if(bitmap==null){\n                File current=VirtualButtons.current(this);\n                if(current!=null){File f=new File(current,entry);if(f.isFile()&&f.getAbsoluteFile().equals(f.getCanonicalFile()))bitmap=android.graphics.BitmapFactory.decodeFile(f.getPath());}\n            }\n",'')

@@ -103,6 +103,20 @@ final class LocalGameDiscovery121 {
     }
     // As in the original Forja, start from the console folders, never the
     // whole device. Also accept libraries with the console directly under .Forja.
+    // Resolve the platform from the first two components, never from an
+    // arbitrary directory farther down a path or a ZIP member.
+    static File archiveConsole112(File library,File file){
+        if(!safe(library)||!library109(library.getName())||!safe(file)||!file.isFile()||
+            !within(library,file)||!Arrays.asList("zip","7z","rar").contains(extension(file)))return null;
+        File current=file.getParentFile();
+        for(int depth=0;depth<=60&&current!=null&&!current.equals(library);depth++){
+            File parent=current.getParentFile();
+            if(ignored(current)||current.getName().equalsIgnoreCase("Controles")||parent==null)return null;
+            if(library.equals(parent.getParentFile()))return ignored(parent)?null:current;
+            current=parent;
+        }
+        return null;
+    }
     static List<File> pcFolders(File root,String system){
         if(!safe(root)||!root.isDirectory()||!library109(root.getName()))return Collections.emptyList();
         String folder="vn".equals(system)?"Visual Novel":"rpgm".equals(system)?"RPG Maker":null;

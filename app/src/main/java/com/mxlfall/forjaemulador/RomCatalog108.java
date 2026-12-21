@@ -4,7 +4,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
-/** Optional offline metadata index. Exact system + existing ROM SHA-256 only.
+/** Optional offline title lookup. Exact system and explicitly typed checksum.
  * No fuzzy filename matches, networking, changes to save identity, or ROM data. */
 final class RomCatalog108 {
     static final class Entry {
@@ -15,6 +15,11 @@ final class RomCatalog108 {
     private RomCatalog108(Map<String,Entry> entries){this.entries=entries;}
     static RomCatalog108 empty(){return new RomCatalog108(Collections.emptyMap());}
     Entry find(String system,String sha){return entries.get(system+":"+sha);}
+    Entry lookup(String system,String identity,String titleKey){
+        Entry exact=find(system,identity);
+        return exact!=null||titleKey==null?exact:find(system,"sha1:"+titleKey);
+    }
+    private static final java.util.regex.Pattern KEY=java.util.regex.Pattern.compile("[0-9a-f]{64}|sha1:[0-9a-f]{40}");
     static RomCatalog108 read(InputStream input)throws IOException{
         // Bound bytes before decoding, including malformed or unterminated lines.
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
@@ -35,8 +40,9 @@ final class RomCatalog108 {
                 if(line.isEmpty()||line.startsWith("#"))continue;
                 if(++count>60000)throw new IOException("Limite de catálogo");
                 String[] p=line.split("\\t",-1);
+                if(p.length==3&&p[1].startsWith("sha1:"))p=new String[]{p[0],p[1],p[2],""};
                 if(p.length!=4||!Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(p[0])||
-                    !p[1].matches("[0-9a-f]{64}")||!valid(p[2],false)||!valid(p[3],true))
+                    !KEY.matcher(p[1]).matches()||!valid(p[2],false)||!valid(p[3],true))
                     throw new IOException("Registro de catálogo inválido");
                 String key=p[0]+":"+p[1];
                 if(ambiguous.contains(key))continue;

@@ -1,5 +1,12 @@
 # Forja — Progresso e continuidade
 
+## 1.1.2 · Dados por jogo, biblioteca e capturas
+
+- A raiz padrão com acesso autorizado é `Documents/.Forja`. O Forja mantém a biblioteca selecionada e os vínculos de dados existentes. Novos dados ficam em fabricante, plataforma, `- Dados dos Jogos` e nome do jogo. A cópia legível dos controles fica em `Controles/forja-controles.json`. A restauração usa o índice verificado de `Confs`.
+- As capas manuais usam `Capas/1x1.png`, `3x4.png` e `4x3.png`. Capas antigas com prefixo `capa_` continuam legíveis. A arte original descoberta automaticamente fica separada.
+- Os motores usam a pasta única `- Capturas de Tela` na raiz da biblioteca. Exemplo de arquivo em sequência por título é `GoldenEye 007 - captura001.png`. Capturas antigas permanecem no local original.
+- O [catálogo offline](docs/rom-catalog.md) complementa a leitura de metadados. A varredura procura ZIP, 7z e RAR em subpastas de plataformas com acesso direto. A extração permanece manual.
+
 ## Correções sobre 1.1.1 · biblioteca, armazenamento e portáteis
 
 - Base em `7e7a2dc`, sem alteração de versão ou assinatura. Com permissão direta de leitura e escrita e sem pasta selecionada, os dados usam `Documents/.Forja/<fabricante>/<console>/- Dados dos Jogos/<jogo>/`. Uma biblioteca visível já identificada continua válida. Uma seleção anterior indisponível nunca autoriza mudar de destino.

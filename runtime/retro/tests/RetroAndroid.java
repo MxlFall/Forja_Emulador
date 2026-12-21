@@ -454,6 +454,11 @@ public final class RetroAndroid {
         worker(()->{
             RetroSaves.Pair pair=session.saves.current(7);
             require(pair!=null&&pair.image.length()>0&&pair.state.length()>0,sys+" slot 7");
+            if(sys.equals("gba")){
+                session.capture();
+                File shot=new File(game.getIntent().getStringExtra("capture"),game.gameName+" - captura001.png");
+                require(shot.length()>0,"GBA capture name and folder");
+            }
             byte[] ram=RetroNative.get(0);ram[72]=77;require(RetroNative.put(0,ram),sys+" SRAM");
             return true;
         });

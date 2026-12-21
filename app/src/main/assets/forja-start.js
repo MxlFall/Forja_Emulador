@@ -1519,7 +1519,7 @@ function logoMarkup36(name,cls=''){if(name!=='Forja')return '';return '<img clas
 
 // V38 — biblioteca, ações separadas e capas por proporção.
 const shapes38=[['1x1','Quadrado','1:1'],['3x4','Retrato','3:4'],['4x3','Paisagem','4:3']];
-const coverName38=(shape,ext='png')=>'capa_'+shape+'.'+ext;
+const coverName38=(shape,ext='png')=>shape+'.'+ext;
 function shape38(){let v=prefs['cover.shape.'+viewKey()];return shapes38.some(x=>x[0]===v)?v:'3x4'}
 let coverRecords38={},coverUrls38={},coverFolderHandles38={},viewDraft38=null;
 async function coverDB38(key,write=false,value){let db=await db13();try{return await new Promise((res,rej)=>{let tx=db.transaction('pack',write?'readwrite':'readonly'),st=tx.objectStore('pack'),r=write?st.put(value,key):st.get(key);tx.oncomplete=()=>res(r.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error('Armazenamento cancelado'))})}finally{db.close()}}
@@ -1550,7 +1550,7 @@ viewDialog17=function(){let [mode,size]=viewMode().split(' ');if(page==='browser
 function updateView38(k,v){if(!viewDraft38)return;let valid={mode:['Lista','Grade'],size:['pequena','média','grande'],shape:shapes38.map(x=>x[0])};if(!valid[k]?.includes(v))return;viewDraft38[k]=v;document.querySelectorAll('[data-act^="viewSelect38:"]').forEach(e=>{let [a,b]=e.dataset.act.slice(13).split('|'),on=viewDraft38[a]===b;e.classList.toggle('active38',on);e.setAttribute('aria-pressed',String(on))})}
 function coverExt38(file){let ext=String(file.name||'').split('.').pop().toLowerCase();return ['jpg','jpeg','png','webp'].includes(ext)?ext:''}
 async function validateCover38(file){let ext=coverExt38(file);if(!ext||file.size>20*1024*1024)throw Error('Use JPG, JPEG, PNG ou WebP de até 20 MB.');let b=new Uint8Array(await file.slice(0,16).arrayBuffer()),jpg=b[0]===255&&b[1]===216&&b[2]===255,png=[137,80,78,71,13,10,26,10].every((n,i)=>b[i]===n),webp=String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP';if(!(ext==='png'?png:ext==='webp'?webp:jpg))throw Error('Formato de imagem não corresponde à extensão.');let url=URL.createObjectURL(file);try{let img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(Error('Imagem inválida'));img.src=url});if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>50000000)throw Error('Dimensão de imagem inválida ou muito grande.');return {blob:new Blob([file],{type:png?'image/png':webp?'image/webp':'image/jpeg'}),ext,width:img.naturalWidth,height:img.naturalHeight}}finally{URL.revokeObjectURL(url)}}
-function coverRows38(g){return '<section class="cover-edit38"><h3>Capas</h3>'+(['nes','snes','n64','gb','gbc','gba'].includes(g.system)&&!g.demo?'<button class="cover-sync38" data-act="singleArt109">Buscar capa online · Libretro</button>':'')+shapes38.map(([id,label,ratio])=>{let u=coverSrc38(g,id),r=exactCover38(g,id);return '<div class="cover-edit-row38"><div class="cover-preview38 ratio-'+id+'">'+(u?'<img src="'+esc(u)+'" alt="">':I('screen'))+'</div><span><strong>'+label+' ('+ratio+')</strong><small>'+esc(coverName38(id,r?.ext||'png'))+'</small></span><button data-act="pickCover38:'+id+'" aria-label="Adicionar capa '+ratio+'">'+I('add')+'</button>'+(customCover38(g,id)?'<button data-act="removeCover38:'+id+'" aria-label="Remover capa '+ratio+'">'+I('trash')+'</button>':'')+'</div>'}).join('')+'<button class="cover-sync38" data-act="syncCovers38">'+I('folder')+' Sincronizar pasta Capas</button><small class="cover-note38">JPG, JPEG, PNG ou WebP. Use os nomes indicados. Se faltar a capa de uma proporção, será usada a capa original do jogo.</small></section>'}
+function coverRows38(g){return '<section class="cover-edit38"><h3>Capas</h3>'+(['nes','snes','n64','gb','gbc','gba'].includes(g.system)&&!g.demo?'<button class="cover-sync38" data-act="singleArt109">Buscar capa online · Libretro</button>':'')+shapes38.map(([id,label,ratio])=>{let u=coverSrc38(g,id),r=exactCover38(g,id);return '<div class="cover-edit-row38"><div class="cover-preview38 ratio-'+id+'">'+(u?'<img src="'+esc(u)+'" alt="">':I('screen'))+'</div><span><strong>'+label+' ('+ratio+')</strong><small>'+esc(coverName38(id,window.writeExternal106?'png':r?.ext||'png'))+'</small></span><button data-act="pickCover38:'+id+'" aria-label="Adicionar capa '+ratio+'">'+I('add')+'</button>'+(customCover38(g,id)?'<button data-act="removeCover38:'+id+'" aria-label="Remover capa '+ratio+'">'+I('trash')+'</button>':'')+'</div>'}).join('')+'<button class="cover-sync38" data-act="syncCovers38">'+I('folder')+' Sincronizar pasta Capas</button><small class="cover-note38">JPG, JPEG, PNG ou WebP. Use os nomes indicados. Se faltar a capa de uma proporção, será usada a capa original do jogo.</small></section>'}
 function updateCoverEditor38(g){let section=document.querySelector('.cover-edit38');if(section&&editGame10===g.id){section.outerHTML=coverRows38(g);ensureFocus15()}else if(!modal&&!inGame15())render()}
 const prevImportForm38=importForm10;importForm10=function(c,editing=false){prevImportForm38(c,editing);if(editing&&selected){let a=document.querySelector('.dialog .dialog-actions');a?.insertAdjacentHTML('beforebegin',coverRows38(selected));ensureFocus15()}};
 async function storeCovers38(next){await coverDB38('covers38',true,next);coverRecords38=next;refreshCoverUrls38()}
@@ -1564,7 +1564,7 @@ let next={...coverRecords38};delete next[coverKey38(g.id,shape)];await storeCove
 const external={...external106.get(g.id)};delete external[shape];external106.set(g.id,external);
 if(g.sha106&&window.refreshExternal108)window.refreshExternal108(g);
 updateCoverEditor38(g);toast('Capa personalizada removida; imagens arquivadas preservadas')}catch(e){toast(e.message||'Não foi possível remover')}}
-function coverFileShape38(name){let m=/^capa_(1x1|3x4|4x3)\.(png|jpe?g|webp)$/i.exec(name);return m?m[1].toLowerCase():''}
+function coverFileShape38(name){let m=/^(?:capa_)?(1x1|3x4|4x3)\.(png|jpe?g|webp)$/i.exec(name);return m?m[1].toLowerCase():''}
 async function importCoverFiles38(g,files){let by={},count=0,duplicates=0,next={...coverRecords38};for(let f of files){let sh=coverFileShape38(f.name);if(!sh)continue;let old=by[sh];if(old){duplicates++;if(f.lastModified<=old.lastModified)continue}by[sh]=f}for(let [sh,f] of Object.entries(by)){next[coverKey38(g.id,sh)]=await validateCover38(f);count++}if(count)await storeCovers38(next);updateCoverEditor38(g);toast(count?count+' capa(s) sincronizada(s)'+(duplicates?' · duplicadas: usada a mais recente':''):'Nenhum arquivo com nome de capa reconhecido')}
 async function chooseCoverFolder38(){let g=games.find(x=>x.id===editGame10);if(!g)return;if(window.showDirectoryPicker){try{let root=await window.showDirectoryPicker({mode:'readwrite'}),h=root.name.toLowerCase()==='capas'?root:await root.getDirectoryHandle('Capas',{create:true});coverFolderHandles38={...coverFolderHandles38,[g.id]:h};try{await coverDB38('coverFolders38',true,coverFolderHandles38)}catch{}let fs=[];for await(let e of h.values())if(e.kind==='file'&&coverFileShape38(e.name))fs.push(await e.getFile());await importCoverFiles38(g,fs);return}catch(e){if(e.name==='AbortError')return;toast(e.message||'Não foi possível acessar a pasta');return}}let inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.jpg,.jpeg,.png,.webp';inp.hidden=true;document.body.append(inp);inp.addEventListener('change',async()=>{let fs=[...inp.files];inp.remove();try{await importCoverFiles38(g,fs)}catch(e){toast(e.message)}});inp.addEventListener('cancel',()=>inp.remove());inp.click()}
 const oldGameData38=gameData21;gameData21=function(g){let nodes=oldGameData38(g),children=()=>shapes38.flatMap(([sh])=>{let r=exactCover38(g,sh),u=customCover38(g,sh);return u?[{kind:'file',name:coverName38(sh,r?.ext||'jpg'),data:r||null,sub:'Capa '+sh,image38:u,game38:g.id,shape38:sh}]:[]});nodes.splice(3,0,dir21('Capas','covers',children,'Imagens do jogo por proporção'));return nodes};
@@ -2562,7 +2562,11 @@ if(typeof window.ForjaFolders!=='undefined'){
       const request=String(++nativeSerial51);
       if(console109(g)){requestArt109(g,node,'visible');return}
       pendingCover={key,id:g.id,request,node};
-      try{window.ForjaFolders.previewLocalCover(g.system,g.sourceUri53,request);return}
+      try{
+        if(g.archiveMember60)window.ForjaFolders.previewExtracted112(JSON.stringify(payload106(g)),request);
+        else window.ForjaFolders.previewLocalCover(g.system,g.sourceUri53,request);
+        return;
+      }
       catch(e){pendingCover=null}
     }
   }
@@ -2601,7 +2605,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     const byId=new Map(games.map(g=>[g.id,g]));
     for(const node of rows){
       const g=byId.get(node.dataset.act.slice('continue38:'.length));
-      if(!g?.sourceUri53||(!libraryDirtyCovers109.has(g.id)&&((!console109(g)&&(g.archiveMember60||!['vn','rpgm'].includes(g.system)))||coverValid(g.cover)||customCover38(g,shape38()))))continue;
+      if(!g?.sourceUri53||(!libraryDirtyCovers109.has(g.id)&&((!console109(g)&&(g.archiveMember60&&!g.extractedRoot61||!['vn','rpgm'].includes(g.system)))||coverValid(g.cover)||customCover38(g,shape38()))))continue;
       node.previewGame=g;localObserver.observe(node);
     }
   }
@@ -3735,6 +3739,10 @@ if(typeof window.ForjaFolders!=='undefined'){
       const g=games.find(x=>x.id===editGame10),sys=systems.find(s=>s.id===g?.system),data=nativeGamePayload55(g,sys,null);
       if(!data){nativeAct51(a);return}
       if(coverRequest66){toast('Sincronização de capas em andamento.');return}
+      if(g.sha106&&window.ForjaFolders.sync106){
+        libraryDirtyCovers109.add(g.id);sync106(g,ready106.has(g.id));
+        toast('Conferindo a pasta Capas…');return;
+      }
       coverRequest66=String(++nativeSerial51);coverExpected66={id:g.id,system:g.system};
       try{window.ForjaFolders.readGameCovers(JSON.stringify(data),coverRequest66);toast('Buscando capas na pasta individual…')}catch(e){coverRequest66='';coverExpected66=null;toast('Não foi possível acessar a pasta Capas.')}return
     }

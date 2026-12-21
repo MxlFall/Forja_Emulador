@@ -78,6 +78,7 @@ public final class Block7Instrumentation extends Instrumentation {
     }
 
     private boolean storageOnly;
+    private String reinstall112;
     private static void libraryData109(Context context,File root)throws Exception{
         for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
             File console=GameTree106.directory(root,"inventory-"+sys);
@@ -255,6 +256,7 @@ public final class Block7Instrumentation extends Instrumentation {
     }
     @Override public void onCreate(Bundle arguments){
         super.onCreate(arguments);
+        reinstall112=arguments==null?null:arguments.getString("reinstall112");
         storageOnly=arguments!=null&&"true".equals(arguments.getString("storageOnly"));
         start();
     }
@@ -262,6 +264,12 @@ public final class Block7Instrumentation extends Instrumentation {
         Bundle result=new Bundle();
         try{
             Context context=getTargetContext();
+            if("seed".equals(reinstall112)||"verify".equals(reinstall112)){
+                Reinstall112.run(context,"seed".equals(reinstall112));
+                result.putString("forja_reinstall","PASS");
+                finish(Activity.RESULT_OK,result);
+                return;
+            }
             if(storageOnly){
                 // Query our own package. Cache is a subset of data, not an extra charge.
                 android.app.usage.StorageStatsManager manager=context.getSystemService(android.app.usage.StorageStatsManager.class);

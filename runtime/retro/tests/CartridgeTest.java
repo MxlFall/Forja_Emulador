@@ -35,6 +35,12 @@ public final class CartridgeTest {
     }
     public static void main(String[] args)throws Exception{
         catalog108();
+        try(InputStream in=new FileInputStream("app/src/main/assets/metadata/rom-catalog-v1.tsv")){
+            RomCatalog108 index=RomCatalog108.read(in);
+            String key="abe01e4aeb033b6c0836819f549c791b26cfde83";
+            if(!"GoldenEye 007".equals(index.lookup("n64","",key).title)||index.lookup("gb","",key)!=null)
+                throw new AssertionError("typed title lookup");
+        }
         File root=Files.createTempDirectory("cart").toFile();
         for(String sys:new String[]{"nes","snes"}){
             boolean snes=sys.equals("snes");String name=snes?"test.sfc":"test.nes";

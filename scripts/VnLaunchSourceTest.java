@@ -26,6 +26,19 @@ public final class VnLaunchSourceTest {
             put(title,"game/screens.rpy","screen test():\n    pass");
         }
         put(console,"arquivo.zip","not a game directory");
+        for(String ext:new String[]{"ZIP","7z","rar"}){
+            String rel="Coleção/Temporada/Título."+ext;
+            put(console,rel,"archive fixture");
+            check(console.equals(LocalGameDiscovery121.archiveConsole112(library,new File(console,rel))),"nested archive "+ext);
+            for(String prefix:new String[]{"- Dados dos Jogos/",".cache/","Controles/"}){
+                put(console,prefix+rel,"ignore");
+                check(LocalGameDiscovery121.archiveConsole112(library,new File(console,prefix+rel))==null,"ignored archive "+prefix);
+            }
+        }
+        put(outside,"external.zip","external");
+        check(LocalGameDiscovery121.archiveConsole112(library,new File(outside,"external.zip"))==null,"outside library");
+        Files.createSymbolicLink(new File(console,"alias.zip").toPath(),new File(outside,"external.zip").toPath());
+        check(LocalGameDiscovery121.archiveConsole112(library,new File(console,"alias.zip"))==null,"archive symlink");
         put(console,"Pasta inválida/game/script.rpy","label start:");
         Files.createSymbolicLink(new File(console,"Link").toPath(),outside.toPath());
         put(library,"Visual Novel/Outro jogo/game/archive.rpa","RPA-3.0 0000000000000000");

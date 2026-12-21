@@ -94,6 +94,29 @@ final class LocalGameCover {
             return names.get(name.toLowerCase(java.util.Locale.ROOT));
         }
     }
+    static void saveShape112(File covers,String shape,byte[] bytes)throws IOException{
+        if(!shape.matches("1x1|3x4|4x3")||bytes.length>20*1024*1024)throw new IOException("Capa inválida");
+        BitmapFactory.Options opts=new BitmapFactory.Options();
+        opts.inJustDecodeBounds=true;
+        BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
+        if(opts.outWidth<1||opts.outWidth>8192||opts.outHeight<1||opts.outHeight>8192||
+           !Arrays.asList("image/webp","image/png","image/jpeg").contains(opts.outMimeType))throw new IOException("Imagem inválida");
+        boolean png="image/png".equals(opts.outMimeType);
+        opts.inJustDecodeBounds=false;opts.inSampleSize=1;
+        // Validate PNG without changing the original. Bound conversions of compressed images.
+        int limit=png?256:2048;
+        while(Math.max(opts.outWidth,opts.outHeight)>limit*opts.inSampleSize)opts.inSampleSize*=2;
+        Bitmap decoded=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
+        if(decoded==null)throw new IOException("Falha na leitura da capa");
+        try{
+            if(!png){
+                ByteArrayOutputStream out=new ByteArrayOutputStream();
+                if(!decoded.compress(Bitmap.CompressFormat.PNG,100,out)||out.size()>20*1024*1024)throw new IOException();
+                bytes=out.toByteArray();
+            }
+        }finally{decoded.recycle();}
+        GameTree106.atomic(GameTree106.child(covers,shape+".png"),bytes);
+    }
     static void storeOriginal(File covers,String encoded)throws IOException{
         File file=GameTree106.child(covers,"forja-original.webp");
         if(file.exists()||encoded.length()>131072)return;

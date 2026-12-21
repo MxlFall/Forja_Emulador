@@ -10,6 +10,12 @@ public class GameTree106Test {
     public static void main(String[] args)throws Exception{
         File base=Files.createTempDirectory("forja106").toFile();
         try{
+            byte[] rom=new byte[32768];new Random(112).nextBytes(rom);
+            File raw=child(base,"test.sfc"),copier=child(base,"test.smc");
+            atomic(raw,rom);byte[] header=new byte[33280];System.arraycopy(rom,0,header,512,rom.length);atomic(copier,header);
+            GameTree106 clean=new GameTree106(raw,()->false),padded=new GameTree106(copier,()->false);
+            check(clean.identity("snes").equals(sha(raw,()->false))&&padded.identity("snes").equals(sha(copier,()->false)));
+            check(clean.titleKey112.equals(padded.titleKey112)&&clean.titleKey112.length()==40);
             File src=directory(base,"VN"),target=directory(base,".Forja");
             File asset=child(directory(src,"game"),"main.rpa");
             atomic(asset,new byte[99871]);atomic(child(src,"boot.exe"),new byte[6]);

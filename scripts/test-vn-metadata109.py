@@ -1,6 +1,7 @@
 """Exercise the runtime metadata hook without launching a game or loading its scripts."""
 from pathlib import Path
 from types import SimpleNamespace
+import base64
 import json
 import os
 import runpy
@@ -27,4 +28,27 @@ for generation in ("7", "8"):
             namespace["_forja_first_interaction"]()
             assert json.loads(path.read_text())["name"] == "Título da VN"
             assert not (Path(directory) / "metadata109.json.tmp").exists()
+    with tempfile.TemporaryDirectory() as directory:
+        start = source.index("        def _forja_capture():")
+        end = source.index("        # Same supported values as RenPyConfig.", start)
+        stem = "Ação - captura"
+        runtime = SimpleNamespace(notify=lambda msg: None, screenshot=lambda path: Path(path).write_bytes(b"image"))
+        namespace = {"renpy": runtime, "_forja_os": os}
+        exec(textwrap.dedent(source[start:end]), namespace)
+        with patch.dict(os.environ, {"FORJA_CAPTURE_DIR": directory, "FORJA_CAPTURE_STEM": base64.b64encode(stem.encode()).decode()}):
+            capture = namespace["_forja_capture"]
+            capture()
+            first = Path(directory, stem + "001.png")
+            assert first.read_bytes() == b"image"
+            first.write_bytes(b"keep")
+            capture()
+            assert first.read_bytes() == b"keep" and Path(directory, stem + "002.png").is_file()
+            runtime.screenshot = lambda path: False
+            capture()
+            assert not Path(directory, stem + "003.png").exists()
+            os.environ["FORJA_CAPTURE_STEM"] = base64.b64encode(b"../bad - captura").decode()
+            runtime.screenshot = lambda path: Path(path).write_bytes(b"bad")
+            capture()
+            assert len(list(Path(directory).iterdir())) == 2
+    print("RenPy", generation, "capturas numeradas OK")
     print("RenPy", generation, "captura de metadados no primeiro menu OK")

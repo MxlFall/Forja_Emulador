@@ -253,24 +253,7 @@ final class RetroSession {
     void refreshFrame()throws IOException{buttons=0;advance(false);draw();}
     void capture()throws Exception{
         String path=host.getIntent().getStringExtra("capture");
-        File dir=path==null||path.isEmpty()?new File(host.getExternalFilesDir(null),"- Capturas de Tela"):new File(path);
-        if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException();
-        // Sanitize the game name for use in a file name.
-        String safeName=gameName==null?system:gameName.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]","_").trim();
-        if(safeName.isEmpty())safeName=system;
-        if(safeName.length()>80)safeName=safeName.substring(0,80);
-        // Find the next available capture number for this game.
-        int num=1;
-        String base=safeName+" - captura ";
-        while(true){
-            File image=new File(dir,String.format(Locale.ROOT,"%s%03d.png",base,num));
-            if(!image.exists()){
-                RetroSaves.atomic(image,out->{if(!frame.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException();});
-                return;
-            }
-            num++;
-            if(num>9999)throw new IOException("Muitas capturas para este jogo.");
-        }
+        com.mxlfall.forjaemulador.GameCapture112.write(path==null||path.isEmpty()?null:new File(path),gameName,frame);
     }
     private void flush(){
         if(ready)try{saves.battery(false);}catch(Exception e){host.notice("Não foi possível gravar a memória do cartucho.");}

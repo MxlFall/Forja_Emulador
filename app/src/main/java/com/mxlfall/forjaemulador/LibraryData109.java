@@ -59,7 +59,7 @@ final class LibraryData109 {
                     try{
                         if(!plain(file)||!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||ignored(name)||file.length()<=0)continue;
                         if("Capas".equals(bucket)){
-                            if(name.equals("forja-original.webp")||name.matches("capa_(1x1|3x4|4x3)\\.(png|jpe?g|webp)"))out.covers++;
+                            if(name.equals("forja-original.webp")||name.matches("(?:capa_)?(1x1|3x4|4x3)\\.(png|jpe?g|webp)"))out.covers++;
                         }else if(console)portable(file,sha,out);
                         else if("vn".equals(system)&&name.endsWith(".save")||
                                 "rpgm".equals(system)&&name.matches(".*\\.(lsd|rxdata|rvdata|rvdata2|rpgsave|rmmzsave|sav)")){

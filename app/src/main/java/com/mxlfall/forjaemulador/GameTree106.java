@@ -54,13 +54,30 @@ final class GameTree106 {
         String rel=relative(file);
         return !(rel.matches("(?i)(.*/)?(saves?|cache|logs?)/.*|(.*/)?save[0-9]+\\.(rxdata|rvdata2?)|.*\\.(sav|rpgsave|rmmzsave|log)|(.*/)?(traceback|log|errors)\\.txt"));
     }
+    // The secondary checksum is solely for the public No-Intro title index.
+    // Feed both digests from one read. Only SHA-256 is used for the vault.
+    String titleKey112;
     String identity(String sys)throws IOException{
         if(root.isFile()){
-            if(!"n64".equals(sys))return sha(root,stop);
-            MessageDigest md=digest();
+            if(!Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(sys))return sha(root,stop);
+            MessageDigest md=digest(),title;
+            try{title=MessageDigest.getInstance("SHA-1");}catch(NoSuchAlgorithmException e){throw new AssertionError(e);}
             try(InputStream in=new BufferedInputStream(new FileInputStream(root)){
                 @Override public int read(byte[] b,int off,int n)throws IOException{check(stop);return super.read(b,off,n);}
-            }){Cartridge105.normalize64(in,new DigestOutputStream(NULL,md));}
+            }){
+                if("n64".equals(sys)){
+                    Cartridge105.normalize64(in,new DigestOutputStream(new DigestOutputStream(NULL,title),md));
+                }else{
+                    int skip="snes".equals(sys)&&size%1024==512?512:0;
+                    byte[] block=new byte[65536];int n;
+                    while((n=in.read(block))!=-1){
+                        md.update(block,0,n);
+                        int header=Math.min(n,skip);
+                        title.update(block,header,n-header);skip-=header;
+                    }
+                }
+            }
+            titleKey112=hex(title.digest());
             return hex(md.digest());
         }
         MessageDigest md=digest();

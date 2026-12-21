@@ -24,6 +24,9 @@ def replace(s,old,new):
 
 def controls(generation):
     src=toggle109("forja_controls.rpy",(LEGACY/"runtime/forja_controls.rpy").read_text(encoding="utf-8"))
+    capture_start=src.index('        def _forja_capture():')
+    capture_end=src.index('        # Same supported values as RenPyConfig.',capture_start)
+    src=src[:capture_start]+(HERE/'capture112.rpy.inc').read_text(encoding='utf-8')+'\n'+src[capture_end:]
     if generation=="7":
         src=replace(src,"import os as _forja_os","import os as _forja_os\n    import io as _forja_io")
         src=replace(src,'with open(path, "r", encoding="utf-8")','with _forja_io.open(path, "r", encoding="utf-8")')
@@ -633,6 +636,8 @@ ENV=r'''
             nativeSetEnv("FORJA_TRANSLATION_DIR",translationDir!=null&&translationRoot.equals(translationDir.getParentFile())&&translationDir.getName().matches("[0-9a-f]{64}")?translationDir.getPath():"");
             String capture=getIntent().getStringExtra("forja_capture_dir");
             nativeSetEnv("FORJA_CAPTURE_DIR",capture==null?"":capture);
+            String stem=getIntent().getStringExtra("forja_capture_stem");
+            nativeSetEnv("FORJA_CAPTURE_STEM",stem==null?"":stem);
 '''
 
 def patch_activity(source):

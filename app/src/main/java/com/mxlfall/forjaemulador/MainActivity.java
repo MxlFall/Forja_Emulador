@@ -276,13 +276,13 @@ public class MainActivity extends Activity {
         }catch(android.content.pm.PackageManager.NameNotFoundException|RuntimeException ex){return false;}
     }
     boolean hasVnRuntime102(){return hasVnActivity102("7")||hasVnActivity102("8");}
-    void openVn102(VnLaunchSource.Plan plan,boolean showControls,String keyboardMode,String controlDefaults,String captureDir,String gameId,String performance,String generalPerformance,boolean universal,boolean portrait) throws IOException{
-        openVn117(plan,showControls,keyboardMode,controlDefaults,captureDir,gameId,performance,generalPerformance,universal,portrait,false);
+    void openVn102(VnLaunchSource.Plan plan,boolean showControls,String keyboardMode,String controlDefaults,String captureDir,String gameName,String gameId,String performance,String generalPerformance,boolean universal,boolean portrait) throws IOException{
+        openVn117(plan,showControls,keyboardMode,controlDefaults,captureDir,gameName,gameId,performance,generalPerformance,universal,portrait,false);
     }
     private java.io.File translationExtraction117;
     private boolean translationClassic117;
     private long translationStarted117;
-    void openVn117(VnLaunchSource.Plan plan,boolean showControls,String keyboardMode,String controlDefaults,String captureDir,String gameId,String performance,String generalPerformance,boolean universal,boolean portrait,boolean extractOnly) throws IOException{
+    void openVn117(VnLaunchSource.Plan plan,boolean showControls,String keyboardMode,String controlDefaults,String captureDir,String gameName,String gameId,String performance,String generalPerformance,boolean universal,boolean portrait,boolean extractOnly) throws IOException{
         if(isFinishing()||isDestroyed()||!activityResumed||vnSessionActive110()||!hasVnActivity102(plan.engine))
             throw new IOException("Motor VN indisponível");
         Intent intent=new Intent().setComponent(vnComponent102(plan.engine));
@@ -308,6 +308,8 @@ public class MainActivity extends Activity {
         intent.putExtra("forja_keyboard_mode",keyboardMode);
         intent.putExtra("forja_control_defaults",controlDefaults);
         intent.putExtra("forja_capture_dir",captureDir);
+        intent.putExtra("forja_capture_stem",android.util.Base64.encodeToString(
+            GameCapture112.stem(gameName).getBytes(java.nio.charset.StandardCharsets.UTF_8),android.util.Base64.NO_WRAP));
         intent.putExtra("forja_performance108",performance);
         intent.putExtra("forja_performance_general112",generalPerformance);
         intent.putExtra("forja_universal112",universal);

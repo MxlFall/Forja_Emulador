@@ -53,3 +53,21 @@ for(const mode of modes){
   assert.equal(records.at(-1).name,'Título gba 3');
   console.log(mode+' • VN/RPG Maker/NES/SNES/N64/GB/GBC/GBA: nova leitura, oito novas entradas, nomes personalizados e duplicatas corretos');
 }
+{
+  const plan=vm.runInNewContext(source.slice(source.indexOf('// BEGIN native library reconciliation'),source.indexOf('// END native library reconciliation'))+';planNativeLibrary54');
+  const batch=Array.from({length:4096},(_,i)=>{
+    const uri='content://test/volume2/'+i;
+    return {system:ids[i%ids.length],id:'g'+i,sourceUri53:uri,entryUri53:uri,sha106:i.toString(16).padStart(64,'0'),name:'Jogo '+i,metadataOrigin:'Catálogo ROM'};
+  });
+  const {added}=plan([],batch.concat(batch),false);
+  assert.equal(added.length,batch.length);
+  const again=plan(added.map(g=>({...g,nameEdited:true,name:'Manual'})),batch,false);
+  assert.equal(again.added.length,0);assert.equal(again.updates.length,0);
+  const shape=vm.runInNewContext(source.slice(source.indexOf('function coverFileShape38('),source.indexOf('async function importCoverFiles38('))+';coverFileShape38');
+  for(const mode of ['1x1','3x4','4x3']){
+    assert.equal(shape(mode+'.png'),mode);
+    assert.equal(shape('capa_'+mode+'.WEBP'),mode);
+  }
+  assert.equal(shape('other_4x3.png'),'');
+  console.log('4096 jogos, segunda leitura e capas antigas/atuais OK');
+}
