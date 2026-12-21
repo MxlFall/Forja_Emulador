@@ -86,7 +86,14 @@ final class VnLaunchSource {
         // Prefer conventional scripts, then a bounded set of other top-level
         // source files. Never execute a script or deserialize compiled RPYC/RPA.
         LinkedHashSet<File> sources=new LinkedHashSet<>();
-        for(String name:new String[]{"options.rpy","config.rpy","script.rpy"})sources.add(within(game,name));
+        for(String folder:new String[]{"","scripts","script","config"}){
+            File dir=folder.isEmpty()?game:PcGameValidator.directory(game,folder);
+            if(dir==null)continue;
+            for(String name:new String[]{"options.rpy","config.rpy","script.rpy"}){
+                File source=PcGameValidator.child(dir,name);
+                if(source!=null&&source.isFile())sources.add(source);
+            }
+        }
         File[] children=game.listFiles();
         if(children!=null){
             Arrays.sort(children,Comparator.comparing(File::getName));
@@ -106,11 +113,14 @@ final class VnLaunchSource {
             if(text.startsWith("\ufeff"))text=text.substring(1);
             for(int i=0;i<values.length;i++){
                 String key=i==0?"name":"version";
-            Pattern p=Pattern.compile("(?m)^[ \\t]*(?:define[ \\t]+)?config\\."+key+"\\s*=\\s*(?:_\\(\\s*)?[uU]?([\"'])([^\\r\\n]*?)\\1\\s*\\)?\\s*(?:#.*)?$");
+                Pattern p=Pattern.compile("(?m)^[ \\t]*(?:define[ \\t]+)?config\\."+key+"[ \\t]*=[ \\t]*(?:(_|__|_p)\\([ \\t]*)?[uU]?([\"'])([^\\r\\n]{0,512}?)\\2[ \\t]*(\\)?)[ \\t]*(?:#.*)?$");
                 Matcher m=p.matcher(text);
                 while(m.find()){
-                    String value=m.group(2).trim();
-                    if(value.isEmpty()||value.length()>256||value.indexOf('\\')>=0||value.indexOf(m.group(1).charAt(0))>=0||value.indexOf('\ufffd')>=0||value.chars().anyMatch(Character::isISOControl)){
+                    if((m.group(1)==null)!=m.group(4).isEmpty())continue;
+                    String raw=m.group(3).trim(),quote=m.group(2);
+                    String value=raw.replace("\\"+quote,quote);
+                    String plain=raw.replace("\\"+quote,"");
+                    if(value.isEmpty()||value.length()>256||plain.indexOf('\\')>=0||plain.contains(quote)||value.indexOf('\ufffd')>=0||value.chars().anyMatch(Character::isISOControl)){
                         ambiguous[i]=true;continue;
                     }
                     if(!values[i].isEmpty()&&!values[i].equals(value))ambiguous[i]=true;

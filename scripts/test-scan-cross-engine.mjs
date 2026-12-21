@@ -16,7 +16,7 @@ for(const mode of modes){
   const ctx=vm.createContext({
     systems,games:records,prefs:{},window:{ForjaFolders:{scanGames:request,scanGeneral121:request}},document:{hidden:false,getElementById:()=>null},Date:{now:()=>1000000},
     bottom:()=>'<button>Arquivos</button>',esc:s=>s,layoutTx14:false,
-    page:'home',modal:null,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,nativeDataRequest55:'',extractRequest61:'',copyRequest62:'',recoverRequest65:'',storageRequest89:'',generalBusy78:false,generalRequest67:'',safeName21:s=>s,save:()=>{},toast:()=>{},render:()=>{},progress106:()=>{},ready106:new Set(),sync106:()=>{},act:()=>{},setTimeout:fn=>{timers.push(fn);return fn},clearTimeout:()=>{}
+    page:'home',modal:null,editGame10:null,rootMigrationBusy109:false,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,nativeDataRequest55:'',extractRequest61:'',copyRequest62:'',recoverRequest65:'',storageRequest89:'',generalBusy78:false,generalRequest67:'',safeName21:s=>s,save:()=>{},toast:()=>{},render:()=>{},progress106:()=>{},ready106:new Set(),sync106:()=>{},act:()=>{},setTimeout:fn=>{timers.push(fn);return fn},clearTimeout:()=>{}
   });
   vm.runInContext(source.slice(source.indexOf("  let scanRequest53="),source.indexOf('  const beforeRenderNative57=')),ctx);
   vm.runInContext("startNativeScan53('"+mode+"')",ctx);
@@ -40,5 +40,16 @@ for(const mode of modes){
     assert.equal(same.length,2);assert.equal(same[0].name,'Manual '+id);assert.equal(same[0].version,'Manual');
     assert.equal(same[1].name,'Título '+id+' 2');assert.equal(same[1].version,'1.0');
   }
+  const bad={...getGroup('gba',3),incomplete106:true,sha106:''};
+  ctx.bad=bad;
+  assert.equal(vm.runInContext('scanCandidate53(bad).length',ctx),0);
+  ctx.prefs.automaticDiscovery57=true;ctx.category='gba';ctx.page='category';ctx.modal=null;
+  vm.runInContext('autoCategory57()',ctx);
+  const config=JSON.parse(requests.at(-1).config);
+  assert.deepEqual(config.map(s=>s.id),['gba']);assert.ok(config[0].ext.includes('agb'));
+  const auto=getGroup('gba',3);auto.files[0].name='test.agb';
+  ctx.window.ForjaNativeScanResult(requests.at(-1).request,{groups:[bad,auto,auto]});
+  assert.equal(records.length,ids.length*2+1);
+  assert.equal(records.at(-1).name,'Título gba 3');
   console.log(mode+' • VN/RPG Maker/NES/SNES/N64/GB/GBC/GBA: nova leitura, oito novas entradas, nomes personalizados e duplicatas corretos');
 }

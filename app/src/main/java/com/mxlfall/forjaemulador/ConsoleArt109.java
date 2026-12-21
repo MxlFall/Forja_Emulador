@@ -13,6 +13,9 @@ final class ConsoleArt109 {
     private final Map<String,List<String>> names=new HashMap<>();
     private static String repository(String system){
         switch(system){
+            case "gb":return "Game_Boy";
+            case "gbc":return "Game_Boy_Color";
+            case "gba":return "Game_Boy_Advance";
             case "n64":return "Nintendo_64";
             case "nes":return "Nintendo_Entertainment_System";
             case "snes":return "Super_Nintendo_Entertainment_System";
@@ -22,15 +25,16 @@ final class ConsoleArt109 {
     static String adjacent(File rom,String system){
         if(rom==null||!rom.isFile()||!PcGameValidator.safe(rom)||!Cartridge105.accepts(system,rom.getName()))return "";
         String base=rom.getName().replaceFirst("\\.[^.]+$","");
-        for(String extension:new String[]{"png","jpg","jpeg","webp","PNG","JPG","JPEG","WEBP"}){
-            String image=LocalGameCover.thumbnail(new File(rom.getParentFile(),base+"."+extension));
+        File parent=rom.getParentFile();
+        for(File dir:new File[]{parent,PcGameValidator.directory(parent,"Capas"),PcGameValidator.directory(parent,"Covers")}){
+            String image=LocalGameCover.named(dir,base);
             if(!image.isEmpty())return image;
         }
         return "";
     }
     String preview(Context context,String system,int index,boolean online,boolean refresh)throws Exception{
-        String repo=repository(system);
         if(index<0)return "";
+        String repo=repository(system);
         List<String> list=names.get(system);
         if(list==null){
             list=new ArrayList<>();

@@ -237,8 +237,8 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             if(editing&&!overlay.editing()){editing=false;resumeGame();}
         });
         root.addView(overlay);
-        boolean snes=system.equals("snes"),gb=system.equals("gb")||system.equals("gbc"),gba=system.equals("gba");
-        ForjaProfileRules.CommandEngine engine=n64?ForjaProfileRules.CommandEngine.N64:snes?ForjaProfileRules.CommandEngine.SNES:ForjaProfileRules.CommandEngine.NES;
+        boolean snes=system.equals("snes");
+        ForjaProfileRules.CommandEngine engine=ForjaProfileRules.consoleEngine(system);
         String[] ids=ForjaProfileRules.commandIds(engine),labels=ForjaProfileRules.commandLabels(engine);
         int[] codes=n64?new int[]{1,2,8,4096,64,16,128,32,4,8192,512,256,1024,2048}:Arrays.copyOf(KEYS,ids.length);
         int[][] xy={{12,54},{54,12},{124,10},{124,10},{10,54},{52,96},{94,54},{52,12},{54,96},{96,54},{16,154},{16,154}};
@@ -246,13 +246,15 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             {16,158},{150,158},{58,158},{58,70},{100,114},{16,114}};
         View[] arrows=new View[4];
         for(int i=0;i<ids.length;i++){
-            int x=xy[i][0],y=xy[i][1];
+            int index=ForjaProfileRules.cartIndex(engine,i);
+            if(!n64)codes[i]=KEYS[index];
+            int x=xy[index][0],y=xy[index][1];
             if(!snes&&!n64&&i==0)y=30;
             if(!snes&&!n64&&i==1){x=66;y=30;}
-            ImageView key=button(ids[i],labels[i],"06_nintendo/"+(n64?ForjaProfileRules.N64_ART:ForjaProfileRules.CART_ART)[i]+".png");
-            boolean bar=i==2||i==3||(n64?i==8||i==9:i>=10);
+            ImageView key=button(ids[i],labels[i],"06_nintendo/"+(n64?ForjaProfileRules.N64_ART:ForjaProfileRules.CART_ART)[index]+".png");
+            boolean bar=i==2||i==3||(n64?i==8||i==9:index>=10);
             if(!n64&&(i==2||i==3))x=150;
-            overlay.addControl(ids[i],labels[i],key,bar?54:42,bar?26:42,n64?i<3||i>=9:i<3||i==8||i==9||i==11,x,y,100,75);
+            overlay.addControl(ids[i],labels[i],key,bar?54:42,bar?26:42,n64?i<3||i>=9:i<3||index==8||index==9||index==11,x,y,100,75);
             if(i>=4&&i<=7)arrows[i-4]=key;
         }
         if(disk){

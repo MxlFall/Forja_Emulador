@@ -177,8 +177,10 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
         else if(palette==2)g->options["gambatte_gb_colorization"]="disabled";
     }
     if(g->gba){
-        // Beetle GBA options
-        if(crop==1)g->options["beetle_gba_cpu_core"]="interpreter";
+        // The default Mednafen filenames include the randomized cache basename.
+        // Use the stable, SHA-bound battery/RTC path owned by RetroSaves.
+        g->options["gba_use_mednafen_save_method"]="libretro";
+        g->options["gba_hle"]="enabled";
     }
     if(region==1||region==2){
         g->options["fceumm_region"]=region==1?"NTSC":"PAL";

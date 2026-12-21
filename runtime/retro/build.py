@@ -75,6 +75,7 @@ def compile_lib(name,src,out,tools,target):
     else:
         opts,paths=output('make','--no-print-directory','-s','-f',ROOT/'sources.mk','CORE='+name,'SRC='+str(src),'list').splitlines()
         flags+=opts.split()
+        if host and name=="gb":flags+=["-include","stdint.h"]
         files=paths.split()
         link_scripts={'nes':'src/drivers/libretro/link.T','gb':'libgambatte/libretro/link.T','gba':'link.T'}
         script=src/link_scripts.get(name,'libretro/link.T')

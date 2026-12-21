@@ -238,7 +238,7 @@ public final class RetroAndroid {
     private void n64()throws Exception{
         open("n64");
         toggleShortcuts();
-        require(session.saves.root.getPath().contains("/n64/"),"N64 isolation");
+        external("Nintendo 64");
         long start=SystemClock.elapsedRealtime(),initial=session.frames;
         Set<Integer> colors=new HashSet<>();
         for(int i=0;i<40&&colors.size()<2;i++){
@@ -429,6 +429,42 @@ public final class RetroAndroid {
         require(worker(()->RetroNative.get(0)[100])==72,"SRAM reopen");
         closeGame();
     }
+    private void external(String console)throws Exception{
+        String path=game.getIntent().getStringExtra("vault109");
+        require(path!=null&&path.contains("/Documents/.Forja/Nintendo/"+console+"/- Dados dos Jogos/"),"External folder "+console+" "+path);
+        File identity=new File(path,"Confs/identidade.json");
+        String json=new String(Files.readAllBytes(identity.toPath()),java.nio.charset.StandardCharsets.UTF_8);
+        require(session.saves.root.equals(new File(path,"Saves/Retro"))&&
+            session.saves.rom.equals(new org.json.JSONObject(json).getString("sha256")),"Vault identity "+console);
+    }
+    private void handheld(String sys,String console)throws Exception{
+        open(sys);
+        external(console);
+        ui(()->{
+            String[] names={"A","B","Start","Select","Esquerda","Cima","Direita","Baixo","L","R"};
+            int[] masks={256,1,8,4,64,16,128,32,1024,2048};
+            for(int i=0;i<(sys.equals("gba")?10:8);i++){
+                touch(names[i],0);require(session.buttons==masks[i],sys+" "+names[i]+" got "+session.buttons);
+                touch(names[i],1);require(session.buttons==0,sys+" release");
+            }
+            return true;
+        });
+        click("Abrir menu Forja");click("Salvamento rápido");
+        waitUntil(()->session.playing&&ui(()->!(Boolean)field(game,"busy")&&!(Boolean)field(game,"inMenu")),sys+" quick save");
+        worker(()->{
+            RetroSaves.Pair pair=session.saves.current(7);
+            require(pair!=null&&pair.image.length()>0&&pair.state.length()>0,sys+" slot 7");
+            byte[] ram=RetroNative.get(0);ram[72]=77;require(RetroNative.put(0,ram),sys+" SRAM");
+            return true;
+        });
+        File dir=session.saves.root;
+        closeGame();
+        require(new File(dir,"cart.sram").length()>0&&new File(dir,"continue.state").length()>0,sys+" persistent files");
+        open(sys);
+        require(worker(()->RetroNative.get(0)[72])==77,sys+" SRAM reopen");
+        closeGame();
+        android.util.Log.i("ForjaRetro",sys+" input, SRAM, slot and external vault OK");
+    }
     public RetroAndroid(Instrumentation test){this.test=test;}
     public void run()throws Exception{
         Context c=test.getTargetContext();
@@ -441,13 +477,23 @@ public final class RetroAndroid {
         Files.write(n64.toPath(),image,StandardOpenOption.CREATE_NEW);
         Files.write(nes.toPath(),Cartridges.nes(),StandardOpenOption.CREATE_NEW);
         Files.write(snes.toPath(),Cartridges.snes(),StandardOpenOption.CREATE_NEW);
+        String[] handhelds={"gb","gbc","gba"},consoles={"Game Boy","Game Boy Color","Game Boy Advance"};
+        List<File> created=new ArrayList<>();
         try{
+            for(int i=0;i<handhelds.length;i++){
+                String sys=handhelds[i];
+                File rom=new File(dir,consoles[i]+"/Coleção/Subpasta/forja-test."+sys);
+                rom.getParentFile().mkdirs();
+                Files.write(rom.toPath(),HandheldTest.image(sys),StandardOpenOption.CREATE_NEW);
+                created.add(rom);
+            }
             Activity main=test.startActivitySync(new Intent().setClassName(c,c.getPackageName()+".MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             web=(WebView)field(main,"web");
             waitUntil(()->"true".equals(js("typeof window.ForjaRetroResult105==='function'&&!!document.querySelector('[data-act]')")),"Launcher initialization");
             action("scanForja121");
             exercise("nes");exercise("snes");n64();
+            for(int i=0;i<handhelds.length;i++)handheld(handhelds[i],consoles[i]);
             ui(()->{main.finish();return true;});
-        }finally{nes.delete();snes.delete();n64.delete();}
+        }finally{nes.delete();snes.delete();n64.delete();for(File rom:created)rom.delete();}
     }
 }

@@ -238,11 +238,15 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   assert.equal(vm.runInContext('scanPercent108()',ctx),37);
   ctx.window.ForjaScanProgress107('108','Identificando',false,8,8);
   assert.equal(vm.runInContext('scanPercent108()',ctx),null,'Arquivos restantes ainda precisam ser conferidos');
+  ctx.editGame10=null;ctx.ready106=new Set();
+  const synced=[];ctx.sync106=g=>synced.push(g.id);
   const verified={...game,sha106:'a'.repeat(64)};
   ctx.window.ForjaScanBatch108('old',[verified]);assert.equal(records.length,0);
   ctx.window.ForjaScanBatch108('108',[verified,verified]);assert.equal(records.length,1);
   ctx.window.ForjaScanBatch108('108',[verified]);assert.equal(records.length,1);
-  ctx.window.ForjaNativeScanResult('108',{groups:[verified]});
+  ctx.window.ForjaNativeScanResult('108',{groups:[{...verified,nativeTitle122:'Título atualizado'}]});
+  assert.equal(records[0].name,'Título atualizado');
+  assert.deepEqual(synced,[records[0].id]);
   assert.equal(vm.runInContext('!!scanPending108',ctx),true);
   assert.equal(ctx.modal,null,'Busca minimizada não deve abrir modal');
   assert.equal(vm.runInContext('scanRequest53',ctx),'','Resultado concluído não deve bloquear novas operações');
@@ -862,6 +866,9 @@ console.log('VN legacy runtime performance settings persistence validated');
   assert.ok(start>0&&end>start);
   const art=vm.runInNewContext(source.slice(start,end)+';({match109,index109})');
   for(const [system,filename,name,expected] of [
+    ['gb','Super Mario Land (World).gb','','Super Mario Land (World)'],
+    ['gbc','Wario Land 3 (World).gbc','','Wario Land 3 (World) (En,Ja)'],
+    ['gba','Advance Wars (USA).agb','','Advance Wars (USA)'],
     ['n64','GoldenEye 007 (USA).z64','GOLDENEYE','GoldenEye 007 (USA)'],
     ['n64','rom.v64','ZELDA2',"Legend of Zelda, The - Majora's Mask (USA)"],
     ['n64','South Park (Europe).n64','SOUTH PARK','South Park (Europe) (En,Fr,Es)'],

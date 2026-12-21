@@ -1,5 +1,13 @@
 # Forja — Registro de defeitos e testes de regressão
 
+## Correções de biblioteca e portáteis sobre 1.1.1
+
+- VN e RPG Maker · testes locais de descoberta, metadados literais, importação e ponte de saves. Testes Android adicionados para System.json com BOM, título de MV, arte de menu Ren’Py e miniatura persistida. Conferir em jogos reais as edições empacotadas e os catálogos de tradução.
+- Oito plataformas · testes JS de varredura geral e da pasta, busca minimizada, preservação de nomes manuais e segunda leitura sem duplicar jogos. A identificação depende do conteúdo disponível. O catálogo de ROMs por SHA-256 permanece sem entradas.
+- NES, SNES e N64 · testes locais dos núcleos e de estado com programas de teste. O teste Android de N64 exige que a pasta externa e a identidade correspondam ao jogo.
+- GB, GBC e GBA · programas de teste originais em `runtime/retro/tests/HandheldTest.java` exercitam os núcleos reais no computador. Foi reproduzida memória de save vazia no GBA. Após o ajuste foram obtidos 139264 bytes no GBA e 8192 bytes em cada jogo de teste GB/GBC. Cobertos controles, vídeo, áudio, estados, leitura e escrita de memória e recuperação de arquivos antigos com recusa de conflito. O teste Android cobre abertura por varredura, toque, salvamento rápido, miniatura e reabertura nos três.
+- Consultar a execução de Validar base Android da branch para o resultado da integração. Sem teste físico nesta etapa. Nenhum dado do dispositivo do usuário foi acessado.
+
 ## 20/12 — candidata 1.1.1, revisão do armazenamento e varredura
 
 - F-04/F-05: varredura geral não deve ignorar `.Forja` por caixa alta; progresso deve contabilizar duplicatas e biblioteca preferir a cópia interna. Host JS passou para oito sistemas; verificar Android/SD.

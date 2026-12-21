@@ -1,5 +1,14 @@
 # Forja — Progresso e continuidade
 
+## Correções sobre 1.1.1 · biblioteca, armazenamento e portáteis
+
+- Base em `7e7a2dc`, sem alteração de versão ou assinatura. Com permissão direta de leitura e escrita e sem pasta selecionada, os dados usam `Documents/.Forja/<fabricante>/<console>/- Dados dos Jogos/<jogo>/`. Uma biblioteca visível já identificada continua válida. Uma seleção anterior indisponível nunca autoriza mudar de destino.
+- O cofre é vinculado ao sistema e SHA-256. Reutiliza os caminhos de saves de cada motor em `Saves` e as cópias verificadas em `Slots`, `Traduções` e `Confs`. As traduções e perfis mantêm a cópia de trabalho privada. Capturas usam `- Capturas de Tela` na raiz. Operações de organização e arquivos compactados continuam exigindo a pasta autorizada pelo seletor do Android.
+- A varredura manual verifica subpastas, preserva os resultados parciais válidos, informa arquivos ignorados e sincroniza os jogos identificados mesmo com a busca minimizada. A busca automática opcional em Arquivos verifica VN e RPG Maker e a categoria do console aberto. A busca manual continua indicada para bibliotecas grandes e compactados.
+- Metadados de VN por literais de scripts e por informações do motor já registradas. RPG Maker por System.json, Game.ini, RPG_RT.ini e título de janela do pacote. As prévias automáticas ficam em `Capas/forja-original.webp`, separadas de `capa_1x1`, `capa_3x4` e `capa_4x3`. As personalizadas têm prioridade.
+- Listas de nomes públicos de `Named_Boxarts` de [Game Boy](https://github.com/libretro-thumbnails/Nintendo_-_Game_Boy/tree/f033af49af2d9761d6821aff479bb0ba5feea5e3/Named_Boxarts), [Game Boy Color](https://github.com/libretro-thumbnails/Nintendo_-_Game_Boy_Color/tree/6703a6c4eb38eb9f225abc3c09a012929ebf468f/Named_Boxarts) e [Game Boy Advance](https://github.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/tree/61ed0fc280983a4d108a2835991bffe44fc1c303/Named_Boxarts) do projeto Libretro Thumbnails. Só nomes de PNG, em ordem, sem a extensão. A busca online continua opcional. A lista de capas não autentica a identidade dos jogos.
+- Gambatte usa o conjunto de oito comandos de GB/GBC. Beetle GBA recebe dez comandos com L/R e expõe memória persistente pela interface Libretro. Na ausência de cart.sram, cópias antigas do núcleo são verificadas pelo nome original e pelo diretório do jogo. Conflitos interrompem a recuperação. Preservar originais.
+
 ## 1.1.1 · Recuperação de armazenamento e estabilidade (candidato sobre main 1.1.0)
 
 - Vistoria real de `main` (4278c758): integra PR #9, motores GB/GBC/GBA e storage. Não usar branch antiga como base.

@@ -1,24 +1,33 @@
 """Add digital consoles while staging the shared Forja editor. Legacy inputs stay pinned."""
 def patch(name,src,replace):
     if name=="ForjaProfileRules":
-        src=replace(src,'enum CommandEngine { RENPY, RGSS, RPG_MODERN }','''enum CommandEngine { RENPY, RGSS, RPG_MODERN, NES, SNES, N64 }
+        src=replace(src,'enum CommandEngine { RENPY, RGSS, RPG_MODERN }','''enum CommandEngine { RENPY, RGSS, RPG_MODERN, NES, SNES, N64, GBA }
     static final String[] N64_ART={"a","b","start","z","direcionais/esquerda","direcionais/cima","direcionais/direita","direcionais/baixo","l","r","c_cima","c_baixo","c_esquerda","c_direita"};
     static final String[] CART_ART={"a","b","start","select","direcionais/esquerda","direcionais/cima",
         "direcionais/direita","direcionais/baixo","x_letra","y","l","r"};
-    static boolean cartridge(CommandEngine e){return e==CommandEngine.N64||e==CommandEngine.NES||e==CommandEngine.SNES;}''')
+    static CommandEngine consoleEngine(String system){
+        switch(system){
+            case "gb":case "gbc":case "nes":return CommandEngine.NES;
+            case "gba":return CommandEngine.GBA;
+            case "snes":return CommandEngine.SNES;
+            case "n64":return CommandEngine.N64;
+            default:return null;
+        }
+    }
+    static int cartIndex(CommandEngine engine,int i){return engine==CommandEngine.GBA&&i>=8?i+2:i;}
+    static boolean cartridge(CommandEngine e){return e==CommandEngine.GBA||e==CommandEngine.N64||e==CommandEngine.NES||e==CommandEngine.SNES;}''')
         for method,values in [('commandIds','"a","b","start","select","left","up","right","down","x","y","l","r"'),
                               ('commandLabels','"A","B","Start","Select","Esquerda","Cima","Direita","Baixo","X","Y","L","R"')]:
             key=method+'(CommandEngine engine){'
             n64='"a","b","start","z","left","up","right","down","l","r","cu","cd","cl","cr"' if method=='commandIds' else '"A","B","Start","Z","Esquerda","Cima","Direita","Baixo","L","R","C cima","C baixo","C esquerda","C direita"'
-            src=replace(src,key,key+'\n        if(engine==CommandEngine.N64)return new String[]{'+n64+'};\n        if(cartridge(engine))return java.util.Arrays.copyOf(new String[]{'+values+'},engine==CommandEngine.NES?8:12);')
+            src=replace(src,key,key+'\n        if(engine==CommandEngine.N64)return new String[]{'+n64+'};\n        if(engine==CommandEngine.GBA)return new String[]{'+','.join(values.split(',')[:8]+values.split(',')[10:])+'};\n        if(cartridge(engine))return java.util.Arrays.copyOf(new String[]{'+values+'},engine==CommandEngine.NES?8:12);')
         src=replace(src,'case "ok": return "confirm";','case "cu":case "cd":case "cl":case "cr":case "z":case "a":case "b":case "x":case "y":case "l":case "r":case "start":case "select":return id;\n            case "ok": return "confirm";')
     if name=="ForjaEngineOverlay":
         src=replace(src,'layout=new ForjaControlLayout(activity,prefs);','layout=new ForjaControlLayout(activity,prefs);layout.cartridge109=ForjaProfileRules.cartridge(commandEngine);')
         src=replace(src,'public void clearGamepad(){','public void clearGamepad(){layout.clearPulse109();')
         src=replace(src,'v.animate().cancel();v.animate().scaleX(1.08f).scaleY(1.08f).setDuration(65).start();','')
         src=replace(src,'v.animate().cancel();v.animate().scaleX(1f).scaleY(1f).setDuration(90).start();','')
-        src=replace(src,'commandEngine="Visual Novel".equals(system)?','''commandEngine="n64".equals(system)?ForjaProfileRules.CommandEngine.N64:"nes".equals(system)?ForjaProfileRules.CommandEngine.NES:
-            "snes".equals(system)?ForjaProfileRules.CommandEngine.SNES:"Visual Novel".equals(system)?''')
+        src=replace(src,'commandEngine="Visual Novel".equals(system)?','''commandEngine=ForjaProfileRules.consoleEngine(system)!=null?ForjaProfileRules.consoleEngine(system):"Visual Novel".equals(system)?''')
         # A directional pointer can move through more than one direction. Ownership
         # stays with the original view, including release outside the cross.
         src=replace(src,'        final String source="native-combo:"+id+":";', '''        final String source="native-combo:"+id+":";
@@ -57,6 +66,7 @@ def patch(name,src,replace):
         }''')
     if name=="ForjaControlPreviews":
         src=replace(src,'        if(i<0||i>=COMMAND_ART.length)return null;', '''        if(engine==ForjaProfileRules.CommandEngine.N64)return i<0||i>=ForjaProfileRules.N64_ART.length?null:art.load("06_nintendo/"+ForjaProfileRules.N64_ART[i]+".png");
+        i=ForjaProfileRules.cartIndex(engine,i);
         if(ForjaProfileRules.cartridge(engine))
             return i<0||i>=ForjaProfileRules.CART_ART.length?null:art.load("06_nintendo/"+ForjaProfileRules.CART_ART[i]+".png");
         if(i<0||i>=COMMAND_ART.length)return null;''')
@@ -64,7 +74,7 @@ def patch(name,src,replace):
         src=replace(src,'    private int[] defaults(int key){','''    private int[] defaults(int key){
         if(ForjaProfileRules.cartridge(engine)){
             int[] keys=engine==ForjaProfileRules.CommandEngine.N64?new int[]{96,97,108,104,21,19,22,20,102,103,100,99,106,107}:new int[]{96,97,108,109,21,19,22,20,99,100,102,103};
-            for(int i=0;i<COMMANDS.length;i++)if(key==keys[i])return new int[]{COMMANDS[i]};
+            for(int i=0;i<COMMANDS.length;i++)if(key==keys[ForjaProfileRules.cartIndex(engine,i)])return new int[]{COMMANDS[i]};
             return new int[0];
         }''')
         src=replace(src,'    void clear(){timed.cancelAll();','''    java.util.function.BiConsumer<Float,Float> analog;

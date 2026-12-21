@@ -23,6 +23,18 @@ final class LocalGameDiscovery121 {
         String n=f.getName().toLowerCase(Locale.ROOT);
         return n.startsWith(".")&&!n.equals(".forja")||n.equals("- dados")||n.equals("- dados dos jogos")||n.equals("- capturas de tela")||n.equals("capturas de tela")||n.equals("covers")||n.equals("capas")||Arrays.asList("saves","slots","confs","backups","traduções","traducoes").contains(n);
     }
+    // Reuse the directory listing. A negative result skips expensive repeated
+    // scans for absent markers. Only the full validator can accept a game.
+    static boolean mayContainPc(File[] entries){
+        for(File file:entries){
+            String name=file.getName().toLowerCase(Locale.ROOT);
+            switch(name){
+                case "game":case "www":case "index.html":case "game.ini":case "rpg_rt.ldb":return true;
+            }
+            if(name.endsWith(".rpy")||name.endsWith(".rpyc")||name.endsWith(".rpa"))return true;
+        }
+        return false;
+    }
     static Game pc(File root)throws IOException{
         if(!safe(root)||!root.isDirectory())return null;
         File content=VnLaunchSource.gameDirectory(root);
@@ -57,6 +69,27 @@ final class LocalGameDiscovery121 {
     // Without a selected SAF tree, only probe the two known library locations.
     // The caller has already verified read access to the mounted volume.
     static boolean library109(String name){return ".Forja".equalsIgnoreCase(name)||"Forja".equalsIgnoreCase(name);}
+    // Direct access is only for the primary Documents library when no tree was selected.
+    static File documentsLibrary111(File volume,boolean create)throws IOException{
+        if(volume==null||!safe(volume)||!volume.isDirectory())throw new IOException("Volume indisponível");
+        File docs=PcGameValidator.directory(volume,"Documents");
+        if(docs==null&&create){
+            docs=new File(volume,"Documents");
+            if(!docs.mkdir()||!safe(docs))throw new IOException("Documentos indisponível");
+        }
+        if(docs==null||!safe(docs))throw new IOException("Documentos indisponível");
+        File hidden=PcGameValidator.directory(docs,".Forja"),visible=PcGameValidator.directory(docs,"Forja");
+        if(visible!=null){
+            if(hidden!=null||PcGameValidator.directory(visible,"- Dados")==null)throw new IOException("Selecione a biblioteca do Forja.");
+            return visible;
+        }
+        if(hidden==null&&create){
+            hidden=new File(docs,".Forja");
+            if(!hidden.mkdir()||!safe(hidden))throw new IOException("Não foi possível criar Documents/.Forja.");
+        }
+        if(hidden==null||!safe(hidden))throw new IOException("Pasta do Forja indisponível");
+        return hidden;
+    }
     static List<File> defaultLibraries(File volume){
         List<File> libraries=new ArrayList<>();
         for(File parent:new File[]{PcGameValidator.directory(volume,"Documents"),volume}){

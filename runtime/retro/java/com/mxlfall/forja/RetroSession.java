@@ -108,6 +108,14 @@ final class RetroSession {
                 RetroNative.open(n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
                 opened=true;
                 updateAv();saves.battery(true);
+                if(gba){
+                    byte[] old=GbaBattery111.recover(root,cart,
+                        new File(host.getFilesDir().getCanonicalFile(),"cartridges/gba/"+sha));
+                    if(old!=null){
+                        if(!RetroNative.put(0,old))throw new IOException("Memória GBA incompatível.");
+                        saves.battery(false);
+                    }
+                }
                 report+=String.format(Locale.ROOT," %s %.3f FPS %.0f Hz",av[3]==1?"PAL":"NTSC",av[0],av[1]);
                 ForjaDiagnostics116.record(host,system,report);
                 for(int i=0;i<(n64?360:12)&&frame==null;i++)advance(false);

@@ -13,6 +13,11 @@ public final class VnLaunchSourceTest {
     }
     static void managedLibrary(File root,File outside)throws Exception{
         File library=new File(root,"Documents/.Forja");
+        check(LocalGameDiscovery121.documentsLibrary111(root,true).equals(library),"direct storage startup");
+        check(LocalGameDiscovery121.documentsLibrary111(root,false).equals(library),"reuse direct storage");
+        File extra=Files.createTempDirectory(root.toPath(),"case").toFile();
+        File custom=new File(extra,"documents/.forja");
+        check(custom.mkdirs()&&LocalGameDiscovery121.documentsLibrary111(extra,true).equals(custom),"reuse lowercase library");
         File console=new File(library,"PC/Visual Novel");
         for(String name:new String[]{"Meu Jogo","Coleção/Outro","Coleção/Temporada/Episódio/VN","- Dados dos Jogos/Cópia",".privado"}){
             File title=new File(console,name);
@@ -72,6 +77,11 @@ public final class VnLaunchSourceTest {
         check(LocalGameDiscovery121.pcFolders(visible109,"vn").size()==1,"visible VN");
         check(new File(volume109,"Documents/.Forja").mkdir(),"create hidden");
         check(LocalGameDiscovery121.defaultLibraries(volume109).isEmpty(),"never merge two roots");
+        try{LocalGameDiscovery121.documentsLibrary111(volume109,true);throw new AssertionError("ambiguous direct write");}
+        catch(IOException expected){}
+        check(!LocalGameDiscovery121.mayContainPc(new File[]{new File(root,"cover.jpg"),new File(root,"Art")}),"skip unrelated folders");
+        for(String marker:new String[]{"GaMe","WWW","INDEX.HTML","game.ini","RPG_RT.LDB","story.rpy","archive.rpa","story.RPYC"})
+            check(LocalGameDiscovery121.mayContainPc(new File[]{new File(root,marker)}),"PC marker "+marker);
         File linked=Files.createTempDirectory(root.toPath(),"linked").toFile();
         Files.createSymbolicLink(new File(linked,".Forja").toPath(),library.toPath());
         check(LocalGameDiscovery121.defaultLibraries(linked).isEmpty(),"no symlink library");
@@ -111,6 +121,11 @@ public final class VnLaunchSourceTest {
 
             put(wrapper,"game/options.rpy","define config.name = 'Actual title'\ndefine config.version = get_version()\n");
             check(VnLaunchSource.metadata(game)[1].isEmpty(),"do not execute metadata expressions");
+            File scripts=new File(root,"script-folder");
+            put(scripts,"Scripts/Options.rpy","define config.name = __('L\\'été')\ndefine config.version = '1.4'\n");
+            check(java.util.Arrays.equals(VnLaunchSource.metadata(scripts),new String[]{"L'été","1.4"}),"nested VN metadata");
+            put(scripts,"config.rpy","define config.name = 'Other'\n");
+            check(VnLaunchSource.metadata(scripts)[0].isEmpty(),"conflicting metadata");
             put(wrapper,"Test.exe","fixture launcher");
             LocalGameDiscovery121.Game imported=LocalGameDiscovery121.pcForSelection(new File(wrapper,"Test.exe"),root);
             check(imported!=null&&imported.root.equals(wrapper)&&imported.entry.equals(new File(game,"script.rpy")),"manual executable imports wrapper");
