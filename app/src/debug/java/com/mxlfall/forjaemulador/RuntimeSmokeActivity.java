@@ -125,7 +125,7 @@ public final class RuntimeSmokeActivity extends MainActivity {
         fixtureVnSave=plan.saves;
         logs=new File(plan.saves.getParentFile(),"logs");
         String performance="7".equals(version)?"{\"limitedRam\":true,\"reduceTransitions\":true}":"{\"cache\":128,\"predict\":16}";
-        openVn102(plan,false,"manual","{}","","saf53:vn:"+uri,performance,"{}",false,false);
+        openVn102(plan,false,"manual","{}","","Forja VN "+version,"saf53:vn:"+uri,performance,"{}",false,false);
     }
     private void startModern(String engine)throws Exception{
         File game=new File(root,engine),base=engine.equals("MV")?new File(game,"www"):game;
