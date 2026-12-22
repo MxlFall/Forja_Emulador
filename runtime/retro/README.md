@@ -22,7 +22,7 @@ N64Probe monta um programa MIPS original em memória durante os testes, sem BIOS
 
 ## PlayStation (1.1.5)
 
-O PCSX-ReARMed usa a revisão fixada em sources.json. A compilação Android usa o Android.mk do núcleo, com o NDK do Forja e libchdr. Nenhum jogo ou BIOS acompanha o aplicativo.
+O PCSX-ReARMed usa a revisão fixada em sources.json. A compilação Android usa o Android.mk do núcleo, com o NDK do Forja e libchdr. O aplicativo inclui a OpenBIOS livre e a HLE do núcleo. Não inclui jogos nem firmware da Sony.
 
 Use Sony/PlayStation dentro da biblioteca. Para jogos com várias faixas, mantenha o CUE com seus BIN e selecione o CUE. Para vários discos, crie uma lista M3U em UTF-8 com um caminho relativo por linha, até oito discos. Exemplo de conteúdo de Aventura.m3u
 
@@ -31,6 +31,12 @@ Use Sony/PlayStation dentro da biblioteca. Para jogos com várias faixas, manten
 
 Abra sempre a lista para manter os mesmos cartões e estados. Quando o jogo pedir o próximo disco, use Configurações do jogo → Trocar disco. Não reinicie. As referências devem ficar dentro da pasta do descritor ou em subpastas. O leitor de CUE aceita faixas BINARY.
 
-Saves/Retro guarda cart.sram e pcsx-card2.mcd por jogo. Os estados são independentes dos cartões. A BIOS opcional é uma cópia privada de 512 KiB. O núcleo usa HLE por padrão. Ajustes de resolução interna, controle analógico e BIOS valem na próxima abertura. Com DualShock, L1 + R1 + Select alterna o modo analógico. Em Jogadores locais é possível reservar o primeiro controle físico ao jogador 2 e usar o toque para o primeiro.
+Saves/Retro guarda cart.sram e pcsx-card2.mcd por jogo. Os estados são independentes dos cartões. Uma BIOS externa opcional fica em uma cópia privada de 512 KiB. Ajustes de resolução interna, controle analógico e BIOS valem na próxima abertura. Com DualShock, L1 + R1 + Select alterna o modo analógico. Em Jogadores locais é possível reservar o primeiro controle físico ao jogador 2 e usar o toque para o primeiro.
 
 O teste RetroAndroid gera dois programas MIPS originais e verifica a lista, o controle, a identidade dos discos, os cartões, a retomada e o slot rápido. O reset usado no teste executa o segundo programa para ler seu marcador. A troca normal no menu não faz reset.
+
+### Seleção de BIOS
+
+A opção Automática tenta a BIOS externa se importada, depois HLE e por fim OpenBIOS quando há erro de inicialização ou ausência de vídeo. Um jogo pode produzir vídeo mesmo se travar. Nesse caso, use Opções do jogo → BIOS do PlayStation antes de abrir o jogo. Uma seleção explícita substitui a ordem automática. Para mudar a BIOS durante uma partida, salve no Memory Card e reabra o jogo. A retomada automática é separada por firmware. Os cartões são compartilhados pelas BIOS daquele jogo. Os slots manuais guardam a identificação da BIOS usada ao salvar.
+
+A imagem livre de 512 KiB em app/src/main/assets/ps1 vem de libretro/beetle-psx-libretro na revisão 3837fcdc7f3476a52701557d85212acb7c181797, diretório deps/openbios. A licença MIT e a descrição da correção DMA acompanham a imagem. A auditoria do APK verifica os hashes da imagem e da licença. O Forja verifica a imagem novamente antes de iniciar a OpenBIOS.

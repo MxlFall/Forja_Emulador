@@ -2536,6 +2536,28 @@ public final class ForjaFolders {
     private final java.util.concurrent.atomic.AtomicReference<String> rpgPending113=new java.util.concurrent.atomic.AtomicReference<>();
     private final java.util.concurrent.atomic.AtomicReference<String> retroPending=new java.util.concurrent.atomic.AtomicReference<>();
     private static final String RETRO="com.mxlfall.forja.RetroActivity";
+    @JavascriptInterface public void choosePsBios115(String id){
+        if(closed||id==null||!id.startsWith("saf53:ps1:")||id.length()>8192)return;
+        activity.runOnUiThread(()->{
+            if(closed||activity.isFinishing())return;
+            String hash=activity.getPreferences(0).getString("game."+key(id),"");
+            if(!hash.matches("[a-f0-9]{64}")){
+                android.widget.Toast.makeText(activity,"Escaneie ou extraia o jogo primeiro.",android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            android.content.SharedPreferences prefs=activity.getSharedPreferences("forja-console-v1",0);
+            String name="ps1."+hash+".psBios115";
+            boolean external=new File(activity.getFilesDir(),"ps1-bios.bin").isFile();
+            String[] modes=external?new String[]{"Automática","HLE integrada","OpenBIOS integrada","BIOS externa"}:
+                new String[]{"Automática","HLE integrada","OpenBIOS integrada"};
+            new android.app.AlertDialog.Builder(activity).setTitle("BIOS deste jogo")
+                .setSingleChoiceItems(modes,prefs.getInt(name,-1),(dialog,index)->{
+                    prefs.edit().putInt(name,index).apply();dialog.dismiss();
+                    android.widget.Toast.makeText(activity,"Próxima abertura • "+modes[index],android.widget.Toast.LENGTH_SHORT).show();
+                }).setNeutralButton("Usar padrão",(dialog,index)->prefs.edit().remove(name).apply())
+                .setNegativeButton("Cancelar",null).show();
+        });
+    }
     @JavascriptInterface public void cancelRetro105(String request){if(rootFreeze109)return;cancelLaunch(retroPending,request);}
     private void retroResult(String request,boolean ok,String message,String title){
         if(!closed&&retroPending.compareAndSet(request,null))
