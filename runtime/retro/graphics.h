@@ -17,14 +17,14 @@ struct Graphics {
         return address?address:reinterpret_cast<retro_proc_address_t>(dlsym(RTLD_DEFAULT,name));
     }
     bool request(retro_hw_render_callback &cb){
-        if(cb.context_type!=RETRO_HW_CONTEXT_OPENGLES3&&
+        if(cb.context_type!=RETRO_HW_CONTEXT_OPENGLES2&&cb.context_type!=RETRO_HW_CONTEXT_OPENGLES3&&
            !(cb.context_type==RETRO_HW_CONTEXT_OPENGLES_VERSION&&cb.version_major==3))return false;
         if(!cb.context_reset)return false;
         cb.get_current_framebuffer=framebuffer;cb.get_proc_address=resolve;hw=cb;
         return true;
     }
     bool start(unsigned w,unsigned h){
-        if(!hw.context_reset||!w||!h||w>1024||h>512)return false;
+        if(!hw.context_reset||!w||!h||w>1024||h>544)return false;
         display=eglGetDisplay(EGL_DEFAULT_DISPLAY);
         if(display==EGL_NO_DISPLAY||!eglInitialize(display,nullptr,nullptr)||!eglBindAPI(EGL_OPENGL_ES_API))return false;
         EGLint attrs[]={EGL_SURFACE_TYPE,EGL_PBUFFER_BIT,EGL_RENDERABLE_TYPE,0x40,

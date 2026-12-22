@@ -210,6 +210,9 @@ final class LocalGameDiscovery121 {
             }
             return extensions.containsKey("ps1")?"ps1":"";
         }
+        if(extensions.getOrDefault("psp",Collections.emptySet()).contains(ext)&&
+            (preferred.isEmpty()||"psp".equals(preferred))&&PspMetadata117.accepts(file))return "psp";
+        if("psp".equals(preferred))return "";
         if(extensions.getOrDefault(preferred,Collections.emptySet()).contains(ext))return preferred;
         ArrayList<String> candidates=new ArrayList<>();
         for(Map.Entry<String,Set<String>> row:extensions.entrySet())
@@ -223,6 +226,7 @@ final class LocalGameDiscovery121 {
             }catch(IOException ignored){}
             candidates.remove("ps1");
         }
+        candidates.remove("psp");
         if(ext.equals("bin")&&preferred.isEmpty())return "";
         if(candidates.size()==1)return candidates.get(0);
         for(File p=file.getParentFile();p!=null;p=p.getParentFile()){

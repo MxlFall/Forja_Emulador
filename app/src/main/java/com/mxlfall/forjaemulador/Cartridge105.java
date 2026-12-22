@@ -9,6 +9,7 @@ import java.util.Locale;
 final class Cartridge105 {
     final File file;
     final String hash,title;
+    boolean owned=true;
     static final int MAX=16*1024*1024;
     static class Invalid extends IOException { Invalid(String reason){super(reason);} }
     private Cartridge105(File f,String h,String t){file=f;hash=h;title=t;}
@@ -116,14 +117,19 @@ final class Cartridge105 {
         if(files!=null)for(File f:files)f.delete();
         dir.delete();
     }
-    void discard(){
+    void discard(){if(!owned)return;
         if(file.getParentFile().getName().startsWith("ps1-"))clearDisc(file.getParentFile());
         else file.delete();
+    }
+    static Cartridge105 psp(File file,java.util.function.BooleanSupplier stop)throws Exception{
+        PspMetadata117 metadata=PspMetadata117.read(file,false);
+        Cartridge105 cart=new Cartridge105(file,GameTree106.sha(file,stop),metadata.title);cart.owned=false;return cart;
     }
     static boolean accepts(String system,String name){
         String n=name.toLowerCase(Locale.ROOT);
         if("n64".equals(system))return n.endsWith(".n64")||n.endsWith(".z64")||n.endsWith(".v64");
         if("gb".equals(system)||"gbc".equals(system))return n.endsWith(".gb")||n.endsWith(".gbc")||n.endsWith(".dmg");
+        if("psp".equals(system))return n.matches(".+\\.(iso|cso|pbp)");
         if("ps1".equals(system))return n.matches(".+\\.(cue|bin|img|iso|m3u|chd|pbp)");
         if("gba".equals(system))return n.endsWith(".gba")||n.endsWith(".agb");
         return "nes".equals(system)?(n.endsWith(".nes")||n.endsWith(".fds")||n.endsWith(".unf")||n.endsWith(".unif")):"snes".equals(system)&&(n.endsWith(".sfc")||n.endsWith(".smc"));

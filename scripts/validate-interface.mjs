@@ -199,7 +199,7 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   const bridge={scanGames:(config,request)=>requests.push({config:JSON.parse(config),request})};
   const ctx=vm.createContext({
     systems,games:records,prefs:{},window:{ForjaFolders:bridge},document:{hidden:false,getElementById:()=>null},Date:{now:()=>now},
-    bottom:()=>'<button>Arquivos</button>',esc:s=>s,layoutTx14:false,
+    scheduleLibrary117:()=>{},bottom:()=>'<button>Arquivos</button>',esc:s=>s,layoutTx14:false,
     page:'home',modal:null,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,rootMigrationBusy109:false,
     nativeDataRequest55:'',extractRequest61:'',copyRequest62:'',recoverRequest65:'',storageRequest89:'',
     generalBusy78:false,generalRequest67:'',safeName21:s=>s,save:()=>saved++,toast:()=>{},render:()=>{},
@@ -211,8 +211,8 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   ctx.prefs.automaticDiscovery57=true;
   ctx.rootMigrationBusy109=true;schedule();assert.equal(timers.length,0,'Migração deve pausar a busca automática');ctx.rootMigrationBusy109=false;
   schedule();schedule();assert.equal(timers.length,1);timers.shift()();
-  assert.deepEqual(requests[0].config.map(x=>x.id).sort(),['gb','gba','gbc','n64','nes','ps1','rpgm','snes','vn']);
-  assert.ok(requests[0].config.every(x=>x.automatic&&(['vn','rpgm'].includes(x.id)?x.brand==='PC':x.brand===(x.id==='ps1'?'Sony':'Nintendo'))));
+  assert.deepEqual(requests[0].config.map(x=>x.id).sort(),['gb','gba','gbc','n64','nes','ps1','psp','rpgm','snes','vn']);
+  assert.ok(requests[0].config.every(x=>x.automatic&&(['vn','rpgm'].includes(x.id)?x.brand==='PC':x.brand===(['ps1','psp'].includes(x.id)?'Sony':'Nintendo'))));
   const game={system:'vn',name:'Pasta',nativeTitle122:'Jogo',uri:'content://test/game',dir:true,
     nativeValidated121:true,files:[{name:'script.rpy',path:'game/script.rpy',uri:'content://test/script',size:20}]};
   const data={groups:[game,game,{...game,archive:true},{...game,nativeValidated121:false}]};
@@ -950,4 +950,25 @@ console.log('VN legacy runtime performance settings persistence validated');
   assert.equal(app.main.scrollTop,12900);
   env.category='gb';render.runInNewContext(env);assert.equal(app.main.scrollTop,0);
   console.log('1.1.6 • rolagem, toque longo, PS1, ambiguidades, ajuste e proteção de capas OK');
+}
+
+{
+  const range=vm.runInNewContext(source.slice(source.indexOf('function windowRange117'),source.indexOf('const fullList117'))+';windowRange117');
+  for(const count of [100,1000,5000])for(const columns of [1,2,3,4]){
+    let max=0;const rows=Math.ceil(count/columns),step=102,height=640;
+    for(let scroll=0;scroll<rows*step;scroll+=100){
+      const r=range(count,columns,step,scroll,height);
+      assert(r.start<=r.end&&r.start>=0&&r.end<=count);
+      assert(r.top>=0&&r.bottom>=0);max=Math.max(max,r.end-r.start);
+    }
+    assert.equal(range(count,columns,step,rows*step-height,height).end,count);
+    assert(max<100,'bounded window');
+  }
+  const elig=vm.runInNewContext(source.slice(source.indexOf('  function eligibleArchives117'),source.indexOf('  function removeNext117'))+';eligibleArchives117');
+  const base={id:'saf53:nes:content://test/a',system:'nes',sourceUri53:'content://test/a',archiveMember60:'a.nes',extractedRoot61:'root',extractedUri64:'content://test/a',extractedEntry61:'a.nes',extractedSourceSize64:123,extractedSourceModified64:1};
+  assert.equal(elig([base]).length,1);
+  assert.equal(elig([base,{...base,id:'other'}]).length,0);
+  assert.equal(elig([{...base,extractedRoot61:''}]).length,0);
+  assert.equal(elig([{...base,originalRemoved83:true}]).length,0);
+  console.log('1.1.7 • janela de 100, 1.000 e 5.000 jogos / exclusão elegível sem origem compartilhada');
 }

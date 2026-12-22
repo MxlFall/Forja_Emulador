@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const source=fs.readFileSync('app/src/main/assets/forja-start.js','utf8');
 const records=['vn','rpgm','nes','snes','n64'].map((system,i)=>({id:system,system,sourceUri53:'content://test/'+system,sha106:String(i+1).repeat(64),name:'Custom '+system,nameEdited:true,version:'1',favorite:true,last:42,archiveMember60:system==='snes'?'rom.sfc':null}));
 const old=records.map(g=>({...g})),calls=[],timers=[];
-const ctx=vm.createContext({games:records,selected:null,modal:null,scanRequest53:'',scanMode121:'',scanPending108:null,autoTarget57:'',nativeSerial51:0,batch109:null,
+const ctx=vm.createContext({scanMinimized108:false,scanSummary117:"",inGame15:()=>false,refreshOps117:()=>{},scheduleLibrary117:()=>{},games:records,selected:null,modal:null,scanRequest53:'',scanMode121:'',scanPending108:null,autoTarget57:'',nativeSerial51:0,batch109:null,
   pendingCover:{request:'old'},nativeOriginal38:new Map([['old','old']]),external106:new Map(),document:{hidden:false,getElementById:()=>null},
   window:{ForjaFolders:{
     refreshGame109:(system,uri,request)=>calls.push({stage:'metadata',system,request}),

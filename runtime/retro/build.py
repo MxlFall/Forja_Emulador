@@ -25,15 +25,36 @@ def checkout(parent,row):
     src=parent/row['repo']
     if not src.exists():
         run('git','init','-q',src)
-        run('git','-C',src,'fetch','-q','--depth=1','https://github.com/libretro/'+row['repo']+'.git',row['revision'])
+        run('git','-C',src,'fetch','-q','--depth=1','https://github.com/'+row.get('owner','libretro')+'/'+row['repo']+'.git',row['revision'])
         run('git','-C',src,'checkout','-q','--detach','FETCH_HEAD')
-    if output('git','-C',src,'rev-parse','HEAD')!=row['revision'] or digest(src)!=row['sha256']:
+    if output('git','-C',src,'rev-parse','HEAD')!=row['revision'] or ('sha256' in row and digest(src)!=row['sha256']):
         raise SystemExit('Source lock mismatch: '+row['repo'])
+    if row['repo']=='ppsspp':
+        run('git','-C',src,'submodule','update','--init','--recursive','--depth=1','--jobs','4')
+        if any(line.startswith(('-', '+', 'U')) for line in output('git','-C',src,'submodule','status','--recursive').splitlines()):
+            raise RuntimeError('PPSSPP submodule lock mismatch')
+        if output('git','-C',src,'status','--porcelain','--untracked-files=no'):
+            raise RuntimeError('PPSSPP sources changed')
     if output('git','-C',src,'ls-files','--others','--exclude-standard'):
         raise SystemExit('Unexpected source files')
     return src
 
 def compile_lib(name,src,out,tools,target):
+    if name=='psp':
+        if not target:return
+        ndk=Path(os.environ['ANDROID_HOME'])/'ndk/27.2.12479018'
+        with tempfile.TemporaryDirectory() as tmp:
+            run('cmake','-G','Ninja','-S',src,'-B',tmp,'-DCMAKE_BUILD_TYPE=Release',
+                '-DCMAKE_TOOLCHAIN_FILE='+str(ndk/'build/cmake/android.toolchain.cmake'),
+                '-DANDROID_ABI='+out.parent.name,'-DANDROID_PLATFORM=android-29','-DANDROID_STL=c++_static',
+                '-DLIBRETRO=ON','-DUSE_DISCORD=OFF','-DOPENXR=OFF',
+                '-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384,--exclude-libs,ALL')
+            run('cmake','--build',tmp,'--target','ppsspp_libretro','-j','4')
+            libraries=list(Path(tmp).rglob('ppsspp_libretro_android.so'))
+            if len(libraries)!=1:raise RuntimeError('PPSSPP output missing')
+            shutil.copy(libraries[0],out)
+        verify(name,out,tools)
+        return
     if name=='ps1':
         if not target:
             run('make','-C',src,'-j4','-f','Makefile.libretro')
@@ -109,7 +130,7 @@ def verify(name,out,tools):
         run(tools/'llvm-strip','--strip-unneeded',out)
         info=output(tools/'llvm-readelf','-d','-l','--dyn-syms','-W',out)
         deps=set(re.findall(r'NEEDED.*?\[(.*?)\]',info))
-        if deps-({'libz.so'} if name=='ps1' else set())-{'libc.so','libdl.so','libm.so','liblog.so','libGLESv3.so','libGLESv2.so','libEGL.so','libandroid.so'}:raise RuntimeError(deps)
+        if deps-({'libz.so'} if name=='ps1' else {'libz.so','libOpenSLES.so','libaaudio.so','libvulkan.so','libatomic.so'} if name=='psp' else set())-{'libc.so','libdl.so','libm.so','liblog.so','libGLESv3.so','libGLESv2.so','libEGL.so','libandroid.so'}:raise RuntimeError(deps)
         for line in info.splitlines():
             if line.strip().startswith('LOAD ') and int(line.split()[-1],16)<16384:raise RuntimeError(line)
         required=(['Java_com_mxlfall_forja_RetroNative_'+m for m in ['open','run','axis','stateBuffer','applyState','releaseState','av','get','put','close','reset']]
@@ -123,8 +144,9 @@ def api_notices(sources,notices):
     # from the emulator licenses. Use only tracked files from the source locks.
     for key,src in sources.items():
         sections=[]
+        if key=='psp':src=src/'libretro/libretro-common'
         for name in sorted(output('git','-C',src,'ls-files','-z').rstrip('\0').split('\0')):
-            if ('libretro-common/' not in name and not name.endswith('/libretro.h')) or not name.endswith(('.h','.c','.cpp')):
+            if ('libretro-common/' not in name and not name.endswith('libretro.h') and key!='psp') or not name.endswith(('.h','.c','.cpp')):
                 continue
             block=(src/name).read_text(errors='replace').partition('*/')[0]
             if 'Permission is hereby granted' in block and block.strip().startswith('/*'):
@@ -143,7 +165,7 @@ def main():
     out=args.output.resolve()
     rows=json.loads(LOCK.read_text())
     parent=args.sources.resolve() if args.sources else out.parent/'retro-src'
-    src={name:checkout(parent,row) for name,row in rows.items()}
+    src={name:checkout(parent,row) for name,row in rows.items() if name!='psp' or not args.host}
     notices=out/'assets/licenses/retro'
     notices.mkdir(exist_ok=True,parents=True)
     shutil.copy(LOCK,notices)
@@ -151,13 +173,24 @@ def main():
     if not args.host:
         llvm=Path(os.environ['ANDROID_HOME'])/'ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64'
         shutil.copy(llvm/'NOTICE',notices/'llvm.txt')
-    for key,row in rows.items():
+    for key in src:
+        row=rows[key]
         for f in row['notices']:
             shutil.copy(src[key]/f,notices/(key+'-'+(f.replace('/','-') if key=='n64' else Path(f).name)+'.txt'))
+    if 'psp' in src:
+        # The official core expects these files under <system directory>/PPSSPP.
+        assets=out/'assets/ppsspp/PPSSPP'
+        shutil.copytree(src['psp']/'assets',assets,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','debugger'))
+        # Include original dependency notices alongside the source lock.
+        for path in src['psp'].rglob('*'):
+            if path.is_file() and path.name.lower().startswith(('license','copying','notice','copyright')) and path.stat().st_size<2*1024*1024:
+                rel=path.relative_to(src['psp'])
+                if '.git' not in rel.parts:
+                    shutil.copy(path,notices/('psp-'+str(rel).replace('/','-')+'.txt'))
     for abi in (['host'] if args.host else list(ABIS)[:2 if args.arm_only else 3]):
         tools=None if args.host else Path(os.environ['ANDROID_HOME'])/'ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin'
         dest=out/'jni'/abi
         dest.mkdir(parents=True,exist_ok=True)
-        for name in ['retro','nes','snes','n64','gb','gba','ps1']:
+        for name in ['retro','nes','snes','n64','gb','gba','ps1']+(['psp'] if 'psp' in src else []):
             compile_lib(name,src.get(name,src['nes']),dest/('libforja_'+name+'.so'),tools,ABIS.get(abi))
 if __name__=='__main__':main()

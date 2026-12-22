@@ -190,7 +190,7 @@ public final class RetroAndroid {
         waitUntil(()->ui(()->field(game,"session")!=null),"Activity");
         session=(RetroSession)field(game,"session");
         waitUntil(()->session.frames>45&&session.playing,"Frame "+sys);
-        require(sys.equals(game.system)&&session.track!=null,"Engine/PCM");
+        require(sys.equals(game.system)&&(sys.equals("psp")||session.track!=null),"Engine/PCM");
     }
     private void closeGame()throws Exception{
         ui(()->{Method m=RetroActivity.class.getDeclaredMethod("leave");m.setAccessible(true);m.invoke(game);return true;});
@@ -682,6 +682,14 @@ public final class RetroAndroid {
             action("scanForja121");
             handheld("gba",consoles[2]);
             playStation();
+            open("psp");
+            worker(()->{require(session.frame!=null,"PSP video");session.capture();return true;});
+            click("Abrir menu Forja");click("Salvamento rápido");
+            waitUntil(()->session.playing&&ui(()->!(Boolean)field(game,"busy")&&!(Boolean)field(game,"inMenu")),"PSP quick save");
+            worker(()->{RetroSaves.Pair pair=session.saves.current(7);require(pair!=null&&pair.state.length()>0&&pair.image.length()>0,"PSP slot");return true;});
+            closeGame();
+            require(new File(dir.getParentFile(),"Sony/PlayStation Portable/forja-test.pbp").isFile(),"PSP original preserved");
+            android.util.Log.i("ForjaRetro","PASS PSP upstream cube homebrew, video, capture, slot and close");
             require(unrelated.length()==1,"Unrelated metadata overwritten");
             android.util.Log.i("ForjaRetro","PASS second scan found newly added GBA with stale SAF");
             ui(()->{main.finish();return true;});

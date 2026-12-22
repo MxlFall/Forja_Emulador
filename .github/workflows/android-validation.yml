@@ -2,7 +2,7 @@ name: Validar base Android
 
 on:
   push:
-    branches: [main, 'forja/capas-116', 'forja/openbios-115', 'forja/ps1-115', 'forja/ajustes-114', 'codex/forja-106', 'forja/hotfix-107', 'forja/update-108', 'forja/update-109', 'vibe/gb-gba-engines', 'vibe/storage-restructure', 'forja/storage-recovery-110']
+    branches: [main, 'forja/psp-117', 'forja/capas-116', 'forja/openbios-115', 'forja/ps1-115', 'forja/ajustes-114', 'codex/forja-106', 'forja/hotfix-107', 'forja/update-108', 'forja/update-109', 'vibe/gb-gba-engines', 'vibe/storage-restructure', 'forja/storage-recovery-110']
     paths:
       - 'app/**'
       - '*.gradle'
@@ -78,7 +78,7 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.ZipExtractionTest
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/GamepadMotion.java scripts/GamepadMotionTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
-          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/LocalGameDiscovery121.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
+          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/LocalGameDiscovery121.java app/src/main/java/com/mxlfall/forjaemulador/PspMetadata117.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{LibraryData109,PcSaveImport109}.java scripts/LibraryData109Test.java scripts/PcSaveImport109Test.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.LibraryData109Test
@@ -87,8 +87,9 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forja.PortableState109Test
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/RenPyOriginalSaves.java scripts/RenPyOriginalSavesTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.RenPyOriginalSavesTest
-          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{Cartridge105,GameTree106}.java scripts/GameTree106Test.java
+          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{Cartridge105,GameTree106,PspMetadata117}.java scripts/GameTree106Test.java scripts/PspMetadata117Test.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GameTree106Test
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.PspMetadata117Test
           node scripts/continue106.mjs
           ruby -c runtime/rpgm/continue.rb
           python3 scripts/test-rpgm-launch.py
@@ -345,8 +346,10 @@ jobs:
           bash scripts/measure-startup.sh | tee "$RUNNER_TEMP/forja-startup.txt"
           "$adb" shell pm grant com.mxlfall.forjaemulador android.permission.READ_EXTERNAL_STORAGE
           "$adb" shell pm grant com.mxlfall.forjaemulador android.permission.WRITE_EXTERNAL_STORAGE
+          "$adb" shell mkdir -p '/sdcard/Documents/.Forja/Sony/PlayStation Portable'
+          "$adb" push "$RUNNER_TEMP/retro-src/ppsspp/pspautotests/demos/cube.pbp" '/sdcard/Documents/.Forja/Sony/PlayStation Portable/forja-test.pbp'
           "$adb" logcat -c
-          timeout 420 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
+          timeout 500 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
           "$adb" logcat -d -s ForjaRetro:I AndroidRuntime:E chromium:E | tail -n 70
           # Run the actual launcher in a normal app process, outside instrumentation.
           pkg=com.mxlfall.forjaemulador

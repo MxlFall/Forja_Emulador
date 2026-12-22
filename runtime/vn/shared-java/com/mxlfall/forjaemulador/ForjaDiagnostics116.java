@@ -15,7 +15,7 @@ public final class ForjaDiagnostics116 {
     private static boolean installed;
     private ForjaDiagnostics116(){}
     private static File file(Context c,String system){
-        if(!java.util.Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1").contains(system))throw new IllegalArgumentException();
+        if(!java.util.Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1","psp").contains(system))throw new IllegalArgumentException();
         return new File(c.getFilesDir(),"diagnostic-"+system+".txt");
     }
     private static String clean(String value){
@@ -98,7 +98,7 @@ public final class ForjaDiagnostics116 {
     }
     public static synchronized void begin(Context c,String system,String engine){
         if("vn".equals(system))new AtomicFile(vnPointer(c)).delete();
-        write(c,system,"Forja | "+clean(engine)+"\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+") | "+clean(Build.MANUFACTURER+" "+Build.MODEL)+"\nRAM máxima JVM: "+Runtime.getRuntime().maxMemory()/1048576+" MiB\nInício: "+new java.util.Date()+"\n");
+        write(c,system,"Forja | "+clean(engine)+"\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+") | "+clean(Build.MANUFACTURER+" "+Build.MODEL)+"\nABI: "+java.util.Arrays.toString(Build.SUPPORTED_ABIS)+" | Processo "+(android.os.Process.is64Bit()?"64":"32")+" bits | CPUs: "+Runtime.getRuntime().availableProcessors()+"\nRAM máxima JVM: "+Runtime.getRuntime().maxMemory()/1048576+" MiB\nInício: "+new java.util.Date()+"\n");
     }
     public static synchronized void record(Context c,String system,String event){
         String text=read(c,system)+"["+android.os.SystemClock.elapsedRealtime()+"] "+clean(event)+"\n";

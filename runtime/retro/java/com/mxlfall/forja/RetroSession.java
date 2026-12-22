@@ -16,7 +16,7 @@ final class RetroSession {
     final SurfaceHolder holder;
     final HandlerThread thread=new HandlerThread("Forja cartridge",android.os.Process.THREAD_PRIORITY_DISPLAY);
     final Handler worker;
-    final ByteBuffer pixels=ByteBuffer.allocateDirect(1024*512*4);
+    final ByteBuffer pixels;
     final short[] audio=new short[8192];
     final double[] av=new double[4];
     final int[] size=new int[3];
@@ -62,7 +62,8 @@ final class RetroSession {
     volatile int volume=100,speed=100,aspect,position;
     volatile boolean muted,smooth,light;
     volatile String report="";
-    private int rate,playback;
+    private int rate,playback,preRoll117;
+    volatile int audioMs117=50;
     private long due,persisted,lastDraw;
     private long metricStart108,coreNanos108,drawNanos108,audioNanos108;
     private int metricFrames108,metricDraws108,metricCopies108;
@@ -70,10 +71,11 @@ final class RetroSession {
     private boolean opened,ready,running;
     private final File cart;
     private final String system;
-    private final boolean n64,gb,gba;
+    private final boolean n64,gb,gba,psp;
     private final String gameName;
     RetroSession(RetroActivity a,SurfaceHolder surface){
         host=a;holder=surface;system=a.system;n64="n64".equals(system);
+        psp="psp".equals(system);pixels=ByteBuffer.allocateDirect(1024*(psp?544:512)*4);
         gb="gb".equals(system)||"gbc".equals(system);gba="gba".equals(system);
         gameName=a.gameName;
         cart=new File(a.getIntent().getStringExtra("rom"));
@@ -87,6 +89,23 @@ final class RetroSession {
         File dest=bios();
         if(!dest.getParentFile().isDirectory()&&!dest.getParentFile().mkdirs())throw new IOException();
         RetroSaves.atomic(dest,out->out.write(data));
+    }
+    private void stagePspAssets117(String source,File dest)throws IOException{
+        String[] children=host.getAssets().list(source);
+        if(children!=null&&children.length>0){
+            if(!dest.isDirectory()&&!dest.mkdirs())throw new IOException("Recursos PSP indisponíveis");
+            for(String child:children)stagePspAssets117(source+"/"+child,new File(dest,child));
+        }else try(InputStream in=host.getAssets().open(source);OutputStream out=new FileOutputStream(dest)){
+            byte[] buf=new byte[65536];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);
+        }
+    }
+    private File pspAssets117()throws IOException{
+        File root=new File(host.getFilesDir(),"ppsspp-fa50bb19"),marker=new File(root,"ready");
+        if(!marker.isFile()){
+            stagePspAssets117("ppsspp/PPSSPP",new File(root,"PPSSPP"));
+            if(!new File(root,"PPSSPP/compat.ini").isFile()||!marker.createNewFile())throw new IOException("Recursos PSP incompletos");
+        }
+        return root;
     }
     void start(int region,int crop,int palette){
         worker.post(()->{
@@ -119,7 +138,7 @@ final class RetroSession {
                     report+=" • BIOS "+activeBios;
                 }else{
                     saves=new RetroSaves(root,sha,version+"/"+abi+(n64?"/ram"+palette:""));
-                    RetroNative.open(n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
+                    RetroNative.open(psp?6:n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),psp?root.getPath()+"\n"+pspAssets117().getPath():cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
                     opened=true;
                     updateAv();saves.battery(true);
                 }
@@ -133,7 +152,7 @@ final class RetroSession {
                 }
                 report+=String.format(Locale.ROOT," %s %.3f FPS %.0f Hz",av[3]==1?"PAL":"NTSC",av[0],av[1]);
                 ForjaDiagnostics116.record(host,system,report);
-                for(int i=0;i<(n64?360:system.equals("ps1")?180:12)&&frame==null;i++)advance(false);
+                for(int i=0;i<(psp?600:n64?360:system.equals("ps1")?180:12)&&frame==null;i++)advance(false);
                 if(frame==null)throw new IOException("Sem vídeo");
                 ready=true;
                 try{
@@ -210,8 +229,8 @@ final class RetroSession {
         if(count==0)return;
         int hz=(int)Math.round(av[1]);
         if(track==null||hz!=rate){
-            releaseAudio();rate=hz;playback=0;
-            int bytes=Math.max(AudioTrack.getMinBufferSize(hz,AudioFormat.CHANNEL_OUT_STEREO,AudioFormat.ENCODING_PCM_16BIT),hz*4/20);
+            releaseAudio();rate=hz;playback=0;preRoll117=0;
+            int bytes=Math.max(AudioTrack.getMinBufferSize(hz,AudioFormat.CHANNEL_OUT_STEREO,AudioFormat.ENCODING_PCM_16BIT),hz*4*audioMs117/1000);
             track=new AudioTrack.Builder()
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 .setAudioFormat(new AudioFormat.Builder().setSampleRate(hz).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
@@ -230,6 +249,16 @@ final class RetroSession {
         }
         playback=target;
         track.setVolume(muted?0:volume/100f);
+        if(track.getPlayState()!=AudioTrack.PLAYSTATE_PLAYING&&audioMs117>50){
+            int n=track.write(audio,0,count,AudioTrack.WRITE_NON_BLOCKING);
+            if(n<0){releaseAudio();return;}
+            preRoll117+=n;
+            if(preRoll117>=Math.min(hz*audioMs117/1000,track.getBufferSizeInFrames())||n<count){
+                track.play();preRoll117=0;
+                if(n<count)track.write(audio,n,count-n,AudioTrack.WRITE_BLOCKING);
+            }
+            return;
+        }
         if(track.getPlayState()!=AudioTrack.PLAYSTATE_PLAYING)track.play();
         int offset=0;
         while(offset<count&&playing){
@@ -241,22 +270,22 @@ final class RetroSession {
     private void advance(boolean stream)throws IOException{
         long now=System.nanoTime();
         boolean present=!stream||frame==null||(!light&&speed<=100)||now-lastDraw>=(light?30000000L:14500000L);
-        if(n64||system.equals("ps1")){int v=RetroNative.shapeAxis108(stick,sensitivity108,deadZone108);RetroNative.axis(v>>16,(short)v);RetroNative.videoRead(present);}
+        if(psp||n64||system.equals("ps1")){int v=RetroNative.shapeAxis108(stick,sensitivity108,deadZone108);RetroNative.axis(v>>16,(short)v);RetroNative.videoRead(present);}
         long coreStart=System.nanoTime();
         if(system.equals("ps1"))pollPads(now);
         int samples=RetroNative.run(buttons,audio,size);
         updateAv();
-        if(stream&&n64)coreNanos108+=System.nanoTime()-coreStart;
+        if(stream)coreNanos108+=System.nanoTime()-coreStart;
         if(size[2]==1&&size[0]>0&&size[1]>0){
             if(frame==null||frame.getWidth()!=size[0]||frame.getHeight()!=size[1])
                 frame=Bitmap.createBitmap(size[0],size[1],Bitmap.Config.ARGB_8888);
             pixels.rewind();frame.copyPixelsFromBuffer(pixels);
-            if(stream&&n64)metricCopies108++;
+            if(stream)metricCopies108++;
         }
         // Duplicated frames keep the previous bitmap. Presentation timing,
         // audio, controller polling and core emulation remain unchanged.
-        if(frame!=null&&stream&&present){long drawStart=System.nanoTime();draw();lastDraw=System.nanoTime();if(n64){drawNanos108+=lastDraw-drawStart;metricDraws108++;}}
-        if(stream){long audioStart=System.nanoTime();audio(samples);if(n64){audioNanos108+=System.nanoTime()-audioStart;metricFrames108++;}}
+        if(frame!=null&&stream&&present&&size[2]==1){long drawStart=System.nanoTime();draw();lastDraw=System.nanoTime();{drawNanos108+=lastDraw-drawStart;metricDraws108++;}}
+        if(stream){long audioStart=System.nanoTime();audio(samples);{audioNanos108+=System.nanoTime()-audioStart;metricFrames108++;}}
         frames++;
     }
     void draw(){
@@ -280,7 +309,7 @@ final class RetroSession {
         }finally{holder.unlockCanvasAndPost(canvas);}
     }
     private void metrics108(boolean stopping){
-        if(!n64||metricStart108==0)return;
+        if(metricStart108==0)return;
         long now=System.nanoTime(),elapsed=now-metricStart108;
         if(!stopping&&elapsed<30000000000L)return;
         if(elapsed>=2000000000L&&metricFrames108>0){
@@ -300,7 +329,7 @@ final class RetroSession {
         public void run(){
             if(finished||!playing||!ready){running=false;return;}
             try{
-                if(n64&&metricStart108==0){metricStart108=System.nanoTime();audioUnderrunsStart108=track==null?0:track.getUnderrunCount();}
+                if(metricStart108==0){metricStart108=System.nanoTime();audioUnderrunsStart108=track==null?0:track.getUnderrunCount();}
                 advance(true);skipUntilPlaying=false;metrics108(false);
                 long now=System.nanoTime();
                 if(now-persisted>30000000000L){flush();persisted=now;}
@@ -317,7 +346,7 @@ final class RetroSession {
         worker.post(()->{
             if(!value){
                 worker.removeCallbacks(tick);running=false;due=0;metrics108(true);
-                if(track!=null){track.pause();track.flush();}
+                if(track!=null){track.pause();track.flush();preRoll117=0;}
                 flush();
             }else if(ready&&!running&&!finished){running=true;worker.post(tick);}
         });
@@ -349,7 +378,7 @@ final class RetroSession {
                 File[] tracks=cart.getParentFile().listFiles();
                 if(tracks!=null)for(File track:tracks)track.delete();
                 cart.getParentFile().delete();
-            }else cart.delete();
+            }else if(host.getIntent().getBooleanExtra("ownedCart117",true))cart.delete();
             thread.quitSafely();
             host.runOnUiThread(host::closed);
         });

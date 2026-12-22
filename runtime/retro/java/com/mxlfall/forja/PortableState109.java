@@ -23,7 +23,7 @@ final class PortableState109 {
         if(!type.startsWith("state-v1/"))throw new IOException();
         if(!format.equals(type)||!rom.equals(in.readUTF()))throw new Mismatch();
         int size=in.readInt();
-        if(size<=0||size>MAX_BYTES)throw new IOException();
+        if(size<=0||size>(format.contains("ppsspp@")?128*1024*1024:MAX_BYTES))throw new IOException();
         return size;
     }
     private static boolean direct(File f)throws IOException{
@@ -54,7 +54,7 @@ final class PortableState109 {
                         if(++visited>2048||Thread.currentThread().isInterrupted()){result.partial=true;break;}
                         File f=path.toFile();
                         try{
-                            if(!candidate(f)||f.length()<42||f.length()>MAX_BYTES+131112L)continue;
+                            if(!candidate(f)||f.length()<42||f.length()>(format.contains("ppsspp@")?128L*1024*1024:MAX_BYTES)+131112L)continue;
                             try(DataInputStream in=new DataInputStream(new BufferedInputStream(open(home,f),512))){
                                 in.mark(16);
                                 // Compare the short magic prefix before allowing readUTF to allocate.

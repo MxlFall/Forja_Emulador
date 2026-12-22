@@ -15,7 +15,7 @@ for(const mode of modes){
   const request=(config,request)=>requests.push({config,request});
   const ctx=vm.createContext({
     systems,games:records,prefs:{},window:{ForjaFolders:{scanGames:request,scanGeneral121:request}},document:{hidden:false,getElementById:()=>null},Date:{now:()=>1000000},
-    bottom:()=>'<button>Arquivos</button>',esc:s=>s,layoutTx14:false,
+    scheduleLibrary117:()=>{},bottom:()=>'<button>Arquivos</button>',esc:s=>s,layoutTx14:false,
     page:'home',modal:null,editGame10:null,rootMigrationBusy109:false,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,nativeDataRequest55:'',extractRequest61:'',copyRequest62:'',recoverRequest65:'',storageRequest89:'',generalBusy78:false,generalRequest67:'',safeName21:s=>s,save:()=>{},toast:()=>{},render:()=>{},progress106:()=>{},ready106:new Set(),sync106:()=>{},act:()=>{},setTimeout:fn=>{timers.push(fn);return fn},clearTimeout:()=>{}
   });
   vm.runInContext(source.slice(source.indexOf("  let scanRequest53="),source.indexOf('  const beforeRenderNative57=')),ctx);
