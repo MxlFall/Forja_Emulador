@@ -470,6 +470,29 @@ public final class RetroAndroid {
         closeGame();
         android.util.Log.i("ForjaRetro",sys+" input, SRAM, slot and external vault OK");
     }
+    // This is the same bridge the file organizer uses, on a synthetic program
+    // created by this test. Never select or move any other entry from a scan.
+    private void transfer113(File outside,File dest)throws Exception{
+        String uri=android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents",
+            "primary:Download/"+outside.getName()).toString();
+        String config="[{id:'gb',brand:'Nintendo',folder:'Game Boy',ext:['gb']}]";
+        js("(()=>{window.before113=window.ForjaNativeScanResult;window.ForjaNativeScanResult=(req,res)=>{"+
+            "if(req==='11301'||req==='11302'){window.scan113=res;return} window.before113(req,res)};"+
+            "window.ForjaFolders.scanGeneral121(JSON.stringify("+config+"),'11301');return true})()");
+        waitUntil(()->"true".equals(js("!!window.scan113")),"Reading an external GB");
+        String found="window.scan113.groups.find(g=>g.uri==="+org.json.JSONObject.quote(uri)+")";
+        require("true".equals(js("!!window.scan113.groups&&!!"+found)),"General scan missing GB");
+        js("(()=>{const g="+found+"; window.scan113=null; const items=[{system:g.system,uri:g.uri,gameId:'saf53:gb:'+g.uri,"+
+            "sha106:g.sha106,name:'Teste GB',brand:'Nintendo',console:'Game Boy'}];"+
+            "window.ForjaFolders.organize106(JSON.stringify({items,catalog:"+config+"}),'11302',true);return true})()");
+        chooseDialogOption("Excluir as origens somente após verificar cada cópia?","Mover 1 jogo(s)");
+        waitUntil(()->"true".equals(js("!!window.scan113")),"Moving an external GB");
+        require("true".equals(js("!!window.scan113.groups&&window.scan113.groups.length===1&&!window.scan113.partial")),
+            "Move failed "+js("window.scan113.error"));
+        js("window.ForjaNativeScanResult=window.before113;true");
+        require(!outside.exists()&&Arrays.equals(HandheldTest.image("gb"),Files.readAllBytes(dest.toPath())),"Moved program bytes");
+        android.util.Log.i("ForjaRetro","PASS general scan and verified move without SAF");
+    }
     public RetroAndroid(Instrumentation test){this.test=test;}
     public void run()throws Exception{
         Context c=test.getTargetContext();
@@ -485,7 +508,12 @@ public final class RetroAndroid {
         String[] handhelds={"gb","gbc","gba"},consoles={"Game Boy","Game Boy Color","Game Boy Advance"};
         List<File> created=new ArrayList<>();
         try{
-            for(int i=0;i<handhelds.length;i++){
+            File download=Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+            download.mkdirs();
+            File outside=new File(download,"Forja-113-mover.gb"),dest=new File(dir,"Game Boy/"+outside.getName());
+            Files.write(outside.toPath(),HandheldTest.image("gb"),StandardOpenOption.CREATE_NEW);
+            created.add(outside);
+            for(int i=1;i<handhelds.length-1;i++){
                 String sys=handhelds[i];
                 File rom=new File(dir,consoles[i]+"/Coleção/Subpasta/forja-test."+sys);
                 rom.getParentFile().mkdirs();
@@ -495,9 +523,27 @@ public final class RetroAndroid {
             Activity main=test.startActivitySync(new Intent().setClassName(c,c.getPackageName()+".MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             web=(WebView)field(main,"web");
             waitUntil(()->"true".equals(js("typeof window.ForjaRetroResult105==='function'&&!!document.querySelector('[data-act]')")),"Launcher initialization");
+            transfer113(outside,dest);created.add(dest);
+            // Use a saved Documents tree with a stale SAF grant, and an unrelated
+            // broken metadata record. Neither should block a different game.
+            android.net.Uri tree=android.provider.DocumentsContract.buildTreeDocumentUri(
+                "com.android.externalstorage.documents","primary:Documents");
+            require(main.getPreferences(0).edit().putString("forjaTree",tree.toString())
+              .putString("forjaRootId","primary:Documents/.Forja").commit(),"Stored picker state");
+            File unrelated=new File(dir,"Nintendo 64/- Dados dos Jogos/Outro/Confs/identidade.json");
+            unrelated.getParentFile().mkdirs();
+            Files.write(unrelated.toPath(),new byte[]{123},StandardOpenOption.CREATE_NEW);created.add(unrelated);
             action("scanForja121");
             exercise("nes");exercise("snes");n64();
-            for(int i=0;i<handhelds.length;i++)handheld(handhelds[i],consoles[i]);
+            handheld("gb",consoles[0]);handheld("gbc",consoles[1]);
+            File later=new File(dir,"Game Boy Advance/Coleção/Subpasta/forja-test.gba");
+            later.getParentFile().mkdirs();
+            Files.write(later.toPath(),HandheldTest.image("gba"),StandardOpenOption.CREATE_NEW);
+            created.add(later);
+            action("scanForja121");
+            handheld("gba",consoles[2]);
+            require(unrelated.length()==1,"Unrelated metadata overwritten");
+            android.util.Log.i("ForjaRetro","PASS second scan found newly added GBA with stale SAF");
             ui(()->{main.finish();return true;});
         }finally{nes.delete();snes.delete();n64.delete();for(File rom:created)rom.delete();}
     }

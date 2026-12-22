@@ -84,12 +84,16 @@ public final class VnLaunchSourceTest {
         File volume109=Files.createTempDirectory(root.toPath(),"visible").toFile();
         File visible109=new File(volume109,"Documents/Forja");
         check(new File(visible109,"PC/Visual Novel").mkdirs(),"create visible");
-        check(LocalGameDiscovery121.defaultLibraries(volume109).isEmpty(),"no unmarked visible library");
+        check(LocalGameDiscovery121.defaultLibraries(volume109).equals(java.util.List.of(visible109)),"visible PC library before setup");
+        check(LocalGameDiscovery121.documentsLibrary111(volume109,true).equals(visible109),"reuse a visible user library");
         check(new File(visible109,"- Dados").mkdir(),"managed visible");
         check(LocalGameDiscovery121.defaultLibraries(volume109).equals(java.util.List.of(visible109)),"visible library");
         check(LocalGameDiscovery121.pcFolders(visible109,"vn").size()==1,"visible VN");
         check(new File(volume109,"Documents/.Forja").mkdir(),"create hidden");
-        check(LocalGameDiscovery121.defaultLibraries(volume109).isEmpty(),"never merge two roots");
+        File hidden113=new File(volume109,"Documents/.Forja");
+        check(LocalGameDiscovery121.defaultLibraries(volume109).equals(java.util.List.of(hidden113,visible109)),"read both without merging saves");
+        check(LocalGameDiscovery121.documentsLibrary113(volume109,true,"Forja").equals(visible109),"explicit visible root");
+        check(LocalGameDiscovery121.documentsLibrary113(volume109,true,".Forja").equals(hidden113),"explicit hidden root");
         try{LocalGameDiscovery121.documentsLibrary111(volume109,true);throw new AssertionError("ambiguous direct write");}
         catch(IOException expected){}
         check(!LocalGameDiscovery121.mayContainPc(new File[]{new File(root,"cover.jpg"),new File(root,"Art")}),"skip unrelated folders");

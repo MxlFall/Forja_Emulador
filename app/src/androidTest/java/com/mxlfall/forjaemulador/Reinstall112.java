@@ -16,17 +16,22 @@ final class Reinstall112 {
     private static void require(boolean value,String message){
         if(!value)throw new AssertionError(message);
     }
-    static void run(Context context,boolean before)throws Exception{
+    static void run(Context context,boolean before,boolean upgrade)throws Exception{
         File storage=Environment.getExternalStorageDirectory().getCanonicalFile();
         File library=LocalGameDiscovery121.documentsLibrary111(storage,true);
         File console=directory(directory(library,"PC"),"Visual Novel");
-        String id="saf53:vn:content://test/reinstall112",sha=key(id),title="Teste Persistência 112";
+        String generation=upgrade?"112":"113",uri="content://test/reinstall"+generation;
+        String id="saf53:vn:"+uri,sha=key(id),title="Teste Persistência "+generation;
         GameVault106 vault=new GameVault106(context,console,"vn",id,sha,before?title:"Nome corrigido",()->false);
         require(vault.home.getName().equals(title),"Title change must preserve the original data path");
-        File privateMarker=new File(context.getFilesDir(),"reinstall112");
+        File privateMarker=new File(context.getFilesDir(),"reinstall"+generation);
         File text=new File(vault.roots.get("text"),"catalog.json");
-        String pref="forja-touch-v1-"+key("content://test/reinstall112");
-        if(!before){
+        String pref="forja-touch-v1-"+key(uri);
+        if(upgrade){
+            require(privateMarker.isFile()&&text.isFile(),"The upgrade cleared private data");
+            require(context.getSharedPreferences(pref,0).getInt("size",0)==81,"Lost upgrade preferences");
+            require(new File(vault.home,"Slots").isDirectory()&&vault.index.isFile(),"Lost external data");
+        }else if(!before){
             require(!privateMarker.exists()&&!text.exists(),"Expected an installation without private data");
             require(!context.getSharedPreferences(pref,0).contains("size"),"Expected cleared preferences");
         }
@@ -61,7 +66,7 @@ final class Reinstall112 {
                 byte[] original=Files.readAllBytes(first.toPath());
                 require(GameCapture112.write(shots,title,bitmap).getName().equals(title+" - captura003.png"),"Continue sequence");
                 require(original.length>0&&Arrays.equals(original,Files.readAllBytes(first.toPath())),"Preserve first capture");
-                require(GameCapture112.write(shots,"Outro 112",bitmap).getName().equals("Outro 112 - captura001.png"),"Per-title sequence");
+                require(GameCapture112.write(shots,"Outro "+generation,bitmap).getName().equals("Outro "+generation+" - captura001.png"),"Per-title sequence");
             }
         }finally{bitmap.recycle();}
         require(Arrays.equals(saveBytes,Files.readAllBytes(save.toPath())),"Native save");

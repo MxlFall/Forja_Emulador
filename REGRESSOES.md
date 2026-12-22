@@ -1,5 +1,11 @@
 # Forja — Registro de defeitos e testes de regressão
 
+## 1.1.3 · Abertura e atualização
+
+- Reproduzir a configuração de um Android 10 com acesso direto e vínculo anterior do seletor sem permissão persistida. Testar a preparação real da VN 8 e do RPG Maker MZ pelo mesmo código da biblioteca.
+- Instalar a versão de teste do commit 276c2d0, criar os dados da 1.1.2 e atualizar sem remover o pacote. Verificar a permanência dos arquivos externos, das preferências privadas e dos slots antes de testar uma reinstalação limpa separadamente.
+- Verificar a movimentação de um programa de teste de GB sem o seletor de pastas e localizar outro de GBA adicionado depois da primeira busca. Preservar uma identidade quebrada de outro título sem impedir o N64 de abrir.
+
 ## 1.1.2 · Casos de regressão
 
 - Verificar títulos de cartuchos pelo catálogo sem alterar a identidade dos dados. Conferir 4.096 jogos na segunda leitura, nomes manuais, formatos antigos e novos de capa e compactados em subpastas autorizadas.

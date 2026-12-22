@@ -43,6 +43,12 @@ for(const mode of modes){
   const bad={...getGroup('gba',3),incomplete106:true,sha106:''};
   ctx.bad=bad;
   assert.equal(vm.runInContext('scanCandidate53(bad).length',ctx),0);
+  for(const id of ids.slice(2)){
+    ctx.pending={...getGroup(id,3),sha106:undefined,incomplete106:true,headerVerified113:true};
+    assert.equal(vm.runInContext('scanCandidate53(pending).length',ctx),1);
+    ctx.pending.headerVerified113=false;
+    assert.equal(vm.runInContext('scanCandidate53(pending).length',ctx),0);
+  }
   ctx.prefs.automaticDiscovery57=true;ctx.category='gba';ctx.page='category';ctx.modal=null;
   vm.runInContext('autoCategory57()',ctx);
   const config=JSON.parse(requests.at(-1).config);

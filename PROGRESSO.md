@@ -1,5 +1,12 @@
 # Forja — Progresso e continuidade
 
+## 1.1.3 · Estabilidade do armazenamento
+
+- Os oito sistemas resolvem a pasta selecionada no volume original pelo acesso direto já autorizado. O acesso via seletor continua disponível para documentos. Nenhum cartão indisponível é trocado silenciosamente pelo armazenamento interno.
+- A varredura local lê as duas bibliotecas reconhecidas quando não há seleção. Se as duas estiverem em Documents, o usuário escolhe a pasta de dados antes de gravar. A organização verifica o destino antes de excluir qualquer original.
+- Falhas de perfis ou do registro de cópias deixam disponível o save direto verificado. Se ele não puder ser preparado, o app oferece explicitamente jogar com dados privados separados. Não desinstale nem limpe o app enquanto houver dados privados.
+- O diagnóstico da preparação registra a etapa e a cadeia de exceções com linhas de código, sem incluir nomes, endereços ou caminhos da biblioteca.
+
 ## 1.1.2 · Dados por jogo, biblioteca e capturas
 
 - A raiz padrão com acesso autorizado é `Documents/.Forja`. O Forja mantém a biblioteca selecionada e os vínculos de dados existentes. Novos dados ficam em fabricante, plataforma, `- Dados dos Jogos` e nome do jogo. A cópia legível dos controles fica em `Controles/forja-controles.json`. A restauração usa o índice verificado de `Confs`.

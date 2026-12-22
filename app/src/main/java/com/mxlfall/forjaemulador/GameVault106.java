@@ -54,9 +54,19 @@ final class GameVault106 {
         for(File f:dirs){
             check(stop);
             if(!LocalGameDiscovery121.safe(f)||!f.isDirectory())continue;
-            File binding=VnLaunchSource.within(f,"Confs/identidade.json");
-            if(!binding.exists())continue;
-            JSONObject b=read(binding);
+            JSONObject b;
+            try{
+                File binding=VnLaunchSource.within(f,"Confs/identidade.json");
+                if(!binding.exists())continue;
+                b=read(binding);
+            }catch(IOException|JSONException broken){
+                // One damaged game's index must not disable the entire console.
+                // Never reclaim that directory as a blank save set.
+                if(f.equals(preferred)||f.getName().equalsIgnoreCase(this.displayName)
+                        ||f.getName().endsWith("-"+sha.substring(0,12)))
+                    throw new IOException("Identidade de jogo ilegível",broken);
+                continue;
+            }
             if(sys.equals(b.optString("system"))&&sha.equals(b.optString("sha256"))){
                 if(match!=null&&!match.equals(f))throw new IOException("Identidade ambígua");
                 match=f;
@@ -455,21 +465,42 @@ final class GameVault106 {
         File marker=directMarker110();
         if(!marker.exists())write(marker,new JSONObject().put("sha256",sha));
     }
-    void restore()throws Exception{
+    void restore()throws Exception{restore113(false);}
+    // First restore the engine's authoritative files. Secondary data is retried
+    // independently on the next launch, without replacing its backup meanwhile.
+    Exception restoreForLaunch113()throws Exception{return restore113(true);}
+    private Exception restore113(boolean launching)throws Exception{
         seedDirect110();
         JSONObject doc=restoreManifest108(false);
-        if(doc.length()==0){aliasProfiles();markDirect110();return;}
+        if(doc.length()==0){
+            markDirect110();
+            try{aliasProfiles();}catch(Exception e){if(!launching)throw e;return e;}
+            return null;
+        }
+        Exception deferred=null;
         JSONArray list=doc.getJSONArray("files");
         for(Map.Entry<String,File> root:roots.entrySet()){
             String scope=root.getKey();File target=root.getValue();
-            if(sys.equals("vn")&&scope.equals("pc")&&occupied108(scope,target)){
-                for(String engine:new String[]{"RenPy7","RenPy8"})restoreScope108(list,scope,child(target,engine),engine+"/");
-            }else restoreScope108(list,scope,target,"");
+            try{
+                if(sys.equals("vn")&&scope.equals("pc")&&occupied108(scope,target)){
+                    for(String engine:new String[]{"RenPy7","RenPy8"})restoreScope108(list,scope,child(target,engine),engine+"/");
+                }else restoreScope108(list,scope,target,"");
+            }catch(Exception ex){
+                if(!launching||ex instanceof InterruptedIOException||scope.equals("pc")||scope.equals("cart"))throw ex;
+                deferred=ex;
+            }
         }
         // Restore preferences only after file restoration has completed.
         JSONObject settings=doc.optJSONObject("controls");
-        if(settings!=null)preferences(settings,true);
-        aliasProfiles();markDirect110();
+        markDirect110();
+        try{
+            if(settings!=null)preferences(settings,true);
+            aliasProfiles();
+        }catch(Exception ex){
+            if(!launching||ex instanceof InterruptedIOException)throw ex;
+            deferred=ex;
+        }
+        return deferred;
     }
     /** Report the contents of the protected external copy separately from
      * the loose files that the user may choose to import. */

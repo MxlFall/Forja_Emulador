@@ -2092,7 +2092,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       const entry=files.find(f=>f.path===info.entry)||files.find(f=>/index\.html$|game\.exe$|rpg_rt\.exe$/i.test(f.path))||files[0];
       return [build(entry,group.dir?group.name:entry.name.replace(/\.[^.]+$/,''),group.uri,info.engine,info.evidence)];
     }
-    if(group.incomplete106&&['nes','snes','n64','gb','gbc','gba'].includes(sys.id))return [];
+    if(group.incomplete106&&['nes','snes','n64','gb','gbc','gba'].includes(sys.id)&&!(group.nativeValidated121&&group.headerVerified113))return [];
     let matches=files.filter(f=>sys.ext.includes(ext(f))&&!['zip','rar','7z','tar','gz','xapk','apks'].includes(ext(f)));
     // A CUE/GDI descriptor takes precedence over its disc tracks.
     if(matches.some(f=>['cue','gdi'].includes(ext(f))))matches=matches.filter(f=>['cue','gdi'].includes(ext(f)));
@@ -2160,8 +2160,11 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(document.hidden||modal||!autoPage57()){autoGlobal57=0;autoLast57.clear();return}
       const candidates=[];
       for(const group of data.groups||[]){
-        if(!group.nativeValidated121||group.archive||group.incomplete106)continue;
-        if(automatic==='pc'?!['vn','rpgm'].includes(group.system):group.system!==automatic||!group.sha106)continue;
+        if(!group.nativeValidated121||group.archive)continue;
+        if(automatic!=='all'&&group.system!==automatic)continue;
+        if(autoConsoles111.includes(group.system)){
+          if(!group.sha106&&!group.headerVerified113)continue;
+        }else if(!['vn','rpgm'].includes(group.system)||group.incomplete106)continue;
         candidates.push(...scanCandidate53(group));
       }
       const {added}=planNativeLibrary54(games,candidates,true);
@@ -2208,6 +2211,8 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(n||u){act('nativeScanImport53');if(scanPartial53)toast('Busca parcial. Alguns locais não puderam ser lidos.');}
       else{modal=null;render();toast(addedDuringScan108?addedDuringScan108+' jogo(s) adicionado(s) durante a busca'+(scanPartial53?' parcial.':'.'):scanPartial53?'Nenhum jogo novo nesta busca parcial.':'Nenhum jogo novo encontrado.');}
       const notices=[];
+      const incomplete=scanGroups87.filter(g=>g.incomplete106&&g.headerVerified113).length;
+      if(incomplete)notices.push(incomplete+' ROM(s) com identificação pendente. O conteúdo será conferido ao abrir.');
       if(data.otherArchives)notices.push(data.otherArchives+' compactado(s) sem leitura. Extraia os jogos ou autorize a pasta do Forja e coloque ZIP, 7z ou RAR na pasta do console.');
       if(data.invalidRoms)notices.push(data.invalidRoms+' ROM(s) com cabeçalho ou tamanho inválido.');
       if(notices.length)setTimeout(()=>toast(notices.join(' ')),1200);
@@ -2448,13 +2453,13 @@ if(typeof window.ForjaFolders!=='undefined'){
     autoTimer57=null;
     if(prefs['automaticDiscovery57']!==true||!autoPage57()||modal||document.hidden||scanRequest53||scanPending108||sourceRequest56||nativeWriting52||nativeDataRequest55||extractRequest61||copyRequest62||recoverRequest65||storageRequest89||generalBusy78||generalRequest67)return;
     const now=Date.now();
-    const consoleId=page==='category'&&autoConsoles111.includes(category)?category:'';
-    const targets=systems.filter(s=>(consoleId?s.id===consoleId:['vn','rpgm'].includes(s.id))&&autoDue57(autoLast57.get(s.id),consoleId?0:autoGlobal57,now));
+    const consoleId=page==='category'?category:'';
+    const targets=systems.filter(s=>(consoleId?s.id===consoleId:['vn','rpgm',...autoConsoles111].includes(s.id))&&autoDue57(autoLast57.get(s.id),consoleId?0:autoGlobal57,now));
     if(!targets.length)return;
     const config=targets.map(s=>({id:s.id,brand:s.brand,folder:safeName21(s.name),ext:s.ext,automatic:true}));
     for(const s of targets)autoLast57.set(s.id,now);
     if(!consoleId)autoGlobal57=now;
-    autoTarget57=consoleId||'pc';
+    autoTarget57=consoleId||'all';
     scanRequest53=String(++nativeSerial51);
     try{armScan107(scanRequest53);window.ForjaFolders.scanGames(JSON.stringify(config),scanRequest53)}catch(e){stopScan107()}
   }
@@ -4343,7 +4348,7 @@ if(window.ForjaFolders){
     if(data.error){dlg10(g.system.toUpperCase(),note10(data.error),data.extract?'<button data-act="dismiss">Cancelar</button><button data-act="nativeExtract61">Extrair compactado</button>':undefined);return}
     const request=String(Date.now())+String(++serial);
     pending={request,id:g.id};modal={type:'gameLoading',request};render();
-    try{window.ForjaFolders.launchRetro105(JSON.stringify({...data,sha106:g.sha106,name:g.name,slots,brand:'Nintendo',console:safeName21(systems.find(s=>s.id===g.system).name)}),request)}
+    try{window.ForjaFolders.launchRetro105(JSON.stringify({...data,sha106:g.sha106||undefined,name:g.name,slots,brand:'Nintendo',console:safeName21(systems.find(s=>s.id===g.system).name)}),request)}
     catch(e){window.ForjaRetroResult105(request,false,'Motor indisponível nesta instalação.')}
   }
   startGame=function(){

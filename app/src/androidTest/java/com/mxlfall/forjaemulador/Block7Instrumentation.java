@@ -264,8 +264,8 @@ public final class Block7Instrumentation extends Instrumentation {
         Bundle result=new Bundle();
         try{
             Context context=getTargetContext();
-            if("seed".equals(reinstall112)||"verify".equals(reinstall112)){
-                Reinstall112.run(context,"seed".equals(reinstall112));
+            if("seed".equals(reinstall112)||"verify".equals(reinstall112)||"upgrade".equals(reinstall112)){
+                Reinstall112.run(context,"seed".equals(reinstall112),"upgrade".equals(reinstall112));
                 result.putString("forja_reinstall","PASS");
                 finish(Activity.RESULT_OK,result);
                 return;
