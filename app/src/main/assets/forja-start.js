@@ -4734,11 +4734,10 @@ renderModal=function(){
 const rootAct109=act,rootBack109=back;
 act=function(a){if(!rootMigrationBusy109)return rootAct109.apply(this,arguments)};
 back=function(){if(!rootMigrationBusy109)return rootBack109.apply(this,arguments)};
-loadAssets29();
-initCovers38();
 // A bounded, keyed window of cards. Native cover and metadata replies never rebuild
 // the scroll container. Fixed row height is derived from the existing CSS grid.
 let virtual117=null,virtualRefresh117=0,lastScroll117=0;
+document.addEventListener('scroll',e=>{if(e.target?.closest?.('#app>main'))lastScroll117=Date.now()},true);
 function scheduleLibrary117(){
   clearTimeout(virtualRefresh117);
   virtualRefresh117=setTimeout(()=>{
@@ -4767,7 +4766,7 @@ function windowRange117(count,columns,step,scroll,height){
 }
 const fullList117=listGames;
 listGames=function(gs){
-  if(selectionActive43()||tv15()||gs.length<=80)return fullList117(gs);
+  if(selectionActive43()||tv15()||focusMode15||gs.length<=80)return fullList117(gs);
   const rows=gs.filter(g=>g.name.toLowerCase().includes(search.toLowerCase()));sortGames17(rows);
   if(rows.length<=80)return fullList117(gs);
   virtual117={rows,nodes:new Map()};
@@ -4826,6 +4825,8 @@ render=function(){
   render117();attachVirtual117(offset);
 };
 
+loadAssets29();
+initCovers38();
 render();
 }catch(e){console.error('Forja initialization:',e);const n=document.querySelector('#startup-status');if(n)n.textContent='Falha ao iniciar: '+e.message;else{const x=document.createElement('div');x.style.padding='16px';x.textContent='Falha ao iniciar: '+e.message;document.body.appendChild(x)}}
 })();
