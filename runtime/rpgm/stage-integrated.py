@@ -431,6 +431,9 @@ def stage(out,rgss):
     src=replace(src,"            if(bitmap==null){\n                File current=VirtualButtons.current(this);\n                if(current!=null){File f=new File(current,entry);if(f.isFile()&&f.getAbsoluteFile().equals(f.getCanonicalFile()))bitmap=android.graphics.BitmapFactory.decodeFile(f.getPath());}\n            }\n",'')
     if 'VirtualButtons.' in src:raise RuntimeError('Unexpected legacy button loader reference')
     src=replace(src,'        setGameControls(false);\n','        setGameControls(getIntent().getBooleanExtra("forja_show_controls",false));\n') if src.count('        setGameControls(false);\n')==1 else replace(src,'        setGameControls(false);','        setGameControls(getIntent().getBooleanExtra("forja_show_controls",false));')
+    src=replace(src,'}else inputState.replace(prefix+id,commandsFor(controlId));','''}else if("advance".equals(value)){
+                        touchTimed.start(prefix,new int[][]{commandsFor(controlId)},new int[]{65},new int[]{0});
+                    }else inputState.replace(prefix+id,commandsFor(controlId));''')
     src=modern_menu(src)
     src=replace(src,'        super.onDestroy();','        RenPyGames.closeLease();\n        super.onDestroy();')
     shutil.copy2(HERE.parent/"translation/RpgModernTranslations.java",java/"RpgModernTranslations.java")

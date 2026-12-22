@@ -12,7 +12,7 @@ vn = Path(__file__).resolve().parents[1] / "runtime/vn"
 controls = runpy.run_path(str(vn / "port_controls.py"))["controls"]
 events = []
 sys.modules["pygame_sdl2"] = SimpleNamespace(
-    K_RETURN=66, K_PAGEUP=111, K_LCTRL=54, K_ESCAPE=52,
+    K_RETURN=66, K_PAGEUP=111, K_SPACE=32, K_ESCAPE=52,
     K_UP=19, K_DOWN=20, K_LEFT=21, K_RIGHT=22, KMOD_LCTRL=64,
     KEYDOWN=1, KEYUP=0,
     event=SimpleNamespace(post=events.append, Event=lambda kind, **kw: (kind, kw["key"], kw["mod"])),
@@ -56,8 +56,9 @@ for engine in ("7", "8"):
         events.clear()
         poll()
         send(2, [54, 66], [[1, 54, True], [2, 66, True]])
+        assert events == [(1, 32, 0), (0, 32, 0), (1, 66, 0)]
         send(4, [], [[3, 66, False], [4, 54, False]])
-        assert events == [(1, 54, 64), (1, 66, 64), (0, 66, 64), (0, 54, 0)]
+        assert events == [(1, 32, 0), (0, 32, 0), (1, 66, 0), (0, 66, 0)]
         events.clear()
         send(300, [19], [[299, 52, True], [300, 52, False]])
         send(301, [], [[301, 19, False]])
@@ -85,11 +86,14 @@ for engine in ("7", "8"):
                                         notify=notifications.append))
         exec(textwrap.dedent(src[end:src.index("init python:", end)]), ns)
         command = Path(folder, "slot.cmd")
-        for expected in (True, False, True):
+        advances = []
+        ns["QueueEvent"] = lambda name: lambda: advances.append(name)
+        for expected in (1, 2, 3):
             command.write_text("advance")
             ns["_forja_poll_bridge"]()
             ns["_forja_poll_toggle_state"]()
-            assert json.loads(toggle.read_text()) == {"skipping": expected}
+            assert advances == ["dismiss"] * expected
+            assert json.loads(toggle.read_text()) == {"skipping": False}
         skipping[0] = False  # Ren'Py itself may stop on an unread line/choice.
         ns["_forja_poll_toggle_state"]()
         assert json.loads(toggle.read_text()) == {"skipping": False}

@@ -70,6 +70,12 @@ public final class HandheldTest {
                 int pcm=0;
                 for(int i=0;i<12;i++)pcm+=RetroNative.run(0,samples,size);
                 int pixel=screen.getInt(0);
+                if(!advance){
+                    int peak=0;
+                    for(int i=0;i<160*144*4;i+=4)
+                        for(int channel=0;channel<3;channel++)peak=Math.max(peak,screen.get(i+channel)&255);
+                    check(peak>128,sys+" bright test background too dark: "+peak);
+                }
                 byte[] ram=RetroNative.get(0);
                 System.out.println(sys+" AV "+Arrays.toString(av)+" size "+Arrays.toString(size)+" PCM "+pcm+" RAM "+(ram==null?0:ram.length));
                 check(size[0]==(advance?240:160)&&size[1]==(advance?160:144)&&pcm>0&&av[1]>=8000&&av[1]<=96000,sys+" AV");

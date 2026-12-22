@@ -372,8 +372,8 @@ public final class ForjaFolders {
     }
     private JSONObject readVaultCovers109(GameVault106 v)throws Exception{
         JSONObject covers=new JSONObject();
-        for(String ratio:new String[]{"1x1","3x4","4x3"}){
-            File[] candidates=v.covers.listFiles((dir,name)->name.matches("(?i)(?:capa_)?"+ratio+"\\.(png|jpe?g|webp)"));
+        for(String ratio:new String[]{"capa","1x1","3x4","4x3"}){
+            File[] candidates=v.covers.listFiles((dir,name)->name.matches("(?i)"+("capa".equals(ratio)?"":"(?:capa_)?")+ratio+"\\.(png|jpe?g|webp)"));
             if(candidates==null)throw new IOException("Pasta Capas inacessível");
             Arrays.sort(candidates,Comparator.comparingLong(File::lastModified).reversed().thenComparing(File::getName));
             for(File candidate:candidates){
@@ -593,7 +593,7 @@ public final class ForjaFolders {
         worker.execute(()->{
             boolean ok=false;
             try{
-                if(json.length()>65536||encoded.length()>28000000||!shape.matches("1x1|3x4|4x3"))throw new IOException();
+                if(json.length()>65536||encoded.length()>28000000||!shape.matches("capa|1x1|3x4|4x3"))throw new IOException();
                 GameVault106 v=vault106(new JSONObject(json));
                 byte[] bytes=android.util.Base64.decode(encoded,android.util.Base64.NO_WRAP);
                 LocalGameCover.saveShape112(v.covers,shape,bytes);
@@ -610,9 +610,9 @@ public final class ForjaFolders {
             boolean ok=false;
             List<File[]> moved=new ArrayList<>();
             try{
-                if(json==null||json.length()>65536||!shape.matches("1x1|3x4|4x3"))throw new IOException();
+                if(json==null||json.length()>65536||!shape.matches("capa|1x1|3x4|4x3"))throw new IOException();
                 GameVault106 v=vault106(new JSONObject(json));
-                File[] candidates=v.covers.listFiles((dir,name)->name.matches("(?i)(?:capa_)?"+shape+"\\.(png|jpe?g|webp)"));
+                File[] candidates=v.covers.listFiles((dir,name)->name.matches("(?i)"+("capa".equals(shape)?"":"(?:capa_)?")+shape+"\\.(png|jpe?g|webp)"));
                 if(candidates==null)throw new IOException();
                 for(File file:candidates){
                     if(!LocalGameDiscovery121.safe(file)||!file.isFile())throw new IOException();
@@ -3538,14 +3538,14 @@ public final class ForjaFolders {
                 ScanLimit limit=new ScanLimit();int duplicates=0,skipped=0;
                 for(ScanEntry row:scanChildren(tree,parent,limit)){
                     String n=row.name.toLowerCase(java.util.Locale.ROOT);
-                    if(row.directory()||!n.matches("(?:capa_)?(1x1|3x4|4x3)\\.(png|jpe?g|webp)"))continue;
-                    String shape=n.startsWith("capa_")?n.substring(5,8):n.substring(0,3);ScanEntry old=chosen.get(shape);
+                    if(row.directory()||!n.matches("(?:capa|(?:capa_)?(1x1|3x4|4x3))\\.(png|jpe?g|webp)"))continue;
+                    String shape=n.startsWith("capa.")?"capa":n.startsWith("capa_")?n.substring(5,8):n.substring(0,3);ScanEntry old=chosen.get(shape);
                     if(old!=null){duplicates++;if(row.modified<old.modified||row.modified==old.modified&&row.name.compareTo(old.name)>=0)continue;}
                     chosen.put(shape,row);
                 }
                 if(limit.partial)throw new java.io.IOException();
                 JSONArray covers=new JSONArray();
-                for(String shape:new String[]{"1x1","3x4","4x3"}){
+                for(String shape:new String[]{"capa","1x1","3x4","4x3"}){
                     ScanEntry row=chosen.get(shape);if(row==null)continue;
                     try{covers.put(coverPreview(tree,row,shape));}catch(Exception ex){skipped++;}
                 }

@@ -334,6 +334,9 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'local');
   ctx.coverRecords38.g1x1.external108=true;
   assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'square');
+  ctx.external106.set('g',{capa:'general','1x1':'specific'});
+  for(const shape of ['1x1','3x4','4x3'])
+    assert.equal(ctx.coverSrc38({id:'g',cover:'original'},shape),shape==='1x1'?'specific':'general');
   ctx.external106.set('g',{});
   assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'original');
   console.log('Capas: proporções independentes, fallback original, seleção local e remoção externa.');
@@ -475,6 +478,7 @@ assert.ok(coverStart66>=0&&coverEnd66>coverStart66);
 const covers66=vm.runInNewContext(source.slice(coverStart66,coverEnd66)+';coverImportPlan66');
 const g66={id:'game',system:'n64'},c66={shape:'3x4',ext:'jpg',width:300,height:400,base64:'YQ=='};
 assert.equal(covers66(g66,g66,[c66]).length,1);
+assert.equal(covers66(g66,g66,['capa','1x1','3x4','4x3'].map(shape=>({...c66,shape}))).length,4);
 assert.equal(covers66(g66,g66,[c66,c66]).length,1);
 assert.equal(covers66(g66,{id:'other',system:'n64'},[c66]).length,0);
 assert.equal(covers66(g66,g66,[{...c66,shape:'other'},{...c66,width:900},{...c66,ext:'svg'}]).length,0);

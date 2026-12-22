@@ -95,7 +95,7 @@ final class LocalGameCover {
         }
     }
     static void saveShape112(File covers,String shape,byte[] bytes)throws IOException{
-        if(!shape.matches("1x1|3x4|4x3")||bytes.length>20*1024*1024)throw new IOException("Capa inválida");
+        if(!shape.matches("capa|1x1|3x4|4x3")||bytes.length>20*1024*1024)throw new IOException("Capa inválida");
         BitmapFactory.Options opts=new BitmapFactory.Options();
         opts.inJustDecodeBounds=true;
         BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);

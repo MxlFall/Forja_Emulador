@@ -7,7 +7,8 @@ FLAGS := $(INCFLAGS) $(COREDEFINES) -DPSS_STYLE=1
 else ifeq ($(CORE),gb)
 CORE_DIR := $(SRC)/libgambatte/src
 include $(SRC)/Makefile.common
-FLAGS := $(INCFLAGS) -D__LIBRETRO__ -DHAVE_STRINGS_H
+# Gambatte packs 5-bit channels in its XRGB8888 path. Use upstream RGB565.
+FLAGS := $(INCFLAGS) -D__LIBRETRO__ -DHAVE_STRINGS_H -DVIDEO_RGB565
 else ifeq ($(CORE),gba)
 CORE_DIR := $(SRC)
 FRONTEND_SUPPORTS_RGB565 = 1

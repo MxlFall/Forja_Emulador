@@ -10,7 +10,7 @@
                 import pygame_sdl2 as pygame
                 with open(_forja_keys_path, "r") as stream:
                     data = _forja_json.loads(stream.read(16384))
-                keys = {66:pygame.K_RETURN,111:pygame.K_PAGEUP,54:pygame.K_LCTRL,52:pygame.K_ESCAPE,
+                keys = {66:pygame.K_RETURN,111:pygame.K_PAGEUP,54:pygame.K_SPACE,52:pygame.K_ESCAPE,
                         19:pygame.K_UP,20:pygame.K_DOWN,21:pygame.K_LEFT,22:pygame.K_RIGHT}
                 latest = int(data["sequence"])
                 desired = set(int(x) for x in data["held"])
@@ -39,7 +39,13 @@
                         if code not in _state["held"]:
                             return
                         _state["held"].discard(code)
-                    mods = pygame.KMOD_LCTRL if 54 in _state["held"] else 0
+                    # Advance is one complete dismiss, even if physical UP is delayed.
+                    if code == 54:
+                        if down:
+                            for kind in (pygame.KEYDOWN, pygame.KEYUP):
+                                pygame.event.post(pygame.event.Event(kind, key=keys[code], unicode=u"", mod=0, repeat=False, scancode=0))
+                        return
+                    mods = 0
                     pygame.event.post(pygame.event.Event(pygame.KEYDOWN if down else pygame.KEYUP,
                         key=keys[code], unicode=u"", mod=mods, repeat=False, scancode=0))
                 if contiguous:
