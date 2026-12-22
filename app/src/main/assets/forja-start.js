@@ -1541,7 +1541,16 @@ function size106(g){
   return (g.archiveMember60?unit(g.size)+' (pacote) · '+archiveSize:unit(g.size))+
     (g.region106?' · '+esc(g.region106):'')+(g.revision106!=null?' · Revisão '+esc(g.revision106):'');
 }
-const external106=new Map(),nativeOriginal38=new Map();
+const external106=new Map(),nativeOriginal38=new Map(),externalKnown117=new Map();
+function putExternal117(id,covers){
+  external106.delete(id);external106.set(id,covers);
+  externalKnown117.set(id,Object.keys(covers||{}).length>0);
+  // External originals are thumbnails encoded in Base64. Do not retain entire
+  // libraries of them in JS memory; the game vault remains authoritative.
+  while(external106.size>128)external106.delete(external106.keys().next().value);
+}
+function externalExists117(g){return externalKnown117.get(g.id)===true||Number(g.libraryData109?.coverFiles)>0}
+
 function originalKey38(g){return JSON.stringify([g.id,g.sha106||'',g.sourceUri53||''])}
 function customCover38(g,shape){
   const key=coverKey38(g.id,shape),record=coverRecords38[key],local=coverUrls38[key]||'',external=external106.get(g.id);
@@ -1579,7 +1588,7 @@ async function removeCover38(shape){let g=games.find(x=>x.id===editGame10);if(!g
   if(!ok){toast('Não foi possível arquivar a capa na pasta. Nenhuma remoção local aplicada.');return;}
 }
 let next={...coverRecords38};delete next[coverKey38(g.id,shape)];await storeCovers38(next);
-const external={...external106.get(g.id)};delete external[shape];external106.set(g.id,external);
+const external={...external106.get(g.id)};delete external[shape];putExternal117(g.id,external);
 if(g.sha106&&window.refreshExternal108)window.refreshExternal108(g);
 updateCoverEditor38(g);toast('Capa personalizada removida; imagens arquivadas preservadas')}catch(e){toast(e.message||'Não foi possível remover')}}
 function coverFileShape38(name){if(/^capa\.(png|jpe?g|webp)$/i.test(name))return "capa";let m=/^(?:capa_)?(1x1|3x4|4x3)\.(png|jpe?g|webp)$/i.exec(name);return m?m[1].toLowerCase():''}
@@ -1837,7 +1846,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   window.ForjaNativeFolderChanged=function(error){
     if(error&&page!=='browser')toast(error);
     nativeFolderError51=error||'';
-    if(!error){if(scanRequest53||scanPending108)stopScan107();cursor106=0;for(const g of games){delete g.libraryData109;delete g.backup109;}previousSave59();libraryDirtyCovers109.clear();external106.clear();nativeOriginal38.clear();ready106.clear();syncQueue108.clear();if(backupTransfer90)abortBackupTransfer90();extractQueue82=[];scanGroups87=[];scanRetry87=[];scanOnly87=null;resetNative51();generalRequest67='';generalPending67=null;generalVersions76=[];generalAuto78=null;backupAutoWrite78({enabled:false});coverRequest66='';coverExpected66=null;restoreRequest58='';restoreGame58=null;restoreConfig58=null;gameVersions77=[];scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoLast57.clear();autoGlobal57=0;scheduleAuto57();sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
+    if(!error){if(scanRequest53||scanPending108)stopScan107();cursor106=0;for(const g of games){delete g.libraryData109;delete g.backup109;}previousSave59();libraryDirtyCovers109.clear();external106.clear();externalKnown117.clear();nativeOriginal38.clear();ready106.clear();syncQueue108.clear();if(backupTransfer90)abortBackupTransfer90();extractQueue82=[];scanGroups87=[];scanRetry87=[];scanOnly87=null;resetNative51();generalRequest67='';generalPending67=null;generalVersions76=[];generalAuto78=null;backupAutoWrite78({enabled:false});coverRequest66='';coverExpected66=null;restoreRequest58='';restoreGame58=null;restoreConfig58=null;gameVersions77=[];scanRequest53='';scanCandidates53=[];scanUpdates54=[];autoTarget57='';autoLast57.clear();autoGlobal57=0;scheduleAuto57();sourceRequest56='';sourcePending56.clear();sourceStatus56.clear();sourceLast56=0;sourceOffset56=0;setTimeout(refreshSources56,500);}
     if(page==='browser')render();
   };
   currentFolder21=function(){
@@ -2489,9 +2498,9 @@ if(typeof window.ForjaFolders!=='undefined'){
       const info={sha:g.sha106,origin:b.origin,checked:Date.now(),candidates:count('candidates'),foreign:count('foreign'),invalid:count('invalid'),coverFiles:count('coverFiles'),partial:!!data.partial};
       g.libraryData109=info;const backup=normalizeBackup109(data.backup,g.sha106||'');if(backup)g.backup109=backup;b.inspected++;b.saves+=info.candidates;b.foreign+=info.foreign;b.invalid+=info.invalid;b.covers+=info.coverFiles;if(info.partial)b.partial++;
       if(data.covers&&typeof data.covers==='object'&&!Array.isArray(data.covers)){
-        external106.set(g.id,data.covers);libraryDirtyCovers109.delete(g.id);
+        putExternal117(g.id,data.covers);libraryDirtyCovers109.delete(g.id);
       }else if(!info.partial){
-        external106.set(g.id,{});if(info.coverFiles)libraryDirtyCovers109.add(g.id);else libraryDirtyCovers109.delete(g.id);
+        putExternal117(g.id,{});if(info.coverFiles)libraryDirtyCovers109.add(g.id);else libraryDirtyCovers109.delete(g.id);
       }
     }
     b.done++;if(b.done%32===0)previousSave59();b.target=null;b.stage='next';
@@ -2610,7 +2619,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(!b||pendingCover||(document.hidden||window.forjaInactive117))return;
     while(b.done<b.list.length){
       const g=b.list[b.done++];
-      if(!games.includes(g)||coverValid(g.cover)||customCover38(g,'capa')||customCover38(g,shape38())||nativeOriginal38.get(originalKey38(g))||external106.get(g.id)?.original)continue;
+      if(!games.includes(g)||coverValid(g.cover)||customCover38(g,'capa')||customCover38(g,shape38())||nativeOriginal38.get(originalKey38(g))||external106.get(g.id)?.original||externalExists117(g))continue;
       requestArt109(g,null,'batch');return;
     }
     batch109=null;
@@ -2633,7 +2642,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     for(const [node,g] of visibleCovers){
       visibleCovers.delete(node);
       if(!node.isConnected)continue;
-      if(libraryDirtyCovers109.has(g.id)){sync106(g,true);continue;}
+      if(libraryDirtyCovers109.has(g.id)||!external106.has(g.id)&&externalExists117(g)){sync106(g,true);continue;}
       if(coverValid(g.cover))continue;
       const key=originalKey38(g);
       const restored=external106.get(g.id)?.original;
@@ -2684,7 +2693,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     const byId=new Map(games.map(g=>[g.id,g]));
     for(const node of rows){
       const g=byId.get(node.dataset.act.slice('continue38:'.length));
-      if(!g?.sourceUri53||(!libraryDirtyCovers109.has(g.id)&&((!console109(g)&&(g.archiveMember60&&!g.extractedRoot61||!['vn','rpgm'].includes(g.system)))||coverValid(g.cover)||customCover38(g,'capa')||customCover38(g,shape38()))))continue;
+      if(!g?.sourceUri53||(!libraryDirtyCovers109.has(g.id)&&!(!external106.has(g.id)&&externalExists117(g))&&((!console109(g)&&(g.archiveMember60&&!g.extractedRoot61||!['vn','rpgm'].includes(g.system)))||coverValid(g.cover)||customCover38(g,'capa')||customCover38(g,shape38()))))continue;
       node.previewGame=g;localObserver.observe(node);
     }
   }
@@ -2694,7 +2703,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   const beforeRenderNative57=render;
   // BEGIN manager116
   function protected116(g){
-    return !!(bestCover38(g)||coverSlots38.some(([s])=>exactCover38(g,s)||customCover38(g,s)));
+    return !!(bestCover38(g)||(typeof externalExists117==='function'&&externalExists117(g))||coverSlots38.some(([s])=>exactCover38(g,s)||customCover38(g,s)));
   }
   function folderMatch116(g,map){
     for(const title of [String(g.archiveMember60||g.filename||'').split(/[\\/]/).pop().replace(/\.[^.]+$/,''),g.name]){
@@ -2858,7 +2867,7 @@ if(typeof window.ForjaFolders!=='undefined'){
           if(batch&&g.sha106&&!written){storage++;throw Error()}
           rec.external108=written;
           await storeCovers38({...coverRecords38,[coverKey38(g.id,'capa')]:rec});
-          if(written)external106.set(g.id,{...external106.get(g.id),capa:url});else local++;
+          if(written)putExternal117(g.id,{...external106.get(g.id),capa:url});else local++;
           r.checked=false;saved++;dirty=true;
         }catch(e){skip++}
       }
@@ -3086,7 +3095,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(!g)return;
     const dirty=libraryDirtyCovers109.delete(id);
     const changed=dirty||JSON.stringify(covers)!==JSON.stringify(external106.get(id)||{});
-    external106.set(id,covers);
+    putExternal117(id,covers);
     if(!refresh&&!ready106.has(id)){
       saved=saved&&typeof saved==='object'?saved:{};
       const c=validateRestore58(saved,{id:saved.gameId,system:g.system});

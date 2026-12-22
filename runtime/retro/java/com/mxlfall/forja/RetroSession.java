@@ -69,7 +69,7 @@ final class RetroSession {
     private long metricStart108,coreNanos108,drawNanos108,audioNanos108;
     private int metricFrames108,metricDraws108,metricCopies108;
     private int audioUnderrunsStart108;
-    private boolean opened,ready,running;
+    private boolean opened,ready,running,pspBooted117;
     private final File cart;
     private final String system;
     private final boolean n64,gb,gba,psp;
@@ -153,8 +153,10 @@ final class RetroSession {
                 }
                 report+=String.format(Locale.ROOT," %s %.3f FPS %.0f Hz",av[3]==1?"PAL":"NTSC",av[0],av[1]);
                 ForjaDiagnostics116.record(host,system,report+" • "+RetroNative.renderer117()+" • latência "+audioMs117+"ms • apresentação leve "+light+" • filtro "+smooth);
-                for(int i=0;i<(psp?600:n64?360:system.equals("ps1")?180:12)&&frame==null;i++)advance(false);
-                if(frame==null)throw new IOException("Sem vídeo");
+                for(int i=0;i<(psp?600:n64?360:system.equals("ps1")?180:12)&&(frame==null||psp&&!pspBooted117);i++){
+                    advance(false);if(psp&&!pspBooted117)Thread.sleep(5);
+                }
+                if(frame==null||psp&&!pspBooted117)throw new IOException("Sem vídeo");
                 ready=true;
                 try{
                     if(!host.getIntent().getBooleanExtra("slots",false)&&saves.resume())advance(false);
@@ -275,6 +277,7 @@ final class RetroSession {
         long coreStart=System.nanoTime();
         if(system.equals("ps1"))pollPads(now);
         int samples=RetroNative.run(buttons,audio,size);
+        if(psp&&!pspBooted117)pspBooted117=RetroNative.pspBooted117();
         updateAv();
         if(stream)coreNanos108+=System.nanoTime()-coreStart;
         if(size[2]==1&&size[0]>0&&size[1]>0){

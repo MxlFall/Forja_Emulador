@@ -605,6 +605,7 @@ public final class ForjaFolders {
                 LocalGameCover.saveShape112(v.covers,shape,bytes);
                 ok=true;
             }catch(Exception ignored){}
+            if(!ok)ForjaDiagnostics116.record(activity,"library","Gravação de capa recusada ou não confirmada");
             evaluate("window.ForjaCover106 && window.ForjaCover106("+JSONObject.quote(request)+","+ok+")");
         });
     }
@@ -635,6 +636,7 @@ public final class ForjaFolders {
                     try{publish(pair[1],pair[0],false);}catch(Exception ignored){}
                 }
             }
+            if(!ok)ForjaDiagnostics116.record(activity,"library","Gravação de capa recusada ou não confirmada");
             evaluate("window.ForjaCover106 && window.ForjaCover106("+JSONObject.quote(request)+","+ok+")");
         });
     }
@@ -1802,6 +1804,7 @@ public final class ForjaFolders {
         synchronized(this){if(scanJob107!=null&&scanJob107.request.equals(request))scanJob107=null;}
         // Keep large final library results off a single WebView IPC message.
         JSONArray groups=result.optJSONArray("groups");
+        if(result.has("error")||result.optBoolean("partial"))ForjaDiagnostics116.record(activity,"library","Busca "+(result.has("error")?"com falha":"parcial")+" • grupos "+(groups==null?0:groups.length()));
         if(groups!=null&&groups.length()>64){
             for(int i=0;i<groups.length();){
                 JSONArray chunk=new JSONArray();
@@ -3625,6 +3628,7 @@ public final class ForjaFolders {
             catch(java.net.UnknownHostException e){status="Falha de conexão";}
             catch(Exception e){status="Limite de requisições".equals(e.getMessage())?"Limite de requisições":"Falha de download ou leitura";}
             finally{if(tmp!=null)tmp.delete();}
+            if(result.isEmpty())ForjaDiagnostics116.record(activity,"library","Consulta de capa: "+status);
             try{reply116(id,new JSONObject().put("image",result).put("status",result.isEmpty()?status:"Encontrada"));}
             catch(Exception e){reply116(id,"");}
         });
@@ -3647,7 +3651,7 @@ public final class ForjaFolders {
                     image=ConsoleArt109.adjacent(resolveLocal121(Uri.parse(source),roots121()),system);
             }catch(Exception ignored){ /* SAF-only storage may not expose a sibling file. */ }
             try{if(!closed&&image.isEmpty())image=art109.preview(activity,system,index,online,refresh);}
-            catch(Exception unavailable){error=true;}
+            catch(Exception unavailable){error=true;ForjaDiagnostics116.record(activity,"library","Prévia "+system+": "+unavailable.getClass().getSimpleName());}
             if(!closed)evaluate("window.ForjaCoverPreview && window.ForjaCoverPreview("+JSONObject.quote(request)+","+JSONObject.quote(image)+","+error+")");
         });
     }

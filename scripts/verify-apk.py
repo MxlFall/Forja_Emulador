@@ -103,6 +103,9 @@ def main():
                 require(b"Permission is hereby granted" in apk.read(retro+key+"-libretro.txt"),"Licença da API ausente")
                 for name in row["notices"]:
                     require(apk.getinfo(retro+key+"-"+(name.replace("/","-") if key=="n64" else Path(name).name)+".txt").file_size>0,"Aviso de console ausente")
+            require(apk.getinfo("assets/ppsspp/PPSSPP/compat.ini").file_size>0,"Recursos PPSSPP ausentes")
+            require(apk.read("assets/covers-psp.txt")== (ROOT/"app/src/main/assets/covers-psp.txt").read_bytes(),"Catálogo PSP divergente")
+            require(not any(x.lower().endswith((".pbp",".iso",".cso")) for x in apk.namelist()),"Imagem de disco ou PBP inesperada no APK")
             for abi in required_abis:
                 added=0
                 for core in ("nes","snes","retro","n64","gb","gba","ps1","psp"):
@@ -110,7 +113,7 @@ def main():
                     data=apk.read(entry)
                     require(data[:4]==b"\x7fELF" and (b"retro_run" if core!="retro" else b"Java_com_mxlfall_forja_RetroNative_run") in data,"Símbolos ausentes: "+entry)
                     added+=apk.getinfo(entry).compress_size
-                print("NES+SNES+N64+GB+GBA+PS1",abi,added,"bytes")
+                print("NES+SNES+N64+GB+GBA+PS1+PSP",abi,added,"bytes; PSP:",apk.getinfo(f"lib/{abi}/libforja_psp.so").compress_size,"bytes")
             require(not any(x.lower().endswith((".sfc",".smc",".nes",".fds",".unf",".unif",".z64",".v64",".n64")) for x in apk.namelist()),"ROM inesperada")
             require("com.mxlfall.forja.RpgModernActivity" in manifest,"Activity RPG Maker MV/MZ ausente")
             require("com.hatkid.mkxpz.MainActivity" in manifest,"Activity RGSS ausente")

@@ -32,7 +32,7 @@ struct Session {
     unsigned second=0,rumble[4]={};
     std::string biosDir,systemDir;
     retro_disk_control_callback discs{};
-    bool psp=false,ps1=false,n64=false,gb=false,gba=false,videoRead=true,freshVideo=false;
+    bool psp=false,ps1=false,n64=false,gb=false,gba=false,videoRead=true,freshVideo=false,pspBooted117=false;
     void *lib=nullptr;
     bool init=false,loaded=false,stop=false;
     std::string folder,path;
@@ -140,6 +140,7 @@ void video(const void *data,unsigned w,unsigned h,size_t pitch){
     }
 }
 size_t batch(const int16_t *p,size_t n){
+    if(g->psp)g->pspBooted117=true;
     auto take=std::min(n,(8192-g->count)/2);
     if(take)memcpy(g->samples+g->count,p,take*4);
     g->count+=2*take;return take;
@@ -262,6 +263,7 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
             return error(e,"OpenGL ES 3.0 e framebuffer compatível necessários.");
     }
 }
+extern "C" JNIEXPORT jboolean JNI(pspBooted117)(JNIEnv*,jclass){return g&&g->pspBooted117;}
 extern "C" JNIEXPORT jstring JNI(renderer117)(JNIEnv *e,jclass){
     const char *renderer=g&&(g->n64||g->psp)?reinterpret_cast<const char*>(glGetString(GL_RENDERER)):nullptr;
     return e->NewStringUTF(renderer?renderer:"Renderização por CPU");
@@ -350,19 +352,35 @@ extern "C" JNIEXPORT jint JNI(probe)(JNIEnv*,jclass,jboolean counter){
 // borrows this buffer. Dispose it before returning to the frame loop.
 extern "C" JNIEXPORT jobject JNI(stateBuffer)(JNIEnv *e,jclass,jboolean capture){
     size_t size=bytes(2);
-    if(!size||size>(g->psp?128:24)*1024*1024||g->state)return nullptr;
+    if(!size||size>(g->psp?128:24)*1024*1024||g->state){if(g->psp)g->stop=true;return nullptr;}
     g->state.reset(new(std::nothrow) uint8_t[size]());
-    if(!g->state)return nullptr;
+    if(!g->state){if(g->psp)g->stop=true;return nullptr;}
     g->capacity=size;
-    if(capture&&!g->p_retro_serialize(g->state.get(),size))return nullptr;
+    if((capture||g->psp)&&!g->p_retro_serialize(g->state.get(),size))return nullptr;
     return e->NewDirectByteBuffer(g->state.get(),size);
 }
+// PPSSPP reports a rounded capacity that can differ across scenes.
+extern "C" JNIEXPORT jobject JNI(pspStateBuffer117)(JNIEnv *e,jclass,jint length){
+    if(!g||!g->psp||g->state||length<=0||length>128*1024*1024||length%(8*1024*1024))return nullptr;
+    g->state.reset(new(std::nothrow) uint8_t[length]());
+    if(!g->state)return nullptr;
+    g->capacity=length;
+    return e->NewDirectByteBuffer(g->state.get(),length);
+}
 extern "C" JNIEXPORT void JNI(applyState)(JNIEnv *e,jclass){
-    if(!g||!g->state||bytes(2)!=g->capacity)return error(e,"Estado sem dados.");
-    auto old=std::unique_ptr<uint8_t[]>(new(std::nothrow) uint8_t[g->capacity]());
-    if(!old||!g->p_retro_serialize(old.get(),g->capacity))return error(e,"Falha ao proteger o estado atual.");
+    if(!g||!g->state)return error(e,"Estado sem dados.");
+    size_t oldSize=bytes(2);
+    if(!oldSize||oldSize>(g->psp?128:24)*1024*1024||(!g->psp&&oldSize!=g->capacity)){
+        if(g->psp)g->stop=true;
+        return error(e,"Estado incompatível.");
+    }
+    auto old=std::unique_ptr<uint8_t[]>(new(std::nothrow) uint8_t[oldSize]());
+    if(!old||!g->p_retro_serialize(old.get(),oldSize)){
+        if(g->psp)g->stop=true;
+        return error(e,"Falha ao proteger o estado atual.");
+    }
     if(!g->p_retro_unserialize(g->state.get(),g->capacity)){
-        if(!g->p_retro_unserialize(old.get(),g->capacity)){
+        if(!g->p_retro_unserialize(old.get(),oldSize)){
             g->stop=true;
             e->ThrowNew(e->FindClass("java/lang/IllegalStateException"),"Falha ao recuperar o estado.");
         }else error(e,"Estado rejeitado.");

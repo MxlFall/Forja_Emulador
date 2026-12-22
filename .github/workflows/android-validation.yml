@@ -32,7 +32,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: forja-validation-${{ github.ref }}
+  # Keep the already-running initial PSP validation separate from the final candidate.
+  group: forja-validation-${{ github.ref }}${{ github.ref_name == 'forja/psp-117' && '-final' || '' }}
   cancel-in-progress: true
 
 jobs:

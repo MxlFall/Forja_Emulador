@@ -976,3 +976,15 @@ console.log('VN legacy runtime performance settings persistence validated');
   assert.equal(elig([{...base,originalRemoved83:true}]).length,0);
   console.log('1.1.7 • janela de 100, 1.000 e 5.000 jogos / exclusão elegível sem origem compartilhada');
 }
+
+{
+  const block=source.slice(source.indexOf('const external106=new Map()'),source.indexOf('function originalKey38'));
+  const c=vm.runInNewContext(block+';({external106,putExternal117,externalExists117})');
+  for(let i=0;i<5000;i++)c.putExternal117('game'+i,{capa:'image'+i});
+  assert.equal(c.external106.size,128);
+  assert.equal(c.external106.has('game0'),false);
+  assert.equal(c.externalExists117({id:'game0'}),true);
+  c.putExternal117('game0',{capa:'restored'});
+  assert.equal(c.external106.get('game0').capa,'restored');
+  console.log('1.1.7 • cache de 128 jogos sem perder informação sobre capas existentes');
+}
