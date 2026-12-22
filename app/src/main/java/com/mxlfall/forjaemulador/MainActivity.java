@@ -419,14 +419,14 @@ public class MainActivity extends Activity {
         if(web!=null)web.onResume();
         syncGamepadFocus();
         applyGameImmersion();
-        if(web!=null) web.evaluateJavascript("window.ForjaNativeResume56 && window.ForjaNativeResume56()",null);
+        if(web!=null) web.evaluateJavascript("window.ForjaForeground117 ? window.ForjaForeground117(true) : (window.ForjaNativeResume56 && window.ForjaNativeResume56())",null);
     }
     private void syncGamepadFocus(){
         if(gamepads==null)return;
         if(activityResumed&&hasWindowFocus())gamepads.resume();else gamepads.pause();
     }
     @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);syncGamepadFocus();applyGameImmersion();}
-    @Override protected void onPause(){activityResumed=false;syncGamepadFocus();getWindow().getDecorView().removeCallbacks(reopenRpg);applyGameImmersion();if(web!=null)web.onPause();super.onPause();}
+    @Override protected void onPause(){activityResumed=false;syncGamepadFocus();getWindow().getDecorView().removeCallbacks(reopenRpg);applyGameImmersion();if(web!=null){web.evaluateJavascript("window.ForjaForeground117 && window.ForjaForeground117(false)",null);web.onPause();}super.onPause();}
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){return gamepads!=null&&gamepads.key(event)||super.dispatchKeyEvent(event);}
     @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event){return gamepads!=null&&gamepads.motion(event)||super.dispatchGenericMotionEvent(event);}
     @Override public void onBackPressed() {

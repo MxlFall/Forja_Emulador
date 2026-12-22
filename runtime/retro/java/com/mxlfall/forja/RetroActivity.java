@@ -19,7 +19,8 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private FrameLayout root;
     private ScrollView panel;
     private View shade;
-    private TextView loading;
+    private TextView loading,fps117;
+    private final Runnable fpsTick117=new Runnable(){public void run(){if(ending||fps117==null)return;if(fps117.getVisibility()==View.VISIBLE)fps117.setText(session.speedReport117);fps117.postDelayed(this,1000);}};
     private ForjaEngineOverlay overlay;
     private ForjaInputState input;
     private AudioManager manager;
@@ -60,6 +61,8 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             }).build();
         disk=getIntent().getStringExtra("rom").endsWith(".fds");
         buildControls();
+        fps117=text(this,"",11,Color.WHITE);fps117.setBackgroundColor(0x99000000);fps117.setPadding(8,3,8,3);
+        FrameLayout.LayoutParams fpsParams=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT);root.addView(fps117,fpsParams);fps117.setVisibility(View.GONE);fps117.post(fpsTick117);
         shade=modalShade(this);root.addView(shade);
         panel=ForjaPanels.scroll(this);panel.setBackground(surface(this,BAR,6,0xff766340));
         panel.setVisibility(View.GONE);root.addView(panel);
@@ -505,7 +508,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         else menu();
     }
     @Override protected void onDestroy(){
-        ending=true;releaseImport109();session.close();super.onDestroy();
+        ending=true;if(fps117!=null)fps117.removeCallbacks(fpsTick117);releaseImport109();session.close();super.onDestroy();
     }
     private void leave(){
         if(ending)return;
@@ -752,6 +755,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         return weak?0:1;
     }
     private void apply(){
+        if(fps117!=null)fps117.setVisibility(setting("fps117",0)==1?View.VISIBLE:View.GONE);
         session.vibration=setting("psVibration",1)==1;
         session.screen109=screenValues109(game);
         int preset=effectivePreset117();
@@ -783,7 +787,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         pauseMenu();Runnable back=()->settings(scope);
         boolean gb=system.equals("gb")||system.equals("gbc"),gba=system.equals("gba");
         String[] names={"Predefinição","Proporção","Filtro","Posição","Região ao abrir","Volume","Silenciar",
-            "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles","Sensibilidade do analógico","Zona morta do analógico","Editar layout dos controles","Editor de tela","BIOS do PlayStation","Jogadores locais","Vibração do DualShock","Latência de áudio","Restaurar opções de desempenho"};
+            "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles","Sensibilidade do analógico","Zona morta do analógico","Editar layout dos controles","Editor de tela","BIOS do PlayStation","Jogadores locais","Vibração do DualShock","Latência de áudio","Restaurar opções de desempenho","FPS e velocidade real"};
         if(ps1){names[4]="Trocar disco";names[15]="Gráficos do PS1 ao abrir";names[16]="Controle do PS1 ao abrir";names[0]="Desempenho";}
         if(psp){names[15]="Resolução interna ao abrir";}
         if(n64){names[15]="Resolução interna ao abrir";names[16]="Memória ao abrir";}
@@ -795,17 +799,18 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         if(psp){rows.add(names[18]);rows.add(names[19]);}
         if(scope.equals(game))rows.remove(names[17]);else rows.remove(names[20]);
         String[] symbols={"flash","screen","screen","screen","globe","sound","mute","flash","folderopen","key",
-            "key","eye","eye","key","settings","screen","chip","settings","key","key","settings","screen","chip","key","settings","sound","restart"};
+            "key","eye","eye","key","settings","screen","chip","settings","key","key","settings","screen","chip","key","settings","sound","restart","screen"};
         String[] rowIcons=new String[rows.size()];
         for(int i=0;i<rows.size();i++)rowIcons[i]=symbols[Arrays.asList(names).indexOf(rows.get(i))];
         dialog(this).setTitle(scope.equals(game)?"Configurações do jogo":scope.equals(system)?system.toUpperCase(Locale.ROOT):"Configurações gerais")
             .setAdapter(ForjaPanels.options(this,rows.toArray(new String[0]),rowIcons),(d,index)->{
                 int i=Arrays.asList(names).indexOf(rows.get(index));
                 switch(i){
+                    case 27:choice(scope,"fps117",names[i],new String[]{"Ocultar","Exibir"},null,back);break;
                     case 25:choice(scope,"audioLatency117",names[i],new String[]{"50 ms (original)","80 ms","100 ms","150 ms"},new int[]{50,80,100,150},back);break;
                     case 26:dialog(this).setTitle("Restaurar desempenho deste perfil?").setNegativeButton("Cancelar",(v,n)->back.run()).setPositiveButton("Restaurar",(v,n)->{
                         SharedPreferences.Editor edit=prefs.edit();
-                        for(String k:new String[]{"preset","filter","audioLatency117","resolution","psVideo","speed"})edit.remove(scope+"."+k);
+                        for(String k:new String[]{"preset","filter","audioLatency117","resolution","psVideo","speed","fps117"})edit.remove(scope+"."+k);
                         edit.apply();apply();back.run();
                     }).show();break;
                     case 22:psBios(scope,back);break;

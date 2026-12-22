@@ -631,6 +631,35 @@ public final class RetroAndroid {
         require(!outside.exists()&&Arrays.equals(HandheldTest.image("gb"),Files.readAllBytes(dest.toPath())),"Moved program bytes");
         android.util.Log.i("ForjaRetro","PASS general scan and verified move without SAF");
     }
+    // Test actual WebView layout with disposable data, not only the window
+    // arithmetic. Restore the original browser store before any engine test.
+    private void largeLibrary117()throws Exception{
+        js("(()=>{localStorage.setItem('test-library117-original',localStorage.getItem('forja-visual-v1')||'{}');return true})()");
+        try{
+            for(int count:new int[]{100,1000,5000}){
+                String name=String.format(Locale.ROOT,"Biblioteca teste %05d",count-1);
+                js("(()=>{let db=JSON.parse(localStorage.getItem('test-library117-original'));db.prefs=db.prefs||{};"+
+                    "db.prefs.automaticDiscovery57=false;db.prefs['view.home:Todos']='"+(count==1000?"Grade média":"Lista média")+"';"+
+                    "db.games=Array.from({length:"+count+"},(_,i)=>({id:'perf117-'+i,name:'Biblioteca teste '+String(i).padStart(5,'0'),system:'nes',size:32768}));"+
+                    "localStorage.setItem('forja-visual-v1',JSON.stringify(db));setTimeout(()=>location.reload(),100);return true})()");
+                Thread.sleep(700);
+                waitUntil(()->"true".equals(js("!!document.querySelector('[data-act=\"tab:Todos\"]')")),"Large library initial page");
+                action("tab:Todos");
+                waitUntil(()->"true".equals(js("!!document.querySelector('.virtual117 .game-open38')")),"Virtual rows "+count);
+                js("document.querySelector('#app>main').scrollTop=1e9;true");
+                waitUntil(()->"true".equals(js("Array.from(document.querySelectorAll('.virtual117 strong')).some(e=>e.textContent==="+org.json.JSONObject.quote(name)+")")),"Reach last game "+count);
+                require("true".equals(js("document.querySelectorAll('.virtual117 .game-open38').length<"+Math.min(count,128))),"Bounded DOM "+count);
+                js("(()=>{let m=document.querySelector('#app>main');m.scrollTop=m.scrollHeight/2;return true})()");
+                Thread.sleep(200);
+                require("true".equals(js("(()=>{let m=document.querySelector('#app>main');return m.scrollTop>m.scrollHeight/4&&m.scrollTop<m.scrollHeight*0.75})()")),"Middle of library "+count);
+                android.util.Log.i("ForjaRetro","PASS bounded WebView library "+count);
+            }
+        }finally{
+            js("(()=>{localStorage.setItem('forja-visual-v1',localStorage.getItem('test-library117-original')||'{}');localStorage.removeItem('test-library117-original');setTimeout(()=>location.reload(),100);return true})()");
+            Thread.sleep(700);
+            waitUntil(()->"true".equals(js("typeof window.ForjaRetroResult105==='function'&&!!document.querySelector('[data-act]')")),"Restored launcher");
+        }
+    }
     public RetroAndroid(Instrumentation test){this.test=test;}
     public void run()throws Exception{
         Context c=test.getTargetContext();
@@ -661,6 +690,7 @@ public final class RetroAndroid {
             Activity main=test.startActivitySync(new Intent().setClassName(c,c.getPackageName()+".MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             web=(WebView)field(main,"web");
             waitUntil(()->"true".equals(js("typeof window.ForjaRetroResult105==='function'&&!!document.querySelector('[data-act]')")),"Launcher initialization");
+            largeLibrary117();
             transfer113(outside,dest);created.add(dest);
             // Use a saved Documents tree with a stale SAF grant, and an unrelated
             // broken metadata record. Neither should block a different game.
@@ -687,6 +717,7 @@ public final class RetroAndroid {
             click("Abrir menu Forja");click("Salvamento rápido");
             waitUntil(()->session.playing&&ui(()->!(Boolean)field(game,"busy")&&!(Boolean)field(game,"inMenu")),"PSP quick save");
             worker(()->{RetroSaves.Pair pair=session.saves.current(7);require(pair!=null&&pair.state.length()>0&&pair.image.length()>0,"PSP slot");return true;});
+            worker(()->{session.saves.load(7);return true;});
             closeGame();
             require(new File(dir.getParentFile(),"Sony/PlayStation Portable/forja-test.pbp").isFile(),"PSP original preserved");
             android.util.Log.i("ForjaRetro","PASS PSP upstream cube homebrew, video, capture, slot and close");

@@ -262,6 +262,10 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
             return error(e,"OpenGL ES 3.0 e framebuffer compatível necessários.");
     }
 }
+extern "C" JNIEXPORT jstring JNI(renderer117)(JNIEnv *e,jclass){
+    const char *renderer=g&&(g->n64||g->psp)?reinterpret_cast<const char*>(glGetString(GL_RENDERER)):nullptr;
+    return e->NewStringUTF(renderer?renderer:"Renderização por CPU");
+}
 extern "C" JNIEXPORT jint JNI(pads)(JNIEnv*,jclass,jint right,jint buttons,jint left2,jint right2){
     if(!g||!g->ps1)return 0;
     g->second=buttons;

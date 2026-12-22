@@ -61,7 +61,8 @@ final class RetroSession {
     volatile int[] screen109={100,100,0,0,1};
     volatile int volume=100,speed=100,aspect,position;
     volatile boolean muted,smooth,light;
-    volatile String report="";
+    volatile String report="",speedReport117="";
+    private long sampleAt117,sampleFrames117;
     private int rate,playback,preRoll117;
     volatile int audioMs117=50;
     private long due,persisted,lastDraw;
@@ -151,7 +152,7 @@ final class RetroSession {
                     }
                 }
                 report+=String.format(Locale.ROOT," %s %.3f FPS %.0f Hz",av[3]==1?"PAL":"NTSC",av[0],av[1]);
-                ForjaDiagnostics116.record(host,system,report);
+                ForjaDiagnostics116.record(host,system,report+" • "+RetroNative.renderer117()+" • latência "+audioMs117+"ms • apresentação leve "+light+" • filtro "+smooth);
                 for(int i=0;i<(psp?600:n64?360:system.equals("ps1")?180:12)&&frame==null;i++)advance(false);
                 if(frame==null)throw new IOException("Sem vídeo");
                 ready=true;
@@ -332,6 +333,12 @@ final class RetroSession {
                 if(metricStart108==0){metricStart108=System.nanoTime();audioUnderrunsStart108=track==null?0:track.getUnderrunCount();}
                 advance(true);skipUntilPlaying=false;metrics108(false);
                 long now=System.nanoTime();
+                if(sampleAt117==0){sampleAt117=now;sampleFrames117=frames;}
+                else if(now-sampleAt117>=1000000000L){
+                    double fps=(frames-sampleFrames117)*1e9/(now-sampleAt117);
+                    speedReport117=String.format(Locale.ROOT,"%.1f FPS • %.0f%%",fps,100*fps/av[0]);
+                    sampleAt117=now;sampleFrames117=frames;
+                }
                 if(now-persisted>30000000000L){flush();persisted=now;}
                 if(now-lastCheckpoint>120000000000L){checkpoint();lastCheckpoint=now;}
                 long period=Math.round(1e11/(av[0]*speed));
@@ -345,7 +352,7 @@ final class RetroSession {
         playing=value;
         worker.post(()->{
             if(!value){
-                worker.removeCallbacks(tick);running=false;due=0;metrics108(true);
+                worker.removeCallbacks(tick);running=false;due=0;sampleAt117=0;metrics108(true);
                 if(track!=null){track.pause();track.flush();preRoll117=0;}
                 flush();
             }else if(ready&&!running&&!finished){running=true;worker.post(tick);}

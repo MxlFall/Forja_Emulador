@@ -98,7 +98,9 @@ public final class ForjaDiagnostics116 {
     }
     public static synchronized void begin(Context c,String system,String engine){
         if("vn".equals(system))new AtomicFile(vnPointer(c)).delete();
-        write(c,system,"Forja | "+clean(engine)+"\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+") | "+clean(Build.MANUFACTURER+" "+Build.MODEL)+"\nABI: "+java.util.Arrays.toString(Build.SUPPORTED_ABIS)+" | Processo "+(android.os.Process.is64Bit()?"64":"32")+" bits | CPUs: "+Runtime.getRuntime().availableProcessors()+"\nRAM máxima JVM: "+Runtime.getRuntime().maxMemory()/1048576+" MiB\nInício: "+new java.util.Date()+"\n");
+        android.app.ActivityManager.MemoryInfo memory=new android.app.ActivityManager.MemoryInfo();
+        android.app.ActivityManager manager=c.getSystemService(android.app.ActivityManager.class);if(manager!=null)manager.getMemoryInfo(memory);
+        write(c,system,"Forja | "+clean(engine)+"\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+") | "+clean(Build.MANUFACTURER+" "+Build.MODEL)+"\nABI: "+java.util.Arrays.toString(Build.SUPPORTED_ABIS)+" | Processo "+(android.os.Process.is64Bit()?"64":"32")+" bits | CPUs: "+Runtime.getRuntime().availableProcessors()+"\nRAM máxima JVM: "+Runtime.getRuntime().maxMemory()/1048576+" MiB | RAM física: "+memory.totalMem/1048576+" MiB | disponível: "+memory.availMem/1048576+" MiB\nInício: "+new java.util.Date()+"\n");
     }
     public static synchronized void record(Context c,String system,String event){
         String text=read(c,system)+"["+android.os.SystemClock.elapsedRealtime()+"] "+clean(event)+"\n";
@@ -123,7 +125,7 @@ public final class ForjaDiagnostics116 {
         record(a,system,"Atividade do motor iniciada");
     }
     public static void show(Activity a,String system){
-        String report="all".equals(system)?"Visual Novel\n"+read(a,"vn")+vnReports(a)+"\nRPG Maker\n"+read(a,"rpgm")+"\nNES\n"+read(a,"nes")+"\nSNES\n"+read(a,"snes")+"\nNintendo 64\n"+read(a,"n64")+"\nGame Boy\n"+read(a,"gb")+"\nGame Boy Color\n"+read(a,"gbc")+"\nGame Boy Advance\n"+read(a,"gba")+"\nPlayStation\n"+read(a,"ps1"):read(a,system)+("vn".equals(system)?vnReports(a):"");
+        String report="all".equals(system)?"Visual Novel\n"+read(a,"vn")+vnReports(a)+"\nRPG Maker\n"+read(a,"rpgm")+"\nNES\n"+read(a,"nes")+"\nSNES\n"+read(a,"snes")+"\nNintendo 64\n"+read(a,"n64")+"\nGame Boy\n"+read(a,"gb")+"\nGame Boy Color\n"+read(a,"gbc")+"\nGame Boy Advance\n"+read(a,"gba")+"\nPlayStation\n"+read(a,"ps1")+"\nPlayStation Portable\n"+read(a,"psp"):read(a,system)+("vn".equals(system)?vnReports(a):"");
         if(report.trim().isEmpty())report="Nenhum diagnóstico registrado.";
         final String value=report;
         new AlertDialog.Builder(a).setTitle("Diagnóstico — última sessão").setMessage(value+"\n\nRevise o texto antes de compartilhar.")

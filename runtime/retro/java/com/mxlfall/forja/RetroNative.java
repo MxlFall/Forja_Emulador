@@ -30,6 +30,7 @@ final class RetroNative {
     static native void axis(int x,int y);
     static native void av(double[] values);
     static native void videoRead(boolean enabled);
+    static native String renderer117();
     static native int run(int mask,short[] pcm,int[] geometry) throws IOException;
     static native byte[] get(int memory) throws IOException;
     static native boolean put(int memory,byte[] data);
