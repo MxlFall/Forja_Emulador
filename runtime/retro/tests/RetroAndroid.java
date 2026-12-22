@@ -96,6 +96,50 @@ public final class RetroAndroid {
             return false;
         }finally{if(node!=null)node.recycle();}
     }
+    // A stock Android 10 single-row AlertDialog can advertise ACTION_CLICK on
+    // neither the TextView nor its parent. Exercise the actual touch listener
+    // only after the same non-scrolling confirmation row is stable twice.
+    private void tapMove113()throws Exception{
+        UiAutomation automation=test.getUiAutomation();
+        long deadline=SystemClock.elapsedRealtime()+15000;
+        Rect previous=null;
+        int window=-1;
+        while(SystemClock.elapsedRealtime()<deadline){
+            Thread.sleep(250);
+            android.view.accessibility.AccessibilityNodeInfo root=automation.getRootInActiveWindow();
+            if(root==null)continue;
+            try{
+                if(!test.getTargetContext().getPackageName().contentEquals(
+                        root.getPackageName()==null?"":root.getPackageName()))continue;
+                android.view.accessibility.AccessibilityNodeInfo title=exactText(root,"Excluir as origens somente após verificar cada cópia?");
+                if(title==null)continue;
+                title.recycle();
+                android.view.accessibility.AccessibilityNodeInfo row=exactText(root,"Mover 1 jogo(s)");
+                if(row==null)continue;
+                Rect bounds=new Rect(),visible=new Rect();
+                try{
+                    row.getBoundsInScreen(bounds);root.getBoundsInScreen(visible);
+                    if(!row.isEnabled()||!bounds.intersect(visible)||bounds.isEmpty())continue;
+                }finally{row.recycle();}
+                if(!bounds.equals(previous)||root.getWindowId()!=window){
+                    previous=bounds;window=root.getWindowId();continue;
+                }
+                long down=SystemClock.uptimeMillis();
+                for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
+                    MotionEvent event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,
+                        bounds.exactCenterX(),bounds.exactCenterY(),0);
+                    event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+                    try{require(automation.injectInputEvent(event,true),"Android rejected move touch");}
+                    finally{event.recycle();}
+                    if(action==MotionEvent.ACTION_DOWN)Thread.sleep(70);
+                }
+                test.waitForIdleSync();
+                android.util.Log.i("ForjaRetro","Confirmed move with a touchscreen tap");
+                return;
+            }finally{root.recycle();}
+        }
+        throw new AssertionError("Move confirmation did not stabilize");
+    }
     private void chooseDialogOption(String title,String label)throws Exception{
         UiAutomation automation=test.getUiAutomation();
         long deadline=SystemClock.elapsedRealtime()+15000;
@@ -485,7 +529,7 @@ public final class RetroAndroid {
         js("(()=>{const g="+found+"; window.scan113=null; const items=[{system:g.system,uri:g.uri,gameId:'saf53:gb:'+g.uri,"+
             "sha106:g.sha106,name:'Teste GB',brand:'Nintendo',console:'Game Boy'}];"+
             "window.ForjaFolders.organize106(JSON.stringify({items,catalog:"+config+"}),'11302',true);return true})()");
-        chooseDialogOption("Excluir as origens somente após verificar cada cópia?","Mover 1 jogo(s)");
+        tapMove113();
         waitUntil(()->"true".equals(js("!!window.scan113")),"Moving an external GB");
         require("true".equals(js("!!window.scan113.groups&&window.scan113.groups.length===1&&!window.scan113.partial")),
             "Move failed "+js("window.scan113.error"));
