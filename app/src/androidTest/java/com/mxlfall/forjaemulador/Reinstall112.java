@@ -20,7 +20,10 @@ final class Reinstall112 {
         File storage=Environment.getExternalStorageDirectory().getCanonicalFile();
         File library=LocalGameDiscovery121.documentsLibrary111(storage,true);
         File console=directory(directory(library,"PC"),"Visual Novel");
-        String generation=upgrade?"112":"113",uri="content://test/reinstall"+generation;
+        // The locked 1.1.6 instrumentation seeds generation 113. Use that
+        // same identity on upgrade; reserve 117 for this build's separate
+        // uninstall/reinstall scenario, which runs afterwards on the same AVD.
+        String generation=upgrade?"113":"117",uri="content://test/reinstall"+generation;
         String id="saf53:vn:"+uri,sha=key(id),title="Teste Persistência "+generation;
         GameVault106 vault=new GameVault106(context,console,"vn",id,sha,before?title:"Nome corrigido",()->false);
         require(vault.home.getName().equals(title),"Title change must preserve the original data path");

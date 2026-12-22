@@ -42,6 +42,8 @@ verify_data(){
 verify_version 1.1.6
 "$adb" shell pm grant "$pkg" android.permission.READ_EXTERNAL_STORAGE
 "$adb" shell pm grant "$pkg" android.permission.WRITE_EXTERNAL_STORAGE
+# The 1.1.6 seed test uses identity 113. The 1.1.7 upgrade verifier
+# must inspect that same identity, not the fixture reserved for a clean reinstall.
 verify_data seed
 "$adb" install -r -t app/build/outputs/apk/debug/app-debug.apk
 "$adb" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
