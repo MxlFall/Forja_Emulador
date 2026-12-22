@@ -79,7 +79,7 @@ final class RetroSaves {
         }
     }
     private void writeState(File dest)throws Exception{
-        if(!(format.contains("mupen64plus-libretro-nx")||format.contains("ppsspp@"))){write(dest,format,RetroNative.get(2));return;}
+        if(!(format.contains("mupen64plus-libretro-nx")||format.contains("ppsspp@")||format.contains("pcsx_rearmed"))){write(dest,format,RetroNative.get(2));return;}
         try{
             ByteBuffer buffer=RetroNative.stateBuffer(true);
             if(buffer==null)throw new IOException("Falha ao capturar o estado");
@@ -95,7 +95,7 @@ final class RetroSaves {
         }finally{RetroNative.releaseState();}
     }
     private void restoreState(File file)throws Exception{
-        if(!(format.contains("mupen64plus-libretro-nx")||format.contains("ppsspp@"))){
+        if(!(format.contains("mupen64plus-libretro-nx")||format.contains("ppsspp@")||format.contains("pcsx_rearmed"))){
             byte[] data=read(file,format),previous=RetroNative.get(2);
             if(previous==null)throw new IOException("Motor ainda não está pronto");
             if(!RetroNative.put(2,data)){
