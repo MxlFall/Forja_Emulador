@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Exercise the actual 1.1.2 launcher, app and test sources against the same
-# verified native engines as 1.1.3. No signing secrets in the validation job.
+# verified native engines as the current build. No signing secrets in the validation job.
 set -euo pipefail
 [[ "$GITHUB_ACTIONS" == true ]]
 previous=276c2d0593da5f76bee6728dd396ac7989dd38e8
@@ -45,6 +45,8 @@ verify_version 1.1.2
 verify_data seed
 "$adb" install -r -t app/build/outputs/apk/debug/app-debug.apk
 "$adb" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-verify_version 1.1.3
+current=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2}' app/build.gradle)
+[[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+verify_version "$current"
 verify_data upgrade
-echo "PASS 1.1.2 to 1.1.3 Android upgrade with private and external data intact"
+echo "PASS 1.1.2 to $current Android upgrade with private and external data intact"
