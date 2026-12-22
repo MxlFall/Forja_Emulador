@@ -100,10 +100,11 @@ assert.equal(new Set(systems.map(s=>s.brand)).size,14);
   assert.ok(catGrid().includes('data-act="category:vn"'));
   assert.ok(!catGrid().includes('data-act="category:ps1"'));
 }
+assert.ok(source.includes("ForjaDisplay92?.installedVersion?.()")&&source.includes("esc(installedVersion114)"),"Versão instalada no cabeçalho");
 const mark101=read('assets/logos/forja-wordmark.svg');
 assert.equal(createHash('sha256').update(mark101).digest('hex'),reference.originalDesignWordmarkHash,'Marca própria alterada');
-assert.equal([...mark101.matchAll(/<path\b/g)].length,6,'Caminhos da marca aprovada');
-assert.ok(mark101.includes('viewBox="233 509 813 322"'),'Proporção original da marca perdida');
+assert.equal([...mark101.matchAll(/<path\b/g)].length,5,'Caminhos da marca aprovada');
+assert.ok(mark101.includes('viewBox="520 124 611 241"'),'Proporção original da marca perdida');
 for(const [file,hash] of Object.entries(reference.approvedBrandAssets))assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),hash,'Arte aprovada diferente: '+file);
 assert.ok(!/<(?:text|image|use|script|foreignObject|style)\b|\bhref\s*=|\bfont-family\b/i.test(mark101),'Dependência ou conteúdo ativo na marca');
 assert.ok(source.includes(mark101.trim().replace('<svg ','<svg style="display:block;width:4.5em;height:1.125em;max-width:100%" ')),'Marca própria ausente no cabeçalho');

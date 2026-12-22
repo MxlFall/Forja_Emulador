@@ -15,7 +15,7 @@ public final class HandheldTest {
         if(system.equals("gba")){
             ByteBuffer rom=ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
             rom.putInt(0xea00002e); // ARM B 0xc0
-            signature(data,4,"24ffae51699aa2213d84822a09423c00");
+            signature(data,4,"24ffae51699aa2213d84820a84e409ad");
             rom.position(0xa0);rom.put("FORJA ADV   FJAE01".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
             data[0xb2]=(byte)0x96;
             int sum=-25;for(int i=0xa0;i<0xbd;i++)sum-=data[i];data[0xbd]=(byte)sum;

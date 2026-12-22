@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "::error::Reinstall failed at line $LINENO (phase ${phase:-installation})"' ERR
 # Only the throwaway AVD created by the validation workflow.
 [[ "${GITHUB_ACTIONS:-}" == true && "${ANDROID_SERIAL:-}" == emulator-5554 ]]
 adb="$ANDROID_HOME/platform-tools/adb"
 [[ "$("$adb" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
 pkg=com.mxlfall.forjaemulador
 verify_reinstall(){
+    local phase="$1"
     local log="$RUNNER_TEMP/forja-reinstall-$1.txt"
     timeout 90 "$adb" shell am instrument -w -r -e reinstall112 "$1" "$pkg.test/$pkg.Block7Instrumentation" | tr -d '\r' | tee "$log"
+    if grep -q 'forja_block7=FAIL' "$log"; then
+        reason=$(grep -m1 'INSTRUMENTATION_RESULT: stack=' "$log" | cut -c1-240 || true)
+        echo "::error::Reinstall $phase $reason"
+    fi
     grep -Fxq 'INSTRUMENTATION_RESULT: forja_reinstall=PASS' "$log"
     grep -Fxq 'INSTRUMENTATION_CODE: -1' "$log"
 }

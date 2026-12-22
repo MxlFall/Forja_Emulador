@@ -122,20 +122,20 @@ final class Cartridge105 {
             }
             if(gba){
                 // Game Boy Advance header validation
-                if(len<0xC0||len>32L*1024*1024)throw new Invalid("ROM Game Boy Advance incompleta ou acima de 32 MiB.");
-                // GBA entry point: ARM branch instruction (0xEA000000 or similar)
-                // GBA is little-endian; readInt() reads big-endian, so reverse.
-                in.seek(0);
-                int entry=Integer.reverseBytes(in.readInt());
-                if((entry&0xFF000000)!=0xEA000000)throw new Invalid("Cabeçalho GBA inválido: entry point não é instruction ARM.");
-                // GBA Nintendo logo: 156 bytes at offset 0x04
-                in.seek(0x04);
-                byte[] logo=new byte[156];in.readFully(logo);
-                byte[] expectedLogo={(byte)0x24,(byte)0xFF,(byte)0xAE,(byte)0x51,(byte)0x69,(byte)0x9A,(byte)0xA2,(byte)0x21,(byte)0x3D,(byte)0x84,(byte)0x82,(byte)0x2A,(byte)0x09,(byte)0x42,(byte)0x3C,(byte)0x00,
-                    (byte)0x08,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x02,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,
-                    (byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00,(byte)0x00};
-                // Verify first 16 bytes of the GBA logo (fixed Nintendo signature)
-                for(int i=0;i<16;i++)if(logo[i]!=expectedLogo[i])throw new Invalid("Cabeçalho GBA inválido: logo Nintendo não conferido.");
+                if(len<0xC4||len>32L*1024*1024)throw new Invalid("ROM Game Boy Advance incompleta ou acima de 32 MiB.");
+                // A standard cartridge has a fixed byte and a complement over A0..BC.
+                // Patched games can retain the original ARM branch and logo prefix
+                // even when their title or revision changed without a new complement.
+                in.seek(0xb2);
+                if(in.readUnsignedByte()!=0x96)throw new Invalid("Identificador de cartucho GBA inválido.");
+                in.seek(0xa0);
+                int complement=-0x19;
+                for(int i=0xa0;i<=0xbc;i++)complement-=in.readUnsignedByte();
+                if((complement&255)!=in.readUnsignedByte()){
+                    in.seek(3);
+                    if(in.readUnsignedByte()!=0xea||in.readLong()!=0x24ffae51699aa221L)
+                        throw new Invalid("Cabeçalho GBA inconsistente.");
+                }
                 in.seek(0xA0);
                 byte[] title=new byte[12];in.readFully(title);
                 String text=new String(title,StandardCharsets.US_ASCII).trim();

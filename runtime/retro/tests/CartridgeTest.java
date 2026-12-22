@@ -110,11 +110,25 @@ public final class CartridgeTest {
         catch(Cartridge105.Invalid expected){}
         byte[] gba=new byte[32768];
         gba[3]=(byte)0xea;
-        System.arraycopy(java.util.HexFormat.of().parseHex("24ffae51699aa2213d84822a09423c00"),0,gba,4,16);
+        System.arraycopy(java.util.HexFormat.of().parseHex("24ffae51699aa2213d84820a84e409ad"),0,gba,4,16);
         System.arraycopy("FORJA GBA".getBytes(java.nio.charset.StandardCharsets.US_ASCII),0,gba,0xa0,9);
         gba[0xbc]=7;
+        gba[0xb2]=(byte)0x96;
+        gba[0]=0x2e;
+        gba[0xbd]=(byte)238; // Independently computed header complement
         Cartridge105 advance=Cartridge105.prepare(root,new ByteArrayInputStream(gba),"gba","fixture.gba");
         if(!"FORJA GBA".equals(advance.title)||!"7".equals(Cartridge105.handheld(advance.file,true)[1]))throw new AssertionError("GBA title/revision");
+        gba[0xbc]=8;
+        Cartridge105.prepare(root,new ByteArrayInputStream(gba),"gba","patch.AGB");
+        gba[4]=0;
+        try{Cartridge105.prepare(root,new ByteArrayInputStream(gba),"gba","bad.gba");throw new AssertionError("broken header");}
+        catch(Cartridge105.Invalid expected){}
+        gba[0xbd]--;
+        Cartridge105.prepare(root,new ByteArrayInputStream(gba),"gba","homebrew.GBA");
+        for(byte[] bad:new byte[][]{Arrays.copyOf(gba,192),new byte[32768]}){
+            try{Cartridge105.prepare(root,new ByteArrayInputStream(bad),"gba","bad.gba");throw new AssertionError("invalid GBA");}
+            catch(Cartridge105.Invalid expected){}
+        }
         for(File file:root.listFiles())file.delete();root.delete();
         System.out.println("Cartridge import: NES 2.0, SNES, copier, invalid and truncated passed");
     }
