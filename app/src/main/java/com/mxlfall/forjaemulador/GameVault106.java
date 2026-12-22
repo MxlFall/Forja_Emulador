@@ -108,14 +108,14 @@ final class GameVault106 {
         String uri=id.substring(("saf53:"+sys+":").length());
         // Android aliases /data/user/0 and /data/data. Resolve the trusted root once.
         File files=c.getFilesDir().getCanonicalFile();
-        // Real engine data lives in a stable, readable directory independent of the URI.
-        // Translation and global control profiles still use the established private
-        // engine contracts; their verified external copies are maintained below.
+        // Engine data lives in stable, readable external directories.
+        // Subfolders per engine are kept for organization and isolation.
+        // legacyPrivate retains private paths only for migration seeding.
         if(sys.equals("vn")||sys.equals("rpgm")){
             String digest=key(sys+"\n"+(sys.equals("vn")?id:uri));
             legacyPrivate.put("pc",new File(files,sys+"-data/"+digest));
             roots.put("pc",child(directory(home,"Saves"),sys.equals("vn")?"RenPy":"RPG Maker"));
-            roots.put("text",new File(files,"translation-data/"+sys+"/"+key(sys+"\n"+uri)));
+            roots.put("text",directory(home,"Traduções"));
             controls.add(key(uri));
             for(String name:new String[]{"Visual Novel","RPG Maker XP","RPG Maker VX","RPG Maker VX Ace","RPG Maker"})
                 controls.add(UUID.nameUUIDFromBytes((name+"\n"+uri).getBytes(UTF_8)).toString());
@@ -124,7 +124,7 @@ final class GameVault106 {
             roots.put("cart",child(directory(home,"Saves"),"Retro"));
             controls.add(UUID.nameUUIDFromBytes((sys+"\n"+id).getBytes(UTF_8)).toString());
         }
-        roots.put("profiles",new File(files,"control-profiles"));
+        roots.put("profiles",directory(home,"Controles"));
 
     }
     String bucket(String scope,String rel){
