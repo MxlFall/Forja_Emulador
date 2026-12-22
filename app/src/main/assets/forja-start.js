@@ -150,7 +150,7 @@ function rootMigrationScreen109(text,blocked=false){
     overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:24px;background:#191919;color:#d7b66d;text-align:center';
     document.body.appendChild(overlay);
   }
-  overlay.replaceChildren();
+  overlay.textContent='';
   const title=document.createElement('strong');title.textContent='Pasta Forja';overlay.appendChild(title);
   const message=document.createElement('div');message.textContent=text;overlay.appendChild(message);
   if(!blocked){const progress=document.createElement('progress');progress.style.accentColor='#d7b66d';overlay.appendChild(progress);}
@@ -4797,7 +4797,7 @@ function attachVirtual117(offset){
   const top=document.createElement('div'),bottom=document.createElement('div');
   for(const el of [top,bottom])el.style.cssText='grid-column:1/-1;pointer-events:none;min-height:0;margin:0;padding:0';
   const probe=document.createElement('template');probe.innerHTML=card117(v.rows[0]);
-  grid.replaceChildren(probe.content.firstElementChild);
+  grid.textContent='';grid.appendChild(probe.content.firstElementChild);
   const measure=()=>{
     const css=getComputedStyle(grid),cols=Math.max(1,css.gridTemplateColumns.split(' ').filter(Boolean).length);
     const width=(grid.clientWidth-12-(cols-1)*6)/cols;
@@ -4806,7 +4806,7 @@ function attachVirtual117(offset){
     const height=Math.ceil(grid.classList.contains('view-grid')?(width-10)/ratio+76:Math.max(58,coverWidth/ratio+10));
     v.cols=cols;v.step=height+6;grid.style.gridAutoRows='auto';v.height=height;
   };
-  measure();grid.replaceChildren(top,bottom);
+  measure();grid.textContent='';grid.appendChild(top);grid.appendChild(bottom);
   let scheduled=false,previous='';
   function paint(){
     scheduled=false;if(!grid.isConnected||virtual117!==v)return;

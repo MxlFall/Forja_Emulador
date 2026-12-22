@@ -988,3 +988,5 @@ console.log('VN legacy runtime performance settings persistence validated');
   assert.equal(c.external106.get('game0').capa,'restored');
   console.log('1.1.7 • cache de 128 jogos sem perder informação sobre capas existentes');
 }
+
+assert.ok(!source.slice(source.indexOf('function attachVirtual117'),source.indexOf('const style117')).includes('.replaceChildren('),'WebView 74 has no replaceChildren');
