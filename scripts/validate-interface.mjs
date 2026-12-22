@@ -100,10 +100,11 @@ assert.equal(new Set(systems.map(s=>s.brand)).size,14);
   assert.ok(catGrid().includes('data-act="category:vn"'));
   assert.ok(!catGrid().includes('data-act="category:ps1"'));
 }
+assert.ok(source.includes("ForjaDisplay92?.installedVersion?.()")&&source.includes("esc(installedVersion114)"),"Versão instalada no cabeçalho");
 const mark101=read('assets/logos/forja-wordmark.svg');
 assert.equal(createHash('sha256').update(mark101).digest('hex'),reference.originalDesignWordmarkHash,'Marca própria alterada');
-assert.equal([...mark101.matchAll(/<path\b/g)].length,6,'Caminhos da marca aprovada');
-assert.ok(mark101.includes('viewBox="233 509 813 322"'),'Proporção original da marca perdida');
+assert.equal([...mark101.matchAll(/<path\b/g)].length,5,'Caminhos da marca aprovada');
+assert.ok(mark101.includes('viewBox="520 124 611 241"'),'Proporção original da marca perdida');
 for(const [file,hash] of Object.entries(reference.approvedBrandAssets))assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),hash,'Arte aprovada diferente: '+file);
 assert.ok(!/<(?:text|image|use|script|foreignObject|style)\b|\bhref\s*=|\bfont-family\b/i.test(mark101),'Dependência ou conteúdo ativo na marca');
 assert.ok(source.includes(mark101.trim().replace('<svg ','<svg style="display:block;width:4.5em;height:1.125em;max-width:100%" ')),'Marca própria ausente no cabeçalho');
@@ -334,6 +335,9 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'local');
   ctx.coverRecords38.g1x1.external108=true;
   assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'square');
+  ctx.external106.set('g',{capa:'general','1x1':'specific'});
+  for(const shape of ['1x1','3x4','4x3'])
+    assert.equal(ctx.coverSrc38({id:'g',cover:'original'},shape),shape==='1x1'?'specific':'general');
   ctx.external106.set('g',{});
   assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'original');
   console.log('Capas: proporções independentes, fallback original, seleção local e remoção externa.');
@@ -475,6 +479,7 @@ assert.ok(coverStart66>=0&&coverEnd66>coverStart66);
 const covers66=vm.runInNewContext(source.slice(coverStart66,coverEnd66)+';coverImportPlan66');
 const g66={id:'game',system:'n64'},c66={shape:'3x4',ext:'jpg',width:300,height:400,base64:'YQ=='};
 assert.equal(covers66(g66,g66,[c66]).length,1);
+assert.equal(covers66(g66,g66,['capa','1x1','3x4','4x3'].map(shape=>({...c66,shape}))).length,4);
 assert.equal(covers66(g66,g66,[c66,c66]).length,1);
 assert.equal(covers66(g66,{id:'other',system:'n64'},[c66]).length,0);
 assert.equal(covers66(g66,g66,[{...c66,shape:'other'},{...c66,width:900},{...c66,ext:'svg'}]).length,0);

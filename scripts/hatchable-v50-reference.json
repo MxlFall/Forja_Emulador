@@ -694,12 +694,12 @@
     "assets/forja-original.webp": "4a8ab2e420da7e101d0def66058b9acfc146b9fadc5a8f734096117dba756f65"
   },
   "privateWordmarkHash": "83da89b7087984d1966903db233721ea2db59a5334f51ad182c6f8d176806457",
-  "originalDesignWordmarkHash": "c02ff0823fdc6503c55b39d7f7fd1797558657976025d03d04816e4b775e515d",
+  "originalDesignWordmarkHash": "4529fff497ca96a60a1fb4973a23cbc399e8f57d2d503c121cfc1f889d9d1b58",
   "approvedBrandAssets": {
-    "assets/logos/forja-wordmark.svg": "c02ff0823fdc6503c55b39d7f7fd1797558657976025d03d04816e4b775e515d",
-    "assets/logos/forja-logo.svg": "07c987bf9ff9c4ad9f426f4ac9949d46ac593eae04c864045d06322cc41e5515",
-    "assets/app-icon.svg": "84d49bed824072fcde2246db43380947c337c2b0f2300157814b33478fc84308",
-    "assets/app-icon-192.png": "e23316e4777ed990f726082db0c099f292c97ad962b8cceb54a28cee72be3b82",
-    "assets/app-icon-512.png": "30db64e01492a26650d4aa2caffd3d9d7c1f1ebfe63a9fb5eae4aa38312ae3df"
+    "assets/logos/forja-wordmark.svg": "4529fff497ca96a60a1fb4973a23cbc399e8f57d2d503c121cfc1f889d9d1b58",
+    "assets/logos/forja-logo.svg": "fdd302b4d50ca88874c6390f61f59d16b3ce6cf8add2e9733960e4dac4c90f63",
+    "assets/app-icon.svg": "c4b6c3b42a82f41d5561a2c55349c3eeffa5b9532af01713daeaac6c604e8ad3",
+    "assets/app-icon-192.png": "e7b00afd0a8733b0e8ba10fffd028a97b0fa158a3a17e9198af9a2ea63a831c3",
+    "assets/app-icon-512.png": "ab478a4832ad814bc8a40a1c16649f12bf2e65a2bad03487e49df2f51fe3722e"
   }
 }

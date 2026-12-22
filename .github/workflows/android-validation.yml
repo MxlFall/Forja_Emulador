@@ -2,7 +2,7 @@ name: Validar base Android
 
 on:
   push:
-    branches: [main, 'codex/forja-106', 'forja/hotfix-107', 'forja/update-108', 'forja/update-109', 'vibe/gb-gba-engines', 'vibe/storage-restructure', 'forja/storage-recovery-110']
+    branches: [main, 'forja/ajustes-114', 'codex/forja-106', 'forja/hotfix-107', 'forja/update-108', 'forja/update-109', 'vibe/gb-gba-engines', 'vibe/storage-restructure', 'forja/storage-recovery-110']
     paths:
       - 'app/**'
       - '*.gradle'

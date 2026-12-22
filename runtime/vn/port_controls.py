@@ -24,6 +24,8 @@ def replace(s,old,new):
 
 def controls(generation):
     src=toggle109("forja_controls.rpy",(LEGACY/"runtime/forja_controls.rpy").read_text(encoding="utf-8"))
+    src=replace(src,'return Skip()()', 'return QueueEvent("dismiss")()')
+    src=replace(src,'"Avançar", Skip(),','"Avançar", QueueEvent("dismiss"),')
     capture_start=src.index('        def _forja_capture():')
     capture_end=src.index('        # Same supported values as RenPyConfig.',capture_start)
     src=src[:capture_start]+(HERE/'capture112.rpy.inc').read_text(encoding='utf-8')+'\n'+src[capture_end:]
@@ -226,6 +228,10 @@ def stage_java(java):
     }
     void show(){""")
         if name=="ForjaEngineOverlay":
+            # RGSS reads button levels once per frame. A short pulse cannot latch.
+            src=replace(src,'}else comboInput.replace(source,ForjaProfileRules.gameCommandCodes(commandEngine,binding,comboKeys));','''}else if(commandEngine==ForjaProfileRules.CommandEngine.RGSS&&"advance".equals(binding)&&touchTimed!=null){
+                    touchTimed.start(source,new int[][]{ForjaProfileRules.gameCommandCodes(commandEngine,binding,comboKeys)},new int[]{65},new int[]{0});
+                }else comboInput.replace(source,ForjaProfileRules.gameCommandCodes(commandEngine,binding,comboKeys));''')
             # The held binding already dispatched DOWN and UP. A click here
             # also ran the original VN action (e.g. a second OK or Menu).
             src=replace(src,'                if(action!=android.view.MotionEvent.ACTION_CANCEL)v.performClick();','')
@@ -335,6 +341,8 @@ def stage_java(java):
     keyboard=(legacy/"ForjaCompactKeyboard.java").read_text(encoding="utf-8")
     java.with_name("ForjaCompactKeyboard.java").write_text(replace(keyboard,"package com.mxlfall.forja;","package org.renpy.android;"),encoding="utf-8")
     edge=toggle109("ForjaEdgeControls.java",(LEGACY/"runtime/android/ForjaEdgeControls.java").read_text(encoding="utf-8"))
+    edge=replace(edge,'boolean active=controlEditor.isAction("advance","advance")&&skipping;', 'boolean active=false;')
+    edge=replace(edge,'active?"Parar avanço rápido":"Avanço rápido"', '"Avançar"')
     edge=replace(edge,'import com.mxlfall.forja.ForjaVisual;', 'import com.mxlfall.forja.ForjaVisual;\nimport com.mxlfall.forja.ForjaPanels;')
     edge=replace(edge,'            image=bitmap;', '            image=bitmap;if(bitmap!=null)setTag(bitmap);')
     edge=replace(edge,'            case "quit":closeAndSend("quit");break;',"""            case "sound":closeAndSend(state.optBoolean("muted")?"unmute":"mute");break;

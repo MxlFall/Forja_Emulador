@@ -169,6 +169,11 @@ public class MainActivity extends Activity {
         if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
     }
     private final class DisplayBridge {
+        @android.webkit.JavascriptInterface public String installedVersion(){
+            try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+            catch(android.content.pm.PackageManager.NameNotFoundException e){return "";}
+        }
+
         @JavascriptInterface public boolean isTelevision(){return television;}
         @JavascriptInterface public boolean canRotate(){return !television&&!multiWindow;}
         @JavascriptInterface public void orientation(String value){
