@@ -18,6 +18,8 @@ final class Cartridge105 {
         final java.util.function.BooleanSupplier stop;
         final java.util.Map<File,String> names=new java.util.LinkedHashMap<>();
         final MessageDigest digest;
+        boolean metadataOnly;
+        long totalBytes;
         Discs(File game,File stage,java.util.function.BooleanSupplier stop)throws IOException{
             this.base=game.getCanonicalFile().getParentFile();this.stage=stage;this.stop=stop;
             try{digest=MessageDigest.getInstance("SHA-256");}catch(java.security.NoSuchAlgorithmException e){throw new AssertionError(e);}
@@ -31,7 +33,10 @@ final class Cartridge105 {
             return file.getCanonicalFile();
         }
         String add(File file,int level)throws IOException{
+            if(stop.getAsBoolean())throw new InterruptedIOException();
             if(names.containsKey(file))return names.get(file);
+            if(!file.isFile())throw new Invalid("Disco indisponível.");
+            totalBytes=Math.addExact(totalBytes,file.length());
             String ext=file.getName().toLowerCase(Locale.ROOT);
             ext=ext.substring(ext.lastIndexOf('.')+1);
             boolean list=ext.equals("m3u"),cue=ext.equals("cue");
@@ -69,9 +74,18 @@ final class Cartridge105 {
                 if(count==0)throw new Invalid("Nenhuma faixa ou disco.");
                 byte[] data=out.toString().getBytes(StandardCharsets.UTF_8);
                 digest.update(data);
+                // A single cooked 2048-byte data track must be opened directly.
+                if(cue&&out.toString().matches("(?i)FILE \"d[0-9]+\\.(iso|bin|img)\" BINARY\nTRACK +0?1 +MODE1/2048\nINDEX +0?1 +00:00:00\n")){
+                    String cooked=out.substring(6,out.indexOf("\"",6));
+                    names.put(file,cooked);return cooked;
+                }
                 if(stage!=null)java.nio.file.Files.write(target.toPath(),data);
             }else{
                 if(file.length()<2048||file.length()>4L*1024*1024*1024)throw new Invalid("Tamanho de disco inválido.");
+                if(metadataOnly){
+                    digest.update((file.getPath()+"\0"+file.length()+":"+file.lastModified()+"\n").getBytes(StandardCharsets.UTF_8));
+                    return name;
+                }
                 try(InputStream in=new FileInputStream(file)){
                     byte[] buf=new byte[262144];int n;
                     while((n=in.read(buf))!=-1){

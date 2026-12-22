@@ -25,11 +25,20 @@ final class RetroSession {
     Bitmap frame;
     AudioTrack track;
     RetroSaves saves;
-    volatile int discCount;
+    volatile int discCount,rightStick,left2,right2,buttons2,axes2;
+    volatile boolean vibration=true;
+    private long nextPulse;
+    private void pollPads(long now){
+        int motors=RetroNative.pads(rightStick,buttons2|axes2,left2,right2);
+        if(motors==0||!vibration||!playing||now<nextPulse)return;
+        nextPulse=now+80000000L;
+        host.runOnUiThread(()->{if(playing&&vibration)host.rumble(motors);});
+    }
+    File psBios(){return new File(host.getFilesDir(),"ps1-bios.bin");}
     volatile int buttons,stick;
     private int fingers,physical;
     volatile int sensitivity108=100,deadZone108=0;
-    void clearAxes108(){fingers=physical=stick=0;}
+    void clearAxes108(){fingers=physical=stick=rightStick=left2=right2=buttons2=axes2=0;}
     void axes(boolean touch,float x,float y){
         int packed=(Math.round(x*32767)<<16)|(Math.round(y*32767)&65535);
         if(touch)fingers=packed;else physical=packed;
@@ -106,6 +115,8 @@ final class RetroSession {
                         throw new IOException("Pasta externa de saves indisponível");
                 }else root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
                 saves=new RetroSaves(root,sha,version+"/"+abi+(n64?"/ram"+palette:""));
+                if(system.equals("ps1")&&psBios().isFile())
+                    java.nio.file.Files.copy(psBios().toPath(),new File(cart.getParentFile(),"forja-bios.bin").toPath());
                 RetroNative.open(system.equals("ps1")?5:n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
                 opened=true;
                 if(system.equals("ps1"))discCount=RetroNative.disc(-1);
@@ -120,7 +131,7 @@ final class RetroSession {
                 }
                 report+=String.format(Locale.ROOT," %s %.3f FPS %.0f Hz",av[3]==1?"PAL":"NTSC",av[0],av[1]);
                 ForjaDiagnostics116.record(host,system,report);
-                for(int i=0;i<(n64?360:12)&&frame==null;i++)advance(false);
+                for(int i=0;i<(n64?360:system.equals("ps1")?180:12)&&frame==null;i++)advance(false);
                 if(frame==null)throw new IOException("Sem vídeo");
                 ready=true;
                 try{
@@ -174,6 +185,7 @@ final class RetroSession {
         boolean present=!stream||frame==null||(!light&&speed<=100)||now-lastDraw>=(light?30000000L:14500000L);
         if(n64||system.equals("ps1")){int v=RetroNative.shapeAxis108(stick,sensitivity108,deadZone108);RetroNative.axis(v>>16,(short)v);RetroNative.videoRead(present);}
         long coreStart=System.nanoTime();
+        if(system.equals("ps1"))pollPads(now);
         int samples=RetroNative.run(buttons,audio,size);
         updateAv();
         if(stream&&n64)coreNanos108+=System.nanoTime()-coreStart;

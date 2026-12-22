@@ -41,7 +41,7 @@ def compile_lib(name,src,out,tools,target):
         else:
             ndk=Path(os.environ['ANDROID_HOME'])/'ndk/27.2.12479018'
             with tempfile.TemporaryDirectory() as tmp:
-                run(ndk/'ndk-build','-C',src,'-j4','APP_ABI='+out.parent.name,'APP_PLATFORM=android-29',
+                run(ndk/'ndk-build','-C',src/'jni','-j4','APP_ABI='+out.parent.name,'APP_PLATFORM=android-29',
                     'NDK_OUT='+tmp+'/obj','NDK_LIBS_OUT='+tmp+'/libs')
                 shutil.copy(Path(tmp)/'libs'/out.parent.name/'libretro.so',out)
             verify(name,out,tools)

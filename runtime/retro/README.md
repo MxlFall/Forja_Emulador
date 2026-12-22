@@ -19,3 +19,18 @@ FDS exige seleção de uma BIOS legal do usuário (disksys.rom, 8192 bytes). A i
 A imagem Z64 normalizada identifica também cópias V64 e N64. A revisão do cabeçalho é independente da versão comercial. O estado serializado depende de revisão, ABI e RAM. O núcleo fornece uma imagem de memória conjunta de 296960 bytes com EEPROM, SRAM, FlashRAM e bancos de Controller Pak. A troca do contexto gráfico encerra a sessão em caso de perda irreversível. O framebuffer é lido de uma superfície EGL fora da tela a cada atualização do núcleo. A leitura pode limitar o desempenho em celulares. As taxas do núcleo indicam o ritmo nominal.
 
 N64Probe monta um programa MIPS original em memória durante os testes, sem BIOS ou código de jogo comercial. Exercita vídeo VI, áudio AI, leitura do controle SI e retorno ao contador salvo. As provas de host usam Mesa. A instrumentação Android verifica abertura pela biblioteca, toque, imagem, arquivos e retomada. Medições do AVD não representam o Moto E7.
+
+## PlayStation (1.1.5)
+
+O PCSX-ReARMed usa a revisão fixada em sources.json. A compilação Android usa o Android.mk do núcleo, com o NDK do Forja e libchdr. Nenhum jogo ou BIOS acompanha o aplicativo.
+
+Use Sony/PlayStation dentro da biblioteca. Para jogos com várias faixas, mantenha o CUE com seus BIN e selecione o CUE. Para vários discos, crie uma lista M3U em UTF-8 com um caminho relativo por linha, até oito discos. Exemplo de conteúdo de Aventura.m3u
+
+    Aventura (Disco 1).cue
+    Aventura (Disco 2).cue
+
+Abra sempre a lista para manter os mesmos cartões e estados. Quando o jogo pedir o próximo disco, use Configurações do jogo → Trocar disco. Não reinicie. As referências devem ficar dentro da pasta do descritor ou em subpastas. O leitor de CUE aceita faixas BINARY.
+
+Saves/Retro guarda cart.sram e pcsx-card2.mcd por jogo. Os estados são independentes dos cartões. A BIOS opcional é uma cópia privada de 512 KiB. O núcleo usa HLE por padrão. Ajustes de resolução interna, controle analógico e BIOS valem na próxima abertura. Com DualShock, L1 + R1 + Select alterna o modo analógico. Em Jogadores locais é possível reservar o primeiro controle físico ao jogador 2 e usar o toque para o primeiro.
+
+O teste RetroAndroid gera dois programas MIPS originais e verifica a lista, o controle, a identidade dos discos, os cartões, a retomada e o slot rápido. O reset usado no teste executa o segundo programa para ler seu marcador. A troca normal no menu não faz reset.

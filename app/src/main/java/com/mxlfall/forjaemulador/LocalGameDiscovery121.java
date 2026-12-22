@@ -76,7 +76,7 @@ final class LocalGameDiscovery121 {
     // A folder with just the word Forja in its name is not a managed destination.
     static boolean managedVisible113(File visible){
         if(visible==null)return false;
-        for(String child:new String[]{"- Dados","Nintendo","PC","Visual Novel","RPG Maker","- Capturas de Tela"})
+        for(String child:new String[]{"- Dados","Nintendo","Sony","PC","Visual Novel","RPG Maker","- Capturas de Tela"})
             if(PcGameValidator.directory(visible,child)!=null)return true;
         return false;
     }

@@ -262,7 +262,7 @@ final class GameVault106 {
     }
     static boolean allowed(String scope,String rel){
         if(scope.equals("profiles"))return rel.equals("library.json");
-        if(scope.equals("cart"))return rel.matches("cart\\.(sram|rtc)|continue\\.state|slot-[1-7](\\.current|-[0-9a-f-]{36}\\.(state|png))");
+        if(scope.equals("cart"))return rel.equals("pcsx-card2.mcd")||rel.matches("cart\\.(sram|rtc)|continue\\.state|slot-[1-7](\\.current|-[0-9a-f-]{36}\\.(state|png))");
         return !rel.endsWith("checkpoint.flag")&&!rel.endsWith(".partial")&&!rel.endsWith(".lock")&&!rel.endsWith(".tmp")&&!rel.startsWith(".");
     }
     // A legacy manifest may already contain temporary files; keep it readable,

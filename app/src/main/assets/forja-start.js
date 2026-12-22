@@ -4011,6 +4011,7 @@ function vnControlDefaults104(g,prefs,configs,styles,layouts,system='vn'){
     'keyboard.size':get('Controles de PC','Tamanho do teclado','Pequeno')==='Médio'?'medium':'small',
     'joystick.model':String(Math.max(1,Math.min(5,Math.round(Number(get('Aparência dos controles','Modelo de joystick','1'))||1))))};
   const aliases={'Forja':'forja','Menu':'forja','Captura':'capture','Captura de tela':'capture','↑':'up','↓':'down','←':'left','→':'right','OK':'ok','Enter':'ok','Escape':'back','Voltar':'back','Space':'advance','Avançar':'advance','Analógico 1':'stick','Joystick':'stick','Cursor':'stick','Ocultar':'hide','Teclado':'keyboard','Configurações':'settings','Salvar estado':'slots','Salvar rápido':'quick_save','Carregar rápido':'quick_load','Sair':'quit','Mostrar':'controls_show','Mostrar / ocultar controles':'controls_show','Ocultar controles':'controls_hide'};
+  if(system==='ps1')Object.assign(aliases,{'×':'a','○':'b','□':'x','△':'y',Start:'start',Select:'select',L1:'l',R1:'r',L2:'l2',R2:'r2',L3:'l3',R3:'r3'});
   if(system==='n64')Object.assign(aliases,{A:'a',B:'b',Start:'start',Z:'z',L:'l',R:'r','C↑':'cu','C↓':'cd','C←':'cl','C→':'cr'});
   if(system==='nes'||system==='snes'||system==='gb'||system==='gbc'||system==='gba')Object.assign(aliases,{A:'a',B:'b',Start:'start',Select:'select'},system==='snes'?{X:'x',Y:'y',L:'l',R:'r'}:system==='gba'?{L:'l',R:'r'}:{});
   if(system==='rpgm')Object.assign(aliases,{'Z':'advance','X':'menu','Shift':'dash','Page Up':'pageup','Page Down':'pagedown','Q':'pageup','W':'pagedown'});
@@ -4048,6 +4049,7 @@ function vnMappings105(g,mappings,combos,universal,system='vn'){
   const keys=[96,97,99,100,102,103,104,105,109,108,106,107,19,20,21,22,110];
   const actions={'Enter':'confirm','OK':'confirm','Escape':'cancel','Voltar':'cancel','Space':'advance','Avançar':'advance','↑':'up','↓':'down','←':'left','→':'right'};
   const tools={'Menu do jogo':'forja.menu','Captura de tela':'forja.capture','Salvar rápido':'forja.quick_save','Carregar rápido':'forja.quick_load','Ocultar controles':'forja.controls_show','Mostrar':'forja.controls_show','Mostrar / ocultar controles':'forja.controls_show'};
+  if(system==='ps1')Object.assign(actions,{'×':'a','○':'b','□':'x','△':'y',Start:'start',Select:'select',L1:'l',R1:'r',L2:'l2',R2:'r2',L3:'l3',R3:'r3'});
   if(system==='n64')Object.assign(actions,{A:'a',B:'b',Start:'start',Z:'z',L:'l',R:'r','C↑':'cu','C↓':'cd','C←':'cl','C→':'cr'});
   if(system==='nes'||system==='snes'||system==='gb'||system==='gbc'||system==='gba')Object.assign(actions,{A:'a',B:'b',Start:'start',Select:'select'},system==='snes'?{X:'x',Y:'y',L:'l',R:'r'}:system==='gba'?{L:'l',R:'r'}:{});
   if(system==='rpgm')Object.assign(actions,{'Z':'advance','X':'menu','Shift':'dash','Page Up':'pageup','Page Down':'pagedown','Q':'pageup','W':'pagedown'});
@@ -4089,14 +4091,16 @@ function vnMappings105(g,mappings,combos,universal,system='vn'){
     }
   }
   const defaults={0:'Enter',1:'Escape',12:'↑',13:'↓',14:'←',15:'→'};
+  if(system==='ps1')Object.assign(defaults,{0:'×',1:'○',2:'□',3:'△',4:'L1',5:'R1',6:'L2',7:'R2',8:'Select',9:'Start',10:'L3',11:'R3'});
   if(system==='n64')Object.assign(defaults,{0:'A',1:'B',2:'C↓',3:'C↑',4:'L',5:'R',6:'Z',9:'Start',10:'C←',11:'C→'});
-  if(['nes','snes','gb','gbc','gba','ps1'].includes(system))Object.assign(defaults,{0:'A',1:'B',8:'Select',9:'Start'},system==='snes'?{2:'X',3:'Y',4:'L',5:'R'}:system==='gba'?{4:'L',5:'R'}:{});
+  if(['nes','snes','gb','gbc','gba'].includes(system))Object.assign(defaults,{0:'A',1:'B',8:'Select',9:'Start'},system==='snes'?{2:'X',3:'Y',4:'L',5:'R'}:system==='gba'?{4:'L',5:'R'}:{});
   for(const [index,name] of Object.entries(defaults)){
     if(selected.has(Number(index)))continue;
     if(binding(name,'Jogador 1')!==undefined)selected.set(Number(index),'');
   }
   for(const [index,value] of selected)out['pad.v1.standard:key:'+keys[index]]=value;
   const touch={'Enter':'ok','OK':'ok','Escape':'back','Voltar':'back','Space':'advance','Avançar':'advance','↑':'up','↓':'down','←':'left','→':'right'};
+  if(system==='ps1')Object.assign(touch,{'×':'a','○':'b','□':'x','△':'y',Start:'start',Select:'select',L1:'l',R1:'r',L2:'l2',R2:'r2',L3:'l3',R3:'r3'});
   if(system==='n64')Object.assign(touch,{A:'a',B:'b',Start:'start',Z:'z',L:'l',R:'r','C↑':'cu','C↓':'cd','C←':'cl','C→':'cr'});
   if(system==='nes'||system==='snes'||system==='gb'||system==='gbc'||system==='gba')Object.assign(touch,{A:'a',B:'b',Start:'start',Select:'select'},system==='snes'?{X:'x',Y:'y',L:'l',R:'r'}:system==='gba'?{L:'l',R:'r'}:{});
   if(system==='rpgm')Object.assign(touch,{'Z':'advance','X':'menu','Shift':'dash','Page Up':'pageup','Page Down':'pagedown','Q':'pageup','W':'pagedown'});

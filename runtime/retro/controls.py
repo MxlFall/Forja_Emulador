@@ -86,8 +86,10 @@ def patch(name,src,replace):
         src=replace(src,'    private void forget(int id){','    private void forget(int id){if(analog!=null)analog.accept(0f,0f);')
         src=replace(src,'        direction(p+"stick-x",stick[0],COMMANDS[4],COMMANDS[6]);direction(p+"stick-y",stick[1],COMMANDS[5],COMMANDS[7]);','''        if(analog!=null){
             analog.accept(stick[0],stick[1]);
+            if(engine==ForjaProfileRules.CommandEngine.N64){
             direction(p+"c-x",axis(event,MotionEvent.AXIS_Z),COMMANDS[12],COMMANDS[13]);
             direction(p+"c-y",axis(event,MotionEvent.AXIS_RZ),COMMANDS[10],COMMANDS[11]);
+            }
         }else{
             direction(p+"stick-x",stick[0],COMMANDS[4],COMMANDS[6]);direction(p+"stick-y",stick[1],COMMANDS[5],COMMANDS[7]);
         }''')
