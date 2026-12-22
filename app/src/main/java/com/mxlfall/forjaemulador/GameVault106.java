@@ -130,7 +130,7 @@ final class GameVault106 {
     String bucket(String scope,String rel){
         if(scope.equals("profiles"))return "Confs";
         if(scope.equals("text"))return "Traduções";
-        return rel.startsWith("slot-")||rel.startsWith("Slots/")||rel.contains("/Slots/")||rel.equals("continue.state")?"Slots":"Saves";
+        return rel.startsWith("slot-")||rel.startsWith("Slots/")||rel.contains("/Slots/")||rel.matches("continue(-[0-9a-f]{64})?\\.state")?"Slots":"Saves";
     }
     private String prefName109(int i){
         return i<0?"forja-console-v1":(i%2==0?"forja-touch-v1-":"forja-pad-v1-")+controls.get(i/2);
@@ -262,7 +262,7 @@ final class GameVault106 {
     }
     static boolean allowed(String scope,String rel){
         if(scope.equals("profiles"))return rel.equals("library.json");
-        if(scope.equals("cart"))return rel.equals("pcsx-card2.mcd")||rel.matches("cart\\.(sram|rtc)|continue\\.state|slot-[1-7](\\.current|-[0-9a-f-]{36}\\.(state|png))");
+        if(scope.equals("cart"))return rel.equals("pcsx-card2.mcd")||rel.matches("cart\\.(sram|rtc)|continue(-[0-9a-f]{64})?\\.state|slot-[1-7](\\.current|-[0-9a-f-]{36}\\.(state|png))");
         return !rel.endsWith("checkpoint.flag")&&!rel.endsWith(".partial")&&!rel.endsWith(".lock")&&!rel.endsWith(".tmp")&&!rel.startsWith(".");
     }
     // A legacy manifest may already contain temporary files; keep it readable,

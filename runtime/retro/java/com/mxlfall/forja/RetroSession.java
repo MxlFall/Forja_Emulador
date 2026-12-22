@@ -114,13 +114,15 @@ final class RetroSession {
                         (!root.isDirectory()&&!root.mkdirs())||!root.canWrite())
                         throw new IOException("Pasta externa de saves indisponível");
                 }else root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
-                saves=new RetroSaves(root,sha,version+"/"+abi+(n64?"/ram"+palette:""));
-                if(system.equals("ps1")&&psBios().isFile())
-                    java.nio.file.Files.copy(psBios().toPath(),new File(cart.getParentFile(),"forja-bios.bin").toPath());
-                RetroNative.open(system.equals("ps1")?5:n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
-                opened=true;
-                if(system.equals("ps1"))discCount=RetroNative.disc(-1);
-                updateAv();saves.battery(true);
+                if(system.equals("ps1")){
+                    bootPlayStation(root,sha,version+"/"+abi,region,crop,palette);
+                    report+=" • BIOS "+activeBios;
+                }else{
+                    saves=new RetroSaves(root,sha,version+"/"+abi+(n64?"/ram"+palette:""));
+                    RetroNative.open(n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
+                    opened=true;
+                    updateAv();saves.battery(true);
+                }
                 if(gba){
                     byte[] old=GbaBattery111.recover(root,cart,
                         new File(host.getFilesDir().getCanonicalFile(),"cartridges/gba/"+sha));
@@ -143,6 +145,62 @@ final class RetroSession {
                 host.runOnUiThread(host::onReady);
             }catch(Exception|LinkageError failure){fail(failure);}
         });
+    }
+    volatile String activeBios="";
+    private static final String OPEN_HASH="2898807d94c40386625943ac5d125b33c1420f9248cb232479cd3418c6dd8833";
+    private String stageBios(int mode)throws Exception{
+        if(mode==1)return "";
+        boolean integrated=mode==2;
+        File dest=new File(cart.getParentFile(),integrated?"openbios.bin":"forja-bios.bin");
+        byte[] image=new byte[524288];
+        try(DataInputStream input=new DataInputStream(integrated?
+                host.getAssets().open("ps1/openbios.bin"):new FileInputStream(psBios()))){
+            input.readFully(image);
+            if(input.read()!=-1)throw new IOException("Tamanho da BIOS inválido.");
+        }
+        StringBuilder hash=new StringBuilder();
+        for(byte b:java.security.MessageDigest.getInstance("SHA-256").digest(image))
+            hash.append(String.format(Locale.ROOT,"%02x",b&255));
+        if(integrated&&!OPEN_HASH.contentEquals(hash))throw new IOException("OpenBIOS inválida.");
+        if(!(image[1]==0&&image[2]==8&&image[3]==60&&image[4]==63)&&
+           !"PS compatible".equals(new String(image,300,13,java.nio.charset.StandardCharsets.US_ASCII)))
+            throw new IOException("BIOS incompatível.");
+        RetroSaves.atomic(dest,out->out.write(image));
+        return "/bios-"+hash;
+    }
+    private void bootPlayStation(File root,String sha,String version,int requested,int video,int analog)throws Exception{
+        int[] choices=requested==0?(psBios().isFile()?new int[]{3,1,2}:new int[]{1,2}):new int[]{requested};
+        IOException last=null;
+        for(int mode:choices){
+            if(finished)throw new InterruptedIOException();
+            String label=mode==1?"HLE":mode==2?"OpenBIOS":"externa";
+            try{
+                String tag=stageBios(mode);
+                saves=new RetroSaves(root,sha,version+tag);
+                RetroNative.open(5,cart.getPath(),root.getPath(),mode,video,analog,pixels);
+                opened=true;
+                discCount=RetroNative.disc(-1);
+                updateAv();
+            }catch(IOException failure){
+                last=failure;
+                RetroNative.close();opened=false;
+                ForjaDiagnostics116.record(host,system,"Falha ao abrir com BIOS "+label);
+                continue;
+            }
+            // Never treat a card read failure as a reason to start a new session.
+            saves.battery(true);
+            try{
+                for(int i=0;i<180&&frame==null&&!finished;i++)advance(false);
+                if(frame==null)throw new IOException("Sem vídeo com BIOS "+label);
+                activeBios=label;
+                if(last!=null)host.notice("BIOS alternativa em uso: "+label);
+                return;
+            }catch(IOException failure){
+                last=failure;
+                RetroNative.close();opened=false;frame=null;frames=0;
+            }
+        }
+        throw last!=null?last:new IOException("Falha ao abrir o PlayStation.");
     }
     private void updateAv()throws IOException{
         RetroNative.av(av);

@@ -201,7 +201,8 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
         g->options["pcsx_rearmed_vibration"]="enabled";
         g->options["pcsx_rearmed_memcard1"]="libretro";
         g->options["pcsx_rearmed_memcard2"]="shared";
-        g->options["pcsx_rearmed_bios"]="auto";
+        // PS1 uses the region argument for the firmware selected by the worker.
+        g->options["pcsx_rearmed_bios"]=region==2?"openbios.bin":region==3?"forja-bios.bin":"HLE";
         g->options["pcsx_rearmed_dithering"]=crop==0?"disabled":"enabled";
         g->options["pcsx_rearmed_neon_enhancement_enable"]=crop==2?"enabled":"disabled";
     }

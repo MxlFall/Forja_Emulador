@@ -489,6 +489,7 @@ public final class RetroAndroid {
         b.put(new byte[]{126,1,1,0,0,0,0,(byte)(folder?2:0),0,0,1,0,0,1,(byte)name.length}).put(name);
         b.position(start+length);
     }
+    private static byte bcd(int i){return (byte)((i/10)*16+i%10);}
     private static void discFixture(File folder,List<File> created)throws Exception{
         java.nio.charset.Charset ascii=java.nio.charset.StandardCharsets.US_ASCII;
         Files.createDirectories(folder.toPath());
@@ -497,7 +498,10 @@ public final class RetroAndroid {
             java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(iso).order(java.nio.ByteOrder.LITTLE_ENDIAN);
             b.position(32768);b.put("\001CD001\001\000PLAYSTATION                     FORJA_TEST                      ".getBytes(ascii));
             b.putInt(512).putInt(Integer.reverseBytes(512));
-            b.position(32768+128);b.putInt(0x80800);
+            // Unlike HLE, OpenBIOS resolves the root through the ISO path table.
+            b.position(32768+120);b.putInt(0x01000001).putInt(0x01000001).putInt(0x80800);
+            b.putInt(10).putInt(Integer.reverseBytes(10)).putInt(23);
+            b.position(23*2048);b.put(new byte[]{1,0,20,0,0,0,1,0,0,0});
             b.position(32768+156);record(b,20,2048,new byte[]{0},true);
             b.position(17*2048);b.put((byte)255).put("CD001\001".getBytes(ascii));
             b.position(20*2048);record(b,20,2048,new byte[]{0},true);record(b,20,2048,new byte[]{1},true);
@@ -509,7 +513,12 @@ public final class RetroAndroid {
             try(OutputStream out=new BufferedOutputStream(Files.newOutputStream(bin.toPath(),StandardOpenOption.CREATE_NEW))){
                 created.add(bin);
                 byte[] sector=new byte[2352];Arrays.fill(sector,1,11,(byte)255);sector[15]=2;
-                for(int i=0;i<512;i++){System.arraycopy(iso,i*2048,sector,24,2048);out.write(sector);}
+                for(int i=0;i<512;i++){
+                    int msf=i+150;
+                    sector[12]=bcd(msf/4500);sector[13]=bcd(msf/75%60);sector[14]=bcd(msf%75);
+                    sector[18]=sector[22]=8;
+                    System.arraycopy(iso,i*2048,sector,24,2048);out.write(sector);
+                }
             }
             Files.write(cue.toPath(),("FILE \""+bin.getName()+"\" BINARY\n TRACK 01 MODE2/2352\n INDEX 01 00:00:00\n").getBytes(ascii),StandardOpenOption.CREATE_NEW);
             created.add(cue);
@@ -520,6 +529,7 @@ public final class RetroAndroid {
     }
     private void playStation()throws Exception{
         open("ps1");
+        require("HLE".equals(session.activeBios),"Automatic PS1 default");
         require(session.discCount==2,"M3U must expose both discs");
         waitUntil(()->worker(()->RetroNative.probe(false)==1),"First PS1 program");
         ui(()->{
@@ -546,6 +556,23 @@ public final class RetroAndroid {
         worker(()->{session.saves.load(7);return true;});
         waitUntil(()->worker(()->RetroNative.probe(false)==1),"Quick slot disc 1");
         closeGame();
+        SharedPreferences prefs=test.getTargetContext().getSharedPreferences("forja-console-v1",0);
+        String key="ps1."+session.saves.rom+".psBios115";
+        require(prefs.edit().putInt(key,2).commit(),"Set per-game OpenBIOS");
+        open("ps1");
+        require("OpenBIOS".equals(session.activeBios),"OpenBIOS selected");
+        waitUntil(()->worker(()->RetroNative.probe(false)==1),"OpenBIOS boot");
+        require(worker(()->RetroNative.get(0)[12345])==87,"Shared memory card");
+        worker(()->{RetroNative.disc(1);return true;});
+        // The core uses wall time for two seconds of simulated tray movement.
+        Thread.sleep(2500);
+        worker(()->{RetroNative.reset();return true;});
+        waitUntil(()->worker(()->RetroNative.probe(false)==2),"OpenBIOS disc 2");
+        closeGame();open("ps1");
+        require(worker(()->RetroNative.probe(false))==2,"OpenBIOS resume");
+        closeGame();
+        require(prefs.edit().remove(key).commit(),"Restore automatic BIOS");
+        android.util.Log.i("ForjaRetro","PASS OpenBIOS boot, shared card, disc 2 and resume");
         android.util.Log.i("ForjaRetro","PASS PS1 M3U, CUE, BIN, memory cards, slot and resume");
     }
     private void handheld(String sys,String console)throws Exception{

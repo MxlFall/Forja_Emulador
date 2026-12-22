@@ -163,7 +163,10 @@ final class RetroSaves {
         if(pair==null)throw new IOException("Slot vazio");
         restoreState(pair.state);
     }
-    private File resumeFile(){return new File(root,"continue.state");}
+    private File resumeFile(){
+        int tag=format.indexOf("/bios-");
+        return new File(root,tag<0?"continue.state":"continue-"+format.substring(tag+6)+".state");
+    }
     void checkpoint()throws Exception{writeState(resumeFile());}
     void abandon()throws IOException{
         File f=resumeFile();

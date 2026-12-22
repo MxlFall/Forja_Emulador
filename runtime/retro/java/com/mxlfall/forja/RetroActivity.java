@@ -75,7 +75,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     }
     private void beginSession(){
         int preset=setting("preset",getIntent().getIntExtra("preset",1));
-        if(ps1)session.start(0,setting("psVideo",preset),setting("psAnalog",0));
+        if(ps1)session.start(setting("psBios115",0),setting("psVideo",preset),setting("psAnalog",0));
         else if(n64)session.start(0,setting("resolution",preset==2?2:1),setting("ram4",0));
         else session.start(setting("region",0),setting("crop",0),setting("palette",0));
     }
@@ -228,6 +228,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
                        !"PS compatible".equals(new String(bios,300,13,java.nio.charset.StandardCharsets.US_ASCII))))
                         throw new IOException("BIOS inválida");
                     RetroSaves.atomic(session.psBios(),out->out.write(bios));
+                    prefs.edit().putInt((biosImportScope==null?game:biosImportScope)+".psBios115",3).apply();
                 }
             },"BIOS importada para a próxima abertura",this::menu);return;
         }
@@ -438,14 +439,26 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             catch(SecurityException ignored){}
         }
     }
-    private void psBios(Runnable back){
-        dialog(this).setTitle("BIOS do PlayStation").setMessage(session.psBios().isFile()?
-            "BIOS externa selecionada. A alteração vale na próxima abertura.":"Emulação HLE ativa. Você pode importar a BIOS do seu console para melhorar a compatibilidade.")
-            .setPositiveButton("Importar",(d,n)->{
-                try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),115);}
-                catch(ActivityNotFoundException ex){notice("Seletor de arquivos indisponível.");back.run();}
-            }).setNeutralButton("Usar HLE",(d,n)->{
-                if(session.psBios().exists()&&!session.psBios().delete())notice("Não foi possível remover a cópia privada.");
+    private String biosImportScope;
+    private void psBios(String scope,Runnable back){
+        String[] rows={"Automática","HLE integrada","OpenBIOS integrada",
+            session.psBios().isFile()?"BIOS externa":"Importar BIOS externa…",
+            "Substituir BIOS externa…","Usar padrão herdado"};
+        if(!session.psBios().isFile())rows=new String[]{"Automática","HLE integrada","OpenBIOS integrada","Importar BIOS externa…","Usar padrão herdado"};
+        final int inherit=rows.length-1;
+        dialog(this).setTitle("BIOS em uso • "+session.activeBios)
+            .setSingleChoiceItems(rows,prefs.getInt(scope+".psBios115",inherit),(d,n)->{
+                d.dismiss();
+                if(n!=inherit&&(n==4||n==3&&!session.psBios().isFile())){
+                    biosImportScope=scope;
+                    try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),115);}
+                    catch(ActivityNotFoundException ex){notice("Seletor de arquivos indisponível.");back.run();}
+                    return;
+                }
+                SharedPreferences.Editor editor=prefs.edit();
+                if(n==inherit)editor.remove(scope+".psBios115");else editor.putInt(scope+".psBios115",n);
+                editor.apply();
+                notice("BIOS na próxima abertura. Salve no Memory Card antes de sair.");
                 back.run();
             }).setNegativeButton("Voltar",(d,n)->back.run()).setOnCancelListener(d->back.run()).show();
     }
@@ -767,7 +780,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             .setAdapter(ForjaPanels.options(this,rows.toArray(new String[0]),rowIcons),(d,index)->{
                 int i=Arrays.asList(names).indexOf(rows.get(index));
                 switch(i){
-                    case 22:psBios(back);break;
+                    case 22:psBios(scope,back);break;
                     case 23:choice(scope,"psPlayers",names[i],new String[]{"Primeiro controle no jogador 1","Toque no jogador 1 e controle no jogador 2"},null,back);break;
                     case 24:choice(scope,"psVibration",names[i],new String[]{"Desligada","Ativada"},null,back);break;
                     case 21:screenEditor109(scope);break;

@@ -91,6 +91,11 @@ def main():
             if os.environ.get("FORJA_VN_GENERATED"):
                 launcher=Path(os.environ["FORJA_VN_GENERATED"])/"webview74"/launcher.name
                 require(apk.read("assets/forja-start.js")==launcher.read_bytes(),"Script WebView 74 divergente")
+            for name,digest in {
+                "openbios.bin":"2898807d94c40386625943ac5d125b33c1420f9248cb232479cd3418c6dd8833",
+                "LICENSE.txt":"b721b99dd738b2d05dd05512468684b092d6c7a9835c6c65172610d6bb60e396",
+            }.items():
+                require(hashlib.sha256(apk.read("assets/ps1/"+name)).hexdigest()==digest,"OpenBIOS divergente: "+name)
             retro="assets/licenses/retro/"
             require(apk.read(retro+"sources.json")== (ROOT/"runtime/retro/sources.json").read_bytes(),"Lock de consoles divergente")
             require(b"LLVM" in apk.read(retro+"llvm.txt"),"Aviso do runtime C++ ausente")
