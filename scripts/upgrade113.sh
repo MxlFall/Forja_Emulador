@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Exercise the actual 1.1.2 launcher, app and test sources against the same
+# Exercise the actual 1.1.6 launcher, app and test sources against the same
 # verified native engines as the current build. No signing secrets in the validation job.
 set -euo pipefail
 [[ "$GITHUB_ACTIONS" == true ]]
-previous=276c2d0593da5f76bee6728dd396ac7989dd38e8
+previous=9c9b4ded4349bd2c1a09ff40991d80d7866e8441
 old="$RUNNER_TEMP/forja-upgrade-112"
 pkg=com.mxlfall.forjaemulador
 if [[ "$1" == build ]]; then
@@ -39,7 +39,7 @@ verify_data(){
 }
 "$adb" install -t "$old/app/build/outputs/apk/debug/app-debug.apk"
 "$adb" install -t "$old/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
-verify_version 1.1.2
+verify_version 1.1.6
 "$adb" shell pm grant "$pkg" android.permission.READ_EXTERNAL_STORAGE
 "$adb" shell pm grant "$pkg" android.permission.WRITE_EXTERNAL_STORAGE
 verify_data seed
@@ -49,4 +49,4 @@ current=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2}' ap
 [[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 verify_version "$current"
 verify_data upgrade
-echo "PASS 1.1.2 to $current Android upgrade with private and external data intact"
+echo "PASS 1.1.6 to $current Android upgrade with private and external data intact"

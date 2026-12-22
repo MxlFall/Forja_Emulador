@@ -19,7 +19,8 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private FrameLayout root;
     private ScrollView panel;
     private View shade;
-    private TextView loading;
+    private TextView loading,fps117;
+    private final Runnable fpsTick117=new Runnable(){public void run(){if(ending||fps117==null)return;if(fps117.getVisibility()==View.VISIBLE)fps117.setText(session.speedReport117);fps117.postDelayed(this,1000);}};
     private ForjaEngineOverlay overlay;
     private ForjaInputState input;
     private AudioManager manager;
@@ -31,14 +32,14 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private String game;
     String gameName;
     private ResultReceiver completion;
-    private boolean disk,n64,ps1;
+    private boolean disk,n64,ps1,psp;
     private static final int BIOS_REQUEST=105;
     // IDs mirror the Libretro joypad constants, encoded as positive bit masks.
     private static final int[] KEYS={256,1,8,4,64,16,128,32,512,2,1024,2048};
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
         system=getIntent().getStringExtra("system");
-        n64="n64".equals(system);ps1="ps1".equals(system);
+        n64="n64".equals(system);ps1="ps1".equals(system);psp="psp".equals(system);
         completion=getIntent().getParcelableExtra("ready");
         prefs=getSharedPreferences("forja-console-v1",0);
         game=system+"."+getIntent().getStringExtra("sha");
@@ -60,6 +61,8 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             }).build();
         disk=getIntent().getStringExtra("rom").endsWith(".fds");
         buildControls();
+        fps117=text(this,"",11,Color.WHITE);fps117.setBackgroundColor(0x99000000);fps117.setPadding(8,3,8,3);
+        FrameLayout.LayoutParams fpsParams=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT);root.addView(fps117,fpsParams);fps117.setVisibility(View.GONE);fps117.post(fpsTick117);
         shade=modalShade(this);root.addView(shade);
         panel=ForjaPanels.scroll(this);panel.setBackground(surface(this,BAR,6,0xff766340));
         panel.setVisibility(View.GONE);root.addView(panel);
@@ -74,8 +77,9 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         else beginSession();
     }
     private void beginSession(){
-        int preset=setting("preset",getIntent().getIntExtra("preset",1));
-        if(ps1)session.start(setting("psBios115",0),setting("psVideo",preset),setting("psAnalog",0));
+        int preset=effectivePreset117();
+        if(psp)session.start(0,setting("resolution",preset==2?2:1),0);
+        else if(ps1)session.start(setting("psBios115",0),setting("psVideo",preset),setting("psAnalog",0));
         else if(n64)session.start(0,setting("resolution",preset==2?2:1),setting("ram4",0));
         else session.start(setting("region",0),setting("crop",0),setting("palette",0));
     }
@@ -258,22 +262,23 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         int[][] xy={{12,54},{54,12},{124,10},{124,10},{10,54},{52,96},{94,54},{52,12},{54,96},{96,54},{16,154},{16,154}};
         if(n64)xy=new int[][]{{12,16},{60,16},{125,10},{82,158},{10,54},{52,96},{94,54},{52,12},
             {16,158},{150,158},{58,158},{58,70},{100,114},{16,114}};
-        if(ps1){
+        if(ps1||psp){
             codes=new int[]{1,256,8,4,64,16,128,32,2,512,1024,2048,4096,8192,16384,32768};
             xy=new int[][]{{54,12},{12,54},{148,10},{148,10},{10,54},{52,96},{94,54},{52,12},
                 {96,54},{54,96},{12,156},{12,156},{72,156},{72,156},{142,110},{142,110}};
         }
+        if(psp)codes=Arrays.copyOf(codes,ids.length);
         View[] arrows=new View[4];
         for(int i=0;i<ids.length;i++){
             int index=ForjaProfileRules.cartIndex(engine,i);
-            if(!ps1&&!n64)codes[i]=KEYS[index];
+            if(!ps1&&!psp&&!n64)codes[i]=KEYS[index];
             int x=xy[index][0],y=xy[index][1];
-            if(!ps1&&!snes&&!n64&&i==0)y=30;
-            if(!ps1&&!snes&&!n64&&i==1){x=66;y=30;}
-            ImageView key=button(ids[i],labels[i],ps1?"07_playstation/"+ForjaProfileRules.PS_ART[i]+".png":"06_nintendo/"+(n64?ForjaProfileRules.N64_ART:ForjaProfileRules.CART_ART)[index]+".png");
+            if(!ps1&&!psp&&!snes&&!n64&&i==0)y=30;
+            if(!ps1&&!psp&&!snes&&!n64&&i==1){x=66;y=30;}
+            ImageView key=button(ids[i],labels[i],(ps1||psp)?"07_playstation/"+ForjaProfileRules.PS_ART[i]+".png":"06_nintendo/"+(n64?ForjaProfileRules.N64_ART:ForjaProfileRules.CART_ART)[index]+".png");
             boolean bar=i==2||i==3||(n64?i==8||i==9:index>=10);
             if(!n64&&(i==2||i==3))x=150;
-            overlay.addControl(ids[i],labels[i],key,bar?54:42,bar?26:42,ps1?i<3||i==8||i==9||i>=11&&i%2==1:n64?i<3||i>=9:i<3||index==8||index==9||index==11,x,y,100,75);
+            overlay.addControl(ids[i],labels[i],key,bar?54:42,bar?26:42,(ps1||psp)?i<3||i==8||i==9||i>=11&&i%2==1:n64?i<3||i>=9:i<3||index==8||index==9||index==11,x,y,100,75);
             if(i>=4&&i<=7)arrows[i-4]=key;
         }
         if(disk){
@@ -293,7 +298,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         overlay.addGamepad(input,codes);
         overlay.enableHeldCombos(input,codes);
         analogPs=ps1&&setting("psAnalog",0)==1;
-        if(n64||analogPs)overlay.connectAxes((x,y)->session.axes(true,x,y),(x,y)->session.axes(false,x,y));
+        if(n64||analogPs||psp)overlay.connectAxes((x,y)->session.axes(true,x,y),(x,y)->session.axes(false,x,y));
         View forja=launcher("forja","Forja","14_forja/forja.png",30,()->{if(inMenu)resumeGame();else menu();});
         View capture=launcher("capture","Captura","14_forja/captura_de_tela.png",-30,this::capture);
         overlay.setLauncherActions(forja,capture);
@@ -503,7 +508,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         else menu();
     }
     @Override protected void onDestroy(){
-        ending=true;releaseImport109();session.close();super.onDestroy();
+        ending=true;if(fps117!=null)fps117.removeCallbacks(fpsTick117);releaseImport109();session.close();super.onDestroy();
     }
     private void leave(){
         if(ending)return;
@@ -731,12 +736,31 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         window.setOnDismissListener(d->{if(!ending){apply();session.worker.post(session::draw);settings(scope);}});
         window.show();preview.run();
     }
+    private int effectivePreset117(){
+        int stored=setting("preset",getIntent().getIntExtra("preset",1));
+        if(stored==4)return 1; // Custom uses the individual controls.
+        if(stored!=3)return Math.max(0,Math.min(2,stored));
+        android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
+        android.app.ActivityManager.MemoryInfo info=new android.app.ActivityManager.MemoryInfo();am.getMemoryInfo(info);
+        android.content.pm.ConfigurationInfo graphics=am.getDeviceConfigurationInfo();
+        long max=0;
+        for(int cpu=0;cpu<Math.min(16,Runtime.getRuntime().availableProcessors());cpu++){
+            try(java.io.BufferedReader r=new java.io.BufferedReader(new java.io.FileReader("/sys/devices/system/cpu/cpu"+cpu+"/cpufreq/cpuinfo_max_freq"))){
+                max=Math.max(max,Long.parseLong(r.readLine().trim()));
+            }catch(Exception ignored){}
+        }
+        boolean weak=am.isLowRamDevice()||graphics.reqGlEsVersion<0x30000||
+            (Runtime.getRuntime().availableProcessors()<=4&&max>0&&max<1900000)||
+            (!android.os.Process.is64Bit()&&info.totalMem<3500L*1024*1024);
+        return weak?0:1;
+    }
     private void apply(){
+        if(fps117!=null)fps117.setVisibility(setting("fps117",0)==1?View.VISIBLE:View.GONE);
         session.vibration=setting("psVibration",1)==1;
         session.screen109=screenValues109(game);
-        int preset=setting("preset",getIntent().getIntExtra("preset",1));
+        int preset=effectivePreset117();
         session.muted=setting("mute",0)==1;session.volume=setting("volume",100);session.speed=setting("speed",100);
-        session.light=preset==0;session.aspect=setting("aspect",0);session.smooth=setting("filter",preset==2?1:0)==1;session.position=setting("pos",0);
+        session.audioMs117=setting("audioLatency117",preset==0?100:50);session.light=preset==0;session.aspect=setting("aspect",0);session.smooth=setting("filter",preset==2?1:0)==1;session.position=setting("pos",0);
         session.sensitivity108=setting("analogSensitivity108",100);session.deadZone108=setting("analogDeadZone108",0);
     }
     private void toggleSound(){prefs.edit().putInt(game+".mute",session.muted?0:1).apply();apply();resumeGame();}
@@ -752,10 +776,10 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             SharedPreferences.Editor edit=prefs.edit();
             if(i==choices.length)edit.remove(scope+"."+key);
             else edit.putInt(scope+"."+key,values==null?i:values[i]);
-            if(key.equals("preset")){edit.remove(scope+".filter");if(ps1)edit.remove(scope+".psVideo");}
+            if(key.equals("preset")&&i!=4){edit.remove(scope+".filter");if(ps1)edit.remove(scope+".psVideo");}
             edit.apply();apply();
             if(key.equals("psPlayers")){padOne=padTwo=-1;session.clearAxes108();}
-            if(key.equals("psAnalog")||key.equals("psVideo")||key.equals("region")||key.equals("crop")||key.equals("palette")||key.equals("ram4")||key.equals("resolution"))notice("Ajuste aplicado na próxima abertura.");
+            if(key.equals("audioLatency117")||key.equals("psAnalog")||key.equals("psVideo")||key.equals("region")||key.equals("crop")||key.equals("palette")||key.equals("ram4")||key.equals("resolution"))notice("Ajuste aplicado na próxima abertura.");
             back.run();
         }).setOnCancelListener(d->back.run()).show();
     }
@@ -763,29 +787,38 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         pauseMenu();Runnable back=()->settings(scope);
         boolean gb=system.equals("gb")||system.equals("gbc"),gba=system.equals("gba");
         String[] names={"Predefinição","Proporção","Filtro","Posição","Região ao abrir","Volume","Silenciar",
-            "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles","Sensibilidade do analógico","Zona morta do analógico","Editar layout dos controles","Editor de tela","BIOS do PlayStation","Jogadores locais","Vibração do DualShock"};
+            "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles","Sensibilidade do analógico","Zona morta do analógico","Editar layout dos controles","Editor de tela","BIOS do PlayStation","Jogadores locais","Vibração do DualShock","Latência de áudio","Restaurar opções de desempenho","FPS e velocidade real"};
         if(ps1){names[4]="Trocar disco";names[15]="Gráficos do PS1 ao abrir";names[16]="Controle do PS1 ao abrir";names[0]="Desempenho";}
+        if(psp){names[15]="Resolução interna ao abrir";}
         if(n64){names[15]="Resolução interna ao abrir";names[16]="Memória ao abrir";}
         ArrayList<String> rows=new ArrayList<>(Arrays.asList(names));
         if(!ps1){rows.remove(names[22]);rows.remove(names[23]);rows.remove(names[24]);}
-        if(ps1){if(session.discCount<2)rows.remove(names[4]);}else if(n64)rows.remove(names[4]);else{rows.remove(names[18]);rows.remove(names[19]);}
+        if(ps1){if(session.discCount<2)rows.remove(names[4]);}else if(n64||psp)rows.remove(names[4]);else{rows.remove(names[18]);rows.remove(names[19]);}
         if(gb||gba){rows.remove(names[4]);rows.remove(names[15]);rows.remove(names[16]);}
         if(!system.equals("nes")&&!n64&&!ps1)rows.remove(names[16]);
+        if(psp){rows.add(names[18]);rows.add(names[19]);}
         if(scope.equals(game))rows.remove(names[17]);else rows.remove(names[20]);
         String[] symbols={"flash","screen","screen","screen","globe","sound","mute","flash","folderopen","key",
-            "key","eye","eye","key","settings","screen","chip","settings","key","key","settings","screen","chip","key","settings"};
+            "key","eye","eye","key","settings","screen","chip","settings","key","key","settings","screen","chip","key","settings","sound","restart","screen"};
         String[] rowIcons=new String[rows.size()];
         for(int i=0;i<rows.size();i++)rowIcons[i]=symbols[Arrays.asList(names).indexOf(rows.get(i))];
         dialog(this).setTitle(scope.equals(game)?"Configurações do jogo":scope.equals(system)?system.toUpperCase(Locale.ROOT):"Configurações gerais")
             .setAdapter(ForjaPanels.options(this,rows.toArray(new String[0]),rowIcons),(d,index)->{
                 int i=Arrays.asList(names).indexOf(rows.get(index));
                 switch(i){
+                    case 27:choice(scope,"fps117",names[i],new String[]{"Ocultar","Exibir"},null,back);break;
+                    case 25:choice(scope,"audioLatency117",names[i],new String[]{"50 ms (original)","80 ms","100 ms","150 ms"},new int[]{50,80,100,150},back);break;
+                    case 26:dialog(this).setTitle("Restaurar desempenho deste perfil?").setNegativeButton("Cancelar",(v,n)->back.run()).setPositiveButton("Restaurar",(v,n)->{
+                        SharedPreferences.Editor edit=prefs.edit();
+                        for(String k:new String[]{"preset","filter","audioLatency117","resolution","psVideo","speed","fps117"})edit.remove(scope+"."+k);
+                        edit.apply();apply();back.run();
+                    }).show();break;
                     case 22:psBios(scope,back);break;
                     case 23:choice(scope,"psPlayers",names[i],new String[]{"Primeiro controle no jogador 1","Toque no jogador 1 e controle no jogador 2"},null,back);break;
                     case 24:choice(scope,"psVibration",names[i],new String[]{"Desligada","Ativada"},null,back);break;
                     case 21:screenEditor109(scope);break;
                     case 20:edit();break;
-                    case 0:choice(scope,"preset",names[i],new String[]{"Leve • exibição reduzida","Padrão • pixels originais","Alta • suavização"},null,back);break;
+                    case 0:choice(scope,"preset",names[i],new String[]{"Desempenho • apresentação reduzida","Equilibrado","Qualidade gráfica","Automático • dispositivo","Personalizado"},null,back);break;
                     case 1:choice(scope,"aspect",names[i],new String[]{"Original","4:3","Preenchimento","1:1","5:4","16:9","16:10"},null,back);break;
                     case 2:choice(scope,"filter",names[i],new String[]{"Original","Suavizado"},null,back);break;
                     case 3:choice(scope,"pos",names[i],new String[]{"Centro","Topo","Base"},null,back);break;
@@ -802,7 +835,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
                     case 7:choice(scope,"speed",names[i],new String[]{"50%","75%","100%","125%","150%","200%"},new int[]{50,75,100,125,150,200},back);break;
                     case 18:choice(scope,"analogSensitivity108",names[i],new String[]{"50%","75%","100% (original)","125%","150%"},new int[]{50,75,100,125,150},back);break;
                     case 19:choice(scope,"analogDeadZone108",names[i],new String[]{"0% (original)","5%","10%","15%","20%","30%"},new int[]{0,5,10,15,20,30},back);break;
-                    case 15:if(ps1){choice(scope,"psVideo",names[i],new String[]{"Leve • nativo sem dithering","Equilibrado • nativo","Qualidade • resolução dupla"},null,back);break;}if(n64){choice(scope,"resolution",names[i],new String[]{"320 × 240","640 × 480"},new int[]{1,2},back);break;}choice(scope,"crop",names[i],new String[]{"Padrão do núcleo","Sem corte","Cortar 12 linhas por lado"},null,back);break;
+                    case 15:if(ps1){choice(scope,"psVideo",names[i],new String[]{"Leve • nativo sem dithering","Equilibrado • nativo","Qualidade • resolução dupla"},null,back);break;}if(psp){choice(scope,"resolution",names[i],new String[]{"1x • 480×272","2x • 960×544"},new int[]{1,2},back);break;}if(n64){choice(scope,"resolution",names[i],new String[]{"320 × 240","640 × 480"},new int[]{1,2},back);break;}choice(scope,"crop",names[i],new String[]{"Padrão do núcleo","Sem corte","Cortar 12 linhas por lado"},null,back);break;
                     case 16:if(ps1){choice(scope,"psAnalog",names[i],new String[]{"Digital","DualShock"},null,back);break;}if(n64){choice(scope,"ram4",names[i],new String[]{"8 MB • Expansion Pak","4 MB • sem expansão"},null,back);break;}choice(scope,"palette",names[i],new String[]{"Original","RGB","PAL"},null,back);break;
                     default:
                         // Native dialogs own window focus. Resume only once the last one closes.

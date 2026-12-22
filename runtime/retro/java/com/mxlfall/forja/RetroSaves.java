@@ -79,7 +79,7 @@ final class RetroSaves {
         }
     }
     private void writeState(File dest)throws Exception{
-        if(!format.contains("mupen64plus-libretro-nx")){write(dest,format,RetroNative.get(2));return;}
+        if(!(format.contains("mupen64plus-libretro-nx")||format.contains("ppsspp@"))){write(dest,format,RetroNative.get(2));return;}
         try{
             ByteBuffer buffer=RetroNative.stateBuffer(true);
             if(buffer==null)throw new IOException("Falha ao capturar o estado");
@@ -95,7 +95,7 @@ final class RetroSaves {
         }finally{RetroNative.releaseState();}
     }
     private void restoreState(File file)throws Exception{
-        if(!format.contains("mupen64plus-libretro-nx")){
+        if(!(format.contains("mupen64plus-libretro-nx")||format.contains("ppsspp@"))){
             byte[] data=read(file,format),previous=RetroNative.get(2);
             if(previous==null)throw new IOException("Motor ainda não está pronto");
             if(!RetroNative.put(2,data)){
@@ -107,7 +107,7 @@ final class RetroSaves {
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(file)))){
             if(!format.equals(in.readUTF())||!rom.equals(in.readUTF()))throw new IOException("Jogo ou versão incompatível");
             int size=in.readInt();
-            ByteBuffer buffer=RetroNative.stateBuffer(false);
+            ByteBuffer buffer=format.contains("ppsspp@")?RetroNative.pspStateBuffer117(size):RetroNative.stateBuffer(false);
             if(buffer==null||size!=buffer.capacity())throw new IOException("Tamanho incompatível");
             byte[] expected=new byte[32],chunk=new byte[65536];in.readFully(expected);
             MessageDigest md=MessageDigest.getInstance("SHA-256");
@@ -123,6 +123,7 @@ final class RetroSaves {
     PortableState109 portable109(){return new PortableState109(format,rom);}
     void inspect109(File file)throws Exception{
         int size=portable109().verify(file);
+        if(format.contains("ppsspp@")){if(size%(8*1024*1024)!=0)throw new IOException("Tamanho PSP incompatível");return;}
         try{
             ByteBuffer buffer=RetroNative.stateBuffer(false);
             if(buffer==null||size!=buffer.capacity())throw new IOException("Tamanho incompatível");

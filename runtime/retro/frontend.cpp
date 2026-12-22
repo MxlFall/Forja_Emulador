@@ -30,9 +30,9 @@ struct Session {
     int axis[2]={};
     int psAxes[6]={};
     unsigned second=0,rumble[4]={};
-    std::string biosDir;
+    std::string biosDir,systemDir;
     retro_disk_control_callback discs{};
-    bool ps1=false,n64=false,gb=false,gba=false,videoRead=true,freshVideo=false;
+    bool psp=false,ps1=false,n64=false,gb=false,gba=false,videoRead=true,freshVideo=false,pspBooted117=false;
     void *lib=nullptr;
     bool init=false,loaded=false,stop=false;
     std::string folder,path;
@@ -49,6 +49,7 @@ struct Session {
     ~Session(){
         if(loaded)p_retro_unload_game();
         if(init)p_retro_deinit();
+        if(psp)graphics.hw.context_destroy=nullptr;
         graphics.release();
         if(lib)dlclose(lib);
     }
@@ -63,7 +64,7 @@ bool environment(unsigned cmd,void *data){
         case RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE:
             if(!g->ps1||!data)return false;
             g->discs=*static_cast<retro_disk_control_callback*>(data);return true;
-        case RETRO_ENVIRONMENT_SET_HW_RENDER:return g->n64&&g->graphics.request(*static_cast<retro_hw_render_callback*>(data));
+        case RETRO_ENVIRONMENT_SET_HW_RENDER:return (g->n64||g->psp)&&g->graphics.request(*static_cast<retro_hw_render_callback*>(data));
         case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:static_cast<retro_log_callback*>(data)->log=coreLog;return true;
         case RETRO_ENVIRONMENT_GET_JIT_CAPABLE:
 #if defined(__ANDROID__) && (defined(__aarch64__) || defined(__arm__))
@@ -75,8 +76,9 @@ bool environment(unsigned cmd,void *data){
         case RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE:
             if(!g->ps1)return false;
             static_cast<retro_rumble_interface*>(data)->set_rumble_state=rumble;return true;
+        case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:*static_cast<retro_hw_context_type*>(data)=RETRO_HW_CONTEXT_OPENGLES3;return true;
         case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
-            *static_cast<const char**>(data)=g->ps1?g->biosDir.c_str():g->folder.c_str();return true;
+            *static_cast<const char**>(data)=g->psp?g->systemDir.c_str():g->ps1?g->biosDir.c_str():g->folder.c_str();return true;
         case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
             *static_cast<const char**>(data)=g->folder.c_str();return true;
         case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:{
@@ -111,10 +113,10 @@ bool environment(unsigned cmd,void *data){
 }
 void video(const void *data,unsigned w,unsigned h,size_t pitch){
     if(!data||!g->pixels)return; // duplicate frame
-    if(!w||!h||w>1024||h>512||(data!=RETRO_HW_FRAME_BUFFER_VALID&&pitch<w*(g->fmt==RETRO_PIXEL_FORMAT_XRGB8888?4:2))){g->stop=true;return;}
+    if(!w||!h||w>1024||h>(g->psp?544:512)||(data!=RETRO_HW_FRAME_BUFFER_VALID&&pitch<w*(g->fmt==RETRO_PIXEL_FORMAT_XRGB8888?4:2))){g->stop=true;return;}
     // Only read a frame when the frontend will present or explicitly capture it.
     // The core still runs its video callback and all emulated frames.
-    if((g->n64||g->ps1)&&!g->videoRead)return;
+    if((g->n64||g->ps1||g->psp)&&!g->videoRead)return;
     g->width=w;g->height=h;
     if(data==RETRO_HW_FRAME_BUFFER_VALID){if(!g->graphics.read(g->pixels,w,h))g->stop=true;else g->freshVideo=true;return;}
     g->freshVideo=true;
@@ -138,6 +140,7 @@ void video(const void *data,unsigned w,unsigned h,size_t pitch){
     }
 }
 size_t batch(const int16_t *p,size_t n){
+    if(g->psp)g->pspBooted117=true;
     auto take=std::min(n,(8192-g->count)/2);
     if(take)memcpy(g->samples+g->count,p,take*4);
     g->count+=2*take;return take;
@@ -170,8 +173,8 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
     g->n64=system==2;
     g->gb=system==3;
     g->gba=system==4;
-    g->ps1=system==5;
-    const char *lib=g->ps1?"libforja_ps1.so":g->n64?"libforja_n64.so":g->gba?"libforja_gba.so":g->gb?"libforja_gb.so":system==1?"libforja_snes.so":"libforja_nes.so";
+    g->ps1=system==5;g->psp=system==6;
+    const char *lib=g->psp?"libforja_psp.so":g->ps1?"libforja_ps1.so":g->n64?"libforja_n64.so":g->gba?"libforja_gba.so":g->gb?"libforja_gb.so":system==1?"libforja_snes.so":"libforja_nes.so";
     g->lib=dlopen(lib,RTLD_NOW|RTLD_LOCAL);
     if(!g->lib)return error(e,"Biblioteca do console indisponível");
 #define FN(name) if(!(g->p_##name=reinterpret_cast<decltype(&name)>(dlsym(g->lib,#name))))return error(e,"API incompleta: " #name);
@@ -179,8 +182,19 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
 #undef FN
     if(g->p_retro_api_version()!=RETRO_API_VERSION)return error(e,"Versão Libretro incompatível");
     g->folder=Utf(e,dir).p;g->path=Utf(e,file).p;
-    if(e->GetDirectBufferCapacity(frame)<1024*512*4)return error(e,"Buffer inválido");
+    if(g->psp){
+        auto split=g->folder.find('\n');
+        if(split==std::string::npos)return error(e,"Pasta de sistema PSP ausente");
+        g->systemDir=g->folder.substr(split+1);g->folder.resize(split);
+    }
+    if(e->GetDirectBufferCapacity(frame)<1024*(g->psp?544:512)*4)return error(e,"Buffer inválido");
     g->pixels=static_cast<uint32_t*>(e->GetDirectBufferAddress(frame));
+    if(g->psp){
+        g->options["ppsspp_backend"]="opengl";
+        g->options["ppsspp_cpu_core"]="JIT";
+        g->options["ppsspp_internal_resolution"]=crop==2?"960x544":"480x272";
+        g->options["ppsspp_frameskip"]="0";
+    }
     if(g->n64){
         g->options["mupen64plus-ThreadedRenderer"]="False";
         g->options["mupen64plus-alt-map"]="True";
@@ -243,11 +257,16 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
     g->p_retro_set_controller_port_device(0,g->ps1&&palette?RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_ANALOG,1):RETRO_DEVICE_JOYPAD);
     if(g->ps1)g->p_retro_set_controller_port_device(1,palette?RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_ANALOG,1):RETRO_DEVICE_JOYPAD);
     g->p_retro_get_system_av_info(&g->av);
-    if(g->n64){
+    if(g->n64||g->psp){
         std::vector<char>().swap(g->rom); // locked Next copies its input in retro_load_game
         if(!g->graphics.start(g->av.geometry.base_width,g->av.geometry.base_height))
-            return error(e,"Nintendo 64 requer OpenGL ES 3.0 e framebuffer compatível.");
+            return error(e,"OpenGL ES 3.0 e framebuffer compatível necessários.");
     }
+}
+extern "C" JNIEXPORT jboolean JNI(pspBooted117)(JNIEnv*,jclass){return g&&g->pspBooted117;}
+extern "C" JNIEXPORT jstring JNI(renderer117)(JNIEnv *e,jclass){
+    const char *renderer=g&&(g->n64||g->psp)?reinterpret_cast<const char*>(glGetString(GL_RENDERER)):nullptr;
+    return e->NewStringUTF(renderer?renderer:"Renderização por CPU");
 }
 extern "C" JNIEXPORT jint JNI(pads)(JNIEnv*,jclass,jint right,jint buttons,jint left2,jint right2){
     if(!g||!g->ps1)return 0;
@@ -333,19 +352,35 @@ extern "C" JNIEXPORT jint JNI(probe)(JNIEnv*,jclass,jboolean counter){
 // borrows this buffer. Dispose it before returning to the frame loop.
 extern "C" JNIEXPORT jobject JNI(stateBuffer)(JNIEnv *e,jclass,jboolean capture){
     size_t size=bytes(2);
-    if(!size||size>24*1024*1024||g->state)return nullptr;
+    if(!size||size>(g->psp?128:24)*1024*1024||g->state){if(g->psp)g->stop=true;return nullptr;}
     g->state.reset(new(std::nothrow) uint8_t[size]());
-    if(!g->state)return nullptr;
+    if(!g->state){if(g->psp)g->stop=true;return nullptr;}
     g->capacity=size;
-    if(capture&&!g->p_retro_serialize(g->state.get(),size))return nullptr;
+    if((capture||g->psp)&&!g->p_retro_serialize(g->state.get(),size))return nullptr;
     return e->NewDirectByteBuffer(g->state.get(),size);
 }
+// PPSSPP reports a rounded capacity that can differ across scenes.
+extern "C" JNIEXPORT jobject JNI(pspStateBuffer117)(JNIEnv *e,jclass,jint length){
+    if(!g||!g->psp||g->state||length<=0||length>128*1024*1024||length%(8*1024*1024))return nullptr;
+    g->state.reset(new(std::nothrow) uint8_t[length]());
+    if(!g->state)return nullptr;
+    g->capacity=length;
+    return e->NewDirectByteBuffer(g->state.get(),length);
+}
 extern "C" JNIEXPORT void JNI(applyState)(JNIEnv *e,jclass){
-    if(!g||!g->state||bytes(2)!=g->capacity)return error(e,"Estado sem dados.");
-    auto old=std::unique_ptr<uint8_t[]>(new(std::nothrow) uint8_t[g->capacity]());
-    if(!old||!g->p_retro_serialize(old.get(),g->capacity))return error(e,"Falha ao proteger o estado atual.");
+    if(!g||!g->state)return error(e,"Estado sem dados.");
+    size_t oldSize=bytes(2);
+    if(!oldSize||oldSize>(g->psp?128:24)*1024*1024||(!g->psp&&oldSize!=g->capacity)){
+        if(g->psp)g->stop=true;
+        return error(e,"Estado incompatível.");
+    }
+    auto old=std::unique_ptr<uint8_t[]>(new(std::nothrow) uint8_t[oldSize]());
+    if(!old||!g->p_retro_serialize(old.get(),oldSize)){
+        if(g->psp)g->stop=true;
+        return error(e,"Falha ao proteger o estado atual.");
+    }
     if(!g->p_retro_unserialize(g->state.get(),g->capacity)){
-        if(!g->p_retro_unserialize(old.get(),g->capacity)){
+        if(!g->p_retro_unserialize(old.get(),oldSize)){
             g->stop=true;
             e->ThrowNew(e->FindClass("java/lang/IllegalStateException"),"Falha ao recuperar o estado.");
         }else error(e,"Estado rejeitado.");

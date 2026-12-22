@@ -16,7 +16,7 @@ final class ScanRules {
 
     /** Systems that use cartridge ROM files (not PC game folders). */
     static boolean isCartridgeSystem(String system){
-        return Arrays.asList("nes","snes","n64","gb","gbc","gba","ps1").contains(system);
+        return Arrays.asList("nes","snes","n64","gb","gbc","gba","ps1","psp").contains(system);
     }
 
     /** Systems that are PC game folders (VN, RPG Maker). */
@@ -108,7 +108,7 @@ final class ScanRules {
             if(!id.matches("[a-z0-9]{1,16}"))throw new IllegalArgumentException();
             folders.put(row.getString("folder").toLowerCase(Locale.ROOT),id);
         }
-        folders.put("ps1","ps1");folders.put("psx","ps1");folders.put("n64","n64");
+        folders.put("psp","psp");folders.put("playstation portable","psp");folders.put("ps1","ps1");folders.put("psx","ps1");folders.put("n64","n64");
         return folders;
     }
 

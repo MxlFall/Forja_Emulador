@@ -13,6 +13,7 @@ final class RetroNative {
     }
     static native void open(int system,String path,String folder,int region,int crop,int palette,ByteBuffer frame) throws IOException;
     static native ByteBuffer stateBuffer(boolean capture);
+    static native ByteBuffer pspStateBuffer117(int length);
     static native void releaseState();
     static native void applyState()throws IOException;
     static native int probe(boolean counter);
@@ -30,6 +31,8 @@ final class RetroNative {
     static native void axis(int x,int y);
     static native void av(double[] values);
     static native void videoRead(boolean enabled);
+    static native String renderer117();
+    static native boolean pspBooted117();
     static native int run(int mask,short[] pcm,int[] geometry) throws IOException;
     static native byte[] get(int memory) throws IOException;
     static native boolean put(int memory,byte[] data);

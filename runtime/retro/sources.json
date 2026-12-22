@@ -65,5 +65,14 @@
       "deps/libchdr/deps/lzma-26.02/LICENSE"
     ],
     "license": "GPL-2.0, see COPYING"
+  },
+  "psp": {
+    "repo": "ppsspp",
+    "owner": "hrydgard",
+    "revision": "fa50bb1976065c4f8b1b47af227d367fe9771555",
+    "notices": [
+      "LICENSE.TXT"
+    ],
+    "license": "GPL-2.0-or-later; pinned git tree and recursive gitlinks; component notices included"
   }
 }

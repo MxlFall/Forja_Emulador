@@ -14,6 +14,7 @@ final class ConsoleArt109 {
     private static String repository(String system){
         switch(system){
             case "ps1":case "ps1-alt":return "PlayStation";
+            case "psp":return "PlayStation_Portable";
             case "gb":return "Game_Boy";
             case "gbc":return "Game_Boy_Color";
             case "gba":return "Game_Boy_Advance";
@@ -51,7 +52,7 @@ final class ConsoleArt109 {
             if(!code.matches("[A-Z0-9]+-[0-9]+"))return "";
             address="https://raw.githubusercontent.com/xlenore/psx-covers/main/covers/default/"+code+".jpg";
         }else{
-            String vendor="ps1".equals(system)?"Sony":"Nintendo";
+            String vendor=Arrays.asList("ps1","psp").contains(system)?"Sony":"Nintendo";
             address="https://raw.githubusercontent.com/libretro-thumbnails/"+vendor+"_-_"+repo+"/master/Named_Boxarts/"+Uri.encode(name+".png");
         }
         File dir=new File(context.getCacheDir(),"console-art");
@@ -65,7 +66,9 @@ final class ConsoleArt109 {
         try{
             int status=conn.getResponseCode();
             if(status==404)return old;
-            if(status!=200||conn.getContentLengthLong()>4194304)throw new IOException();
+            if(status==429)throw new IOException("Limite de requisições");
+            if(status!=200)throw new IOException("HTTP "+status);
+            if(conn.getContentLengthLong()>4194304)throw new IOException("Imagem acima do limite");
             try(InputStream in=conn.getInputStream();OutputStream out=new FileOutputStream(tmp)){
                 byte[] buf=new byte[16384];int n,total=0;
                 while((n=in.read(buf))!=-1){
