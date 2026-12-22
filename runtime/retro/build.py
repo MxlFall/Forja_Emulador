@@ -13,7 +13,7 @@ def output(*cmd):
 def digest(src):
     h=hashlib.sha256()
     for name in sorted(output('git','-C',src,'ls-files','-z').rstrip('\0').split('\0')):
-        if name=='mupen64plus-rsp-paraLLEl/lightning/gnulib':
+        if name in ('mupen64plus-rsp-paraLLEl/lightning/gnulib','frontend/libpicofe'):
             # Upstream gitlink, unused (parallel RSP disabled). Do not fetch submodules.
             if (src/name).exists() and any((src/name).iterdir()):raise ValueError(name)
             h.update(name.encode()+b'\0'+output('git','-C',src,'rev-parse','HEAD:'+name).encode())
@@ -34,6 +34,18 @@ def checkout(parent,row):
     return src
 
 def compile_lib(name,src,out,tools,target):
+    if name=='ps1':
+        if not target:
+            run('make','-C',src,'-j4','-f','Makefile.libretro')
+            shutil.copy(src/'pcsx_rearmed_libretro.so',out)
+        else:
+            ndk=Path(os.environ['ANDROID_HOME'])/'ndk/27.2.12479018'
+            with tempfile.TemporaryDirectory() as tmp:
+                run(ndk/'ndk-build','-C',src,'-j4','APP_ABI='+out.parent.name,'APP_PLATFORM=android-29',
+                    'NDK_OUT='+tmp+'/obj','NDK_LIBS_OUT='+tmp+'/libs')
+                shutil.copy(Path(tmp)/'libs'/out.parent.name/'libretro.so',out)
+            verify(name,out,tools)
+        return
     host=not target
     cc,cxx=('gcc','g++') if host else (str(tools/(target+'29-clang')),str(tools/(target+'29-clang++')))
     flags=['-O2','-DNDEBUG','-fPIC','-fno-strict-aliasing','-ffunction-sections','-fdata-sections']
@@ -97,7 +109,7 @@ def verify(name,out,tools):
         run(tools/'llvm-strip','--strip-unneeded',out)
         info=output(tools/'llvm-readelf','-d','-l','--dyn-syms','-W',out)
         deps=set(re.findall(r'NEEDED.*?\[(.*?)\]',info))
-        if deps-{'libc.so','libdl.so','libm.so','liblog.so','libGLESv3.so','libGLESv2.so','libEGL.so','libandroid.so'}:raise RuntimeError(deps)
+        if deps-({'libz.so'} if name=='ps1' else set())-{'libc.so','libdl.so','libm.so','liblog.so','libGLESv3.so','libGLESv2.so','libEGL.so','libandroid.so'}:raise RuntimeError(deps)
         for line in info.splitlines():
             if line.strip().startswith('LOAD ') and int(line.split()[-1],16)<16384:raise RuntimeError(line)
         required=(['Java_com_mxlfall_forja_RetroNative_'+m for m in ['open','run','axis','stateBuffer','applyState','releaseState','av','get','put','close','reset']]
@@ -146,6 +158,6 @@ def main():
         tools=None if args.host else Path(os.environ['ANDROID_HOME'])/'ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin'
         dest=out/'jni'/abi
         dest.mkdir(parents=True,exist_ok=True)
-        for name in ['retro','nes','snes','n64','gb','gba']:
+        for name in ['retro','nes','snes','n64','gb','gba','ps1']:
             compile_lib(name,src.get(name,src['nes']),dest/('libforja_'+name+'.so'),tools,ABIS.get(abi))
 if __name__=='__main__':main()

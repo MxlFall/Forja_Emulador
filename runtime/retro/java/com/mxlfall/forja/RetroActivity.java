@@ -31,14 +31,14 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private String game;
     String gameName;
     private ResultReceiver completion;
-    private boolean disk,n64;
+    private boolean disk,n64,ps1;
     private static final int BIOS_REQUEST=105;
     // IDs mirror the Libretro joypad constants, encoded as positive bit masks.
     private static final int[] KEYS={256,1,8,4,64,16,128,32,512,2,1024,2048};
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
         system=getIntent().getStringExtra("system");
-        n64="n64".equals(system);
+        n64="n64".equals(system);ps1="ps1".equals(system);
         completion=getIntent().getParcelableExtra("ready");
         prefs=getSharedPreferences("forja-console-v1",0);
         game=system+"."+getIntent().getStringExtra("sha");
@@ -75,7 +75,8 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     }
     private void beginSession(){
         int preset=setting("preset",getIntent().getIntExtra("preset",1));
-        if(n64)session.start(0,setting("resolution",preset==2?2:1),setting("ram4",0));
+        if(ps1)session.start(0,setting("psVideo",preset),setting("psAnalog",0));
+        else if(n64)session.start(0,setting("resolution",preset==2?2:1),setting("ram4",0));
         else session.start(setting("region",0),setting("crop",0),setting("palette",0));
     }
     private void chooseBios(){
@@ -244,17 +245,22 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         int[][] xy={{12,54},{54,12},{124,10},{124,10},{10,54},{52,96},{94,54},{52,12},{54,96},{96,54},{16,154},{16,154}};
         if(n64)xy=new int[][]{{12,16},{60,16},{125,10},{82,158},{10,54},{52,96},{94,54},{52,12},
             {16,158},{150,158},{58,158},{58,70},{100,114},{16,114}};
+        if(ps1){
+            codes=new int[]{1,256,8,4,64,16,128,32,2,512,1024,2048,4096,8192,16384,32768};
+            xy=new int[][]{{54,12},{12,54},{148,10},{148,10},{10,54},{52,96},{94,54},{52,12},
+                {96,54},{54,96},{12,156},{12,156},{72,156},{72,156},{142,110},{142,110}};
+        }
         View[] arrows=new View[4];
         for(int i=0;i<ids.length;i++){
             int index=ForjaProfileRules.cartIndex(engine,i);
-            if(!n64)codes[i]=KEYS[index];
+            if(!ps1&&!n64)codes[i]=KEYS[index];
             int x=xy[index][0],y=xy[index][1];
-            if(!snes&&!n64&&i==0)y=30;
-            if(!snes&&!n64&&i==1){x=66;y=30;}
-            ImageView key=button(ids[i],labels[i],"06_nintendo/"+(n64?ForjaProfileRules.N64_ART:ForjaProfileRules.CART_ART)[index]+".png");
+            if(!ps1&&!snes&&!n64&&i==0)y=30;
+            if(!ps1&&!snes&&!n64&&i==1){x=66;y=30;}
+            ImageView key=button(ids[i],labels[i],ps1?"07_playstation/"+ForjaProfileRules.PS_ART[i]+".png":"06_nintendo/"+(n64?ForjaProfileRules.N64_ART:ForjaProfileRules.CART_ART)[index]+".png");
             boolean bar=i==2||i==3||(n64?i==8||i==9:index>=10);
             if(!n64&&(i==2||i==3))x=150;
-            overlay.addControl(ids[i],labels[i],key,bar?54:42,bar?26:42,n64?i<3||i>=9:i<3||index==8||index==9||index==11,x,y,100,75);
+            overlay.addControl(ids[i],labels[i],key,bar?54:42,bar?26:42,ps1?i<3||i==8||i==9||i>=11&&i%2==1:n64?i<3||i>=9:i<3||index==8||index==9||index==11,x,y,100,75);
             if(i>=4&&i<=7)arrows[i-4]=key;
         }
         if(disk){
@@ -273,7 +279,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         overlay.addJoystick(input,64,16,128,32,arrows,100,65);
         overlay.addGamepad(input,codes);
         overlay.enableHeldCombos(input,codes);
-        if(n64)overlay.connectAxes((x,y)->session.axes(true,x,y),(x,y)->session.axes(false,x,y));
+        if(n64||ps1)overlay.connectAxes((x,y)->session.axes(true,x,y),(x,y)->session.axes(false,x,y));
         View forja=launcher("forja","Forja","14_forja/forja.png",30,()->{if(inMenu)resumeGame();else menu();});
         View capture=launcher("capture","Captura","14_forja/captura_de_tela.png",-30,this::capture);
         overlay.setLauncherActions(forja,capture);
@@ -641,7 +647,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             SharedPreferences.Editor edit=prefs.edit();
             if(i==choices.length)edit.remove(scope+"."+key);
             else edit.putInt(scope+"."+key,values==null?i:values[i]);
-            if(key.equals("preset"))edit.remove(scope+".filter");
+            if(key.equals("preset")){edit.remove(scope+".filter");if(ps1)edit.remove(scope+".psVideo");}
             edit.apply();apply();
             if(key.equals("region")||key.equals("crop")||key.equals("palette")||key.equals("ram4")||key.equals("resolution"))notice("Ajuste aplicado na próxima abertura.");
             back.run();
@@ -652,11 +658,12 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         boolean gb=system.equals("gb")||system.equals("gbc"),gba=system.equals("gba");
         String[] names={"Predefinição","Proporção","Filtro","Posição","Região ao abrir","Volume","Silenciar",
             "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles","Sensibilidade do analógico","Zona morta do analógico","Editar layout dos controles","Editor de tela"};
+        if(ps1){names[4]="Trocar disco";names[15]="Gráficos do PS1 ao abrir";names[16]="Controle do PS1 ao abrir";names[0]="Desempenho";}
         if(n64){names[15]="Resolução interna ao abrir";names[16]="Memória ao abrir";}
         ArrayList<String> rows=new ArrayList<>(Arrays.asList(names));
-        if(n64)rows.remove(names[4]);else{rows.remove(names[18]);rows.remove(names[19]);}
+        if(ps1){if(session.discCount<2)rows.remove(names[4]);}else if(n64)rows.remove(names[4]);else{rows.remove(names[18]);rows.remove(names[19]);}
         if(gb||gba){rows.remove(names[4]);rows.remove(names[15]);rows.remove(names[16]);}
-        if(!system.equals("nes")&&!n64)rows.remove(names[16]);
+        if(!system.equals("nes")&&!n64&&!ps1)rows.remove(names[16]);
         if(scope.equals(game))rows.remove(names[17]);else rows.remove(names[20]);
         String[] symbols={"flash","screen","screen","screen","globe","sound","mute","flash","folderopen","key",
             "key","eye","eye","key","settings","screen","chip","settings","key","key","settings","screen"};
@@ -672,14 +679,21 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
                     case 1:choice(scope,"aspect",names[i],new String[]{"Original","4:3","Preenchimento","1:1","5:4","16:9","16:10"},null,back);break;
                     case 2:choice(scope,"filter",names[i],new String[]{"Original","Suavizado"},null,back);break;
                     case 3:choice(scope,"pos",names[i],new String[]{"Centro","Topo","Base"},null,back);break;
-                    case 4:choice(scope,"region",names[i],new String[]{"Automática","NTSC","PAL"},null,back);break;
+                    case 4:if(ps1){
+                        String[] discs=new String[session.discCount];
+                        for(int n=0;n<discs.length;n++)discs[n]="Disco "+(n+1);
+                        dialog(this).setTitle("Trocar disco").setItems(discs,(v,n)->operation(()->{
+                            session.saves.battery(false);RetroNative.disc(n);
+                        },discs[n]+" inserido",this::resumeGame)).setOnCancelListener(v->back.run()).show();
+                        break;
+                    }choice(scope,"region",names[i],new String[]{"Automática","NTSC","PAL"},null,back);break;
                     case 5:choice(scope,"volume",names[i],new String[]{"25%","50%","75%","100%"},new int[]{25,50,75,100},back);break;
                     case 6:choice(scope,"mute",names[i],new String[]{"Não","Sim"},null,back);break;
                     case 7:choice(scope,"speed",names[i],new String[]{"50%","75%","100%","125%","150%","200%"},new int[]{50,75,100,125,150,200},back);break;
                     case 18:choice(scope,"analogSensitivity108",names[i],new String[]{"50%","75%","100% (original)","125%","150%"},new int[]{50,75,100,125,150},back);break;
                     case 19:choice(scope,"analogDeadZone108",names[i],new String[]{"0% (original)","5%","10%","15%","20%","30%"},new int[]{0,5,10,15,20,30},back);break;
-                    case 15:if(n64){choice(scope,"resolution",names[i],new String[]{"320 × 240","640 × 480"},new int[]{1,2},back);break;}choice(scope,"crop",names[i],new String[]{"Padrão do núcleo","Sem corte","Cortar 12 linhas por lado"},null,back);break;
-                    case 16:if(n64){choice(scope,"ram4",names[i],new String[]{"8 MB • Expansion Pak","4 MB • sem expansão"},null,back);break;}choice(scope,"palette",names[i],new String[]{"Original","RGB","PAL"},null,back);break;
+                    case 15:if(ps1){choice(scope,"psVideo",names[i],new String[]{"Leve • nativo sem dithering","Equilibrado • nativo","Qualidade • resolução dupla"},null,back);break;}if(n64){choice(scope,"resolution",names[i],new String[]{"320 × 240","640 × 480"},new int[]{1,2},back);break;}choice(scope,"crop",names[i],new String[]{"Padrão do núcleo","Sem corte","Cortar 12 linhas por lado"},null,back);break;
+                    case 16:if(ps1){choice(scope,"psAnalog",names[i],new String[]{"Digital","DualShock"},null,back);break;}if(n64){choice(scope,"ram4",names[i],new String[]{"8 MB • Expansion Pak","4 MB • sem expansão"},null,back);break;}choice(scope,"palette",names[i],new String[]{"Original","RGB","PAL"},null,back);break;
                     default:
                         // Native dialogs own window focus. Resume only once the last one closes.
                         resumeGame();

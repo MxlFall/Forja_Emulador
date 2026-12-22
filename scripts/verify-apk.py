@@ -96,7 +96,7 @@ def main():
                     require(apk.getinfo(retro+key+"-"+(name.replace("/","-") if key=="n64" else Path(name).name)+".txt").file_size>0,"Aviso de console ausente")
             for abi in required_abis:
                 added=0
-                for core in ("nes","snes","retro","n64"):
+                for core in ("nes","snes","retro","n64","gb","gba","ps1"):
                     entry=f"lib/{abi}/libforja_{core}.so"
                     data=apk.read(entry)
                     require(data[:4]==b"\x7fELF" and (b"retro_run" if core!="retro" else b"Java_com_mxlfall_forja_RetroNative_run") in data,"Símbolos ausentes: "+entry)

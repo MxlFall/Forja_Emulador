@@ -15,7 +15,7 @@ public final class ForjaDiagnostics116 {
     private static boolean installed;
     private ForjaDiagnostics116(){}
     private static File file(Context c,String system){
-        if(!java.util.Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba").contains(system))throw new IllegalArgumentException();
+        if(!java.util.Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1").contains(system))throw new IllegalArgumentException();
         return new File(c.getFilesDir(),"diagnostic-"+system+".txt");
     }
     private static String clean(String value){

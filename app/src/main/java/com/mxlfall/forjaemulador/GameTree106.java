@@ -59,6 +59,11 @@ final class GameTree106 {
     String titleKey112;
     String identity(String sys)throws IOException{
         if(root.isFile()){
+            if("ps1".equals(sys)){
+                Cartridge105.Discs discs=new Cartridge105.Discs(root,null,stop);
+                discs.add(root.getCanonicalFile(),0);
+                return discs.hash();
+            }
             if(!Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(sys))return sha(root,stop);
             MessageDigest md=digest(),title;
             try{title=MessageDigest.getInstance("SHA-1");}catch(NoSuchAlgorithmException e){throw new AssertionError(e);}

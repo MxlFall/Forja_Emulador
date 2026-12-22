@@ -211,8 +211,8 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   ctx.prefs.automaticDiscovery57=true;
   ctx.rootMigrationBusy109=true;schedule();assert.equal(timers.length,0,'Migração deve pausar a busca automática');ctx.rootMigrationBusy109=false;
   schedule();schedule();assert.equal(timers.length,1);timers.shift()();
-  assert.deepEqual(requests[0].config.map(x=>x.id).sort(),['gb','gba','gbc','n64','nes','rpgm','snes','vn']);
-  assert.ok(requests[0].config.every(x=>x.automatic&&(['vn','rpgm'].includes(x.id)?x.brand==='PC':x.brand==='Nintendo')));
+  assert.deepEqual(requests[0].config.map(x=>x.id).sort(),['gb','gba','gbc','n64','nes','ps1','rpgm','snes','vn']);
+  assert.ok(requests[0].config.every(x=>x.automatic&&(['vn','rpgm'].includes(x.id)?x.brand==='PC':x.brand===(x.id==='ps1'?'Sony':'Nintendo'))));
   const game={system:'vn',name:'Pasta',nativeTitle122:'Jogo',uri:'content://test/game',dir:true,
     nativeValidated121:true,files:[{name:'script.rpy',path:'game/script.rpy',uri:'content://test/script',size:20}]};
   const data={groups:[game,game,{...game,archive:true},{...game,nativeValidated121:false}]};

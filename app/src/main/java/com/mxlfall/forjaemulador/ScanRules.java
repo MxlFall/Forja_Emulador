@@ -16,7 +16,7 @@ final class ScanRules {
 
     /** Systems that use cartridge ROM files (not PC game folders). */
     static boolean isCartridgeSystem(String system){
-        return Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(system);
+        return Arrays.asList("nes","snes","n64","gb","gbc","gba","ps1").contains(system);
     }
 
     /** Systems that are PC game folders (VN, RPG Maker). */

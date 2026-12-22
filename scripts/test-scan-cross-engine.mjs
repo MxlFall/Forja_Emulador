@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const source=fs.readFileSync('app/src/main/assets/forja-start.js','utf8');
 const systems=vm.runInNewContext(source.slice(source.indexOf('const systems=['),source.indexOf('const paths='))+';systems');
 const modes=['forja','general'];
-const extensions={vn:'script.rpy',rpgm:'Game.ini',nes:'rom.nes',snes:'rom.sfc',n64:'rom.z64',gb:'rom.gb',gbc:'rom.gbc',gba:'rom.gba'};
+const extensions={vn:'script.rpy',rpgm:'Game.ini',nes:'rom.nes',snes:'rom.sfc',n64:'rom.z64',gb:'rom.gb',gbc:'rom.gbc',gba:'rom.gba',ps1:'jogo.m3u'};
 const ids=Object.keys(extensions);
 const getGroup=(id,round)=>{
   const pc=['vn','rpgm'].includes(id),uri='content://test/'+id+'/'+round;
@@ -57,7 +57,7 @@ for(const mode of modes){
   ctx.window.ForjaNativeScanResult(requests.at(-1).request,{groups:[bad,auto,auto]});
   assert.equal(records.length,ids.length*2+1);
   assert.equal(records.at(-1).name,'Título gba 3');
-  console.log(mode+' • VN/RPG Maker/NES/SNES/N64/GB/GBC/GBA: nova leitura, oito novas entradas, nomes personalizados e duplicatas corretos');
+  console.log(mode+' • VN/RPG Maker/NES/SNES/N64/GB/GBC/GBA/PS1: nova leitura, nove novas entradas, nomes personalizados e duplicatas corretos');
 }
 {
   const plan=vm.runInNewContext(source.slice(source.indexOf('// BEGIN native library reconciliation'),source.indexOf('// END native library reconciliation'))+';planNativeLibrary54');

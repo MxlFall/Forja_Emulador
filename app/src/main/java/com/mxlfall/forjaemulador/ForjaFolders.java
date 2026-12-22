@@ -1464,7 +1464,7 @@ public final class ForjaFolders {
     }
     private String scanIdentity108(GameTree106 tree,String system,String id)throws IOException{
         boolean pc=tree.root.isDirectory()&&Arrays.asList("vn","rpgm").contains(system);
-        if(!pc&&(!tree.root.isFile()||!Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(system)))return tree.identity(system);
+        if(!pc&&(!tree.root.isFile()||!Arrays.asList("nes","snes","n64","gb","gbc","gba","ps1").contains(system)))return tree.identity(system);
         String stamp=stamp108(tree),cached=scanCache108().getString(key(id),"");
         String old=activity.getPreferences(0).getString("game."+key(id),"");
         if(stamp!=null&&cached.matches(pc?"[0-9a-f]{64}:[0-9a-f]{64}(:1)?":"[0-9a-f]{64}:[0-9a-f]{64}:[0-9a-f]{40}")&&cached.startsWith(stamp+":")){
@@ -1609,6 +1609,7 @@ public final class ForjaFolders {
         if(!info.has("inside106"))info.put("inside106",false);
         try{
             phase107("Identificando "+game.root.getName());
+            if("ps1".equals(game.system)&&!Cartridge105.accepts("ps1",game.root.getName()))throw new Cartridge105.Invalid("Disco incompatível.");
             if("n64".equals(game.system)){
                 String[] h=Cartridge105.header64(game.root);title=h[0];
                 info.put("region106",h[1]).put("revision106",h[2]);
@@ -1794,7 +1795,7 @@ public final class ForjaFolders {
         ScanJob107 job=newScan107(request);
         scanTask107(job,false,()->{
             try{
-                if(source==null||source.length()>8192||!Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba").contains(system))throw new IOException();
+                if(source==null||source.length()>8192||!Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1").contains(system))throw new IOException();
                 Map<String,File> roots=roots121();
                 File file=resolveLocal121(Uri.parse(source),roots);
                 if(!LocalGameDiscovery121.safe(file))throw new IOException();
@@ -2196,7 +2197,7 @@ public final class ForjaFolders {
                         }else if(!entry.directory()&&(lower.endsWith(".tar")||lower.endsWith(".gz"))){
                             if(!p.optBoolean("automatic",false))limit.otherArchives++;
                             continue;
-                        }else if(localPc&&!p.optBoolean("automatic")&&java.util.Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba").contains(system)){
+                        }else if(localPc&&!p.optBoolean("automatic")&&java.util.Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1").contains(system)){
                             continue;
                         }else if(entry.directory()&&pc){
                             if(localPc)continue; // Direct walk above already covered these folders.
@@ -2558,19 +2559,23 @@ public final class ForjaFolders {
                 String system=data.getString("system"),id=data.getString("gameId"),uri=data.getString("uri");
                 String member=data.optString("member","");
                 String base="saf53:"+system+":"+uri;
-                if(!("nes".equals(system)||"snes".equals(system)||"n64".equals(system)||"gb".equals(system)||"gbc".equals(system)||"gba".equals(system))||id.length()>8192||
+                if(!("nes".equals(system)||"snes".equals(system)||"n64".equals(system)||"gb".equals(system)||"gbc".equals(system)||"gba".equals(system)||"ps1".equals(system))||id.length()>8192||
                     !(id.equals(base)||!member.isEmpty()&&id.equals(base+"\n"+member)))throw new SecurityException();
                 Cartridge105 cart;
-                try(java.io.InputStream in=cartridgeStream(data)){
+                if("ps1".equals(system)){
+                    if(!member.isEmpty()||!data.optString("root","").isEmpty())throw new Cartridge105.Invalid("Extraia a pasta completa do jogo antes de abrir o disco.");
+                    File local=resolveLocal121(Uri.parse(uri),roots121());
+                    cart=Cartridge105.disc(activity.getCacheDir(),local,()->closed);
+                }else try(java.io.InputStream in=cartridgeStream(data)){
                     cart=Cartridge105.prepare(activity.getCacheDir(),in,system,member.isEmpty()?data.getString("filename"):member);
                 }
                 if(!data.optString("sha106").isEmpty()&&!data.getString("sha106").equals(cart.hash)){
-                    cart.file.delete();
+                    cart.discard();
                     throw new Cartridge105.Invalid("ROM alterada. Importe a outra versão separadamente.");
                 }
                 bind106(id,cart.hash);
                 data.put("sha106",cart.hash);
-                try{prepareVault108(data);}catch(Exception failure){cart.file.delete();throw failure;}
+                try{prepareVault108(data);}catch(Exception failure){cart.discard();throw failure;}
                 evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(cart.hash)+")");
                 android.content.Intent intent=new android.content.Intent().setClassName(activity,RETRO)
                     .putExtra("system",system).putExtra("id",id).putExtra("sha",cart.hash)
@@ -2586,9 +2591,9 @@ public final class ForjaFolders {
                         }
                     });
                 activity.runOnUiThread(()->{
-                    if(retroPending.get()!=request||closed||activity.isFinishing()){cart.file.delete();return;}
+                    if(retroPending.get()!=request||closed||activity.isFinishing()){cart.discard();return;}
                     try{activity.startActivity(intent);}
-                    catch(RuntimeException failure){cart.file.delete();retroResult(request,false,"Motor ausente nesta instalação.","");}
+                    catch(RuntimeException failure){cart.discard();retroResult(request,false,"Motor ausente nesta instalação.","");}
                 });
             }catch(Exception failure){
                 String system="";
@@ -3465,7 +3470,7 @@ public final class ForjaFolders {
     private final ExecutorService artWorker109=Executors.newSingleThreadExecutor();
     private final ConsoleArt109 art109=new ConsoleArt109();
     @JavascriptInterface public void previewConsole109(String system,String source,int index,boolean online,boolean refresh,String request){if(rootFreeze109)return;
-        if(closed||request==null||!request.matches("[0-9]{1,40}")||!Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(system))return;
+        if(closed||request==null||!request.matches("[0-9]{1,40}")||!Arrays.asList("nes","snes","n64","gb","gbc","gba","ps1").contains(system))return;
         artWorker109.execute(()->{
             String image="";boolean error=false;
             try{

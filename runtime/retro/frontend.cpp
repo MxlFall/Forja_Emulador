@@ -28,7 +28,8 @@ struct Session {
 #undef FN
     Graphics graphics;
     int axis[2]={};
-    bool n64=false,gb=false,gba=false,videoRead=true,freshVideo=false;
+    retro_disk_control_callback discs{};
+    bool ps1=false,n64=false,gb=false,gba=false,videoRead=true,freshVideo=false;
     void *lib=nullptr;
     bool init=false,loaded=false,stop=false;
     std::string folder,path;
@@ -52,6 +53,9 @@ struct Session {
 Session *g=nullptr;
 bool environment(unsigned cmd,void *data){
     switch(cmd){
+        case RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE:
+            if(!g->ps1||!data)return false;
+            g->discs=*static_cast<retro_disk_control_callback*>(data);return true;
         case RETRO_ENVIRONMENT_SET_HW_RENDER:return g->n64&&g->graphics.request(*static_cast<retro_hw_render_callback*>(data));
         case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:static_cast<retro_log_callback*>(data)->log=coreLog;return true;
         case RETRO_ENVIRONMENT_GET_JIT_CAPABLE:
@@ -151,7 +155,8 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
     g->n64=system==2;
     g->gb=system==3;
     g->gba=system==4;
-    const char *lib=g->n64?"libforja_n64.so":g->gba?"libforja_gba.so":g->gb?"libforja_gb.so":system==1?"libforja_snes.so":"libforja_nes.so";
+    g->ps1=system==5;
+    const char *lib=g->ps1?"libforja_ps1.so":g->n64?"libforja_n64.so":g->gba?"libforja_gba.so":g->gb?"libforja_gb.so":system==1?"libforja_snes.so":"libforja_nes.so";
     g->lib=dlopen(lib,RTLD_NOW|RTLD_LOCAL);
     if(!g->lib)return error(e,"Biblioteca do console indisponível");
 #define FN(name) if(!(g->p_##name=reinterpret_cast<decltype(&name)>(dlsym(g->lib,#name))))return error(e,"API incompleta: " #name);
@@ -175,6 +180,13 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
         // Gambatte options for Game Boy / Game Boy Color
         if(palette==1)g->options["gambatte_gb_colorization"]="internal";
         else if(palette==2)g->options["gambatte_gb_colorization"]="disabled";
+    }
+    if(g->ps1){
+        g->options["pcsx_rearmed_memcard1"]="libretro";
+        g->options["pcsx_rearmed_memcard2"]="shared";
+        g->options["pcsx_rearmed_bios"]="auto";
+        g->options["pcsx_rearmed_dithering"]=crop==0?"disabled":"enabled";
+        g->options["pcsx_rearmed_neon_enhancement_enable"]=crop==2?"enabled":"disabled";
     }
     if(g->gba){
         // The default Mednafen filenames include the randomized cache basename.
@@ -210,13 +222,27 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
     }
     if(!g->p_retro_load_game(&game))return error(e,"ROM ou placa não suportada pelo núcleo");
     g->loaded=true;
-    g->p_retro_set_controller_port_device(0,RETRO_DEVICE_JOYPAD);
+    g->p_retro_set_controller_port_device(0,g->ps1&&palette?RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_ANALOG,1):RETRO_DEVICE_JOYPAD);
     g->p_retro_get_system_av_info(&g->av);
     if(g->n64){
         std::vector<char>().swap(g->rom); // locked Next copies its input in retro_load_game
         if(!g->graphics.start(g->av.geometry.base_width,g->av.geometry.base_height))
             return error(e,"Nintendo 64 requer OpenGL ES 3.0 e framebuffer compatível.");
     }
+}
+extern "C" JNIEXPORT jint JNI(disc)(JNIEnv *e,jclass,jint index){
+    if(!g||!g->loaded||!g->ps1||!g->discs.get_num_images)return 0;
+    auto &d=g->discs;
+    int count=d.get_num_images();
+    if(index<0)return count;
+    if(index>=count||!d.set_eject_state||!d.set_image_index||!d.get_image_index||!d.set_eject_state(true)){
+        error(e,"Falha ao abrir a bandeja.");return 0;
+    }
+    unsigned old=d.get_image_index();
+    bool ok=d.set_image_index(index);
+    if(!ok)d.set_image_index(old);
+    if(!d.set_eject_state(false)||!ok)error(e,"Falha ao inserir o disco.");
+    return count;
 }
 extern "C" JNIEXPORT void JNI(av)(JNIEnv *e,jclass,jdoubleArray out){
     const auto &t=g->av.timing;

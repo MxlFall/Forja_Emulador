@@ -54,5 +54,16 @@
       "COPYING"
     ],
     "license": "GPL-2.0, see COPYING"
+  },
+  "ps1": {
+    "repo": "pcsx_rearmed",
+    "revision": "e18c57469424764a191275868fa292da5899cb42",
+    "sha256": "9bd989914dc854ccd527ecd37ce5a8604651f19fa7423d6b4f8b1fa9249ceac4",
+    "notices": [
+      "COPYING",
+      "deps/libchdr/LICENSE.txt",
+      "deps/libchdr/deps/lzma-26.02/LICENSE"
+    ],
+    "license": "GPL-2.0, see COPYING"
   }
 }

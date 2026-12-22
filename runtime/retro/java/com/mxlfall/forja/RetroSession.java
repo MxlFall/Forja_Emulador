@@ -25,6 +25,7 @@ final class RetroSession {
     Bitmap frame;
     AudioTrack track;
     RetroSaves saves;
+    volatile int discCount;
     volatile int buttons,stick;
     private int fingers,physical;
     volatile int sensitivity108=100,deadZone108=0;
@@ -105,8 +106,9 @@ final class RetroSession {
                         throw new IOException("Pasta externa de saves indisponível");
                 }else root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
                 saves=new RetroSaves(root,sha,version+"/"+abi+(n64?"/ram"+palette:""));
-                RetroNative.open(n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
+                RetroNative.open(system.equals("ps1")?5:n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
                 opened=true;
+                if(system.equals("ps1"))discCount=RetroNative.disc(-1);
                 updateAv();saves.battery(true);
                 if(gba){
                     byte[] old=GbaBattery111.recover(root,cart,
@@ -170,7 +172,7 @@ final class RetroSession {
     private void advance(boolean stream)throws IOException{
         long now=System.nanoTime();
         boolean present=!stream||frame==null||(!light&&speed<=100)||now-lastDraw>=(light?30000000L:14500000L);
-        if(n64){int v=RetroNative.shapeAxis108(stick,sensitivity108,deadZone108);RetroNative.axis(v>>16,(short)v);RetroNative.videoRead(present);}
+        if(n64||system.equals("ps1")){int v=RetroNative.shapeAxis108(stick,sensitivity108,deadZone108);RetroNative.axis(v>>16,(short)v);RetroNative.videoRead(present);}
         long coreStart=System.nanoTime();
         int samples=RetroNative.run(buttons,audio,size);
         updateAv();
@@ -273,7 +275,12 @@ final class RetroSession {
             worker.removeCallbacksAndMessages(null);
             metrics108(true);releaseAudio();checkpoint();flush();ready=false;
             try{RetroNative.close();}catch(LinkageError ignored){}
-            cart.delete();thread.quitSafely();
+            if(system.equals("ps1")&&cart.getParentFile().getName().startsWith("ps1-")&&cart.getParentFile().getParentFile().equals(host.getCacheDir())){
+                File[] tracks=cart.getParentFile().listFiles();
+                if(tracks!=null)for(File track:tracks)track.delete();
+                cart.getParentFile().delete();
+            }else cart.delete();
+            thread.quitSafely();
             host.runOnUiThread(host::closed);
         });
     }
