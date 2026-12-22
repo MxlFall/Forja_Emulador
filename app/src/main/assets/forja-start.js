@@ -330,7 +330,13 @@ function gameLayout(){let id=typeof system4==='function'?system4():selected?.sys
 function renderGame(){let id=selected?.system||category||'n64',hidden=prefs['hidden:'+id]||[];return '<div class="game" id="gamezone"><div class="game-hint">'+(editMode?'Arraste os botões para editar o layout':'Motor de emulação ainda não integrado')+'</div><div class="game-screen">'+esc(selected?.name||systems.find(s=>s.id===category)?.name||'Forja')+'<br>Sem vídeo de jogo</div>'+(editMode?'<div class="editorbar"><button data-act="editorreset">REDEFINIR</button><button data-act="editoradd">+ BOTÃO</button><button data-act="editorfinish">SALVAR</button></div>':'')+((hideOverlay&&!editMode?'<button style="position:absolute;inset:0;width:100%;color:transparent" data-act="showoverlay" aria-label="Mostrar controles">Mostrar</button>':'')+gameLayout().filter(x=>editMode||x[0]==='Menu'||(!hideOverlay&&!hidden.includes(x[0]))).map(([b,x,y,cl],i)=>'<button class="ctrl '+cl+'" data-control="'+esc(b)+'" data-index="'+i+'" style="left:'+x+'%;top:'+y+'%" '+(b==='Menu'&&!editMode?'data-act="gamemenu"':'')+'>'+esc(b==='D-pad'?'↑\n←  →\n↓':b)+'</button>').join(''))+'</div>'}
 function slotList(){let key=selected?.id||'preview';let ss=slots[key]||{};return '<main><div class="slotinfo">'+(Object.keys(ss).length?'Estados demonstrativos':'Nenhum estado salvo disponível!')+'</div>'+Array.from({length:7},(_,i)=>'<button class="slot" data-act="slot:'+i+'"><input type="radio" tabindex="-1" '+(chosenSlot===i?'checked':'')+'><span class="frame"><span class="shot">'+I('screen')+'</span><strong>'+(i===0?'Slot rápido':'Slot '+i)+'</strong><small>'+esc(ss[i]?new Date(ss[i]).toLocaleString('pt-BR')+' · Simulação':'Vazio')+'</small></span></button>').join('')+'<div class="dialog-actions"><button data-act="back">Cancelar</button><button data-act="slotconfirm">'+slotMode+'</button></div></main>'}
 function browser(){return '<main class="prefs">'+group('Armazenamento',item('Selecionar arquivo','folder','','pick')+item('Selecionar pasta','folderopen','','pickfolder'))+group('Biblioteca local',listGames(games))+'<div class="notice">O gerenciador de arquivos só pode acessar arquivos e pastas escolhidos por você. Nenhuma ROM é enviada ao servidor.</div></main>'}
-function render(){let main=page==='home'?home():page==='manufacturer'?manufacturerScreen():page==='category'?categoryScreen():page==='cores'?coreList():page==='core'?corePage():page==='gameOptions'?gameOptions():page==='mapping'?mapping():page==='slots'?slotList():page==='browser'?browser():page==='library'?'<main>'+listGames(games)+'</main>':settings();app.innerHTML=page==='game'||page==='editor'?renderGame():top()+main;renderModal();if(searching){let e=$('#search');e.focus();e.setSelectionRange(e.value.length,e.value.length)}if(editMode)bindDrag()}
+function render(){let main=page==='home'?home():page==='manufacturer'?manufacturerScreen():page==='category'?categoryScreen():page==='cores'?coreList():page==='core'?corePage():page==='gameOptions'?gameOptions():page==='mapping'?mapping():page==='slots'?slotList():page==='browser'?browser():page==='library'?'<main>'+listGames(games)+'</main>':settings();const old=app.querySelector('main'),key=JSON.stringify([page,manufacturer,category,tab,search,sort]);
+const offset=old?.dataset.list116===key?old.scrollTop:0;
+app.innerHTML=page==='game'||page==='editor'?renderGame():top()+main;renderModal();
+const fresh=app.querySelector('main');
+if(fresh?.querySelector('.game-collection')){fresh.dataset.list116=key;fresh.scrollTop=offset;
+  if(offset>fresh.scrollTop)requestAnimationFrame(()=>{if(fresh.isConnected)fresh.scrollTop=offset})}
+if(searching){let e=$('#search');e.focus();e.setSelectionRange(e.value.length,e.value.length)}if(editMode)bindDrag()}
 function dialog(title,html,actions='<button data-act="dismiss">FECHAR</button>'){return '<div class="dialog"><h2>'+esc(title)+'</h2>'+html+'<div class="dialog-actions">'+actions+'</div></div>'}
 function menuRow(t,i,a){return '<button data-act="'+esc(a)+'">'+I(i)+esc(t)+'</button>'}
 function renderModal(){document.querySelector('.shade')?.remove();if(!modal)return;let m=modal,html='';switch(m.type){case'drawer':html='<aside class="drawer"><div class="drawer-head">'+I('game')+'<strong>Forja: Emulador</strong><small>Base visual de referência</small></div>'+group('Núcleos',item('Menu de núcleos','chip','','cores')+item('Definir núcleo padrão','settings','','defaultcores'))+group('Aplicativo',item('Configurações','settings','','settings')+item('Biblioteca de jogos','library','','library'))+group('Outros',item('Política de privacidade','lock','','privacy'))+'</aside>';break;
@@ -1027,7 +1033,7 @@ function changeSelect34(el,delta){let i=el.selectedIndex+delta;while(i>=0&&i<el.
 function moveFocus15(dir){enableNav15();if(editMove34&&editMode&&!modal&&!keyPanel32){moveEdit34(dir);return}if(!editMode)editMove34=false;if(selectEdit34&&!selectEdit34.isConnected)selectEdit34=null;let c=focusCandidates15(),f=focusEl15;if(!f||!c.includes(f)){if(c.length)setFocus15(c[0]);return}if(f.type==='range'&&['left','right'].includes(dir)){let delta=dir==='right'?1:-1;f.value=Number(f.value)+delta*Number(f.step||1);f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));return}if(f.matches('select')&&(selectEdit34===f||['left','right'].includes(dir))){changeSelect34(f,['right','down'].includes(dir)?1:-1);return}
 let r=f.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,best=null,score=Infinity;for(let e of c){if(e===f)continue;let b=e.getBoundingClientRect(),dx=b.left+b.width/2-cx,dy=b.top+b.height/2-cy,primary=dir==='left'?-dx:dir==='right'?dx:dir==='up'?-dy:dy,perp=dir==='left'||dir==='right'?Math.abs(dy):Math.abs(dx);if(primary<2)continue;let cost=primary+perp*2.7+(perp>primary*1.5?300:0);if(cost<score){score=cost;best=e}}if(best)setFocus15(best);else{let sc=f.closest('main,.dialog,.menu,.drawer,.add-rows13,.platform-list17');if(sc&&['up','down'].includes(dir))sc.scrollBy({top:(dir==='down'?1:-1)*Math.max(40,sc.clientHeight*.65),behavior:'instant'})}}
 function confirm15(){enableNav15();let el=focusEl15;if(!el||!visible15(el))return;if(editMove34){editMove34=false;toast('Posição ajustada');return}if(editMode&&!modal&&el.matches('.ctrl[data-control]')){selectedButton13=el.dataset.control;applySelected13();editMove34=true;toast('Direcional move · confirmar termina');return}if(el.matches('select')){selectEdit34=selectEdit34===el?null:el;return}if(editable32(el)){if(el.id==='bindInput4'||el.id==='bindInput'){el.focus({preventScroll:true});return}rememberKeyTarget32(el);useKeyMode32(el);el.focus({preventScroll:true});if(!keyPanel32)keyboard10();ensureFocus15();return}if(el.matches('button,a,[data-act],input[type="checkbox"],input[type="radio"]')){el.click();ensureFocus15()}else el.focus()}
-function backNav15(){if(keyPanel32){closeKey32();ensureFocus15();return}if(selectEdit34){selectEdit34=null;return}if(editMove34){editMove34=false;toast('Posição ajustada');return}if(modal){act('dismiss')}else if(page==='game'){act('gamemenu')}else back()}
+function backNav15(){if(window.closeCovers116?.())return;if(keyPanel32){closeKey32();ensureFocus15();return}if(selectEdit34){selectEdit34=null;return}if(editMove34){editMove34=false;toast('Posição ajustada');return}if(modal){act('dismiss')}else if(page==='game'){act('gamemenu')}else back()}
 installNativeBack92(window,backNav15);
 function scrollNav34(delta){let e=focusEl15?.closest('main,.dialog,.menu,.drawer')||document.querySelector('.shade .dialog,.shade .menu,.shade .drawer')||app.querySelector('main');if(e){e.scrollBy({top:delta*Math.max(50,e.clientHeight*.8),behavior:'instant'});let r=e.getBoundingClientRect(),c=focusCandidates15().filter(x=>{let b=x.getBoundingClientRect();return b.bottom>r.top&&b.top<r.bottom});if(c.length)setFocus15(delta>0?c[0]:c[c.length-1],false)}}
 function sendInput34(detail){let z=$('#gamezone');if(z)z.dispatchEvent(new CustomEvent('forja:input',{bubbles:true,detail}))}
@@ -1040,7 +1046,7 @@ document.addEventListener('focusin',e=>{if((focusMode15||tv15())&&focusCandidate
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='mouse'||e.pointerType==='pen'){focusMode15=false;editMove34=false;selectEdit34=null;cursorMode34=false;clearCursor34();document.documentElement.dataset.nav15='0';document.documentElement.dataset.input34=e.pointerType;document.querySelectorAll('.focus15').forEach(x=>x.classList.remove('focus15'))}},true);
 document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons&&(e.movementX||e.movementY)){document.documentElement.dataset.input34='mouse';if(cursorMode34){cursorMode34=false;clearCursor34()}if(focusMode15){focusMode15=false;document.documentElement.dataset.nav15='0';document.querySelectorAll('.focus15').forEach(x=>x.classList.remove('focus15'))}}if(activeGame34()&&e.pointerType==='mouse'&&e.target.closest('.game-screen')){let r=e.target.closest('.game-screen').getBoundingClientRect();sendInput34({source:'mouse',type:'move',x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height})}},true);
 document.addEventListener('wheel',e=>{if(activeGame34()&&e.target.closest('.game-screen'))sendInput34({source:'mouse',type:'wheel',deltaX:e.deltaX,deltaY:e.deltaY})},{passive:true});
-document.addEventListener('contextmenu',e=>{if(e.target.closest('.ctrl,.game-screen')&&activeGame34()){e.preventDefault();return}if(e.target.closest('#app,.shade,.forja-key32')&&!editable32(e.target)){e.preventDefault();backNav15()}});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.ctrl,.game-screen')&&activeGame34()){e.preventDefault();return}if(e.target.closest('#app,.shade,.forja-key32')&&!editable32(e.target)){e.preventDefault();if(e.pointerType==='mouse'&&e.button===2&&!e.target.closest('.game-collection'))backNav15()}});
 // BEGIN mouse state
 function mouseRelease73(held,id,button){
   const released=[];
@@ -1545,14 +1551,24 @@ function customCover38(g,shape){
 }
 function coverSrc38(g,shape){return customCover38(g,shape)||customCover38(g,'capa')||(coverValid(g.cover)?g.cover:nativeOriginal38.get(originalKey38(g))||external106.get(g.id)?.original||'')}
 function bestCover38(g){return coverSrc38(g,shape38())}
-const oldCover38=gameCover;gameCover=function(g){let u=bestCover38(g);return u?'<span class="thumb game-cover"><img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" draggable="false"></span>':oldCover38(g)};
+function frameKey116(g,shape){return 'cover.frame.'+(g.sha106||g.id)+'|'+shape}
+function frameStyle116(v){
+  if(!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite))return '';
+  const [z,x,y]=v;
+  return 'transform:scale('+Math.max(1,Math.min(3,z/100))+');transform-origin:'+x+'% '+y+'%;object-position:'+x+'% '+y+'%';
+}
+function frame116(g){
+  const shape=shape38();
+  return frameStyle116(prefs[frameKey116(g,customCover38(g,shape)?shape:'capa')]);
+}
+const oldCover38=gameCover;gameCover=function(g){let u=bestCover38(g);return u?'<span class="thumb game-cover" style="overflow:hidden"><img style="'+frame116(g)+'" src="'+esc(u)+'" alt="" loading="lazy" decoding="async" draggable="false"></span>':oldCover38(g)};
 listGames=function(gs){let filtered=gs.filter(g=>g.name.toLowerCase().includes(search.toLowerCase()));sortGames17(filtered);if(!filtered.length)return '<div class="empty">'+I(tab==='Favoritos'?'star':tab==='Histórico'?'history':'game')+'<div>Nenhum jogo encontrado</div><small>Toque em + para adicionar jogos.</small></div>';return '<div class="game-collection '+viewClass()+' cover-shape38-'+shape38()+'">'+filtered.map(g=>'<div class="romrow game-row38"><button class="game-open38" data-act="continue38:'+esc(g.id)+'" aria-label="Continuar '+esc(g.name)+'">'+gameCover(g)+'<span class="info"><strong>'+esc(g.name)+'</strong><small>'+esc(systems.find(s=>s.id===g.system)?.name||'Sem categoria')+' · '+(g.version?'Versão '+esc(g.version)+' · ':'')+size106(g)+'</small></span></button>'+(g.favorite?'<span class="game-star">'+I('star')+'</span>':'')+'<button class="game-more38" data-act="game:'+esc(g.id)+'" aria-label="Opções de '+esc(g.name)+'">'+I('more')+'</button></div>').join('')+'</div>'};
 function viewChoices38(){let group=(title,options,key)=>'<section class="view-group38"><h3>'+title+'</h3><div class="view-buttons38" style="--count38:'+options.length+'">'+options.map(([v,label,mini])=>'<button data-act="viewSelect38:'+key+'|'+v+'" aria-pressed="'+(viewDraft38[key]===v)+'" class="'+(viewDraft38[key]===v?'active38':'')+'">'+(mini||'')+'<span>'+label+'</span></button>').join('')+'</div></section>';return '<div class="view-config38">'+group('Visualização',[['Lista','Lista',I('menu')],['Grade','Grade',I('grid')]],'mode')+group('Tamanho',[['pequena','Pequena'],['média','Média'],['grande','Grande']],'size')+group('Capa',shapes38.map(([id,label,ratio])=>[id,label+' ('+ratio+')','<i class="ratio-preview38 ratio-'+(id==='capa'?'1x1':id)+'"></i>']),'shape')+'</div>'}
 viewDialog17=function(){let [mode,size]=viewMode().split(' ');if(page==='browser'&&!prefs['view.'+viewKey()]){mode='Grade';size='média'}viewDraft38={key:viewKey(),mode,size,shape:shape38()};dlg10('Visualização',viewChoices38(),'<button data-act="dismiss">Cancelar</button>'+(page==='browser'?'':'<button data-act="viewAll106">Aplicar em todos</button>')+'<button data-act="viewApply38">Aplicar</button>')};
 function updateView38(k,v){if(!viewDraft38)return;let valid={mode:['Lista','Grade'],size:['pequena','média','grande'],shape:shapes38.map(x=>x[0])};if(!valid[k]?.includes(v))return;viewDraft38[k]=v;document.querySelectorAll('[data-act^="viewSelect38:"]').forEach(e=>{let [a,b]=e.dataset.act.slice(13).split('|'),on=viewDraft38[a]===b;e.classList.toggle('active38',on);e.setAttribute('aria-pressed',String(on))})}
 function coverExt38(file){let ext=String(file.name||'').split('.').pop().toLowerCase();return ['jpg','jpeg','png','webp'].includes(ext)?ext:''}
 async function validateCover38(file){let ext=coverExt38(file);if(!ext||file.size>20*1024*1024)throw Error('Use JPG, JPEG, PNG ou WebP de até 20 MB.');let b=new Uint8Array(await file.slice(0,16).arrayBuffer()),jpg=b[0]===255&&b[1]===216&&b[2]===255,png=[137,80,78,71,13,10,26,10].every((n,i)=>b[i]===n),webp=String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP';if(!(ext==='png'?png:ext==='webp'?webp:jpg))throw Error('Formato de imagem não corresponde à extensão.');let url=URL.createObjectURL(file);try{let img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(Error('Imagem inválida'));img.src=url});if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>50000000)throw Error('Dimensão de imagem inválida ou muito grande.');return {blob:new Blob([file],{type:png?'image/png':webp?'image/webp':'image/jpeg'}),ext,width:img.naturalWidth,height:img.naturalHeight}}finally{URL.revokeObjectURL(url)}}
-function coverRows38(g){return '<section class="cover-edit38"><h3>Capas</h3>'+(['nes','snes','n64','gb','gbc','gba','ps1'].includes(g.system)&&!g.demo?'<button class="cover-sync38" data-act="singleArt109">Buscar capa online · Libretro</button>':'')+coverSlots38.map(([id,label,ratio])=>{let u=customCover38(g,id),r=exactCover38(g,id);return '<div class="cover-edit-row38"><div class="cover-preview38 ratio-'+(id==='capa'?'1x1':id)+'">'+(u?'<img src="'+esc(u)+'" alt="">':I('screen'))+'</div><span><strong>'+label+(ratio?' ('+ratio+')':'')+'</strong><small>'+esc(coverName38(id,window.writeExternal106?'png':r?.ext||'png'))+'</small></span><button data-act="pickCover38:'+id+'" aria-label="Adicionar capa '+(ratio||'geral')+'">'+I('add')+'</button>'+(customCover38(g,id)?'<button data-act="removeCover38:'+id+'" aria-label="Remover capa '+(ratio||'geral')+'">'+I('trash')+'</button>':'')+'</div>'}).join('')+'<button class="cover-sync38" data-act="syncCovers38">'+I('folder')+' Sincronizar pasta Capas</button><small class="cover-note38">JPG, JPEG, PNG ou WebP. Use os nomes indicados. A capa geral se adapta aos três formatos. Cada capa específica tem prioridade.</small></section>'}
+function coverRows38(g){return '<section class="cover-edit38"><h3>Capas</h3>'+'<button class="cover-sync38" data-act="singleArt109">Gerenciar capas e alternativas</button>' +coverSlots38.map(([id,label,ratio])=>{let u=customCover38(g,id),r=exactCover38(g,id);return '<div class="cover-edit-row38"><div class="cover-preview38 ratio-'+(id==='capa'?'1x1':id)+'">'+(u?'<img src="'+esc(u)+'" alt="">':I('screen'))+'</div><span><strong>'+label+(ratio?' ('+ratio+')':'')+'</strong><small>'+esc(coverName38(id,window.writeExternal106?'png':r?.ext||'png'))+'</small></span><button data-act="pickCover38:'+id+'" aria-label="Adicionar capa '+(ratio||'geral')+'">'+I('add')+'</button>'+(customCover38(g,id)?'<button data-act="removeCover38:'+id+'" aria-label="Remover capa '+(ratio||'geral')+'">'+I('trash')+'</button>':'')+'</div>'}).join('')+'<button class="cover-sync38" data-act="syncCovers38">'+I('folder')+' Sincronizar pasta Capas</button><small class="cover-note38">JPG, JPEG, PNG ou WebP. Use os nomes indicados. A capa geral se adapta aos três formatos. Cada capa específica tem prioridade.</small></section>'}
 function updateCoverEditor38(g){let section=document.querySelector('.cover-edit38');if(section&&editGame10===g.id){section.outerHTML=coverRows38(g);ensureFocus15()}else if(!modal&&!inGame15())render()}
 const prevImportForm38=importForm10;importForm10=function(c,editing=false){prevImportForm38(c,editing);if(editing&&selected){let a=document.querySelector('.dialog .dialog-actions');a?.insertAdjacentHTML('beforebegin',coverRows38(selected));ensureFocus15()}};
 async function storeCovers38(next){await coverDB38('covers38',true,next);coverRecords38=next;refreshCoverUrls38()}
@@ -1837,7 +1853,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     return {node,trail};
   };
   browser=function(){
-    return '<main class="prefs">'+group('Arquivos',fileActions121())+(outside106().length?item('Organizar jogos fora da .Forja','folder',String(outside106().length),'organize106'):'')+(nativeFolderError51?note10(nativeFolderError51):'')+'</main>';
+    return '<main class="prefs">'+group('Arquivos',fileActions121()+item('Gerenciador de capas','folder','Buscar, importar e ajustar','covers116'))+(outside106().length?item('Organizar jogos fora da .Forja','folder',String(outside106().length),'organize106'):'')+(nativeFolderError51?note10(nativeFolderError51):'')+'</main>';
   };
   let nativeWriting52=false;
   window.ForjaNativeFolderWrite=function(token,message,error){
@@ -2540,7 +2556,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(!b||pendingCover||document.hidden)return;
     while(b.done<b.list.length){
       const g=b.list[b.done++];
-      if(!games.includes(g)||coverValid(g.cover)||customCover38(g,shape38())||nativeOriginal38.get(originalKey38(g))||external106.get(g.id)?.original)continue;
+      if(!games.includes(g)||coverValid(g.cover)||customCover38(g,'capa')||customCover38(g,shape38())||nativeOriginal38.get(originalKey38(g))||external106.get(g.id)?.original)continue;
       requestArt109(g,null,'batch');return;
     }
     batch109=null;
@@ -2553,7 +2569,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     const thumb=node?.querySelector('.thumb');
     if(!url||!thumb?.querySelector('.cover-fallback'))return;
     const image=new Image();image.alt='';image.decoding='async';image.draggable=false;
-    image.onload=()=>{if(node.isConnected&&thumb.querySelector('.cover-fallback')){thumb.textContent='';thumb.appendChild(image)}};
+    image.onload=()=>{if(node.isConnected&&thumb.querySelector('.cover-fallback')){if(node.previewGame){image.style.cssText=frame116(node.previewGame);thumb.style.overflow='hidden'}thumb.textContent='';thumb.appendChild(image)}};
     image.src=url;
   }
   function nextCover(){
@@ -2614,12 +2630,223 @@ if(typeof window.ForjaFolders!=='undefined'){
     const byId=new Map(games.map(g=>[g.id,g]));
     for(const node of rows){
       const g=byId.get(node.dataset.act.slice('continue38:'.length));
-      if(!g?.sourceUri53||(!libraryDirtyCovers109.has(g.id)&&((!console109(g)&&(g.archiveMember60&&!g.extractedRoot61||!['vn','rpgm'].includes(g.system)))||coverValid(g.cover)||customCover38(g,shape38()))))continue;
+      if(!g?.sourceUri53||(!libraryDirtyCovers109.has(g.id)&&((!console109(g)&&(g.archiveMember60&&!g.extractedRoot61||!['vn','rpgm'].includes(g.system)))||coverValid(g.cover)||customCover38(g,'capa')||customCover38(g,shape38()))))continue;
       node.previewGame=g;localObserver.observe(node);
     }
   }
   if(localObserver)document.addEventListener('visibilitychange',()=>{if(!document.hidden){nativeOriginal38.clear();observeCovers();batchNext109()}});
   const beforeRenderNative57=render;
+  // BEGIN manager116
+  function protected116(g){
+    return !!(bestCover38(g)||coverSlots38.some(([s])=>exactCover38(g,s)||customCover38(g,s)));
+  }
+  function folderMatch116(g,map){
+    for(const title of [String(g.archiveMember60||g.filename||'').split(/[\\/]/).pop().replace(/\.[^.]+$/,''),g.name]){
+      const key=artKey109(title||'');
+      if(!key)continue;
+      const rows=map.get(key)||[];
+      const exact=rows.filter(r=>r.name.toLowerCase()===title.toLowerCase());
+      if(exact.length===1)return exact[0].index;
+      if(rows.length===1)return rows[0].index;
+    }
+    return -1;
+  }
+  // END manager116
+  const replies116=new Map();
+  window.ForjaImages116=(id,value)=>replies116.get(id)?.(value);
+  function call116(start,timeout=25000){
+    const id=String(++nativeSerial51);
+    return new Promise(resolve=>{
+      const finish=value=>{clearTimeout(timer);replies116.delete(id);resolve({id,value})};
+      const timer=setTimeout(()=>finish(''),timeout);
+      replies116.set(id,finish);
+      try{start(id)}catch(e){finish('')}
+    });
+  }
+  async function catalog116(source){
+    if(!indexes109.has(source)){
+      const r=await fetch('/covers-'+source+'.txt');
+      if(!r.ok)throw Error('Catálogo indisponível');
+      indexes109.set(source,index109((await r.text()).replace(/\t[^\n]*/g,'')));
+    }
+    return indexes109.get(source);
+  }
+  function manage116(target){
+    if(document.getElementById('covers116'))return;
+    const box=document.createElement('section');
+    box.id='covers116';
+    box.innerHTML='<style>#covers116{position:fixed;inset:0;z-index:2147483646;background:#121212;color:#eee;display:flex;flex-direction:column;padding:12px;font-size:14px}#covers116 header,#covers116 article{display:flex;align-items:center;gap:10px;border-bottom:1px solid #333;padding:7px 0}#covers116 button{color:#e0c17e;padding:10px;background:#242424;border-radius:7px;margin:2px;min-height:42px}#covers116 button:disabled{opacity:.5}#covers116 input{accent-color:#deb869}#covers116 input:not([type=checkbox]){width:100%;padding:9px;color:white;background:#222}#covers116 article button{flex:1;text-align:left;overflow-wrap:anywhere}#covers116 img{width:54px;height:68px;object-fit:contain}#covers116 small{display:block;color:#bbb;margin:5px 0;overflow-wrap:anywhere}#covers116 .body116{overflow:auto;flex:1;overscroll-behavior:contain}#covers116 label{display:block;padding:6px}</style><header><button id="return116">‹ Voltar</button><strong>Gerenciador de capas</strong></header><div class="body116"></div>';
+    document.body.appendChild(box);
+    const body=box.lastElementChild,btn=(a,t)=>'<button data-do="'+a+'">'+esc(t)+'</button>';
+    let game=target,missing=true,query='',pageNo=0,rows=[],mode='list',generation=0,busy=false,dirty=false,notice='',stop=false;
+    let listPage=0,options=[],term='',batch=false;
+    function close(){
+      if(busy){stop=true;return true}
+      if(mode==='options'||mode==='adjust'){options=[];batch=false;mode='list';pageNo=listPage;paint();return true}
+      generation++;box.remove();window.closeCovers116=null;
+      if(dirty){if(target)updateCoverEditor38(target);else render()}
+      return true;
+    }
+    window.closeCovers116=close;
+    box.querySelector('#return116').onclick=close;
+    function paint(){
+      const seq=++generation;
+      let html='<small role="status">'+esc(notice)+'</small>';
+      if(mode==='list'){
+        html+=btn('folder','Importar pasta')+btn('captures','Usar captura');
+        if(!game||console109(game))html+=btn('online',game?'Capas online':'Buscar ausentes online');
+        html+='<small>Imagens pelo nome do jogo ou do arquivo. Online via Libretro e, para PS1, xlenore. Só a imagem solicitada é consultada.</small>';
+        if(game){
+          html+='<h3>'+esc(game.name)+'</h3><small>A escolha individual substitui a capa geral. As proporções específicas têm prioridade.</small>';
+          for(const [shape,label] of coverSlots38)if(customCover38(game,shape)||(shape==='capa'&&coverSrc38(game,shape)))html+=btn('adjust-'+shape,'Ajustar · '+label);
+          if(!target)html+=btn('all','Voltar à biblioteca');
+          body.innerHTML=html;return;
+        }
+        html+=btn('filter',missing?'Sem capa ✓':'Todos os jogos')+'<input placeholder="Buscar jogo" value="'+esc(query)+'">'+btn('find','Filtrar');
+        rows=games.filter(g=>!g.demo&&(!missing||!protected116(g))&&g.name.toLowerCase().includes(query.toLowerCase())).map(g=>({g,url:bestCover38(g)}));
+      }else{
+        if(batch)html+='<small>Revise antes de aplicar. Capas existentes serão preservadas.</small>'+btn('select','Marcar página')+btn('apply','Aplicar marcadas ('+options.filter(r=>r.checked).length+')');
+        else html+='<input placeholder="Título, região ou edição" value="'+esc(term)+'">'+btn('search','Pesquisar')+'<small>Toque na imagem desejada para confirmar a troca.</small>';
+        rows=batch?options:options.filter(r=>r.name.toLowerCase().includes(term.toLowerCase())||artKey109(term)&&artKey109(r.name).includes(artKey109(term)));
+      }
+      const size=12;
+      pageNo=Math.min(pageNo,Math.max(0,Math.ceil(rows.length/size)-1));
+      const start=pageNo*size,visible=rows.slice(start,start+size);
+      html+='<small>'+rows.length+' resultados · Página '+(pageNo+1)+'</small>';
+      visible.forEach((r,i)=>{
+        html+='<article><img alt="" '+(r.url?'src="'+esc(r.url)+'"':'')+'>'+btn('row-'+(start+i),r.g.name+' · '+r.g.system)+(batch&&mode==='options'?'<input type="checkbox" aria-label="Aplicar" data-i="'+(start+i)+'" '+(r.checked?'checked':'')+'>':'')+'</article>';
+        if(r.name)html+='<small>'+esc(r.name)+' · '+esc(r.label)+'</small>';
+      });
+      body.innerHTML=html+(pageNo?btn('prev','Anterior'):'')+(start+size<rows.length?btn('next','Próxima'):'');
+      if(mode==='options')loadPage(visible,seq);
+    }
+    async function picture(r){
+      const {value}=await call116(id=>window.ForjaFolders.image116(id,r.source,r.index));
+      if(!value&&r.fallback){
+        const alt=r.fallback;r.fallback=null;Object.assign(r,alt);return picture(r);
+      }
+      return value;
+    }
+    async function loadPage(visible,seq){
+      const imgs=body.querySelectorAll('img');
+      for(let i=0;i<visible.length;i++){
+        const r=visible[i],url=r.url||await picture(r);
+        if(seq!==generation)return;
+        if(url){r.url=url;imgs[i].src=url}
+        else imgs[i].alt='Falhou';
+        imgs[i].parentElement.nextElementSibling.textContent=r.name+' · '+r.label;
+      }
+    }
+    async function find(source){
+      const seq=++generation;
+      body.innerHTML='Lendo catálogo…';
+      options=[];batch=!game;notice='';
+      const online=source==='online';
+      let local,token;
+      if(!online){
+        const res=await call116(id=>window.ForjaFolders.listImages116(id,source==='captures'),180000);
+        if(generation!==seq)return;
+        if(!Array.isArray(res.value)){notice='Seleção cancelada ou pasta indisponível.';paint();return}
+        token=res.id;
+        local=index109(res.value.map(n=>n.replace(/[\r\n]/g,' ').replace(/\.[^.]+$/,'')).join('\n'));
+        if(!res.value.length){notice='Nenhuma imagem encontrada.';paint();return}
+        if(res.value.length===4096)notice='Exibindo as primeiras 4096 imagens.';
+      }
+      const sources=new Map();
+      for(const g of game?[game]:games){
+        if(g.demo||(!game&&protected116(g))||(online&&!console109(g)))continue;
+        let first;
+        for(const src of online?(g.system==='ps1'?['ps1','ps1-alt']:[g.system]):[token]){
+          if(!sources.has(src))sources.set(src,local||await catalog116(src));
+          if(seq!==generation)return;
+          const map=sources.get(src),idx=online?match109(g,map):folderMatch116(g,map);
+          if(!map.names116){map.names116=[];for(const group of map.values())for(const item of group)map.names116[item.index]=item.name}
+          const label=online?(src==='ps1-alt'?'xlenore':'Libretro'):'Local';
+          if(game){
+            for(const group of map.values())for(const item of group)options.push({...item,g,source:src,label,rank:item.index===idx?0:artKey109(item.name)===artKey109(g.name)?1:2});
+          }else if(idx>=0){
+            const row={g,source:src,label,index:idx,name:sources.get(src).names116[idx]};
+            if(first)first.fallback=row;else{first=row;options.push(row)}
+          }
+        }
+      }
+      if(game)options.sort((a,b)=>a.rank-b.rank||a.index-b.index);
+      if(!options.length){notice='Nenhuma correspondência. Escolha um jogo em Todos para procurar manualmente.';paint();return}
+      mode='options';listPage=pageNo;pageNo=0;term='';paint();
+    }
+    async function apply(items){
+      if(!items.length)return;
+      busy=true;stop=false;generation++;
+      let saved=0,local=0,skip=0;
+      for(const r of items){
+        if(stop)break;
+        body.textContent='Salvando '+(saved+skip+1)+' de '+items.length+'… Voltar interrompe o lote.';
+        try{
+          const g=r.g,url=r.url||await picture(r);
+          if(!url||!games.includes(g)||batch&&protected116(g))throw Error();
+          const bytes=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));
+          const rec=await validateCover38(new File([bytes],'capa.webp',{type:'image/webp'}));
+          rec.onlyMissing116=batch;
+          const written=await writeCoverFolder38(g,'capa',rec);
+          if(batch&&g.sha106&&!written)throw Error();
+          rec.external108=written;
+          await storeCovers38({...coverRecords38,[coverKey38(g.id,'capa')]:rec});
+          if(written)external106.set(g.id,{...external106.get(g.id),capa:url});else local++;
+          r.checked=false;saved++;dirty=true;
+        }catch(e){skip++}
+      }
+      busy=false;notice=saved+' salvas ('+local+' só no aplicativo) · '+skip+' protegidas ou com falha'+(stop?' · Interrompido':'');
+      options=[];mode='list';pageNo=listPage;paint();
+    }
+    function adjust(shape){
+      generation++;mode='adjust';listPage=pageNo;
+      const key=frameKey116(game,shape),values=prefs[key]||[100,50,50];
+      body.innerHTML='<div style="overflow:hidden;width:180px;margin:auto;aspect-ratio:'+(shape==='capa'?shape38():shape).replace('x','/')+'"><img style="width:100%;height:100%" src="'+esc(coverSrc38(game,shape))+'"></div>'+
+        ['Zoom','Horizontal','Vertical'].map((t,i)=>'<label>'+t+'<input type="range" min="'+(i?0:100)+'" max="'+(i?100:300)+'" value="'+Number(values[i])+'"></label>').join('')+btn('reset','Restaurar')+btn('save','Salvar ajuste');
+      const sliders=[...body.querySelectorAll('input')],read=()=>sliders.map(e=>+e.value);
+      const preview=()=>body.querySelector('img').style.cssText='width:100%;height:100%;'+frameStyle116(read());
+      sliders.forEach(e=>e.oninput=preview);preview();
+      body.querySelector('[data-do=reset]').onclick=()=>{sliders.forEach((e,i)=>e.value=i?50:100);preview()};
+      body.querySelector('[data-do=save]').onclick=()=>{prefs[key]=read();save();dirty=true;close()};
+    }
+    body.onchange=e=>{
+      if(e.target.dataset.i!=null){
+        rows[+e.target.dataset.i].checked=e.target.checked;
+        body.querySelector('[data-do=apply]').textContent='Aplicar marcadas ('+options.filter(r=>r.checked).length+')';
+      }
+    };
+    body.onclick=async e=>{
+      const action=e.target.closest('button')?.dataset.do||(e.target.matches('article img')?e.target.parentElement.querySelector('button').dataset.do:'');
+      if(!action||busy||action==='reset'||action==='save')return;
+      const offset=body.scrollTop;
+      if(['folder','captures','online'].includes(action)){
+        try{await find(action)}catch(err){notice='Falha ao consultar imagens.';paint()}return;
+      }
+      if(action.startsWith('adjust-'))return adjust(action.slice(7));
+      if(action==='apply')return apply(options.filter(r=>r.checked));
+      if(action.startsWith('row-')){
+        const r=rows[+action.slice(4)];
+        if(mode==='list'){game=r.g;listPage=pageNo;notice=''}
+        else if(batch){const input=e.target.closest('article').querySelector('input');input.click();return}
+        else if(r.url){
+          if(confirm('Usar '+r.name+' como capa geral de '+game.name+'?'))await apply([r]);
+          return;
+        }else return;
+      }
+      if(action==='select')rows.slice(pageNo*12,pageNo*12+12).forEach(r=>r.checked=true);
+      if(action==='filter'){missing=!missing;pageNo=0}
+      if(action==='find'){query=body.querySelector('input').value;pageNo=0}
+      if(action==='search'){term=body.querySelector('input').value;pageNo=0}
+      if(action==='all'){game=null;pageNo=listPage}
+      if(action==='prev'||action==='next'){
+        for(const r of rows.slice(pageNo*12,pageNo*12+12))if(r.source)delete r.url;
+        pageNo+=action==='prev'?-1:1;
+      }
+      paint();body.scrollTop=action==='select'?offset:0;
+    };
+    paint();
+  }
+
   render=function(){beforeRenderNative57();scheduleAuto57();observeCovers()};
   // BEGIN native source check
   function sourceBatch56(records,offset,max=32){
@@ -2747,8 +2974,9 @@ if(typeof window.ForjaFolders!=='undefined'){
     return new Promise(resolve=>{
       reader.onerror=()=>resolve(false);
       reader.onload=()=>{
-        writes106.set(id,resolve);
-        try{window.ForjaFolders.writeCover106(JSON.stringify(payload106(g)),shape,String(reader.result).split(',')[1],id)}
+        const timer=setTimeout(()=>{writes106.delete(id);resolve(false)},45000);
+        writes106.set(id,ok=>{clearTimeout(timer);resolve(ok)});
+        try{window.ForjaFolders.writeCover106(JSON.stringify({...payload106(g),onlyMissing116:record.onlyMissing116===true}),shape,String(reader.result).split(',')[1],id)}
         catch(e){writes106.delete(id);resolve(false)}
       };
       reader.readAsDataURL(record.blob);
@@ -3601,16 +3829,8 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(a==='art109'){options109();return}
     if(a==='toggleArt109'){prefs.onlineArt109=prefs.onlineArt109!==true;save();nativeOriginal38.clear();options109();return}
     if(a==='stopArt109'){batch109=null;modal=null;render();toast('Busca interrompida.');return}
-    if(a==='batchArt109'&&!batch109){
-      batch109={list:games.filter(console109),done:0,ok:0,miss:0,failed:0};
-      nativeOriginal38.clear();modal=null;render();batchNext109();return;
-    }
-    if(a==='singleArt109'){
-      const g=games.find(x=>x.id===editGame10);
-      if(pendingCover||batch109){toast('Aguarde a busca atual.');return}
-      if(console109(g)){toast('Consultando capa…');requestArt109(g,null,'single')}
-      return;
-    }
+    if(a==='batchArt109'||a==='covers116'){manage116(null);return}
+    if(a==='singleArt109'){const g=games.find(x=>x.id===editGame10);if(g)manage116(g);return}
     if(organize106(a))return;
     if(a==='chooseRoot109'){
       dlg10('Pasta Forja',note10('Selecione Documents no armazenamento interno ou cartão SD. A pasta escolhida será usada ou criada. Se já existir uma com o outro nome, a criação será bloqueada.')+

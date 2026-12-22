@@ -594,7 +594,13 @@ public final class ForjaFolders {
             boolean ok=false;
             try{
                 if(json.length()>65536||encoded.length()>28000000||!shape.matches("capa|1x1|3x4|4x3"))throw new IOException();
-                GameVault106 v=vault106(new JSONObject(json));
+                JSONObject data=new JSONObject(json);
+                GameVault106 v=vault106(data);
+                if(data.optBoolean("onlyMissing116")){
+                    String[] names=v.covers.list();
+                    if(names==null)throw new IOException();
+                    for(String name:names)if(name.matches("(?i)(capa|original|(?:capa_)?(?:1x1|3x4|4x3))\\.(png|jpe?g|webp)"))throw new IOException();
+                }
                 byte[] bytes=android.util.Base64.decode(encoded,android.util.Base64.NO_WRAP);
                 LocalGameCover.saveShape112(v.covers,shape,bytes);
                 ok=true;
@@ -3514,6 +3520,87 @@ public final class ForjaFolders {
     }
     private final ExecutorService artWorker109=Executors.newSingleThreadExecutor();
     private final ConsoleArt109 art109=new ConsoleArt109();
+    private String picker116;
+    private String selection116="";
+    private final List<Uri> images116=new ArrayList<>();
+    private void reply116(String id,Object value){
+        evaluate("window.ForjaImages116 && window.ForjaImages116("+JSONObject.quote(id)+","+
+                (value instanceof JSONArray?value.toString():JSONObject.quote(String.valueOf(value)))+")");
+    }
+    @JavascriptInterface public void listImages116(String id,boolean captures){
+        if(closed||id==null||!id.matches("[0-9]{1,40}"))return;
+        activity.runOnUiThread(()->{
+            if(picker116!=null||rootFreeze109){reply116(id,"");return;}
+            picker116=id;
+            if(captures){coverFolder116(null,true);return;}
+            try{activity.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),7116);}
+            catch(Exception e){coverFolder116(null,false);}
+        });
+    }
+    private static boolean image116(String name){
+        return name!=null&&name.length()<=300&&name.matches("(?i).+\\.(png|jpe?g|webp)");
+    }
+    void coverFolder116(Uri tree,boolean captures){
+        String id=picker116;picker116=null;
+        if(id==null||closed)return;
+        artWorker109.execute(()->{
+            images116.clear();selection116=id;
+            JSONArray names=new JSONArray();
+            try{
+                if(captures){
+                    String path=vnCaptureDir104();
+                    File[] files=path.isEmpty()?null:new File(path).listFiles();
+                    if(files!=null){
+                        Arrays.sort(files,(a,b)->Long.compare(b.lastModified(),a.lastModified()));
+                        for(File f:files)if(image116(f.getName())&&f.isFile()&&PcGameValidator.safe(f)){
+                            images116.add(Uri.fromFile(f));names.put(f.getName());
+                            if(images116.size()>=4096)break;
+                        }
+                    }
+                }else if(tree!=null){
+                    Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));
+                    String[] fields={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME};
+                    try(Cursor c=activity.getContentResolver().query(children,fields,null,null,null)){
+                        if(c==null)throw new IOException();
+                        while(images116.size()<4096&&c.moveToNext()){
+                            String name=c.getString(1);
+                            if(!image116(name))continue;
+                            images116.add(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)));
+                            names.put(name);
+                        }
+                    }
+                }else{reply116(id,"");return;}
+                reply116(id,names);
+            }catch(Exception e){images116.clear();reply116(id,"");}
+        });
+    }
+    @JavascriptInterface public void image116(String id,String source,int index){
+        if(closed||id==null||!id.matches("[0-9]{1,40}")||source==null)return;
+        artWorker109.execute(()->{
+            String result="";
+            File tmp=null;
+            try{
+                if(rootFreeze109)throw new IOException();
+                if(source.matches("gb|gbc|gba|nes|snes|n64|ps1|ps1-alt")){
+                    result=art109.preview(activity,source,index,true,false);
+                }else if(selection116.equals(source)){
+                    Uri uri=images116.get(index);
+                    tmp=File.createTempFile("art116",".tmp",activity.getCacheDir());
+                    try(InputStream in=activity.getContentResolver().openInputStream(uri);
+                        FileOutputStream out=new FileOutputStream(tmp)){
+                        byte[] buf=new byte[16384];int n,total=0;
+                        while((n=in.read(buf))!=-1){
+                            if((total+=n)>20*1024*1024)throw new IOException();
+                            out.write(buf,0,n);
+                        }
+                    }
+                    result=LocalGameCover.thumbnail(tmp);
+                }
+            }catch(Exception ignored){}finally{if(tmp!=null)tmp.delete();}
+            reply116(id,result);
+        });
+    }
     @JavascriptInterface public void previewConsole109(String system,String source,int index,boolean online,boolean refresh,String request){if(rootFreeze109)return;
         if(closed||request==null||!request.matches("[0-9]{1,40}")||!Arrays.asList("nes","snes","n64","gb","gbc","gba","ps1").contains(system))return;
         artWorker109.execute(()->{

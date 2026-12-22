@@ -920,3 +920,34 @@ console.log('VN legacy runtime performance settings persistence validated');
   assert.equal(g.name,'Título interno');assert.equal(g.version,'2.3');
   console.log('Metadados VN durante abertura normal • identidade, versão e edição manual preservadas.');
 }
+
+{
+  const block=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)));
+  const ctx=vm.createContext({coverSlots38:[['capa'],['1x1']],bestCover38:()=>'',exactCover38:(g,s)=>g[s],customCover38:()=>''});
+  vm.runInContext(block('// BEGIN art109','// END art109')+block('// BEGIN manager116','// END manager116')+block('function frameStyle116','function frame116'),ctx);
+  const game={system:'ps1',name:'Título personalizado',filename:'Tekken 3 (USA).bin'};
+  for(const src of ['ps1','ps1-alt']){
+    const lines=read('covers-'+src+'.txt').trimEnd().split('\n');
+    const idx=ctx.match109(game,ctx.index109(lines.map(n=>n.split('\t')[0]).join('\n')));
+    assert.match(lines[idx],/^Tekken 3 \(USA\)/);
+    if(src==='ps1-alt')assert.match(lines[idx],/\t[A-Z0-9]+-\d+$/);
+  }
+  const local=ctx.index109('Tekken 3 (Europe)\nTekken 3 (USA)');
+  assert.equal(ctx.folderMatch116(game,local),1);
+  assert.equal(ctx.folderMatch116({name:'Tekken 3'},local),-1);
+  assert.equal(ctx.protected116({'1x1':true}),true);
+  assert.equal(ctx.protected116(game),false);
+  assert.match(ctx.frameStyle116([150,25,70]),/scale\(1.5\).*25% 70%/);
+  let back=0,handler;
+  const context={document:{addEventListener:(n,f)=>handler=f},editable32:()=>false,backNav15:()=>back++};
+  vm.runInNewContext(source.split('\n').find(l=>l.startsWith("document.addEventListener('contextmenu'")),context);
+  for(const pointerType of ['touch','mouse',undefined])handler({pointerType,button:2,target:{closest:s=>!s.includes('.ctrl')},preventDefault(){}});
+  assert.equal(back,0);
+  const app={querySelector(){return this.main},set innerHTML(v){this.main={dataset:{},scrollTop:0,querySelector:()=>true}}};
+  const env={app,page:'category',manufacturer:null,category:'ps1',tab:'Todos',search:'',sort:'Nome',top:()=>'',main:'',renderModal(){}};
+  const render=new vm.Script('{'+block("const old=app.querySelector('main'),key=",'if(searching)')+'}');
+  render.runInNewContext(env);app.main.scrollTop=12900;render.runInNewContext(env);
+  assert.equal(app.main.scrollTop,12900);
+  env.category='gb';render.runInNewContext(env);assert.equal(app.main.scrollTop,0);
+  console.log('1.1.6 • rolagem, toque longo, PS1, ambiguidades, ajuste e proteção de capas OK');
+}
