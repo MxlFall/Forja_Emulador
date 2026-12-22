@@ -1,5 +1,11 @@
 # Forja — Progresso e continuidade
 
+## 1.1.7 · Storage externo e correção OOM PS1
+
+- **Storage externo reaplicado seletivamente:** o commit `cabf1da` (1.1.1) reverteu as correções de storage externo do PR #9. Reaponta `roots.text` para `home/Traduções` e `roots.profiles` para `home/Controles` (ambos externos). Mantém subpastas de motores (`Saves/RenPy`, `Saves/RPG Maker`, `Saves/Retro`) e `legacyPrivate` para migration seeding.
+- **Correção OutOfMemoryError PS1:** `RetroNative.get(2)` aloca `byte[]` on-heap (~4.25 MB), causando OOM com heap de 16 MB. PS1 (`pcsx_rearmed`) agora usa `stateBuffer()` off-heap (`ByteBuffer` direto), mesmo caminho de N64 e PSP. Afeta `RetroSaves.writeState()` e `restoreState()`.
+- **Verificado:** motores (Retro, VN, RPGM) usam roots do vault que apontam para pastas externas. Match de nomes de capas online testado e funcional — URLs respondem HTTP 200.
+
 ## 1.1.3 · Estabilidade do armazenamento
 
 - Os oito sistemas resolvem a pasta selecionada no volume original pelo acesso direto já autorizado. O acesso via seletor continua disponível para documentos. Nenhum cartão indisponível é trocado silenciosamente pelo armazenamento interno.
