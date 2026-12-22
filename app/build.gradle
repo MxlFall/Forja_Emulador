@@ -15,8 +15,8 @@ android {
         applicationId 'com.mxlfall.forjaemulador'
         minSdk 29
         targetSdk 34
-        versionCode 16
-        versionName '1.1.5'
+        versionCode 17
+        versionName '1.1.6'
         // Keep the default universal APK for emulators. Some ARM64 phones
         // ship a 32-bit Android OS, so the phone build must support both.
         if (armOnly) {

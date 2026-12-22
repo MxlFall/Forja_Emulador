@@ -13,6 +13,7 @@ final class ConsoleArt109 {
     private final Map<String,List<String>> names=new HashMap<>();
     private static String repository(String system){
         switch(system){
+            case "ps1":case "ps1-alt":return "PlayStation";
             case "gb":return "Game_Boy";
             case "gbc":return "Game_Boy_Color";
             case "gba":return "Game_Boy_Advance";
@@ -44,7 +45,15 @@ final class ConsoleArt109 {
             names.put(system,list);
         }
         String name=list.get(index);
-        String address="https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_"+repo+"/master/Named_Boxarts/"+Uri.encode(name+".png");
+        String address;
+        if("ps1-alt".equals(system)){
+            String code=name.substring(name.lastIndexOf('\t')+1);
+            if(!code.matches("[A-Z0-9]+-[0-9]+"))return "";
+            address="https://raw.githubusercontent.com/xlenore/psx-covers/main/covers/default/"+code+".jpg";
+        }else{
+            String vendor="ps1".equals(system)?"Sony":"Nintendo";
+            address="https://raw.githubusercontent.com/libretro-thumbnails/"+vendor+"_-_"+repo+"/master/Named_Boxarts/"+Uri.encode(name+".png");
+        }
         File dir=new File(context.getCacheDir(),"console-art");
         if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException();
         File cache=new File(dir,hex(digest().digest(address.getBytes(StandardCharsets.UTF_8)))+".webp");

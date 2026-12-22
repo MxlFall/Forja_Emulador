@@ -370,6 +370,10 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(request==7116&&folders!=null){
+            folders.coverFolder116(result==RESULT_OK&&data!=null?data.getData():null,false);
+            return;
+        }
         if(request==RPG_REQUEST113){
             ForjaDiagnostics116.record(this,"rpgm","Retorno do motor: "+result);
             // Keep the verified workspace leased until the final exit. Never
