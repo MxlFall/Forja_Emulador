@@ -12,10 +12,119 @@ final class Cartridge105 {
     static final int MAX=16*1024*1024;
     static class Invalid extends IOException { Invalid(String reason){super(reason);} }
     private Cartridge105(File f,String h,String t){file=f;hash=h;title=t;}
+    // Native code only sees generated relative names in a private directory.
+    static final class Discs {
+        final File base,stage;
+        final java.util.function.BooleanSupplier stop;
+        final java.util.Map<File,String> names=new java.util.LinkedHashMap<>();
+        final MessageDigest digest;
+        boolean metadataOnly;
+        long totalBytes;
+        Discs(File game,File stage,java.util.function.BooleanSupplier stop)throws IOException{
+            this.base=game.getCanonicalFile().getParentFile();this.stage=stage;this.stop=stop;
+            try{digest=MessageDigest.getInstance("SHA-256");}catch(java.security.NoSuchAlgorithmException e){throw new AssertionError(e);}
+        }
+        File resolve(File parent,String name)throws IOException{
+            name=name.replace('\\','/');
+            if(name.isEmpty()||name.startsWith("/")||name.contains(":")||name.contains("..")||name.contains("\0"))throw new Invalid("Referência de disco inválida.");
+            File file=new File(parent,name);
+            if(!file.getCanonicalPath().startsWith(base.getPath()+File.separator)||!file.isFile())
+                throw new Invalid("Arquivo de disco ausente ou fora da pasta: "+name);
+            return file.getCanonicalFile();
+        }
+        String add(File file,int level)throws IOException{
+            if(stop.getAsBoolean())throw new InterruptedIOException();
+            if(names.containsKey(file))return names.get(file);
+            if(!file.isFile())throw new Invalid("Disco indisponível.");
+            totalBytes=Math.addExact(totalBytes,file.length());
+            String ext=file.getName().toLowerCase(Locale.ROOT);
+            ext=ext.substring(ext.lastIndexOf('.')+1);
+            boolean list=ext.equals("m3u"),cue=ext.equals("cue");
+            if(!accepts("ps1",file.getName())||list&&level!=0||names.size()>=256||file.length()==0)
+                throw new Invalid("Formato de disco inválido.");
+            String name="d"+names.size()+"."+ext;
+            names.put(file,name);
+            File target=new File(stage,name);
+            if(list||cue){
+                if(file.length()>65536)throw new Invalid("Descritor de disco grande demais.");
+                StringBuilder out=new StringBuilder();
+                int count=0;
+                try(BufferedReader reader=new BufferedReader(new InputStreamReader(new FileInputStream(file),StandardCharsets.UTF_8))){
+                    String line;
+                    while((line=reader.readLine())!=null){
+                        line=line.replace("\ufeff","").trim();
+                        if(line.isEmpty()||line.startsWith("#"))continue;
+                        if(list){
+                            if(++count>8)throw new Invalid("Máximo de oito discos por lista.");
+                            line=add(resolve(file.getParentFile(),line),1);
+                        }else{
+                            java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)^FILE\\s+(?:\"([^\"]+)\"|(\\S+))\\s+BINARY$").matcher(line);
+                            if(m.matches()){
+                                File track=resolve(file.getParentFile(),m.group(1)!=null?m.group(1):m.group(2));
+                                if(!track.getName().matches("(?i).+\\.(bin|img|iso)"))throw new Invalid("Faixa CUE incompatível.");
+                                line="FILE \""+add(track,2)+"\" BINARY";count++;
+                            }else if(!line.matches("(?i)(TRACK|INDEX|PREGAP|POSTGAP|FLAGS)\\s+[a-zA-Z0-9 :/]+")){
+                                if(line.matches("(?i)(REM|TITLE|PERFORMER|CATALOG|ISRC|SONGWRITER|CDTEXTFILE)\\b.*"))continue;
+                                throw new Invalid("CUE incompatível. Use faixas BINARY.");
+                            }
+                        }
+                        out.append(line).append('\n');
+                    }
+                }
+                if(count==0)throw new Invalid("Nenhuma faixa ou disco.");
+                byte[] data=out.toString().getBytes(StandardCharsets.UTF_8);
+                digest.update(data);
+                // A single cooked 2048-byte data track must be opened directly.
+                if(cue&&out.toString().matches("(?i)FILE \"d[0-9]+\\.(iso|bin|img)\" BINARY\nTRACK +0?1 +MODE1/2048\nINDEX +0?1 +00:00:00\n")){
+                    String cooked=out.substring(6,out.indexOf("\"",6));
+                    names.put(file,cooked);return cooked;
+                }
+                if(stage!=null)java.nio.file.Files.write(target.toPath(),data);
+            }else{
+                if(file.length()<2048||file.length()>4L*1024*1024*1024)throw new Invalid("Tamanho de disco inválido.");
+                if(metadataOnly){
+                    digest.update((file.getPath()+"\0"+file.length()+":"+file.lastModified()+"\n").getBytes(StandardCharsets.UTF_8));
+                    return name;
+                }
+                try(InputStream in=new FileInputStream(file)){
+                    byte[] buf=new byte[262144];int n;
+                    while((n=in.read(buf))!=-1){
+                        if(stop.getAsBoolean())throw new InterruptedIOException();
+                        digest.update(buf,0,n);
+                    }
+                }
+                if(stage!=null)java.nio.file.Files.createSymbolicLink(target.toPath(),file.toPath());
+            }
+            return name;
+        }
+        String hash(){
+            StringBuilder id=new StringBuilder();
+            for(byte b:digest.digest())id.append(String.format(Locale.ROOT,"%02x",b&255));
+            return id.toString();
+        }
+    }
+    static Cartridge105 disc(File cache,File game,java.util.function.BooleanSupplier stop)throws IOException{
+        File dir=java.nio.file.Files.createTempDirectory(cache.toPath(),"ps1-").toFile();
+        try{
+            Discs discs=new Discs(game,dir,stop);
+            File entry=new File(dir,discs.add(game.getCanonicalFile(),0));
+            return new Cartridge105(entry,discs.hash(),"");
+        }catch(IOException|RuntimeException e){clearDisc(dir);throw e;}
+    }
+    private static void clearDisc(File dir){
+        File[] files=dir.listFiles();
+        if(files!=null)for(File f:files)f.delete();
+        dir.delete();
+    }
+    void discard(){
+        if(file.getParentFile().getName().startsWith("ps1-"))clearDisc(file.getParentFile());
+        else file.delete();
+    }
     static boolean accepts(String system,String name){
         String n=name.toLowerCase(Locale.ROOT);
         if("n64".equals(system))return n.endsWith(".n64")||n.endsWith(".z64")||n.endsWith(".v64");
         if("gb".equals(system)||"gbc".equals(system))return n.endsWith(".gb")||n.endsWith(".gbc")||n.endsWith(".dmg");
+        if("ps1".equals(system))return n.matches(".+\\.(cue|bin|img|iso|m3u|chd|pbp)");
         if("gba".equals(system))return n.endsWith(".gba")||n.endsWith(".agb");
         return "nes".equals(system)?(n.endsWith(".nes")||n.endsWith(".fds")||n.endsWith(".unf")||n.endsWith(".unif")):"snes".equals(system)&&(n.endsWith(".sfc")||n.endsWith(".smc"));
     }

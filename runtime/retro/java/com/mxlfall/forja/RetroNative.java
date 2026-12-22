@@ -5,6 +5,8 @@ import java.nio.ByteBuffer;
 
 /** All operations belong to the same worker, including unload on failure. */
 final class RetroNative {
+    static native int pads(int right,int buttons,int left2,int right2);
+    static native int disc(int index)throws java.io.IOException;
     static { System.loadLibrary("forja_retro"); }
     static void open(boolean snes,String path,String folder,int region,int crop,int palette,ByteBuffer frame) throws IOException{
         open(snes?1:0,path,folder,region,crop,palette,frame);

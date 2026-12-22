@@ -76,7 +76,7 @@ final class LocalGameDiscovery121 {
     // A folder with just the word Forja in its name is not a managed destination.
     static boolean managedVisible113(File visible){
         if(visible==null)return false;
-        for(String child:new String[]{"- Dados","Nintendo","PC","Visual Novel","RPG Maker","- Capturas de Tela"})
+        for(String child:new String[]{"- Dados","Nintendo","Sony","PC","Visual Novel","RPG Maker","- Capturas de Tela"})
             if(PcGameValidator.directory(visible,child)!=null)return true;
         return false;
     }
@@ -214,6 +214,15 @@ final class LocalGameDiscovery121 {
         ArrayList<String> candidates=new ArrayList<>();
         for(Map.Entry<String,Set<String>> row:extensions.entrySet())
             if(!Arrays.asList("vn","rpgm","construct","tyrano","twine","html5","electron").contains(row.getKey())&&row.getValue().contains(ext))candidates.add(row.getKey());
+        if(preferred.isEmpty()&&candidates.contains("ps1")&&Arrays.asList("bin","iso","img").contains(ext)){
+            try(java.io.RandomAccessFile in=new java.io.RandomAccessFile(file,"r")){
+                for(int offset:new int[]{32768,37648,37656}){
+                    in.seek(offset+8);byte[] id=new byte[11];in.readFully(id);
+                    if("PLAYSTATION".equals(new String(id,StandardCharsets.US_ASCII)))return "ps1";
+                }
+            }catch(IOException ignored){}
+            candidates.remove("ps1");
+        }
         if(ext.equals("bin")&&preferred.isEmpty())return "";
         if(candidates.size()==1)return candidates.get(0);
         for(File p=file.getParentFile();p!=null;p=p.getParentFile()){
@@ -232,6 +241,14 @@ final class LocalGameDiscovery121 {
         }
         String system=classify(chosen,extensions,folders,preferred);
         if(system.isEmpty())return null;
+        if(!manual&&system.equals("ps1")&&!ext.equals("m3u")){
+            for(File f:children(chosen.getParentFile()))if(extension(f).equals("m3u")&&f.length()<=65536){
+                try{
+                    for(String line:java.nio.file.Files.readAllLines(f.toPath(),StandardCharsets.UTF_8))
+                        if(line.replace("\ufeff","").trim().equalsIgnoreCase(chosen.getName()))return null;
+                }catch(IOException ignored){}
+            }
+        }
         return new Game(system,"",chosen,chosen);
     }
 }

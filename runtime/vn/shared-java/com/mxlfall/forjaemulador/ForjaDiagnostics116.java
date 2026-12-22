@@ -15,7 +15,7 @@ public final class ForjaDiagnostics116 {
     private static boolean installed;
     private ForjaDiagnostics116(){}
     private static File file(Context c,String system){
-        if(!java.util.Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba").contains(system))throw new IllegalArgumentException();
+        if(!java.util.Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1").contains(system))throw new IllegalArgumentException();
         return new File(c.getFilesDir(),"diagnostic-"+system+".txt");
     }
     private static String clean(String value){
@@ -123,7 +123,7 @@ public final class ForjaDiagnostics116 {
         record(a,system,"Atividade do motor iniciada");
     }
     public static void show(Activity a,String system){
-        String report="all".equals(system)?"Visual Novel\n"+read(a,"vn")+vnReports(a)+"\nRPG Maker\n"+read(a,"rpgm")+"\nNES\n"+read(a,"nes")+"\nSNES\n"+read(a,"snes")+"\nNintendo 64\n"+read(a,"n64")+"\nGame Boy\n"+read(a,"gb")+"\nGame Boy Color\n"+read(a,"gbc")+"\nGame Boy Advance\n"+read(a,"gba"):read(a,system)+("vn".equals(system)?vnReports(a):"");
+        String report="all".equals(system)?"Visual Novel\n"+read(a,"vn")+vnReports(a)+"\nRPG Maker\n"+read(a,"rpgm")+"\nNES\n"+read(a,"nes")+"\nSNES\n"+read(a,"snes")+"\nNintendo 64\n"+read(a,"n64")+"\nGame Boy\n"+read(a,"gb")+"\nGame Boy Color\n"+read(a,"gbc")+"\nGame Boy Advance\n"+read(a,"gba")+"\nPlayStation\n"+read(a,"ps1"):read(a,system)+("vn".equals(system)?vnReports(a):"");
         if(report.trim().isEmpty())report="Nenhum diagnóstico registrado.";
         final String value=report;
         new AlertDialog.Builder(a).setTitle("Diagnóstico — última sessão").setMessage(value+"\n\nRevise o texto antes de compartilhar.")

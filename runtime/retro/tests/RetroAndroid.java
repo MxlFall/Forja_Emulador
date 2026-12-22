@@ -481,6 +481,73 @@ public final class RetroAndroid {
         require(session.saves.root.equals(new File(path,"Saves/Retro"))&&
             session.saves.rom.equals(new org.json.JSONObject(json).getString("sha256")),"Vault identity "+console);
     }
+    // Original ISO9660 fixture. The MIPS payload writes its disc number to RAM.
+    private static void record(java.nio.ByteBuffer b,int sector,int size,byte[] name,boolean folder){
+        int length=(33+name.length+1)&~1,start=b.position();
+        b.put((byte)length).put((byte)0);
+        for(int number:new int[]{sector,size})b.putInt(number).putInt(Integer.reverseBytes(number));
+        b.put(new byte[]{126,1,1,0,0,0,0,(byte)(folder?2:0),0,0,1,0,0,1,(byte)name.length}).put(name);
+        b.position(start+length);
+    }
+    private static void discFixture(File folder,List<File> created)throws Exception{
+        java.nio.charset.Charset ascii=java.nio.charset.StandardCharsets.US_ASCII;
+        Files.createDirectories(folder.toPath());
+        for(int disc=1;disc<=2;disc++){
+            byte[] iso=new byte[512*2048];
+            java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(iso).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            b.position(32768);b.put("\001CD001\001\000PLAYSTATION                     FORJA_TEST                      ".getBytes(ascii));
+            b.putInt(512).putInt(Integer.reverseBytes(512));
+            b.position(32768+128);b.putInt(0x80800);
+            b.position(32768+156);record(b,20,2048,new byte[]{0},true);
+            b.position(17*2048);b.put((byte)255).put("CD001\001".getBytes(ascii));
+            b.position(20*2048);record(b,20,2048,new byte[]{0},true);record(b,20,2048,new byte[]{1},true);
+            record(b,21,4096,"PSX.EXE;1".getBytes(ascii),false);
+            b.position(21*2048);b.put("PS-X EXE".getBytes(ascii));
+            b.position(21*2048+16);b.putInt(0x80010000).putInt(0).putInt(0x80010000).putInt(2048);
+            b.position(22*2048);b.putInt(0x3c088002).putInt(0x34090000+disc).putInt(0xad090000).putInt(0x08004003);
+            File bin=new File(folder,"Disc "+disc+".bin"),cue=new File(folder,"Disc "+disc+".cue");
+            try(OutputStream out=new BufferedOutputStream(Files.newOutputStream(bin.toPath(),StandardOpenOption.CREATE_NEW))){
+                created.add(bin);
+                byte[] sector=new byte[2352];Arrays.fill(sector,1,11,(byte)255);sector[15]=2;
+                for(int i=0;i<512;i++){System.arraycopy(iso,i*2048,sector,24,2048);out.write(sector);}
+            }
+            Files.write(cue.toPath(),("FILE \""+bin.getName()+"\" BINARY\n TRACK 01 MODE2/2352\n INDEX 01 00:00:00\n").getBytes(ascii),StandardOpenOption.CREATE_NEW);
+            created.add(cue);
+        }
+        File list=new File(folder,"Forja.m3u");
+        Files.write(list.toPath(),"Disc 1.cue\nDisc 2.cue\n".getBytes(ascii),StandardOpenOption.CREATE_NEW);
+        created.add(list);
+    }
+    private void playStation()throws Exception{
+        open("ps1");
+        require(session.discCount==2,"M3U must expose both discs");
+        waitUntil(()->worker(()->RetroNative.probe(false)==1),"First PS1 program");
+        ui(()->{
+            touch("×",0);require(session.buttons==1,"PS1 cross");touch("×",1);
+            touch("R2",0);require(session.buttons==8192,"PS1 R2");touch("R2",1);
+            require(session.buttons==0,"PS1 releases");return true;
+        });
+        worker(()->{
+            byte[] card=RetroNative.get(0);
+            require(card.length==131072,"PS1 memory card");
+            card[12345]=87;require(RetroNative.put(0,card),"PS1 card write");
+            session.saves.battery(false);
+            session.saves.save(7,session.frame);
+            RetroNative.disc(1);
+            // The test program loops forever. Reboot solely to execute disc 2's marker.
+            RetroNative.reset();return true;
+        });
+        waitUntil(()->worker(()->RetroNative.probe(false)==2),"Second PS1 program");
+        File root=session.saves.root;
+        require(new File(root,"pcsx-card2.mcd").length()==131072,"Second PS1 card");
+        closeGame();open("ps1");
+        require(worker(()->RetroNative.get(0)[12345])==87,"PS1 card reopen");
+        require(worker(()->RetroNative.probe(false))==2,"PS1 continue disc 2");
+        worker(()->{session.saves.load(7);return true;});
+        waitUntil(()->worker(()->RetroNative.probe(false)==1),"Quick slot disc 1");
+        closeGame();
+        android.util.Log.i("ForjaRetro","PASS PS1 M3U, CUE, BIN, memory cards, slot and resume");
+    }
     private void handheld(String sys,String console)throws Exception{
         open(sys);
         external(console);
@@ -584,8 +651,10 @@ public final class RetroAndroid {
             later.getParentFile().mkdirs();
             Files.write(later.toPath(),HandheldTest.image("gba"),StandardOpenOption.CREATE_NEW);
             created.add(later);
+            discFixture(new File(dir.getParentFile(),"Sony/PlayStation/Forja PS1"),created);
             action("scanForja121");
             handheld("gba",consoles[2]);
+            playStation();
             require(unrelated.length()==1,"Unrelated metadata overwritten");
             android.util.Log.i("ForjaRetro","PASS second scan found newly added GBA with stale SAF");
             ui(()->{main.finish();return true;});

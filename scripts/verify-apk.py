@@ -80,7 +80,11 @@ def main():
             require(hashlib.sha256(apk.read("assets/forja-art/Forja_Botoes.zip")).hexdigest()==report["control_art_sha256"],"Arte VN alterada")
             manifest=subprocess.check_output([str(sdk/"aapt"),"dump","xmltree",str(args.apk),"AndroidManifest.xml"],text=True)
             require("com.mxlfall.forja.RetroActivity" in manifest,"Activity NES/SNES ausente")
-            require("versionName='1.1.4'" in badging and "versionCode='15'" in badging,"Versão incorreta")
+            gradle=(ROOT/"app/build.gradle").read_text()
+            version=re.search(r"(?m)^\s*versionName\s+'([0-9]+\.[0-9]+\.[0-9]+)'\s*$",gradle)
+            code=re.search(r"(?m)^\s*versionCode\s+([0-9]+)\s*$",gradle)
+            require(version and code,"Versão ausente no Gradle")
+            require(f"versionName='{version[1]}'" in badging and f"versionCode='{code[1]}'" in badging,"Versão incorreta")
             for name in ("metadata/rom-catalog-v1.tsv", "licenses/libretro-database-CC-BY-SA-4.0.txt"):
                 require(apk.read("assets/"+name)==(ROOT/"app/src/main/assets"/name).read_bytes(), "Catálogo incompleto")
             launcher=ROOT/"app/src/main/assets/forja-start.js"
@@ -96,12 +100,12 @@ def main():
                     require(apk.getinfo(retro+key+"-"+(name.replace("/","-") if key=="n64" else Path(name).name)+".txt").file_size>0,"Aviso de console ausente")
             for abi in required_abis:
                 added=0
-                for core in ("nes","snes","retro","n64"):
+                for core in ("nes","snes","retro","n64","gb","gba","ps1"):
                     entry=f"lib/{abi}/libforja_{core}.so"
                     data=apk.read(entry)
                     require(data[:4]==b"\x7fELF" and (b"retro_run" if core!="retro" else b"Java_com_mxlfall_forja_RetroNative_run") in data,"Símbolos ausentes: "+entry)
                     added+=apk.getinfo(entry).compress_size
-                print("NES+SNES+N64",abi,added,"bytes")
+                print("NES+SNES+N64+GB+GBA+PS1",abi,added,"bytes")
             require(not any(x.lower().endswith((".sfc",".smc",".nes",".fds",".unf",".unif",".z64",".v64",".n64")) for x in apk.namelist()),"ROM inesperada")
             require("com.mxlfall.forja.RpgModernActivity" in manifest,"Activity RPG Maker MV/MZ ausente")
             require("com.hatkid.mkxpz.MainActivity" in manifest,"Activity RGSS ausente")
