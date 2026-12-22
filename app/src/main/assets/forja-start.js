@@ -2024,7 +2024,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(g.entryUri53&&!byEntry.has(entryKey(g)))byEntry.set(entryKey(g),g);
     }
     const added=[],updates=[],seen=new Set();
-    const fields=['sha106','region106','revision106','inside106','engine','filename','entry','folder','sourceUri53','entryUri53','size','fileCount','evidence','archive','archiveMember60','unpackedSize60','archiveModified64'];
+    const fields=['sha106','region106','serial117','revision106','inside106','engine','filename','entry','folder','sourceUri53','entryUri53','size','fileCount','evidence','archive','archiveMember60','unpackedSize60','archiveModified64'];
     for(const g of [...candidates].sort((a,b)=>Number(!!b.inside106)-Number(!!a.inside106))){
       const key=g.sha106?g.system+':'+g.sha106:entryKey(g);
       if(!g.entryUri53||seen.has(key))continue;
@@ -2546,7 +2546,10 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   function index109(text){
     const byName=new Map();
-    text.trimEnd().split('\n').forEach((name,index)=>{
+    byName.codes117=new Map();
+    text.trimEnd().split('\n').forEach((line,index)=>{
+      const [name,code]=line.split('\t');
+      if(code&&/^[A-Z0-9]+-[0-9]+$/.test(code))byName.codes117.set(code,index);
       const key=artKey109(name);
       if(!byName.has(key))byName.set(key,[]);
       byName.get(key).push({name,index});
@@ -2555,6 +2558,8 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   function match109(g,map){
     const original=String(g.archiveMember60||g.filename||'').split(/[\\/]/).pop().replace(/\.[^.]+$/,'');
+    const serial=String(g.serial117||'').toUpperCase();
+    if(serial&&map.codes117?.has(serial))return map.codes117.get(serial);
     const area=original.match(/\((USA|Japan|Europe|World|Brazil|Germany|France|Spain|Australia|Canada|Italy|Korea)(?:\)|,)/i)?.[1]||
       (g.region106==='PAL'?'Europe':g.region106==='NTSC'?'USA':g.region106||'');
     for(const text of [original,g.name||'']){
@@ -2718,7 +2723,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(!indexes109.has(source)){
       const r=await fetch('/covers-'+source+'.txt');
       if(!r.ok)throw Error('Catálogo indisponível');
-      indexes109.set(source,index109((await r.text()).replace(/\t[^\n]*/g,'')));
+      indexes109.set(source,index109(await r.text()));
     }
     return indexes109.get(source);
   }
@@ -2730,7 +2735,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     document.body.appendChild(box);
     const body=box.lastElementChild,btn=(a,t)=>'<button data-do="'+a+'">'+esc(t)+'</button>';
     let game=target,missing=true,query='',pageNo=0,rows=[],mode='list',generation=0,busy=false,dirty=false,notice='',stop=false;
-    let listPage=0,options=[],term='',batch=false,sourceChoice='all',failures={};
+    let listPage=0,options=[],term='',batch=false,sourceChoice='all',failures={},identified117=0,notIdentified117=0,preserved117=0;
     function close(){
       if(busy){stop=true;return true}
       if(mode==='options'||mode==='adjust'){options=[];batch=false;mode='list';pageNo=listPage;paint();return true}
@@ -2798,7 +2803,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     async function find(source){
       const seq=++generation;
       coverTask117.status='Lendo catálogo…';body.innerHTML='Lendo catálogo…';
-      options=[];failures={};batch=!game;notice='';
+      options=[];failures={};batch=!game;notice='';identified117=notIdentified117=preserved117=0;
       const online=source==='online';
       let local,token;
       if(!online){
@@ -2812,10 +2817,12 @@ if(typeof window.ForjaFolders!=='undefined'){
       }
       const sources=new Map();
       for(const g of game?[game]:games){
-        if(g.demo||(!game&&protected116(g))||(online&&!console109(g)))continue;
+        if(g.demo||(online&&!console109(g)))continue;
+        if(!game&&protected116(g)){preserved117++;continue;}
         let first;
-        for(const src of online?(g.system==='ps1'?['ps1','ps1-alt']:[g.system]).filter(x=>sourceChoice==='all'||(sourceChoice==='alt'?x==='ps1-alt':x!=='ps1-alt')):[token]){
-          if(!sources.has(src))sources.set(src,local||await catalog116(src));
+        for(const src of online?(g.system==='ps1'?(g.serial117?['ps1-alt','ps1']:['ps1','ps1-alt']):[g.system]).filter(x=>sourceChoice==='all'||(sourceChoice==='alt'?x==='ps1-alt':x!=='ps1-alt')):[token]){
+          if(!sources.has(src)){try{sources.set(src,local||await catalog116(src))}catch(e){sources.set(src,null);failures['Catálogo indisponível']=(failures['Catálogo indisponível']||0)+1}}
+          if(!sources.get(src))continue;
           if(seq!==generation)return;
           const map=sources.get(src),idx=online?match109(g,map):folderMatch116(g,map);
           if(!map.names116){map.names116=[];for(const group of map.values())for(const item of group)map.names116[item.index]=item.name}
@@ -2827,9 +2834,11 @@ if(typeof window.ForjaFolders!=='undefined'){
             if(first)first.fallback=row;else{first=row;options.push(row)}
           }
         }
+        if(!game){if(first)identified117++;else notIdentified117++;}
       }
+      if(!game)notice=identified117+' identificados · '+notIdentified117+' não identificados · '+preserved117+' com capas preservadas';
       if(game)options.sort((a,b)=>a.rank-b.rank||a.index-b.index);
-      if(!options.length){notice='Nenhuma correspondência. Escolha um jogo em Todos para procurar manualmente.';paint();return}
+      if(!options.length){notice=(Object.keys(failures).length?Object.entries(failures).map(([k,v])=>k+': '+v).join(' · ')+' · ':'')+'Nenhuma correspondência. Escolha um jogo em Todos para procurar manualmente.';paint();return}
       mode='options';listPage=pageNo;pageNo=0;term='';paint();
     }
     async function apply(items){
@@ -2853,7 +2862,7 @@ if(typeof window.ForjaFolders!=='undefined'){
           r.checked=false;saved++;dirty=true;
         }catch(e){skip++}
       }
-      busy=false;notice=saved+' salvas ('+local+' só no aplicativo) · '+skip+' não salvas · '+preserved+' protegidas · '+storage+' armazenamento · '+Object.entries(failures).map(([k,v])=>k+': '+v).join(' · ')+(stop?' · Interrompido':'');
+      busy=false;notice=identified117+' identificados · '+notIdentified117+' não identificados · '+preserved117+' existentes · '+saved+' salvas ('+local+' só no aplicativo) · '+skip+' não salvas · '+preserved+' protegidas · '+storage+' armazenamento · '+Object.entries(failures).map(([k,v])=>k+': '+v).join(' · ')+(stop?' · Interrompido':'');
       options=[];mode='list';pageNo=listPage;paint();
     }
     function adjust(shape){
@@ -3254,7 +3263,7 @@ if(typeof window.ForjaFolders!=='undefined'){
         if(!g.versionEdited&&result.catalog108&&typeof result.nativeVersion122==='string'&&result.nativeVersion122.trim()&&result.nativeVersion122.length<=256)g.version=result.nativeVersion122;
       }
     }
-    if(g.system==='psp'&&typeof result.serial117==='string')g.serial117=result.serial117;
+    if(['psp','ps1'].includes(g.system)&&typeof result.serial117==='string')g.serial117=result.serial117;
     g.extractedRoot61=result.root;g.extractedStorage82=result.storage82==='sd'?'sd':'internal';g.extractedEntry61=result.member;g.extractedBytes61=result.bytes;g.extractedGameBytes108=Number.isSafeInteger(result.gameBytes108)&&result.gameBytes108>=0?result.gameBytes108:undefined;g.extractedUri64=expected.uri;g.extractedSourceSize64=Number(result.archiveSize)||0;g.extractedSourceModified64=Number(result.archiveModified)||0;return true;
   }
   // END extract result binding

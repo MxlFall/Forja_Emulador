@@ -930,7 +930,11 @@ console.log('VN legacy runtime performance settings persistence validated');
     const lines=read('covers-'+src+'.txt').trimEnd().split('\n');
     const idx=ctx.match109(game,ctx.index109(lines.map(n=>n.split('\t')[0]).join('\n')));
     assert.match(lines[idx],/^Tekken 3 \(USA\)/);
-    if(src==='ps1-alt')assert.match(lines[idx],/\t[A-Z0-9]+-\d+$/);
+    if(src==='ps1-alt'){
+      assert.match(lines[idx],/\t[A-Z0-9]+-\d+$/);
+      const code=lines[idx].split('\t')[1];
+      assert.equal(lines[ctx.match109({system:'ps1',name:'Título desconhecido',filename:'arquivo.bin',serial117:code},ctx.index109(lines.join('\n')))].split('\t')[1],code);
+    }
   }
   const local=ctx.index109('Tekken 3 (Europe)\nTekken 3 (USA)');
   assert.equal(ctx.folderMatch116(game,local),1);

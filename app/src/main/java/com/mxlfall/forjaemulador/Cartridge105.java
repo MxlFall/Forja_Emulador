@@ -121,6 +121,52 @@ final class Cartridge105 {
         if(file.getParentFile().getName().startsWith("ps1-"))clearDisc(file.getParentFile());
         else file.delete();
     }
+    // Read the serial only from a verified ISO9660 root directory / SYSTEM.CNF.
+    // No whole-disc string search, no filename guessing, and no CHD decompression.
+    static String psSerial117(File game)throws IOException{
+        Discs discs=new Discs(game,null,()->false);discs.metadataOnly=true;
+        discs.add(game.getCanonicalFile(),0);
+        for(File track:discs.names.keySet()){
+            if(!track.getName().matches("(?i).+\\.(bin|img|iso)"))continue;
+            try(RandomAccessFile in=new RandomAccessFile(track,"r")){
+                for(int[] geometry:new int[][]{{2048,0},{2352,24},{2352,16}}){
+                    try{
+                        byte[] pvd=psSector117(in,16,geometry);
+                        if(pvd[0]!=1||!"CD001".equals(new String(pvd,1,5,StandardCharsets.US_ASCII)))continue;
+                        java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(pvd).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                        byte[] root=psExtent117(in,Integer.toUnsignedLong(b.getInt(158)),b.getInt(166),geometry);
+                        for(int i=0;i<root.length;){
+                            int length=root[i]&255;
+                            if(length==0){i=(i/2048+1)*2048;continue;}
+                            if(length<34||length>root.length-i)break;
+                            int n=root[i+32]&255;
+                            if(n>length-33)break;
+                            String entry=new String(root,i+33,n,StandardCharsets.US_ASCII);
+                            if(entry.equalsIgnoreCase("SYSTEM.CNF;1")||entry.equalsIgnoreCase("SYSTEM.CNF")){
+                                b=java.nio.ByteBuffer.wrap(root).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                                byte[] config=psExtent117(in,Integer.toUnsignedLong(b.getInt(i+2)),b.getInt(i+10),geometry);
+                                java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?im)^\\s*BOOT\\s*=\\s*cdrom[^\\r\\n]*?([A-Z]{4})[_-]([0-9]{3})[.]?([0-9]{2})").matcher(new String(config,StandardCharsets.US_ASCII));
+                                if(m.find())return (m.group(1)+"-"+m.group(2)+m.group(3)).toUpperCase(Locale.ROOT);
+                            }
+                            i+=length;
+                        }
+                    }catch(IOException|RuntimeException ignored){}
+                }
+            }
+        }
+        return "";
+    }
+    private static byte[] psSector117(RandomAccessFile in,long sector,int[] geometry)throws IOException{
+        long at=sector*geometry[0]+geometry[1];
+        if(at<0||at>in.length()-2048)throw new IOException("Setor PS1 inválido");
+        byte[] data=new byte[2048];in.seek(at);in.readFully(data);return data;
+    }
+    private static byte[] psExtent117(RandomAccessFile in,long sector,int size,int[] geometry)throws IOException{
+        if(size<=0||size>1024*1024)throw new IOException("Diretório PS1 fora do limite");
+        byte[] data=new byte[size];
+        for(int i=0;i<size;i+=2048)System.arraycopy(psSector117(in,sector+i/2048,geometry),0,data,i,Math.min(2048,size-i));
+        return data;
+    }
     static Cartridge105 psp(File file,java.util.function.BooleanSupplier stop)throws Exception{
         PspMetadata117 metadata=PspMetadata117.read(file,false);
         Cartridge105 cart=new Cartridge105(file,GameTree106.sha(file,stop),metadata.title);cart.owned=false;return cart;

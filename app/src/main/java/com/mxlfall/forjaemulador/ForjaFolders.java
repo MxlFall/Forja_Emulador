@@ -1634,6 +1634,7 @@ public final class ForjaFolders {
         try{
             phase107("Identificando "+game.root.getName());
             if("ps1".equals(game.system)&&!Cartridge105.accepts("ps1",game.root.getName()))throw new Cartridge105.Invalid("Disco incompatível.");
+            if("ps1".equals(game.system)){try{info.put("serial117",Cartridge105.psSerial117(game.root));}catch(IOException ignored){}}
             if("psp".equals(game.system)){
                 PspMetadata117 m=PspMetadata117.read(game.root,false);title=m.title;version=m.version;
                 info.put("serial117",m.code).put("region106",m.region);
@@ -3056,7 +3057,7 @@ public final class ForjaFolders {
                     if("psp".equals(system106)){
                         PspMetadata117 m=PspMetadata117.read(identified,false);
                         result.put("nativeTitle122",m.title).put("nativeVersion122",m.version).put("serial117",m.code).put("region106",m.region);
-                    }
+                    }else try{result.put("serial117",Cartridge105.psSerial117(identified));}catch(IOException ignored){}
                 }else if(Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(system106)){
                     identified=VnLaunchSource.within(stage,data.getString("member"));
                     if(system106.equals("n64")){
