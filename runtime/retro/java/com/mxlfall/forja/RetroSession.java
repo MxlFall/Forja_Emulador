@@ -318,12 +318,16 @@ final class RetroSession {
         if(!stopping&&elapsed<30000000000L)return;
         if(elapsed>=2000000000L&&metricFrames108>0){
             double seconds=elapsed/1e9;
+            int underruns=track==null?0:Math.max(0,track.getUnderrunCount()-audioUnderrunsStart108);
+            // Adaptive audio latency: increase buffer on underruns, decrease when stable.
+            // Helps low-end devices (e.g. Moto E7) avoid audio crackle.
+            if(underruns>0&&audioMs117<200){audioMs117=Math.min(200,audioMs117+25);releaseAudio();}
+            else if(underruns==0&&audioMs117>50&&metricFrames108>300){audioMs117=Math.max(50,audioMs117-10);releaseAudio();}
             ForjaDiagnostics116.record(host,system,String.format(Locale.ROOT,
                 "Desempenho %.1fs: núcleo %.1f/%.1f quadros/s, apresentação %.1f/s, núcleo+leitura %.2f ms/quadro, desenho %.2f ms/apresentação, áudio %.2f ms/quadro, %dx%d, leve=%s, velocidade=%d%%, cópias vídeo=%d, underruns áudio=%d",
                 seconds,metricFrames108/seconds,av[0]*speed/100.0,metricDraws108/seconds,
                 coreNanos108/1e6/metricFrames108,drawNanos108/1e6/Math.max(1,metricDraws108),
-                audioNanos108/1e6/metricFrames108,size[0],size[1],light,speed,metricCopies108,
-                track==null?0:Math.max(0,track.getUnderrunCount()-audioUnderrunsStart108)));
+                audioNanos108/1e6/metricFrames108,size[0],size[1],light,speed,metricCopies108,underruns));
         }
         metricStart108=stopping?0:now;metricFrames108=metricDraws108=metricCopies108=0;
         audioUnderrunsStart108=track==null?0:track.getUnderrunCount();
