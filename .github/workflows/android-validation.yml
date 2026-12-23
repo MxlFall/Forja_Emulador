@@ -336,13 +336,33 @@ jobs:
           logcat_pid=""
           trap 'kill "${logcat_pid:-}" 2>/dev/null || true; kill "$emulator_pid" 2>/dev/null || true; tail -n 80 "$RUNNER_TEMP/forja-emulator.log"; echo "--- ForjaCloseTrace / AndroidRuntime / DEBUG (logcat do bloco 7) ---"; grep -E "ForjaCloseTrace|AndroidRuntime|DEBUG|libc" "$RUNNER_TEMP/forja-block7-logcat.txt" 2>/dev/null | tail -n 400 || true' EXIT
           export ANDROID_SERIAL=emulator-5554
-          deadline=$((SECONDS+360))
-          while true; do
-            if ! kill -0 "$emulator_pid" 2>/dev/null; then echo "::error::Android virtual encerrou antes do boot; verificar log."; exit 1; fi
-            if (( SECONDS >= deadline )); then echo "::error::Android virtual não terminou o boot."; exit 1; fi
-            if [[ "$(timeout 8 "$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then break; fi
+          # Boot gate. The emulator console can report boot completion while adb is still
+          # connecting, so every attempt records the adb state and sys.boot_completed.
+          # Timeouts are long enough for a slow first adb connection on the runner.
+          boot_deadline=$((SECONDS+360))
+          boot_ok=0
+          attempt=0
+          state=""
+          boot=""
+          while (( SECONDS < boot_deadline )); do
+            attempt=$((attempt+1))
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then echo "::error::Android virtual encerrou antes do boot; verificar forja-emulator.log."; exit 1; fi
+            state="$(timeout 40 "$adb" -s emulator-5554 get-state 2>&1 | tr -d '\r' | tr '\n' ' ' || true)"
+            boot="$(timeout 40 "$adb" -s emulator-5554 shell getprop sys.boot_completed 2>&1 | tr -d '\r\n ' || true)"
+            echo "boot-gate tentativa=$attempt t=${SECONDS}s get-state=[$state] sys.boot_completed=[$boot]"
+            if [[ "$boot" == 1 ]]; then boot_ok=1; break; fi
+            if (( attempt % 5 == 0 )); then
+              echo "boot-gate adb devices: $(timeout 20 "$adb" devices -l 2>&1 | tr -d '\r' | tr '\n' ' ' || true)"
+              echo "boot-gate emulator (ultimas linhas):"; tail -n 5 "$RUNNER_TEMP/forja-emulator.log" || true
+            fi
             sleep 3
           done
+          if (( boot_ok != 1 )); then
+            echo "::error::Android virtual não terminou o boot. Último get-state=[$state] sys.boot_completed=[$boot] após $attempt tentativas."
+            timeout 20 "$adb" devices -l 2>&1 || true
+            exit 1
+          fi
+          echo "boot-gate ok: sys.boot_completed=1 após $attempt tentativa(s), t=${SECONDS}s"
           "$adb" shell input keyevent 82
           bash scripts/upgrade113.sh install
           bash scripts/measure-startup.sh | tee "$RUNNER_TEMP/forja-startup.txt"
