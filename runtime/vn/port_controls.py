@@ -341,6 +341,7 @@ def stage_java(java):
     keyboard=(legacy/"ForjaCompactKeyboard.java").read_text(encoding="utf-8")
     java.with_name("ForjaCompactKeyboard.java").write_text(replace(keyboard,"package com.mxlfall.forja;","package org.renpy.android;"),encoding="utf-8")
     edge=toggle109("ForjaEdgeControls.java",(LEGACY/"runtime/android/ForjaEdgeControls.java").read_text(encoding="utf-8"))
+    edge=replace(edge,'String identity=host.getIntent().getStringExtra("forja_source_uri");', 'String identity=host.getIntent().getStringExtra("forja_identity_uri");\n        if(identity==null||identity.isEmpty())identity=host.getIntent().getStringExtra("forja_source_uri");')
     edge=replace(edge,'boolean active=controlEditor.isAction("advance","advance")&&skipping;', 'boolean active=false;')
     edge=replace(edge,'active?"Parar avanço rápido":"Avanço rápido"', '"Avançar"')
     edge=replace(edge,'import com.mxlfall.forja.ForjaVisual;', 'import com.mxlfall.forja.ForjaVisual;\nimport com.mxlfall.forja.ForjaPanels;')

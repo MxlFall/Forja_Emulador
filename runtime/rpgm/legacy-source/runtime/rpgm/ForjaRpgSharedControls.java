@@ -208,8 +208,7 @@ final class ForjaRpgSharedControls {
         overlay.setMotionEventSplittingEnabled(true);
         parent.addView(overlay,new RelativeLayout.LayoutParams(-1,-1));
         String system=a.generation()==1?"RPG Maker XP":a.generation()==2?"RPG Maker VX":"RPG Maker VX Ace";
-        String identity=a.getIntent().getStringExtra("forja_identity_uri");
-        if(identity==null||identity.isEmpty())identity=a.getIntent().getStringExtra("forja_rgss_uri");
+        String identity=a.getIntent().getStringExtra("forja_rgss_uri");
         editor=new ForjaEngineOverlay(a,system,identity==null?"rgss":identity,this::refreshVisibility);
         overlay.addView(editor,new RelativeLayout.LayoutParams(-1,-1));
         View[] arrows={

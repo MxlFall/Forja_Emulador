@@ -65,6 +65,7 @@ def classic_slots(src):
 
 def classic_menu(src):
     src=toggle109("ForjaRpgSharedControls.java",src)
+    src=replace(src,'String identity=a.getIntent().getStringExtra("forja_rgss_uri");', 'String identity=a.getIntent().getStringExtra("forja_identity_uri");\n        if(identity==null||identity.isEmpty())identity=a.getIntent().getStringExtra("forja_rgss_uri");')
     src=replace(src,'            case "quit":drawerScroll',"""            case "sound":toggleSound();break;
             case "translate":ForjaPanels.translation(activity);break;
             case "speed":com.mxlfall.forja.RpgClassicPerformance.editGame(activity,
@@ -409,6 +410,7 @@ def stage(out,rgss):
     for name in classes:shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
     shutil.copy2(HERE/"RpgRuntimePaths113.java",java/"RpgRuntimePaths113.java")
     src=toggle109("RpgModernActivity.java",(JAVA/"RpgModernActivity.java").read_text(encoding="utf-8"))
+    src=replace(src,'String controlId=RenPyGames.digest(source);', 'String identity=getIntent().getStringExtra("forja_identity_uri");if(identity==null||identity.isEmpty())identity=source;\n            String controlId=RenPyGames.digest(identity);')
     src=replace(src,'    public final class SaveBridge {','''    public final class SaveBridge {
         @JavascriptInterface public String identity106(){return getIntent().getStringExtra("forja_content");}''')
     src=replace(src,'drawerItem("Confirmar",()->finish());drawerItem("Cancelar",()->renderHomeMenu());',

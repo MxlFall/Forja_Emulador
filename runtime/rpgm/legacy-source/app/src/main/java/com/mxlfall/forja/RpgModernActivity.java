@@ -112,8 +112,7 @@ public final class RpgModernActivity extends Activity {
             String source=getIntent().getStringExtra("forja_uri"),name=getIntent().getStringExtra("forja_name");
             if(source==null||name==null||name.trim().isEmpty())throw new IOException("Selecione um jogo na biblioteca.");
             Game game=new Game(name,"RPG Maker",source);currentGame=game;
-            String identity=getIntent().getStringExtra("forja_identity_uri");if(identity==null||identity.isEmpty())identity=source;
-            String controlId=RenPyGames.digest(identity);
+            String controlId=RenPyGames.digest(source);
             keyboardPositionScope=controlId;
             gamepad=new ForjaGamepad(this,inputState,controlId);
             if(menuControl!=null&&cameraControl!=null)gamepad.setLauncherActions(menuControl,cameraControl);
