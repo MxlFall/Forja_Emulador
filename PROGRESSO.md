@@ -1,5 +1,12 @@
 # Forja — Progresso e continuidade
 
+## 1.1.8 · Consolidação da biblioteca
+
+- **Identidade persistente corrigida:** vaults legados (criados antes da 1.1.7, sem `persistentId` em `Confs/identidade.json`) são migrados em vez de ignorados quando o hash do conteúdo muda após atualização de arquivos. `persistentOwnerIdentity106` e `persistentOwner106` confirmam vaults legados por correspondência de localização (owner/aliases), e `GameVault106` inclui `legacyVault` no matching. Resolve o problema físico onde VN abria mas criava nova pasta com sufixo hash em vez de reutilizar a pasta antiga.
+- **Metadados sem nomes genéricos:** novo filtro `validTitle118` (JS) e `genericTitle` (Java) rejeitando "Version", "Game", "Windows", "PC", "Ren'Py" como título de jogo. Aplicado em `VnLaunchSource.metadata`, `RpgMetadata.clean`, `vnRuntimeMetadata109` e todos os pontos JS que definem nome do jogo. Evita jogos receberem nome genérico "Version" com sufixo hash.
+- **Busca online de capas removida:** menus "Capas dos consoles" removidos do menu de três pontos e de Configurações. Ações `art109`, `toggleArt109`, `stopArt109`, `batchArt109` removidas. A busca local por nome de imagem na pasta tetap disponível via `manage116`.
+- **Versão:** 1.1.8 (versionCode 19).
+
 ## 1.1.7 · Correção de VNs, identidade persistente e rolagem
 
 - Corrige a regressão das Visual Novels introduzida na 1.1.6: a resolução do vault, saves, traduções e controles passa a usar a identidade persistente do jogo (`persistentId106`) em vez da URI atual, preservando saves, slots, miniaturas, configurações, traduções, capas, favoritos e histórico após renomear, mover ou atualizar pastas.

@@ -1461,7 +1461,7 @@ exportTr11=function(mode,destination){let t=data10('translations'),entries=mode=
 const oldGlobal28=globalTree21;
 globalTree21=function(){let list=oldGlobal28(),tr=list.find(x=>x.key==='translations'),prior=tr.children;tr.children=()=>[...prior(),...Object.entries(F11.trans).flatMap(([k,s])=>{let g=games.find(g=>'game:'+g.id===k);return (s.outbox||[]).map((o,i)=>({...file21((g?leaf28(g.name)+' - ':'')+o.name,o.json,'ZIP de tradução · armazenamento virtual'),zip28:o}))})];return list};
 const oldMenu28=menu18;
-menu18=function(){let h=oldMenu28();if(['home','category','manufacturer','library'].includes(page))h=h.replace('<div class="menu menu18">','<div class="menu menu18">'+menuRow('Atualizar biblioteca','restart','manualScan28')+menuRow('Capas dos consoles','globe','art109'));return h};
+menu18=function(){let h=oldMenu28();if(['home','category','manufacturer','library'].includes(page))h=h.replace('<div class="menu menu18">','<div class="menu menu18">'+menuRow('Atualizar biblioteca','restart','manualScan28'));return h};
 const oldAct28=act;
 act=function(a){let [cmd,...ps]=a.split(':'),v=ps.join(':');switch(cmd){
 case'manualScan28':dlg10('Atualizar biblioteca',note10('A varredura só acontece quando você escolhe arquivos ou pastas. Os jogos já cadastrados permanecem na biblioteca.')+item('Selecionar pasta para varredura','folder','','pickfolder')+item('Selecionar jogos ou pacotes','folderopen','','pick'));return;
@@ -1734,7 +1734,7 @@ settingsData['Galeria de jogos']=[['Visualização padrão',[C('Fabricantes e co
 const priorView44=viewMode;viewMode=function(){if(prefs['view.'+viewKey()]||page==='browser')return priorView44();if(prefs['view.default106'])return prefs['view.default106'];let name=sortContext17()==='games'?'Jogos':'Fabricantes e consoles';return prefValue4(name,name==='Jogos'?'Lista média':'Grade média','Galeria de jogos')};
 const priorShape44=shape38;shape38=function(){if(prefs['cover.shape.'+viewKey()])return priorShape44();if(page!=='browser'&&prefs['cover.shape.default106'])return prefs['cover.shape.default106'];let v=prefValue4('Proporção padrão da capa','Retrato (3:4)','Galeria de jogos');return v.startsWith('Quadrado')?'1x1':v.startsWith('Paisagem')?'4x3':'3x4'};
 keep44('Biblioteca e importação',[],['Detectar motor automaticamente','Verificar arquivos necessários','Memorizar ordenação','Pesquisar subpastas','Ler informações de arquivos ZIP','Pasta padrão dos jogos','Backup geral','Restaurar backup']);
-settingsData['Biblioteca e importação'].unshift(['Biblioteca',[['Atualizar biblioteca','restart','Conferir jogos cadastrados, capas e dados','manualScan28'],['Capas dos consoles','globe','Busca online e atualização','art109']]]);
+settingsData['Biblioteca e importação'].unshift(['Biblioteca',[['Atualizar biblioteca','restart','Conferir jogos cadastrados, capas e dados','manualScan28']]]);
 keep44('Gerenciar arquivos',[],['Aviso de extração','Ignorar arquivo compactado com um item','Extrair para nova pasta']);
 settingsData['Gerenciar arquivos']=[['Arquivos',[['Abrir gerenciador de arquivos','folder','','navFiles17']]]];
 keep44('Gerenciar dados de jogos',[],['Exportar dados de jogos','Importar dados de jogos','Limpar arquivos temporários','Limpar cache ao sair','Limite de cache por plataforma']);
@@ -3871,10 +3871,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       try{window.ForjaFolders.importPcSaves109(JSON.stringify({...payload106(g),engine:g.system==='vn'?vnPayload102(g,preferredVnEngine(g,prefs)).engine:g.engine}))}catch(e){toast('Importação de saves indisponível.')}return
     }
     if(a==='manualScan28'){libraryScanAfter109=true;startNativeScan53('forja');return}
-    if(a==='art109'){options109();return}
-    if(a==='toggleArt109'){prefs.onlineArt109=prefs.onlineArt109!==true;save();nativeOriginal38.clear();options109();return}
-    if(a==='stopArt109'){batch109=null;modal=null;render();toast('Busca interrompida.');return}
-    if(a==='batchArt109'||a==='covers116'){manage116(null);return}
+    if(a==='covers116'){manage116(null);return}
     if(a==='singleArt109'){const g=games.find(x=>x.id===editGame10);if(g)manage116(g);return}
     if(organize106(a))return;
     if(a==='chooseRoot109'){

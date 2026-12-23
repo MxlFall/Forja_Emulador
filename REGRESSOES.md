@@ -1,5 +1,12 @@
 # Forja — Registro de defeitos e testes de regressão
 
+## 1.1.8 · Identidade persistente e metadados genéricos — corrigidos
+
+- **F-15 (novo):** VN que funcionava na 1.1.6 abria na 1.1.7 mas criava nova pasta de dados com sufixo hash (ex: `Cum Detective-374d5e9c5805`) em vez de reutilizar a pasta antiga (`Cum Detective`). Causa: vaults legados sem `persistentId` não eram recapados quando o hash do conteúdo mudava após atualização de arquivos. Correção: migration de vaults legados por correspondência de localização em `persistentOwnerIdentity106`, `persistentOwner106` e `GameVault106`.
+- **F-16 (novo):** Novos jogos recebiam nome genérico "Version" com sufixo hash (ex: `Version-8bba49908ba2`). Causa: metadados internos (`config.name`) podiam conter valores genéricos que eram aceitos como título. Correção: filtro `validTitle118`/`genericTitle` rejecting "Version", "Game", "Windows", "PC", "Ren'Py" como título, em todos os pontos de extração e definição de nome.
+- **Busca online removida:** menus "Capas dos consoles" e ações relacionadas (`art109`, `toggleArt109`, `batchArt109`) removidos conforme planejamento 1.1.8.
+- **Pendência física:** validar no Moto E7 e Redmi 12C que VN reutiliza pasta antiga após atualização e que novos jogos não receive nome "Version".
+
 ## 1.1.7 · Regressão de VNs na 1.1.6 — corrigida
 
 - **Regressão:** nas 1.1.6, VNs que funcionavam na 1.1.5 não abriam. Causa identificada: `vault106` em `ForjaFolders` comparava o hash salvo nas preferences com o `sha106` da URI atual; após renomear/mover a pasta, o hash muda e o launch era bloqueado com "A pasta mudou" ou "Escaneie o jogo novamente."
