@@ -338,14 +338,8 @@ final class RetroSession {
             if(finished||!playing||!ready){running=false;return;}
             try{
                 if(metricStart108==0){metricStart108=System.nanoTime();audioUnderrunsStart108=track==null?0:track.getUnderrunCount();}
+                advance(true);skipUntilPlaying=false;metrics108(false);
                 long now=System.nanoTime();
-                long period=Math.round(1e11/(av[0]*speed));
-                // Frame skipping: if the core cannot keep up (accumulated delay
-                // exceeds 3 periods), skip advance() to avoid unbounded lag.
-                // Resets the schedule so emulation stays real-time on slow devices.
-                if(due!=0&&now-due>period*3){due=now+period;metricCopies108++;}
-                else advance(true);
-                skipUntilPlaying=false;metrics108(false);
                 if(sampleAt117==0){sampleAt117=now;sampleFrames117=frames;}
                 else if(now-sampleAt117>=1000000000L){
                     double fps=(frames-sampleFrames117)*1e9/(now-sampleAt117);
@@ -354,6 +348,7 @@ final class RetroSession {
                 }
                 if(now-persisted>30000000000L){flush();persisted=now;}
                 if(now-lastCheckpoint>120000000000L){checkpoint();lastCheckpoint=now;}
+                long period=Math.round(1e11/(av[0]*speed));
                 due=due==0||now-due>period*3?now+period:due+period;
                 worker.postDelayed(this,Math.max(0,(due-System.nanoTime())/1000000));
             }catch(Exception failure){fail(failure);}
