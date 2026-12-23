@@ -63,6 +63,7 @@ final class RetroSession {
     volatile boolean muted,smooth,light;
     volatile String report="",speedReport117="";
     private long sampleAt117,sampleFrames117;
+    private long skipDrawUntil;
     private int rate,playback,preRoll117;
     volatile int audioMs117=50;
     private long due,persisted,lastDraw;
@@ -288,7 +289,9 @@ final class RetroSession {
         }
         // Duplicated frames keep the previous bitmap. Presentation timing,
         // audio, controller polling and core emulation remain unchanged.
-        if(frame!=null&&stream&&present&&size[2]==1){long drawStart=System.nanoTime();draw();lastDraw=System.nanoTime();{drawNanos108+=lastDraw-drawStart;metricDraws108++;}}
+        // Frame skipping: skip only draw() when behind schedule, never advance().
+        boolean skipDraw=stream&&now<skipDrawUntil;
+        if(frame!=null&&stream&&present&&size[2]==1&&!skipDraw){long drawStart=System.nanoTime();draw();lastDraw=System.nanoTime();{drawNanos108+=lastDraw-drawStart;metricDraws108++;}}
         if(stream){long audioStart=System.nanoTime();audio(samples);{audioNanos108+=System.nanoTime()-audioStart;metricFrames108++;}}
         frames++;
     }
@@ -338,8 +341,13 @@ final class RetroSession {
             if(finished||!playing||!ready){running=false;return;}
             try{
                 if(metricStart108==0){metricStart108=System.nanoTime();audioUnderrunsStart108=track==null?0:track.getUnderrunCount();}
-                advance(true);skipUntilPlaying=false;metrics108(false);
                 long now=System.nanoTime();
+                long period=Math.round(1e11/(av[0]*speed));
+                // Frame skipping: when the core cannot keep up (accumulated
+                // delay exceeds 3 periods), skip draw() for the next 2 frames
+                // while advance(), audio and input continue normally.
+                if(due!=0&&now-due>period*3)skipDrawUntil=now+period*2;
+                advance(true);skipUntilPlaying=false;metrics108(false);
                 if(sampleAt117==0){sampleAt117=now;sampleFrames117=frames;}
                 else if(now-sampleAt117>=1000000000L){
                     double fps=(frames-sampleFrames117)*1e9/(now-sampleAt117);
@@ -348,7 +356,6 @@ final class RetroSession {
                 }
                 if(now-persisted>30000000000L){flush();persisted=now;}
                 if(now-lastCheckpoint>120000000000L){checkpoint();lastCheckpoint=now;}
-                long period=Math.round(1e11/(av[0]*speed));
                 due=due==0||now-due>period*3?now+period:due+period;
                 worker.postDelayed(this,Math.max(0,(due-System.nanoTime())/1000000));
             }catch(Exception failure){fail(failure);}
