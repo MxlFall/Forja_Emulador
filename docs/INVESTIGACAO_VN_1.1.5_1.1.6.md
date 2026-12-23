@@ -44,3 +44,13 @@ Verificações feitas nesta cadeia:
 ## Limitação técnica
 
 `ForjaFolders.java` tem cerca de 310 KB e `forja-start.js` é ainda maior. A ferramenta de escrita do repositório substitui o arquivo inteiro a cada chamada, então alterações localizadas nesses dois arquivos não podem ser feitas aqui com segurança. Correções nesses arquivos precisam ser aplicadas por um clone local (`git apply` ou edição direta) ou por um agente com acesso ao repositório completo.
+
+## Resolução (1.1.7)
+
+Os três pontos abertos foram endereçados na branch `forja/estabilizacao-116`:
+
+1. **Divergência entre vault e URI atual — resolvido.** Introduzido `persistentId106`: uma identidade persistente separada da localização. `GameVault106` passa a ter `currentSha` (hash atual) distinto de `sha` (identidade original) e `persistentId`. `vault106` aceita a identidade persistente quando confirmada por `Confs/identidade.json`, evitando o bloqueio "A pasta mudou" após renomear/mover pastas.
+2. **Versão do app — endereçado.** A versão foi atualizada para 1.1.7 (versionCode 18) apenas após os testes passarem na branch de estabilização.
+3. **Causa exata — identificada.** A comparação estática confirmou que `vault106` comparava o hash salvo com o `sha106` da URI atual; após qualquer mudança de pasta, o hash diverge e o launch era bloqueado. A identidade persistente resolve a causa raiz.
+
+Testes de regressão em `scripts/test-stability117.mjs` cobrem movimento, atualização, conflito de identidade e preservação de consoles.

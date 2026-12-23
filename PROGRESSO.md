@@ -1,5 +1,14 @@
 # Forja — Progresso e continuidade
 
+## 1.1.7 · Correção de VNs, identidade persistente e rolagem
+
+- Corrige a regressão das Visual Novels introduzida na 1.1.6: a resolução do vault, saves, traduções e controles passa a usar a identidade persistente do jogo (`persistentId106`) em vez da URI atual, preservando saves, slots, miniaturas, configurações, traduções, capas, favoritos e histórico após renomear, mover ou atualizar pastas.
+- A identidade persistente é separada da localização atual: para VN e RPG Maker, um `persistentId106` (`forja-*` ou `saf53:<sistema>:content://...`) é persistente e confirmado por `Confs/identidade.json` no cofre; cartuchos (NES/SNES/N64/GB/GBC/GBA/PS1) mantêm a identidade por hash de conteúdo, sem alteração.
+- `GameVault106` passa a ter `currentSha` (hash atual da pasta) separado de `sha` (identidade original do vault) e `persistentId`; `vault106` em `ForjaFolders` aceita a identidade persistente quando confirmada, evitando "A pasta mudou" após movimentações legítimas.
+- A rolagem da biblioteca é preservada ao retornar de um jogo: `render()` em `forja-start.js` reutiliza o DOM quando a chave de listagem é idêntica, evitando rekonstruções desnecessárias e mantendo `scrollTop` em bibliotecas com mais de mil jogos.
+- Novos testes: `scripts/test-stability117.mjs` (identidade persistente, payloads VN/RPGM, rolagem); testes existentes fortalecidos com asserções de `persistentId106` em `validate-interface.mjs`, `test-library-refresh109.mjs`, `test-rpgm-bridge.mjs` e `test-scan-cross-engine.mjs`.
+- Validação #263 (run 51257836381) concluída com sucesso na branch `forja/estabilizacao-116`. Versão atualizada para 1.1.7 (versionCode 18).
+
 ## 1.1.3 · Estabilidade do armazenamento
 
 - Os oito sistemas resolvem a pasta selecionada no volume original pelo acesso direto já autorizado. O acesso via seletor continua disponível para documentos. Nenhum cartão indisponível é trocado silenciosamente pelo armazenamento interno.
