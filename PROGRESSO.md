@@ -1,10 +1,55 @@
 # Forja — Progresso e continuidade
 
-## 1.1.7 · Storage externo e correção OOM PS1
+## 1.1.7 · Estado da atualização (PAUSADA em 23/12/2026)
 
-- **Storage externo reaplicado seletivamente:** o commit `cabf1da` (1.1.1) reverteu as correções de storage externo do PR #9. Reaponta `roots.text` para `home/Traduções` e `roots.profiles` para `home/Controles` (ambos externos). Mantém subpastas de motores (`Saves/RenPy`, `Saves/RPG Maker`, `Saves/Retro`) e `legacyPrivate` para migration seeding.
-- **Correção OutOfMemoryError PS1:** `RetroNative.get(2)` aloca `byte[]` on-heap (~4.25 MB), causando OOM com heap de 16 MB. PS1 (`pcsx_rearmed`) agora usa `stateBuffer()` off-heap (`ByteBuffer` direto), mesmo caminho de N64 e PSP. Afeta `RetroSaves.writeState()` e `restoreState()`.
-- **Verificado:** motores (Retro, VN, RPGM) usam roots do vault que apontam para pastas externas. Match de nomes de capas online testado e funcional — URLs respondem HTTP 200.
+### Alterações implementadas (commits na branch `forja/psp-117`)
+
+| Commit | Arquivo | Descrição |
+|--------|---------|-----------|
+| `b1348c2` | `RetroSaves.java` | Correção OOM PS1: `pcsx_rearmed` usa `stateBuffer()` off-heap |
+| `7bb091b` | `GameVault106.java` | Reaponta `roots.text`→`Traduções/` e `roots.profiles`→`Controles/` (externos) |
+| `1904594` | `PROGRESSO.md` | Documentação |
+| `0d87dd4` | `Reinstall112.java` | Teste atualizado para nova arquitetura de storage |
+| `e502d06` | `RetroSession.java` | Bug: `closed()` nunca chamado se exceção em `session.close()` — adicionou try/finally |
+| `480269e` | `RetroSession.java` | Ajuste automático de latência de audio baseado em underruns |
+| `bc183f9` | `RetroSession.java` | Frame skipping real: pula apenas `draw()`, preserva `advance()`/audio/controles |
+| `ca8b632` | `RetroAndroid.java` (teste) | Timeout `closeGame` increased de 45s para 90s |
+
+### Funcionalidades validadas (CI)
+- NES, SNES, N64, GB, GBC, GBA, PS1: input, SRAM, slots, vault externo — **PASS**
+- Reinstall/atualização 1.1.6→1.1.7: **PASS** (após correção do teste)
+- Build Android: **SUCCESS**
+
+### Problemas pendentes
+- **PSP `closeGame()` falla consistentemente**: `AssertionError: Return` em `RetroAndroid.waitUntil()` — `game.isDestroyed() && web.hasWindowFocus()` não é satisfeito após `leave()`. Ocurre mesmo com timeout de 90s.
+- Busca online de capas: URLs respondem HTTP 200 e match funciona, mas fluxo end-to-end no aparelho não foi validado.
+- Desempenho: ajustes de audio e frame skipping implementados, mas não validados em aparelho físico (Moto E7 vs Redmi 12C).
+- Armazenamento externo: roots configurados corretamente, mas gravação effective pelos motores requer teste físico.
+
+### Causa conhecida/suspeita da falha #256
+O teste `closeGame()` para PSP falla com `AssertionError: Return` — a Activity não é destruída ou a WebView não recupera o focus após `leave()`. Como todos os outros motores (NES, SNES, N64, GB, GBC, GBA, PS1) passam no mesmo teste, há algo específico no PSP que impede o fechamento.
+
+**Hipóteses:**
+1. `stateBuffer(true)` para PSP pode estar falhando durante `checkpoint()` no fechamento, deixando `g->state` alocado e setando `g->stop=true`
+2. `pspAssets117()` staged assets podem estar bloqueando a liberação de recursos
+3. PPSSPP pode levar mais tempo que 90s para liberar todos os recursos nativos
+
+**Não foi possível confirmar a causa raiz antes da pausa.**
+
+### Arquivos envolvidos e estado da branch
+- **Branch:** `forja/psp-117` (tracking `origin/forja/psp-117`)
+- **HEAD:** `ca8b632`
+- **Versão:** 1.1.7 (versionCode 18)
+- **CI #256 (51231280789):** failure — `AssertionError: Return` no `closeGame` PSP
+- **Nenhuma operação em andamento** — CI completado com falha, nenhum build rodando
+
+### Próximos passos (para outra IA)
+1. Investigar a causa raiz do `closeGame` PSP: adicionar logging em `RetroSession.close()` e `RetroActivity.closed()` para verificar se `host.runOnUiThread(host::closed)` é executado
+2. Verificar se `stateBuffer(true)` para PSP está deixando `g->state` alocado
+3. Testar com timeout ainda maior (180s) para descartar completamente problema de timing
+4. Validar em aparelho físico todos os motores e storage externo
+
+## 1.1.3 · Estabilidade do armazenamento
 
 ## 1.1.3 · Estabilidade do armazenamento
 
