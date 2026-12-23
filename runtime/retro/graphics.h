@@ -4,6 +4,18 @@
 #include <GLES3/gl3.h>
 #include <cstdarg>
 #include <cstdio>
+#include <dlfcn.h>
+
+// Diagnostic only (ForjaCloseTrace). Resolves __android_log_print at runtime,
+// so the native build needs no new link flags. Does not change behaviour.
+inline void forjaTrace117(const char *message){
+    typedef int (*LogPrint)(int, const char*, const char*, ...);
+    static LogPrint print=reinterpret_cast<LogPrint>(dlsym(RTLD_DEFAULT,"__android_log_print"));
+    if(!print){
+        if(void *lib=dlopen("liblog.so",RTLD_NOW))print=reinterpret_cast<LogPrint>(dlsym(lib,"__android_log_print"));
+    }
+    if(print)print(4,"ForjaCloseTrace","%s",message);
+}
 
 struct Graphics {
     EGLDisplay display=EGL_NO_DISPLAY;
@@ -55,17 +67,25 @@ struct Graphics {
         return true;
     }
     void release(){
-        if(display==EGL_NO_DISPLAY)return;
-        if(running&&hw.context_destroy)hw.context_destroy();
+        if(display==EGL_NO_DISPLAY){forjaTrace117("native graphics release skipped: no display");return;}
+        if(running&&hw.context_destroy){
+            forjaTrace117("native graphics context_destroy begin");
+            hw.context_destroy();
+            forjaTrace117("native graphics context_destroy end");
+        }else forjaTrace117("native graphics context_destroy NOT called (running=false or callback cleared)");
         running=false;
+        forjaTrace117("native graphics eglMakeCurrent(none) begin");
         eglMakeCurrent(display,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);
-        if(context!=EGL_NO_CONTEXT)eglDestroyContext(display,context);
-        if(surface!=EGL_NO_SURFACE)eglDestroySurface(display,surface);
+        forjaTrace117("native graphics eglMakeCurrent(none) end");
+        if(context!=EGL_NO_CONTEXT){forjaTrace117("native graphics eglDestroyContext begin");eglDestroyContext(display,context);forjaTrace117("native graphics eglDestroyContext end");}
+        if(surface!=EGL_NO_SURFACE){forjaTrace117("native graphics eglDestroySurface begin");eglDestroySurface(display,surface);forjaTrace117("native graphics eglDestroySurface end");}
         // Android's renderer uses the process EGL display too.
 #ifndef __ANDROID__
         eglTerminate(display);
 #endif
+        forjaTrace117("native graphics eglReleaseThread begin");
         eglReleaseThread();
+        forjaTrace117("native graphics eglReleaseThread end");
         display=EGL_NO_DISPLAY;surface=EGL_NO_SURFACE;context=EGL_NO_CONTEXT;
     }
 };

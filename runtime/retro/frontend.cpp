@@ -47,11 +47,14 @@ struct Session {
     int16_t samples[8192];
     size_t count=0;
     ~Session(){
-        if(loaded)p_retro_unload_game();
-        if(init)p_retro_deinit();
+        // Diagnostic trace only: each step is bracketed so a hang can be located.
+        if(loaded){forjaTrace117("native unload_game begin");p_retro_unload_game();forjaTrace117("native unload_game end");}
+        if(init){forjaTrace117("native deinit begin");p_retro_deinit();forjaTrace117("native deinit end");}
         if(psp)graphics.hw.context_destroy=nullptr;
+        forjaTrace117("native graphics release begin");
         graphics.release();
-        if(lib)dlclose(lib);
+        forjaTrace117("native graphics release end");
+        if(lib){forjaTrace117("native dlclose begin");dlclose(lib);forjaTrace117("native dlclose end");}
     }
 };
 Session *g=nullptr;
@@ -337,7 +340,11 @@ extern "C" JNIEXPORT jboolean JNI(put)(JNIEnv *e,jclass,jint id,jbyteArray data)
     e->ReleaseByteArrayElements(data,p,JNI_ABORT);return ok;
 }
 extern "C" JNIEXPORT void JNI(reset)(JNIEnv*,jclass){g->mask=0;g->p_retro_reset();}
-extern "C" JNIEXPORT void JNI(close)(JNIEnv*,jclass){delete g;g=nullptr;}
+extern "C" JNIEXPORT void JNI(close)(JNIEnv*,jclass){
+    forjaTrace117("native RetroNative.close begin");
+    delete g;g=nullptr;
+    forjaTrace117("native RetroNative.close end");
+}
 extern "C" JNIEXPORT jint JNI(probe)(JNIEnv*,jclass,jboolean counter){
     if(g&&g->ps1&&g->loaded&&g->p_retro_get_memory_size(RETRO_MEMORY_SYSTEM_RAM)>=0x20004){
         auto ram=static_cast<const uint32_t*>(g->p_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM));
@@ -351,12 +358,18 @@ extern "C" JNIEXPORT jint JNI(probe)(JNIEnv*,jclass,jboolean counter){
 // N64 snapshots exceed a 16 MiB Dalvik heap by themselves. Only the worker
 // borrows this buffer. Dispose it before returning to the frame loop.
 extern "C" JNIEXPORT jobject JNI(stateBuffer)(JNIEnv *e,jclass,jboolean capture){
+    bool psp=g&&g->psp;
+    if(psp)forjaTrace117(capture?"native stateBuffer(capture) begin":"native stateBuffer begin");
     size_t size=bytes(2);
     if(!size||size>(g->psp?128:24)*1024*1024||g->state){if(g->psp)g->stop=true;return nullptr;}
     g->state.reset(new(std::nothrow) uint8_t[size]());
     if(!g->state){if(g->psp)g->stop=true;return nullptr;}
     g->capacity=size;
-    if((capture||g->psp)&&!g->p_retro_serialize(g->state.get(),size))return nullptr;
+    if((capture||g->psp)&&!g->p_retro_serialize(g->state.get(),size)){
+        if(psp)forjaTrace117("native stateBuffer serialize FAILED");
+        return nullptr;
+    }
+    if(psp)forjaTrace117("native stateBuffer end (serialize done)");
     return e->NewDirectByteBuffer(g->state.get(),size);
 }
 // PPSSPP reports a rounded capacity that can differ across scenes.
