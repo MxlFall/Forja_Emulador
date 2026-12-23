@@ -388,23 +388,77 @@ final class RetroSession {
         ForjaDiagnostics116.record(host,system,"Falha "+failure.getClass().getSimpleName()+" em "+(ready?"execução":opened?"memória/AV":"inicialização"));
         host.runOnUiThread(()->host.failed(failure instanceof IOException?failure.getMessage():"Não foi possível executar este cartucho."));
     }
+    // Diagnostic only (ForjaCloseTrace). Does not change close() behaviour.
+    private volatile boolean traceStop;
+    private static void trace(String message){android.util.Log.i("ForjaCloseTrace",message);}
+    private static String caller(){StackTraceElement[] s=new Throwable().getStackTrace();return s.length>2?s[2].getMethodName():"?";}
+    private String audioState(){
+        AudioTrack t=track;
+        if(t==null)return "track=null";
+        try{return "track=present state="+t.getPlayState()+" head="+t.getPlaybackHeadPosition()+" underruns="+t.getUnderrunCount()+" rate="+rate+" playback="+playback;}
+        catch(Exception e){return "track=error "+e.getClass().getSimpleName();}
+    }
+    private void startCloseMonitor(){
+        Thread monitor=new Thread(()->{
+            long start=SystemClock.elapsedRealtime();
+            while(!traceStop&&SystemClock.elapsedRealtime()-start<180000){
+                String destroyed,focus;
+                try{destroyed=String.valueOf(host.isDestroyed());}catch(Exception e){destroyed="error";}
+                try{focus=String.valueOf(host.getWindow().getDecorView().hasWindowFocus());}catch(Exception e){focus="error";}
+                trace("monitor isDestroyed="+destroyed+" hasWindowFocus="+focus+" threadAlive="+thread.isAlive()+" "+audioState()+" frames="+frames+" playing="+playing+" ready="+ready);
+                try{Thread.sleep(1000);}catch(InterruptedException e){return;}
+            }
+            trace("monitor end");
+        },"Forja close trace");
+        monitor.setDaemon(true);monitor.start();
+    }
     void close(){
-        if(finished)return;
+        if(finished){trace("close ignored, already finished, caller="+caller());return;}
+        trace("close enter caller="+caller()+" "+audioState());
         finished=true;playing=false;
+        startCloseMonitor();
         worker.post(()->{
+            trace("worker close begin");
             try{
+                trace("step removeCallbacks begin");
                 worker.removeCallbacksAndMessages(null);
-                metrics108(true);releaseAudio();checkpoint();flush();ready=false;
-                try{RetroNative.close();}catch(LinkageError ignored){}
+                trace("step removeCallbacks end");
+                trace("step metrics begin");
+                metrics108(true);
+                trace("step metrics end");
+                trace("step releaseAudio begin "+audioState());
+                releaseAudio();
+                trace("step releaseAudio end "+audioState());
+                trace("step checkpoint begin ready="+ready+" allowResume="+allowResume);
+                checkpoint();
+                trace("step checkpoint end");
+                trace("step flush begin");
+                flush();
+                trace("step flush end");
+                ready=false;
+                trace("step RetroNative.close begin");
+                try{RetroNative.close();}catch(LinkageError ignored){trace("RetroNative.close LinkageError "+ignored);}
+                trace("step RetroNative.close end");
                 if(system.equals("ps1")&&cart.getParentFile().getName().startsWith("ps1-")&&cart.getParentFile().getParentFile().equals(host.getCacheDir())){
                     File[] tracks=cart.getParentFile().listFiles();
                     if(tracks!=null)for(File track:tracks)track.delete();
                     cart.getParentFile().delete();
                 }else if(host.getIntent().getBooleanExtra("ownedCart117",true))cart.delete();
             }catch(Exception ignored){
+                trace("worker close exception "+ignored);
             }finally{
+                trace("step quitSafely begin");
                 thread.quitSafely();
-                host.runOnUiThread(host::closed);
+                trace("step quitSafely end threadAlive="+thread.isAlive());
+                host.runOnUiThread(()->{
+                    trace("host.closed begin isDestroyed="+host.isDestroyed());
+                    try{host.closed();}
+                    finally{
+                        trace("host.closed end isFinishing="+host.isFinishing()+" isDestroyed="+host.isDestroyed());
+                        traceStop=true;
+                    }
+                });
+                trace("host.closed posted");
             }
         });
     }
