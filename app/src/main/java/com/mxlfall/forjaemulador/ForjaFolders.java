@@ -145,7 +145,7 @@ public final class ForjaFolders {
                     if(!LocalGameDiscovery121.within(dataRoot111(),v.home))throw new IOException("Pasta mudou");
                     v.restore();
                     JSONObject status=backupLocation109(v,v.backup109(v.snapshot109(null)));
-                    VaultPending109.finish(record);backupEvent109(v.id,v.sha,status);
+                    VaultPending109.finish(record);backupEvent109(v.id,v.currentSha,status);
                 }catch(Exception unavailable){warn106();}
             }
         }catch(Exception unavailable){warn106();}
@@ -214,17 +214,24 @@ public final class ForjaFolders {
         return existing==null?directory(base,name):existing;
     }
     private GameVault106 vault106(JSONObject data)throws Exception{
-        String id=data.getString("gameId"),sys=data.getString("system");
-        String hash=activity.getPreferences(0).getString("game."+key(id),"");
-        if(hash.isEmpty()||!hash.equals(data.optString("sha106",hash)))throw new IOException("Escaneie o jogo novamente.");
+        String id=data.getString("gameId"),sys=data.getString("system"),persistent=Arrays.asList("vn","rpgm").contains(sys)?data.optString("persistentId106",""):"";
+        String known=activity.getPreferences(0).getString("game."+key(id),"");
+        String hash=data.optString("sha106",known);
+        if(hash.isEmpty())hash=activity.getPreferences(0).getString("game."+key(persistent),"");
+        if(!hash.matches("[0-9a-f]{64}"))throw new IOException("Escaneie o jogo novamente.");
         File console=consoleAt111(dataRoot111(),data);
         String displayName=data.optString("name","");
+        boolean change=data.optBoolean("identityChange106",false)&&persistentConfirmed106(data);
+        if(!change&&!known.isEmpty()&&!known.equals(hash))throw new IOException("A pasta mudou. Localize a versão correta.");
         GameVault106 v=linked106.get(id);
-        if(v==null||!v.sha.equals(hash)||!v.home.getParentFile().getParentFile().equals(console)||!v.index.getParentFile().isDirectory()){
+        boolean mismatch=!persistent.isEmpty()&&v!=null&&!v.persistentId.equals(persistent);
+        if(v==null||mismatch||!v.currentSha.equals(hash)&&!change||!v.home.getParentFile().getParentFile().equals(console)||!v.index.getParentFile().isDirectory()){
             if(linked106.size()>=2000)linked106.clear();
-            v=new GameVault106(activity,console,sys,id,hash,displayName,()->closed);
+            v=new GameVault106(activity,console,sys,id,hash,displayName,persistent,change,()->closed);
             linked106.put(id,v);
         }
+        v.currentSha=hash;
+        data.put("owner106",v.owner).put("vaultSha106",v.sha).put("persistentId106",v.persistentId);
         return v;
     }
     // The report includes only controlled stage names, exception types and app
@@ -259,7 +266,7 @@ public final class ForjaFolders {
             stage="Não foi possível restaurar os saves deste jogo. Os originais foram mantidos.";
             Exception deferred=v.restoreForLaunch113();
             stage="Não foi possível registrar a identidade deste jogo.";
-            if(!activity.getPreferences(0).edit().putString("game."+key(v.id),v.sha).commit())
+            if(!activity.getPreferences(0).edit().putString("game."+key(v.id),data.optString("sha106",v.currentSha)).commit())
                 throw new IOException("Identidade do jogo não persistida");
             activeVault108=v;
             if(deferred!=null){
@@ -297,7 +304,7 @@ public final class ForjaFolders {
             GameVault106 v=activeVault108;
             if(!LocalGameDiscovery121.within(dataRoot111(),v.home))throw new IOException("Pasta mudou");
             JSONObject status=liveVault109.tick();
-            if(status!=null){backupEvent109(v.id,v.sha,backupLocation109(v,status).put("live",true));warned106=false;liveFailures109=0;}
+            if(status!=null){backupEvent109(v.id,v.currentSha,backupLocation109(v,status).put("live",true));warned106=false;liveFailures109=0;}
         }catch(Exception retry){
             // Save is still being written, storage is temporarily unavailable, or
             // copy verification failed. Keep the journal and retry on the worker.
@@ -309,6 +316,10 @@ public final class ForjaFolders {
         GameVault106 v=activeVault108;
         return v!=null&&v.id.equals("saf53:rpgm:"+uri)?v.roots.get("pc"):null;
     }
+    String activeRpgIdentity(String uri){
+        GameVault106 v=activeVault108;
+        return v!=null&&v.id.equals("saf53:rpgm:"+uri)&&v.owner.startsWith("saf53:rpgm:")?v.owner.substring("saf53:rpgm:".length()):uri;
+    }
     void returned106(){
         if(closed||rootFreeze109)return;
         worker.execute(()->{
@@ -319,8 +330,8 @@ public final class ForjaFolders {
                 if(!LocalGameDiscovery121.within(dataRoot111(),v.home))throw new IOException();
                 JSONObject status=backupLocation109(v,v.backup109(v.snapshot109(null)));
                 VaultPending109.finish(pending);
-                backupEvent109(v.id,v.sha,status);warned106=false;
-            }catch(Exception e){backupEvent109(v.id,v.sha,backupError109());warn106();}
+                backupEvent109(v.id,v.currentSha,status);warned106=false;
+            }catch(Exception e){backupEvent109(v.id,v.currentSha,backupError109());warn106();}
             else recoverPending109();
         });
     }
@@ -356,7 +367,7 @@ public final class ForjaFolders {
                 VaultPending109 pending=new VaultPending109(activity.getFilesDir());
                 for(File file:pending.list()){
                     JSONObject row=pending.read(file);
-                    if(vault.id.equals(row.optString("gameId"))&&vault.sha.equals(row.optString("sha106"))&&
+                    if(vault.id.equals(row.optString("gameId"))&&vault.currentSha.equals(row.optString("sha106"))&&
                         dataRoot111().getCanonicalPath().equals(row.optString("rootPath")))VaultPending109.finish(file);
                 }
                 warned106=false;
@@ -580,7 +591,7 @@ public final class ForjaFolders {
                     if(!v.index.exists())v.backup();
                 }
                 JSONObject covers=readVaultCovers109(v);
-                evaluate("window.ForjaSync106 && window.ForjaSync106("+JSONObject.quote(v.id)+","+JSONObject.quote(v.sha)+","+covers+","+saved+","+refresh+")");
+                evaluate("window.ForjaSync106 && window.ForjaSync106("+JSONObject.quote(v.id)+","+JSONObject.quote(v.currentSha)+","+covers+","+saved+","+refresh+")");
                 warned106=false;
             }catch(Exception e){
                 if(!refresh)warn106();
@@ -742,7 +753,7 @@ public final class ForjaFolders {
             check(this::stopped106);
             publish(game.root,target,false);
             LocalGameDiscovery121.Game installed=target.isDirectory()?LocalGameDiscovery121.pc(target):new LocalGameDiscovery121.Game(game.system,"",target,target);
-            JSONObject result=localGroup121(installed,scan.roots);
+            JSONObject result=localGroup121(installed,scan.roots,"",scan.catalog.get(installed.system),scan.persistentBindings(installed.system));
             if(!hash.equals(result.optString("sha106")))throw new IOException("Destino não confirmado.");
             if(whole&&choose106("Jogo verificado. Manter o pacote?","Manter "+archive.getName(),"Apagar somente o pacote original")==1){
                 if(!original.equals(sha(archive,this::stopped106))||!archive.delete())notice106("Importado. O pacote original foi mantido.");
@@ -795,7 +806,7 @@ public final class ForjaFolders {
                         if(recorded.isEmpty())bind106(id,hash);
                         GameVault106 old=vault106(item);old.restore();old.backup();
                         File target=tree.copy(parent,name,progress);
-                        JSONObject record=localGroup121(src.isDirectory()?LocalGameDiscovery121.pc(target):new LocalGameDiscovery121.Game(sys,"",target,target),scan.roots);
+                        JSONObject record=localGroup121(src.isDirectory()?LocalGameDiscovery121.pc(target):new LocalGameDiscovery121.Game(sys,"",target,target),scan.roots,"",scan.catalog.get(sys),scan.persistentBindings(sys));
                         if(!hash.equals(record.optString("sha106")))throw new IOException();
                         if(!managed.equals(dataRoot111()))throw new IOException("Pasta de destino mudou");
                         item.put("gameId","saf53:"+sys+":"+record.getString("uri"));
@@ -1510,68 +1521,93 @@ public final class ForjaFolders {
     // A metadata cache accelerates rescans, not restoration or launching a changed game.
     // Verify actual content before using a reused PC identity; also verify when attributes
     // differ since a full scan. Never use this path for extracted archive workspaces.
+    private static boolean persistent117(String value,String system){
+        return value!=null&&value.length()>=8&&value.length()<=256&&
+            (value.startsWith("saf53:"+system+":content://")||value.matches("forja-[A-Za-z0-9-]+"));
+    }
+    private String persistentOwnerIdentity106(JSONObject data)throws Exception{
+        String persistent=data.optString("persistentId106",""),system=data.optString("system","");
+        if(!persistent117(persistent,system)||!data.has("brand"))return "";
+        GameVault106 linked=linked106.get(data.getString("gameId"));
+        if(linked!=null&&persistent.equals(linked.persistentId))return linked.owner;
+        File console=consoleAt111(dataRoot111(),data),directory=child(console,DATA);
+        if(!directory.isDirectory())return "";
+        File[] dirs=directory.listFiles();
+        if(dirs==null||dirs.length>6000)throw new IOException("Identidade ambígua");
+        for(File folder:dirs){
+            if(!LocalGameDiscovery121.safe(folder)||!folder.isDirectory())continue;
+            JSONObject binding;
+            try{
+                File file=VnLaunchSource.within(folder,"Confs/identidade.json");
+                if(!file.isFile())continue;
+                binding=GameVault106.read(file);
+            }catch(IOException|JSONException broken){continue;}
+            if(!system.equals(binding.optString("system")))continue;
+            String owner=binding.optString("owner","");
+            if(!owner.startsWith("saf53:"+system+":content://")||owner.length()>8192)continue;
+            boolean confirmed=persistent.equals(binding.optString("persistentId",""));
+            if(!binding.has("persistentId")){
+                confirmed=persistent.equals(owner);
+                JSONObject aliases=binding.optJSONObject("aliases");
+                if(aliases!=null)for(Iterator<String> it=aliases.keys();it.hasNext();)if(persistent.equals(aliases.getString(it.next())))confirmed=true;
+            }
+            if(confirmed)return owner;
+        }
+        return "";
+    }
+    private boolean persistentConfirmed106(JSONObject data)throws Exception{
+        return !persistentOwnerIdentity106(data).isEmpty();
+    }
     private void verifyPcIdentity108(JSONObject data,java.util.function.BooleanSupplier cancelled)throws Exception{
         if(!data.has("sha106")||!data.optString("root","").isEmpty())return;
         String id=data.getString("gameId"),system=data.getString("system"),source=data.getString("uri");
         if(!Arrays.asList("vn","rpgm").contains(system)||!id.equals("saf53:"+system+":"+source))throw new SecurityException();
         String expected=data.getString("sha106");
         if(!expected.matches("[0-9a-f]{64}"))throw new IOException("Identidade inválida");
-        String cached=scanCache108().getString(key(id),"");
         File root=resolvePcFolder113(source,system);
         GameTree106 tree=new GameTree106(root,cancelled);
-        String stamp=stamp108(tree);
-        if(stamp!=null&&cached.equals(stamp+":"+expected))return;
-        if(!tree.identity(system).equals(expected))throw new IOException("A pasta mudou. Localize a versão correta.");
-        // Promote the advisory cache only after a fresh successful verification.
+        String stamp=stamp108(tree),cached=scanCache108().getString(key(id),"");
+        boolean confirmed=data.optBoolean("identityChange106",false)&&persistentConfirmed106(data);
+        if(!confirmed&&stamp!=null&&cached.equals(stamp+":"+expected))return;
+        String actual=tree.identity(system);
+        if(!actual.equals(expected)&&!confirmed)throw new IOException("A pasta mudou. Localize a versão correta.");
+        data.put("sha106",actual);
         String after=stamp==null?null:stamp108(new GameTree106(root,cancelled));
         if(stamp!=null&&stamp.equals(after))
-            scanCache108().edit().putString(key(id),stamp+":"+expected).apply();
+            scanCache108().edit().putString(key(id),stamp+":"+actual).apply();
     }
-    /** An incomplete catalog entry must not silently disable external backups. */
     private void ensurePcLaunchBinding109(JSONObject data,java.util.function.BooleanSupplier cancelled)throws Exception{
-        if(!data.optString("sha106").isEmpty()){
-            String expected=data.getString("sha106"),game=data.getString("gameId");
-            String known=activity.getPreferences(0).getString("game."+key(game),"");
-            if(!known.isEmpty()&&!known.equals(expected))throw new IOException("A pasta mudou. Localize a versão correta.");
-            if(known.isEmpty()&&data.optString("root").isEmpty()){
-                // A missing native binding cannot be restored from the WebView or its cache alone.
-                scanCache108().edit().remove(key(game)).apply();
-                verifyPcIdentity108(data,cancelled);
-                bind106(game,expected);
-            }else verifyPcIdentity108(data,cancelled);
-            return;
-        }
-        data.remove("sha106");
         String id=data.getString("gameId"),system=data.getString("system"),uri=data.getString("uri");
         if(!Arrays.asList("vn","rpgm").contains(system)||!id.equals("saf53:"+system+":"+uri))throw new SecurityException("Identidade inválida");
-        String bound=activity.getPreferences(0).getString("game."+key(id),"");
+        String persistent=data.optString("persistentId106",""),known=activity.getPreferences(0).getString("game."+key(id),"");
+        boolean confirmed=persistentConfirmed106(data);
+        if(confirmed)data.put("identityChange106",true);else data.remove("identityChange106");
         if(!data.optString("root","").isEmpty()){
-            // The extraction adapter still verifies its recorded tree before execution.
-            if(!bound.matches("[0-9a-f]{64}"))return;
-            data.put("sha106",bound);
-        }else if(bound.matches("[0-9a-f]{64}")){
-            data.put("sha106",bound);verifyPcIdentity108(data,cancelled);
-        }else{
-            if(!bound.isEmpty())throw new IOException("Identidade anterior inválida; escaneie novamente.");
-            String hash;
-            try{
+            if(!known.isEmpty()&&!data.optString("sha106","").isEmpty()&&!known.equals(data.getString("sha106")))throw new IOException("A pasta mudou. Localize a versão correta.");
+            if(data.optString("sha106","").isEmpty()){
+                if(!known.matches("[0-9a-f]{64}"))return;
+                data.put("sha106",known);
+            }
+            evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(data.getString("sha106"))+")");
+            return;
+        }
+        if(data.optString("sha106","").isEmpty()){
+            if(known.matches("[0-9a-f]{64}"))data.put("sha106",known);
+            else{
+                if(!known.isEmpty()&&!confirmed)throw new IOException("Identidade anterior inválida; escaneie novamente.");
                 File source=resolvePcFolder113(uri,system);
                 GameTree106 tree=new GameTree106(source,cancelled);
-                String stamp=stamp108(tree);
-                hash=tree.identity(system);
+                String stamp=stamp108(tree),hash=tree.identity(system);
                 GameTree106.check(cancelled);
                 if(stamp!=null&&stamp.equals(stamp108(new GameTree106(source,cancelled))))
                     scanCache108().edit().putString(key(id),stamp+":"+hash).apply();
-            }catch(IOException unavailable){
-                GameTree106.check(cancelled);
-                // Preserve playability for legitimate games whose identity cannot be
-                // hashed; prepareVault will explicitly report an unavailable copy.
-                return;
+                data.put("sha106",hash);
+                if(!confirmed)bind106(id,hash);
             }
-            if(!activity.getPreferences(0).edit().putString("game."+key(id),hash).commit())
-                throw new IOException("Não foi possível guardar a identidade do jogo.");
-            data.put("sha106",hash);
         }
+        if(!confirmed&&!known.isEmpty()&&!known.equals(data.getString("sha106")))throw new IOException("A pasta mudou. Localize a versão correta.");
+        verifyPcIdentity108(data,cancelled);
+        if(!confirmed&&known.isEmpty())bind106(id,data.getString("sha106"));
         evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(data.getString("sha106"))+")");
     }
     private RomCatalog108 romCatalog108;
@@ -1613,7 +1649,61 @@ public final class ForjaFolders {
                 evaluate("window.ForjaVnMetadata109 && window.ForjaVnMetadata109("+JSONObject.quote(id)+","+JSONObject.quote(sha)+","+JSONObject.quote(values[0])+","+JSONObject.quote(values[1])+")");
         });
     }
+    private List<JSONObject> readPersistentBindings106(JSONObject row)throws Exception{
+        String system=row.optString("system",row.optString("id",""));
+        if(!Arrays.asList("vn","rpgm").contains(system))return Collections.emptyList();
+        File console=consoleAt111(dataRoot111(),row),data=child(console,DATA);
+        if(!data.isDirectory())return Collections.emptyList();
+        File[] dirs=data.listFiles();
+        if(dirs==null||dirs.length>6000)throw new IOException();
+        List<JSONObject> bindings=new ArrayList<>();
+        for(File folder:dirs){
+            if(!LocalGameDiscovery121.safe(folder)||!folder.isDirectory())continue;
+            try{
+                File file=VnLaunchSource.within(folder,"Confs/identidade.json");
+                if(!file.isFile())continue;
+                JSONObject binding=GameVault106.read(file);
+                if(system.equals(binding.optString("system")))bindings.add(binding);
+            }catch(IOException|JSONException broken){continue;}
+        }
+        return bindings;
+    }
+    private String persistentOwner106(JSONObject row,String id,String digest,String requested)throws Exception{
+        return persistentOwner106(row,id,digest,requested,null);
+    }
+    private String persistentOwner106(JSONObject row,String id,String digest,String requested,List<JSONObject> bindings)throws Exception{
+        if(row==null)return "";
+        String system=row.optString("system",row.optString("id",""));
+        if(!Arrays.asList("vn","rpgm").contains(system)||!requested.isEmpty()&&!persistent117(requested,system))return "";
+        if(bindings==null)bindings=readPersistentBindings106(row);
+        String found="";
+        for(JSONObject binding:bindings){
+            String owner=binding.optString("owner",id),persistent=binding.optString("persistentId",owner);
+            if(!owner.startsWith("saf53:"+system+":content://")||owner.length()>8192||!persistent117(persistent,system))continue;
+            boolean sameContent=digest.matches("[0-9a-f]{64}")&&digest.equals(binding.optString("sha256")),sameRequested=!requested.isEmpty()&&requested.equals(persistent);
+            boolean sameLocation=id.equals(owner);
+            JSONObject aliases=binding.optJSONObject("aliases");
+            if(aliases!=null&&aliases.has(key(id)))sameLocation=true;
+            if(!requested.isEmpty()&&binding.has("persistentId")&&!requested.equals(persistent)&&(sameContent||sameLocation))throw new IOException("Identidade ambígua");
+            boolean legacyConfirmation=!requested.isEmpty()&&!binding.has("persistentId")&&sameLocation&&sameContent;
+            boolean confirmedLocation=binding.has("persistentId")&&sameLocation;
+            if(sameContent&&(requested.isEmpty()||!binding.has("persistentId")||sameRequested)||sameRequested||legacyConfirmation||confirmedLocation){
+                if(!found.isEmpty()&&!found.equals(requested.isEmpty()?persistent:requested))throw new IOException("Identidade ambígua");
+                found=requested.isEmpty()?persistent:requested;
+            }
+        }
+        return found;
+    }
     private JSONObject localGroup121(LocalGameDiscovery121.Game game,java.util.Map<String,java.io.File> roots)throws Exception{
+        return localGroup121(game,roots,"",null);
+    }
+    private JSONObject localGroup121(LocalGameDiscovery121.Game game,java.util.Map<String,java.io.File> roots,String requestedPersistent)throws Exception{
+        return localGroup121(game,roots,requestedPersistent,null);
+    }
+    private JSONObject localGroup121(LocalGameDiscovery121.Game game,java.util.Map<String,java.io.File> roots,String requestedPersistent,JSONObject row)throws Exception{
+        return localGroup121(game,roots,requestedPersistent,row,null);
+    }
+    private JSONObject localGroup121(LocalGameDiscovery121.Game game,java.util.Map<String,java.io.File> roots,String requestedPersistent,JSONObject row,List<JSONObject> persistentBindings)throws Exception{
         String uri=localUri121(game.root,roots).toString();
         String entry=localUri121(game.entry,roots).toString();
         String name=game.root.getName(),path=game.root.equals(game.entry)?name:game.entry.getPath().substring(game.root.getPath().length()+1);
@@ -1647,6 +1737,8 @@ public final class ForjaFolders {
             String id="saf53:"+game.system+":"+uri;
             String digest=scanIdentity108(tree,game.system,id);
             info.put("sha106",digest).put("bytes106",tree.size);
+            String persistent=persistentOwner106(row,id,digest,requestedPersistent,persistentBindings);
+            if(!persistent.isEmpty())info.put("persistentId106",persistent);
             if("vn".equals(game.system)){
                 String[] runtime=vnRuntimeMetadata109(uri,digest);
                 if(!runtime[0].isEmpty())title=runtime[0];
@@ -1675,6 +1767,7 @@ public final class ForjaFolders {
         final java.util.Map<String,java.io.File> roots;
         final java.util.Map<String,java.util.Set<String>> ext=new java.util.LinkedHashMap<>();
         final Map<String,JSONObject> catalog=new HashMap<>();
+        final Map<String,List<JSONObject>> persistentIndex=new HashMap<>();
         final List<LocalGameDiscovery121.Game> detected=new ArrayList<>();
         boolean inspectOnly;
         final java.util.Map<String,String> folders=new java.util.HashMap<>();
@@ -1699,13 +1792,20 @@ public final class ForjaFolders {
             }
             folders.put("ps1","ps1");folders.put("psx","ps1");folders.put("n64","n64");
         }
+        List<JSONObject> persistentBindings(String system)throws Exception{
+            if(!persistentIndex.containsKey(system)){
+                JSONObject row=catalog.get(system);
+                persistentIndex.put(system,row==null?Collections.emptyList():readPersistentBindings106(row));
+            }
+            return persistentIndex.get(system);
+        }
         void add(LocalGameDiscovery121.Game game)throws Exception{
             if(game==null||!ext.containsKey(game.system))return;
             if(groups.length()>=gameLimit){partial=true;return;}
             String key=ScanRules.dedupeKey(game.system,game.root);
             if(key!=null&&seen.add(key)){
                 if(inspectOnly){if(detected.size()>=gameLimit){partial=true;return;}detected.add(game);return;}
-                JSONObject group=localGroup121(game,roots);
+                JSONObject group=localGroup121(game,roots,"",catalog.get(game.system),persistentBindings(game.system));
                 partial|=group.optBoolean("incomplete106");
                 groups.put(group);
             }
@@ -1726,7 +1826,7 @@ public final class ForjaFolders {
             for(LocalGameDiscovery121.Game game:detected){
                 if(stopped106()||groups.length()>=gameLimit){partial=true;break;}
                 try{
-                    JSONObject group=localGroup121(game,roots);
+                    JSONObject group=localGroup121(game,roots,"",catalog.get(game.system),persistentBindings(game.system));
                     partial|=group.optBoolean("incomplete106");
                     String sha=group.optString("sha106","");
                     groups.put(group);
@@ -1813,8 +1913,10 @@ public final class ForjaFolders {
         }
         evaluate("window.ForjaNativeScanResult && window.ForjaNativeScanResult("+JSONObject.quote(request)+","+result.toString()+")");
     }
-    @JavascriptInterface public void refreshGame109(String system,String source,String request){if(rootFreeze109)return;
-        if(closed||request==null||!request.matches("[0-9]{1,40}"))return;
+    @JavascriptInterface public void refreshGame109(String system,String source,String request){refreshGamePersistent117(system,source,request,"");}
+    @JavascriptInterface public void refreshGamePersistent117(String system,String source,String request,String persistent){
+        if(rootFreeze109)return;
+        if(closed||request==null||!request.matches("[0-9]{1,40}")||persistent==null||persistent.length()>256)return;
         ScanJob107 job=newScan107(request);
         scanTask107(job,false,()->{
             try{
@@ -1828,7 +1930,8 @@ public final class ForjaFolders {
                     game=new LocalGameDiscovery121.Game(system,"",file,file);
                 else throw new IOException();
                 if(game==null||!system.equals(game.system))throw new IOException();
-                JSONObject group=localGroup121(game,roots);
+                JSONObject row=new JSONObject().put("system",system).put("brand","PC").put("console",system.equals("vn")?"Visual Novel":"RPG Maker");
+                JSONObject group=localGroup121(game,roots,persistent,row);
                 if(!group.has("sha106")||group.optBoolean("incomplete106"))throw new IOException();
                 if(currentScan107(job))scanCallback121(request,new JSONObject().put("groups",new JSONArray().put(group)));
             }catch(Exception e){if(currentScan107(job))pickerError121(request,"Não foi possível identificar o jogo. Confira a pasta e as permissões.");}
@@ -2509,6 +2612,8 @@ public final class ForjaFolders {
         if(closed||activeExtraction.get()!=null||publicExport84.get()!=null)throw new java.io.IOException("Operação de arquivos em andamento");
         String id=data.getString("gameId"),source=data.getString("uri"),choice=data.optString("engine","auto");
         if(!"vn".equals(data.getString("system"))||!id.equals("saf53:vn:"+source)||id.length()>4096)throw new SecurityException("Identidade VN inválida");
+        String ownerId=data.optString("owner106",id);
+        if(!ownerId.startsWith("saf53:vn:content://")||ownerId.length()>8192)throw new SecurityException("Identidade VN inválida");
         File direct=activeVault108!=null&&id.equals(activeVault108.id)?activeVault108.roots.get("pc"):null;
         File privateRoot=new File(activity.getFilesDir(),"vn-data");
         java.io.File game;
@@ -2523,7 +2628,7 @@ public final class ForjaFolders {
             String hash=owner.optString("treeHash83","");
             if(cancelled.getAsBoolean()||!hash.matches("[0-9a-f]{64}"))throw new java.io.IOException("Cópia VN inválida");
             game=VnLaunchSource.archiveDirectory(root,member);
-            VnLaunchSource.Plan original=direct==null?VnLaunchSource.plan(game,privateRoot,id,choice):VnLaunchSource.planAtHome(game,direct,id,choice);
+            VnLaunchSource.Plan original=direct==null?VnLaunchSource.plan(game,privateRoot,ownerId,choice):VnLaunchSource.planAtHome(game,direct,ownerId,choice);
             java.io.File writable=VnWorkspace103.prepare(root,game,hash,cancelled);
             return VnLaunchSource.working(original,writable);
         }else{
@@ -2531,7 +2636,7 @@ public final class ForjaFolders {
 
         }
         if(cancelled.getAsBoolean()||game==null)throw new java.io.IOException("Arquivos-base VN ausentes");
-        return direct==null?VnLaunchSource.plan(game,privateRoot,id,choice):VnLaunchSource.planAtHome(game,direct,id,choice);
+        return direct==null?VnLaunchSource.plan(game,privateRoot,ownerId,choice):VnLaunchSource.planAtHome(game,direct,ownerId,choice);
     }
 
     private java.io.File resolvePcFolder113(String source,String platform)throws Exception{
@@ -4021,24 +4126,24 @@ public final class ForjaFolders {
             if(closed||rootFreeze109||activeVault108!=null||((MainActivity)activity).vnSessionActive110())
                 throw new IOException("Aguarde o término da operação atual.");
             if(vault==null){backupEvent109(row.optString("gameId"),row.optString("sha106"),backupError109());warn106();return;}
-            if(!vault.sha.equals(activity.getPreferences(0).getString("game."+key(vault.id),"")))
+            if(!vault.currentSha.equals(activity.getPreferences(0).getString("game."+key(vault.id),"")))
                 throw new IOException("Identidade do jogo mudou. Reabra a tradução.");
             try{
                 if(!root.equals(dataRoot111().getCanonicalPath())||!LocalGameDiscovery121.within(dataRoot111(),vault.home))
                     throw new IOException("Raiz mudou");
                 record=new VaultPending109(activity.getFilesDir()).record(row,dataRoot111(),vault);
-            }catch(Exception unavailable){record=null;backupEvent109(vault.id,vault.sha,backupError109());warn106();}
+            }catch(Exception unavailable){record=null;backupEvent109(vault.id,vault.currentSha,backupError109());warn106();}
         }
         @Override public void finish(){
             if(vault==null||record==null)return;
             try{
                 if(!root.equals(dataRoot111().getCanonicalPath())||
-                    !vault.sha.equals(activity.getPreferences(0).getString("game."+key(vault.id),""))||
+                    !vault.currentSha.equals(activity.getPreferences(0).getString("game."+key(vault.id),""))||
                     !LocalGameDiscovery121.within(dataRoot111(),vault.home))throw new IOException("Raiz mudou");
                 JSONObject status=backupLocation109(vault,vault.backup109(vault.snapshot109(null)));
                 VaultPending109.finish(record);record=null;warned106=false;
-                backupEvent109(vault.id,vault.sha,status.put("live",true));
-            }catch(Exception unavailable){backupEvent109(vault.id,vault.sha,backupError109());warn106();}
+                backupEvent109(vault.id,vault.currentSha,status.put("live",true));
+            }catch(Exception unavailable){backupEvent109(vault.id,vault.currentSha,backupError109());warn106();}
         }
     }
     private TextMirror109 translationPendingMirror109;
@@ -4056,7 +4161,15 @@ public final class ForjaFolders {
             if(rootFreeze109||activeVault108!=null||retroPending.get()!=null||vnPending102.get()!=null||rpgPending113.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Feche o jogo ou conclua a operação atual antes de editar a tradução.");
             JSONObject data=new JSONObject(json);String sys=data.getString("system"),uri=data.getString("uri"),id=data.getString("gameId");
             if(!java.util.Arrays.asList("vn","rpgm").contains(sys)||!id.equals("saf53:"+sys+":"+uri)||id.length()>4096)throw new SecurityException("Identidade inválida");
-            boolean rpg="rpgm".equals(sys);java.io.File dir=ForjaTranslations.directory(activity,sys,uri);
+            boolean rpg="rpgm".equals(sys);
+            String identity=uri,persistent=data.optString("persistentId106","");
+            if(!persistent.isEmpty()){
+                String owner=persistentOwnerIdentity106(data);
+                if(!owner.isEmpty())identity=owner.substring(("saf53:"+sys+":").length());
+                else if(persistent.startsWith("saf53:"+sys+":content://")&&!persistent.equals("saf53:"+sys+":"+uri))
+                    throw new IOException("Identidade de tradução não confirmada");
+            }
+            java.io.File dir=ForjaTranslations.directory(activity,sys,identity);
             if("prompt".equals(action)){
                 String prompt="Traduza os arquivos deste jogo fictício para PT-BR, seguindo todas as instruções do arquivo INSTRUÇÕES.txt contido no ZIP. Preserve a estrutura, os códigos e o conteúdo narrativo original. Devolva o ZIP traduzido, pronto para importação no Forja. Caso encontre limitações, oriente-me sobre como continuar a tradução.";
                 activity.runOnUiThread(()->{android.content.ClipboardManager c=(android.content.ClipboardManager)activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);if(c!=null)c.setPrimaryClip(android.content.ClipData.newPlainText("Forja",prompt));android.widget.Toast.makeText(activity,"Comando copiado",android.widget.Toast.LENGTH_SHORT).show();});

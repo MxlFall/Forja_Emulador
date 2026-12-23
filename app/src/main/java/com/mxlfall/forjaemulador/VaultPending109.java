@@ -15,9 +15,11 @@ final class VaultPending109 {
         return GameTree106.key(data.getString("gameId")+"\n"+data.getString("sha106")+"\n"+data.getString("rootPath"))+".json";
     }
     File record(JSONObject row,File root,GameVault106 vault)throws Exception{
-        JSONObject data=new JSONObject().put("system",vault.sys).put("gameId",vault.id).put("sha106",vault.sha)
+        JSONObject data=new JSONObject().put("system",vault.sys).put("gameId",vault.id).put("sha106",vault.currentSha)
             .put("brand",row.getString("brand")).put("console",row.getString(row.has("console")?"console":"folder"))
             .put("rootPath",root.getCanonicalPath());
+        if(java.util.Arrays.asList("vn","rpgm").contains(vault.sys)&&!vault.persistentId.isEmpty())
+            data.put("persistentId106",vault.persistentId).put("identityChange106",true);
         if(!directory.isDirectory()&&!directory.mkdir())throw new IOException("Registro de recuperação indisponível");
         File target=GameTree106.child(directory,name(data));
         if(!target.exists()&&list().length>=4096)throw new IOException("Registros de recuperação demais");

@@ -65,6 +65,7 @@ def classic_slots(src):
 
 def classic_menu(src):
     src=toggle109("ForjaRpgSharedControls.java",src)
+    src=replace(src,'String identity=a.getIntent().getStringExtra("forja_rgss_uri");', 'String identity=a.getIntent().getStringExtra("forja_identity_uri");\n        if(identity==null||identity.isEmpty())identity=a.getIntent().getStringExtra("forja_rgss_uri");')
     src=replace(src,'            case "quit":drawerScroll',"""            case "sound":toggleSound();break;
             case "translate":ForjaPanels.translation(activity);break;
             case "speed":com.mxlfall.forja.RpgClassicPerformance.editGame(activity,
@@ -258,7 +259,7 @@ def stage_classic_java(out):
     src=(JAVA/"RpgLabLaunch.java").read_text(encoding="utf-8")
     src=cut(src,'            // The translation implementation','        }\n        JSONObject config=')
     src=replace(src,'        }\n        JSONObject config=', '''            if(!fixture){
-                File dir=com.mxlfall.forjaemulador.ForjaTranslations.directory(c,"rpgm",g.uri);
+                String translationIdentity=i.getStringExtra("forja_identity_uri");if(translationIdentity==null||translationIdentity.isEmpty())translationIdentity=g.uri;File dir=com.mxlfall.forjaemulador.ForjaTranslations.directory(c,"rpgm",translationIdentity);
                 File raw=com.mxlfall.forjaemulador.ForjaTranslations.file(dir,"rgss-catalog.hex");
                 File patch=new File(session,"translation.hex");
                 File request=com.mxlfall.forjaemulador.ForjaTranslations.file(dir,"extract-request");
@@ -409,6 +410,7 @@ def stage(out,rgss):
     for name in classes:shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
     shutil.copy2(HERE/"RpgRuntimePaths113.java",java/"RpgRuntimePaths113.java")
     src=toggle109("RpgModernActivity.java",(JAVA/"RpgModernActivity.java").read_text(encoding="utf-8"))
+    src=replace(src,'String controlId=RenPyGames.digest(source);', 'String identity=getIntent().getStringExtra("forja_identity_uri");if(identity==null||identity.isEmpty())identity=source;\n            String controlId=RenPyGames.digest(identity);')
     src=replace(src,'    public final class SaveBridge {','''    public final class SaveBridge {
         @JavascriptInterface public String identity106(){return getIntent().getStringExtra("forja_content");}''')
     src=replace(src,'drawerItem("Confirmar",()->finish());drawerItem("Cancelar",()->renderHomeMenu());',
@@ -420,7 +422,7 @@ def stage(out,rgss):
     src=replace(src,'            android.util.Log.e("ForjaModern","Falha ao iniciar MV/MZ",e);','            com.mxlfall.forjaemulador.ForjaDiagnostics116.failure(this,"rpgm",e);\n            android.util.Log.e("ForjaModern","Falha ao iniciar MV/MZ",e);')
     src=replace(src,'                    Toast.makeText(RpgModernActivity.this,"O motor WebView encerrou a execução.",Toast.LENGTH_LONG).show();','                    recordDiagnostic("WebView encerrado; crash="+detail.didCrash());\n                    Toast.makeText(RpgModernActivity.this,"O motor WebView encerrou a execução.",Toast.LENGTH_LONG).show();')
     src=replace(src,'drawerItem("Diagnóstico RPG Maker",android.R.drawable.ic_menu_info_details,()->{closeDrawer();showDiagnostic();});','drawerItem("Copiar diagnóstico",android.R.drawable.ic_menu_info_details,()->{closeDrawer();com.mxlfall.forjaemulador.ForjaDiagnostics116.show(this,"rpgm");});')
-    src=replace(src,'File translationDir=ForjaFolders.dir(ForjaFolders.dir(home,"Confs"),"Traducao");','File translationDir=com.mxlfall.forjaemulador.ForjaTranslations.directory(this,"rpgm",source);')
+    src=replace(src,'File translationDir=ForjaFolders.dir(ForjaFolders.dir(home,"Confs"),"Traducao");','String translationIdentity=getIntent().getStringExtra("forja_identity_uri");if(translationIdentity==null||translationIdentity.isEmpty())translationIdentity=source;File translationDir=com.mxlfall.forjaemulador.ForjaTranslations.directory(this,"rpgm",translationIdentity);')
     src=replace(src,'import java.io.*;','import java.io.*;\nimport com.mxlfall.forjaemulador.ForjaTranslations;')
     # Preserve original data-only MV/MZ translation response.
     src=replace(src,'ForjaFolders.captureRoot(ForjaFolders.root())','ForjaFolders.capture(this)')

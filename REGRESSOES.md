@@ -1,5 +1,13 @@
 # Forja — Registro de defeitos e testes de regressão
 
+## 1.1.7 · Regressão de VNs na 1.1.6 — corrigida
+
+- **Regressão:** nas 1.1.6, VNs que funcionavam na 1.1.5 não abriam. Causa identificada: `vault106` em `ForjaFolders` comparava o hash salvo nas preferences com o `sha106` da URI atual; após renomear/mover a pasta, o hash muda e o launch era bloqueado com "A pasta mudou" ou "Escaneie o jogo novamente."
+- **Correção:** identidade persistente (`persistentId106`) separada da localização. Para VN e RPG Maker, o jogo recebe um ID persistente (`forja-*`) gerado uma única vez e persistido; o vault é resolvido por essa identidade mesmo após mudança de URI/hash. Cartuchos mantêm hash de conteúdo como identidade.
+- **Rolagem:** `render()` em `forja-start.js` evita recriar o DOM quando a chave de listagem não mudou, preservando `scrollTop` ao retornar à biblioteca.
+- **Testes:** `scripts/test-stability117.mjs` novo; asserções de `persistentId106` adicionadas aos testes existentes (não removidas nem enfraquecidas). Validação #263 (run 51257836381) verde.
+- **Pendência física:** testes em Motorola Moto E7 e Xiaomi Redmi 12C após entrega do APK assinado.
+
 ## 1.1.3 · Abertura e atualização
 
 - Reproduzir a configuração de um Android 10 com acesso direto e vínculo anterior do seletor sem permissão persistida. Testar a preparação real da VN 8 e do RPG Maker MZ pelo mesmo código da biblioteca.

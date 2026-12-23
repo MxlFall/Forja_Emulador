@@ -13,7 +13,8 @@ import static com.mxlfall.forjaemulador.GameTree106.*;
  * the source changes URI. Never derive a private destination from a manifest. */
 final class GameVault106 {
     final File home,conf,covers;
-    final String sys,id,sha,owner,displayName;
+    final String sys,id,owner,displayName;
+    String sha,currentSha,persistentId;
     final Context ctx;
     final BooleanSupplier stop;
     final Map<String,File> roots=new LinkedHashMap<>();
@@ -40,12 +41,20 @@ final class GameVault106 {
         return cleaned;
     }
     GameVault106(Context c,File console,String system,String gameId,String hash,BooleanSupplier cancel)throws Exception{
-        this(c,console,system,gameId,hash,null,cancel);
+        this(c,console,system,gameId,hash,null,null,false,cancel);
     }
     GameVault106(Context c,File console,String system,String gameId,String hash,String displayName,BooleanSupplier cancel)throws Exception{
-        ctx=c;sys=system;id=gameId;sha=hash;stop=cancel;
+        this(c,console,system,gameId,hash,displayName,null,false,cancel);
+    }
+    GameVault106(Context c,File console,String system,String gameId,String hash,String displayName,String persistentId,boolean allowIdentityChange,BooleanSupplier cancel)throws Exception{
+        ctx=c;sys=system;id=gameId;sha=hash;currentSha=hash;stop=cancel;
         this.displayName=safeDirName(displayName);
-        if(!sys.matches("[a-z0-9]{1,16}")||!id.startsWith("saf53:"+sys+":content://")||!sha.matches("[0-9a-f]{64}"))throw new IOException();
+        boolean explicit=persistentId!=null&&!persistentId.isEmpty();
+        this.persistentId=explicit?persistentId:id;
+        if(!sys.matches("[a-z0-9]{1,16}")||!id.startsWith("saf53:"+sys+":content://")||!sha.matches("[0-9a-f]{64}")||!validPersistent(this.persistentId,sys))throw new IOException();
+        boolean change=allowIdentityChange&&explicit;
+        String requestedSha=hash;
+        String defaultOwner=explicit&&persistentId.startsWith("saf53:"+sys+":")?persistentId:id;
         File data=directory(console,DATA);
         String legacy="Jogo-"+key(sys+"\n"+id);
         File preferred=child(data,legacy),match=null;
@@ -60,20 +69,25 @@ final class GameVault106 {
                 if(!binding.exists())continue;
                 b=read(binding);
             }catch(IOException|JSONException broken){
-                // One damaged game's index must not disable the entire console.
-                // Never reclaim that directory as a blank save set.
                 if(f.equals(preferred)||f.getName().equalsIgnoreCase(this.displayName)
                         ||f.getName().endsWith("-"+sha.substring(0,12)))
                     throw new IOException("Identidade de jogo ilegível",broken);
                 continue;
             }
-            if(sys.equals(b.optString("system"))&&sha.equals(b.optString("sha256"))){
+            String boundSha=b.optString("sha256"),boundOwner=b.optString("owner",id),boundPersistent=b.optString("persistentId",boundOwner);
+            boolean sameSystem=sys.equals(b.optString("system")),sameContent=sameSystem&&requestedSha.equals(boundSha),samePersistent=sameSystem&&this.persistentId.equals(boundPersistent);
+            boolean sameLocation=sameSystem&&id.equals(boundOwner);
+            JSONObject oldAliases=b.optJSONObject("aliases");
+            if(sameSystem&&oldAliases!=null&&oldAliases.has(key(id)))sameLocation=true;
+            if(sameSystem&&(sameContent||change&&samePersistent)){
+                if(sameContent&&explicit&&b.has("persistentId")&&!boundPersistent.equals(this.persistentId))throw new IOException("Identidade ambígua");
                 if(match!=null&&!match.equals(f))throw new IOException("Identidade ambígua");
-                match=f;
-            }else if(f.equals(preferred))preferred=child(data,"Jogo-"+key(sys+"\n"+id+"\n"+sha));
+                match=f;sha=boundSha;
+                if(!explicit)this.persistentId=boundPersistent;
+            }else if(explicit&&change&&sameLocation&&!sameContent)throw new IOException("Identidade ambígua");
+            else if(explicit&&samePersistent&&!sameContent&&!change)throw new IOException("Conflito de versões");
+            else if(f.equals(preferred))preferred=child(data,"Jogo-"+key(sys+"\n"+id+"\n"+requestedSha));
         }
-        // A bound folder is permanent for this content, even if its display title changes.
-        // A same-name game or an existing unbound user directory must not be claimed.
         File target=preferred;
         if(match==null&&!this.displayName.isEmpty()){
             File named=child(data,this.displayName);
@@ -82,7 +96,6 @@ final class GameVault106 {
                 File distinct=child(data,this.displayName+"-"+sha.substring(0,12));
                 if(!distinct.exists())target=distinct;
             }
-            // An old deterministic directory may contain exported settings/covers.
             if(preferred.exists())target=preferred;
         }
         home=directory(data,(match==null?target:match).getName());
@@ -92,12 +105,19 @@ final class GameVault106 {
         File binding=child(conf,"identidade.json");
         JSONObject b=read(binding);
         if(b.length()>0&&(!sha.equals(b.optString("sha256"))||!sys.equals(b.optString("system"))))throw new IOException("Conflito de versões");
-        owner=b.optString("owner",id);
+        owner=b.optString("owner",defaultOwner);
         if(!owner.startsWith("saf53:"+sys+":content://")||owner.length()>8192)throw new IOException();
+        String boundPersistent=b.optString("persistentId",owner);
+        if(!validPersistent(boundPersistent,sys))throw new IOException();
+        if(!explicit)this.persistentId=boundPersistent;
+        if(explicit&&b.has("persistentId")&&!boundPersistent.equals(this.persistentId)&&!sha.equals(b.optString("sha256")))throw new IOException("Conflito de versões");
         JSONObject aliases=b.optJSONObject("aliases");
         if(aliases==null)aliases=new JSONObject();
-        if(!aliases.has(key(id))){
-            aliases.put(key(id),id);
+        boolean changed=b.length()==0;
+        if(!aliases.has(key(id))){aliases.put(key(id),id);changed=true;}
+        if(explicit&&!this.persistentId.equals(boundPersistent))changed=true;
+        if(changed){
+            if(explicit||b.has("persistentId"))b.put("persistentId",this.persistentId);
             write(binding,b.put("system",sys).put("sha256",sha).put("owner",owner).put("aliases",aliases).put("displayName",this.displayName));
         }
         for(Iterator<String> it=aliases.keys();it.hasNext();){
@@ -105,20 +125,16 @@ final class GameVault106 {
             if(value.startsWith("saf53:"+sys+":content://")&&name.equals(key(value)))this.aliases.add(value);
         }
         index=child(conf,"arquivos.json");
-        String uri=id.substring(("saf53:"+sys+":").length());
-        // Android aliases /data/user/0 and /data/data. Resolve the trusted root once.
+        String uri=id.substring(("saf53:"+sys+":").length()),ownerUri=owner.substring(("saf53:"+sys+":").length());
         File files=c.getFilesDir().getCanonicalFile();
-        // Real engine data lives in a stable, readable directory independent of the URI.
-        // Translation and global control profiles still use the established private
-        // engine contracts; their verified external copies are maintained below.
         if(sys.equals("vn")||sys.equals("rpgm")){
-            String digest=key(sys+"\n"+(sys.equals("vn")?id:uri));
+            String digest=key(sys+"\n"+(sys.equals("vn")?owner:ownerUri));
             legacyPrivate.put("pc",new File(files,sys+"-data/"+digest));
             roots.put("pc",child(directory(home,"Saves"),sys.equals("vn")?"RenPy":"RPG Maker"));
-            roots.put("text",new File(files,"translation-data/"+sys+"/"+key(sys+"\n"+uri)));
-            controls.add(key(uri));
+            roots.put("text",new File(files,"translation-data/"+sys+"/"+key(sys+"\n"+ownerUri)));
+            controls.add(key(ownerUri));
             for(String name:new String[]{"Visual Novel","RPG Maker XP","RPG Maker VX","RPG Maker VX Ace","RPG Maker"})
-                controls.add(UUID.nameUUIDFromBytes((name+"\n"+uri).getBytes(UTF_8)).toString());
+                controls.add(UUID.nameUUIDFromBytes((name+"\n"+ownerUri).getBytes(UTF_8)).toString());
         }else if(ScanRules.isCartridgeSystem(sys)){
             legacyPrivate.put("cart",new File(files,"cartridges/"+sys+"/"+sha));
             roots.put("cart",child(directory(home,"Saves"),"Retro"));
@@ -126,6 +142,10 @@ final class GameVault106 {
         }
         roots.put("profiles",new File(files,"control-profiles"));
 
+    }
+    private static boolean validPersistent(String value,String system){
+        return value!=null&&value.length()>=8&&value.length()<=256&&
+            (value.startsWith("saf53:"+system+":content://")||value.matches("forja-[A-Za-z0-9-]+"));
     }
     String bucket(String scope,String rel){
         if(scope.equals("profiles"))return "Confs";
@@ -272,7 +292,7 @@ final class GameVault106 {
         for(String segment:rel.split("/"))if(segment.startsWith(".forja-")||segment.startsWith(".restore-"))return false;
         return true;
     }
-    boolean alias(String identity){return aliases.contains(identity);}
+    boolean alias(String identity){return aliases.contains(identity)||owner.equals(identity)||persistentId.equals(identity);}
     private String profileKey(String system,String gameId){
         String uri=gameId.substring(("saf53:"+sys+":").length());
         String key=system.equals("RPG Maker MV")||system.equals("RPG Maker MZ")?key(uri):

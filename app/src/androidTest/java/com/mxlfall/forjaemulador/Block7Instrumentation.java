@@ -54,6 +54,15 @@ public final class Block7Instrumentation extends Instrumentation {
             check(vault.home.equals(renamed.home),"Display title cannot relocate existing game data");
             GameVault106 other=new GameVault106(context,console,"n64",gameId,GameTree106.key("modified"),"Jogo Teste",()->false);
             check(!vault.home.equals(other.home),"Same name different versions have independent folders");
+            String persistentId="forja-"+UUID.randomUUID(),vnId="saf53:vn:content://test/persistent";
+            String first=GameTree106.key("first"),second=GameTree106.key("second");
+            GameVault106 original=new GameVault106(context,console,"vn",vnId,first,"Persistente",persistentId,true,()->false);
+            GameVault106 updated=new GameVault106(context,console,"vn",vnId,second,"Persistente",persistentId,true,()->false);
+            check(original.home.equals(updated.home)&&updated.sha.equals(first)&&updated.currentSha.equals(second),"Persistent VN identity survives content update");
+            String movedId="saf53:vn:content://test/moved";
+            GameVault106 moved=new GameVault106(context,console,"vn",movedId,second,"Persistente",persistentId,true,()->false);
+            check(moved.home.equals(original.home)&&moved.owner.equals(original.owner)&&moved.alias(vnId),"Persistent VN identity survives URI change");
+            rejects(()->new GameVault106(context,console,"vn",vnId,second,"Persistente","forja-outro",true,()->false),"Different persistent identity must not claim the same vault");
             check(!ScanRules.isHidden(".Forja")&&!ScanRules.isHidden(".FORJA")&&ScanRules.isHidden(".cache"),"General scan includes hidden Forja root only");
             for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
                 String id="saf53:"+sys+":content://test/"+UUID.randomUUID();

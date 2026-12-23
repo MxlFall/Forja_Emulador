@@ -31,7 +31,7 @@ function dlg10(title,html,actions){modal={type:'v4html',title,html,actions};call
 `;
 
 const projection=source.slice(source.indexOf('// BEGIN VN launcher control defaults'),source.indexOf('// END VN launcher mapping projection'));
-vm.runInContext(setup+source.slice(payloadStart,payloadEnd)+projection+source.slice(start,end),ctx);
+vm.runInContext(source.slice(source.indexOf('// BEGIN persistent identity 117'),source.indexOf('// END persistent identity 117'))+setup+source.slice(payloadStart,payloadEnd)+projection+source.slice(start,end),ctx);
 const run=code=>vm.runInContext(code,ctx);
 run('startGame()');
 let launch=calls.find(x=>x[0]==='launch');

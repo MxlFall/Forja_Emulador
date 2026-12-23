@@ -18,7 +18,7 @@ for(const mode of modes){
     bottom:()=>'<button>Arquivos</button>',esc:s=>s,layoutTx14:false,
     page:'home',modal:null,editGame10:null,rootMigrationBusy109:false,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,nativeDataRequest55:'',extractRequest61:'',copyRequest62:'',recoverRequest65:'',storageRequest89:'',generalBusy78:false,generalRequest67:'',safeName21:s=>s,save:()=>{},toast:()=>{},render:()=>{},progress106:()=>{},ready106:new Set(),sync106:()=>{},act:()=>{},setTimeout:fn=>{timers.push(fn);return fn},clearTimeout:()=>{}
   });
-  vm.runInContext(source.slice(source.indexOf("  let scanRequest53="),source.indexOf('  const beforeRenderNative57=')),ctx);
+  vm.runInContext(source.slice(source.indexOf('// BEGIN persistent identity 117'),source.indexOf('// END persistent identity 117'))+source.slice(source.indexOf("  let scanRequest53="),source.indexOf('  const beforeRenderNative57=')),ctx);
   vm.runInContext("startNativeScan53('"+mode+"')",ctx);
   const first=requests.at(-1).request,old=ids.map(id=>getGroup(id,1));
   ctx.window.ForjaScanBatch108(first,old);
@@ -60,7 +60,7 @@ for(const mode of modes){
   console.log(mode+' • VN/RPG Maker/NES/SNES/N64/GB/GBC/GBA/PS1: nova leitura, nove novas entradas, nomes personalizados e duplicatas corretos');
 }
 {
-  const plan=vm.runInNewContext(source.slice(source.indexOf('// BEGIN native library reconciliation'),source.indexOf('// END native library reconciliation'))+';planNativeLibrary54');
+  const plan=vm.runInNewContext(source.slice(source.indexOf('// BEGIN persistent identity 117'),source.indexOf('// END persistent identity 117'))+source.slice(source.indexOf('// BEGIN native library reconciliation'),source.indexOf('// END native library reconciliation'))+';planNativeLibrary54');
   const batch=Array.from({length:4096},(_,i)=>{
     const uri='content://test/volume2/'+i;
     return {system:ids[i%ids.length],id:'g'+i,sourceUri53:uri,entryUri53:uri,sha106:i.toString(16).padStart(64,'0'),name:'Jogo '+i,metadataOrigin:'Catálogo ROM'};

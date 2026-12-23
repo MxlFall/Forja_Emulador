@@ -115,7 +115,9 @@ console.log('Aviso: validação estática não substitui comparação visual And
 const syncStart=source.indexOf('// BEGIN native library reconciliation');
 const syncEnd=source.indexOf('// END native library reconciliation',syncStart);
 assert.ok(syncStart>=0 && syncEnd>syncStart);
-const planSync=vm.runInNewContext(source.slice(syncStart,syncEnd)+';planNativeLibrary54');
+const identityStart=source.indexOf('// BEGIN persistent identity 117'),identityEnd=source.indexOf('// END persistent identity 117',identityStart);
+assert.ok(identityStart>=0&&identityEnd>identityStart);
+const planSync=vm.runInNewContext(source.slice(identityStart,identityEnd)+source.slice(syncStart,syncEnd)+';planNativeLibrary54');
 const old={id:'old',system:'n64',entryUri53:'uri:a',sourceUri53:'uri:a',name:'Personalizado',favorite:true,last:123,cover:'capa',size:1,fileCount:1,evidence:[]};
 const changed={...old,id:'new-id',name:'Original',size:2,filename:'a.z64'};
 const fresh={...changed,id:'fresh',entryUri53:'uri:b',sourceUri53:'uri:b'};
@@ -205,7 +207,7 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
     generalBusy78:false,generalRequest67:'',safeName21:s=>s,save:()=>saved++,toast:()=>{},render:()=>{},
     setTimeout:fn=>{timers.push(fn);return fn},clearTimeout:fn=>{const i=timers.indexOf(fn);if(i>=0)timers.splice(i,1)}
   });
-  vm.runInContext(source.slice(source.indexOf("  let scanRequest53="),source.indexOf('  const beforeRenderNative57=')),ctx);
+  vm.runInContext(source.slice(identityStart,identityEnd)+source.slice(source.indexOf("  let scanRequest53="),source.indexOf('  const beforeRenderNative57=')),ctx);
   const schedule=()=>vm.runInContext('scheduleAuto57()',ctx);
   schedule();assert.equal(timers.length,0,'A descoberta não deve iniciar sem solicitação');
   ctx.prefs.automaticDiscovery57=true;
@@ -688,7 +690,8 @@ console.log('Cópias públicas: ações somente para registro de propriedade vá
 
 const vnStart102=source.indexOf('// BEGIN VN native launch request'),vnEnd102=source.indexOf('// END VN native launch request',vnStart102);
 assert.ok(vnStart102>=0&&vnEnd102>vnStart102);
-const vnPayload102=vm.runInNewContext(source.slice(vnStart102,vnEnd102)+';vnPayload102');
+const ensurePersistent106=vm.runInNewContext(source.slice(identityStart,identityEnd)+';ensurePersistent106');
+const vnPayload102=vm.runInNewContext(source.slice(vnStart102,vnEnd102)+';vnPayload102',{ensurePersistent106});
 const vnGame102={id:'saf53:vn:content://game',system:'vn',sourceUri53:'content://game'};
 assert.equal(vnPayload102(vnGame102,'Ren’Py 7').engine,'7');
 assert.equal(vnPayload102(vnGame102,'Ren’Py 8').engine,'8');
@@ -704,8 +707,8 @@ assert.ok(vnPayload102({...vnArchive103,size:11},'Ren’Py 7').error);
 assert.ok(vnPayload102({...vnArchive103,extractedUri64:'wrong'},'Ren’Py 7').error);
 console.log('VN launch request validated');
 
-const rpgPayloadTr109=vm.runInNewContext(source.slice(source.indexOf("function rpgPayload113("),source.indexOf("// END RPG Maker native launch request"))+";rpgPayload113",{vnPayload102});
-const trRequest=vm.runInNewContext(source.slice(source.indexOf("function translationRequest("),source.indexOf("if(window.ForjaFolders&&typeof window.ForjaFolders.translation117"))+";translationRequest",{vnPayload102,rpgPayload113:rpgPayloadTr109,preferredVnEngine:preferred});
+const rpgPayloadTr109=vm.runInNewContext(source.slice(source.indexOf("function rpgPayload113("),source.indexOf("// END RPG Maker native launch request"))+";rpgPayload113",{vnPayload102,ensurePersistent106});
+const trRequest=vm.runInNewContext(source.slice(source.indexOf("function translationRequest("),source.indexOf("if(window.ForjaFolders&&typeof window.ForjaFolders.translation117"))+";translationRequest",{vnPayload102,rpgPayload113:rpgPayloadTr109,preferredVnEngine:preferred,ensurePersistent106});
 const noExtraction={...vnGame102,archiveMember60:'game/script.rpy'};
 assert.equal(trRequest(noExtraction,'extract',{}).extract,true);
 for(const action of ['export','toggle','import','manage','missing','offline','prompt']){
@@ -719,7 +722,7 @@ for(const [system,consoleName] of [['vn','Visual Novel'],['rpgm','RPG Maker']]){
   for(const action of ['extract','toggle','import','manage','offline']){
     const request=trRequest(game,action,{});
     assert.equal(request.brand,'PC');assert.equal(request.console,consoleName);
-    assert.equal(request.sha106,game.sha106);assert.equal(request.gameId,game.id);
+    assert.equal(request.sha106,game.sha106);assert.equal(request.gameId,game.id);assert.ok(request.persistentId106);
   }
   const incomplete=trRequest({...game,sha106:undefined},'manage',{});
   assert.equal(incomplete.sha106,undefined);assert.equal(incomplete.console,consoleName);

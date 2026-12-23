@@ -193,6 +193,7 @@ public final class VnLaunchSourceTest {
             check(new File(working,"script.rpy").isFile()&&!new File(working,"renpy").exists(),"only game content");
             VnLaunchSource.Plan runtime=VnLaunchSource.working(a,working);
             check(runtime.engine.equals(a.engine)&&runtime.saves.equals(a.saves)&&runtime.slots.equals(a.slots),"workspace keeps engine and data");
+            check(runtime.identity.equals(a.identity),"workspace keeps persistent identity");
             check(runtime.game.equals(working)&&runtime.originalGame.equals(game)
                 &&new File(runtime.originalGame.getParentFile(),"saves/1.save").isFile()
                 &&!new File(working.getParentFile(),"saves").exists(),"original saves outside the copied game directory");
