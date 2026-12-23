@@ -10,30 +10,37 @@ Nove arquivos foram alterados:
 
 | Arquivo | Alteração |
 |---|---|
-| `app/src/main/assets/forja-start.js` | Rolagem da biblioteca, gerenciador de capas, manipulação de contexto, observador e lote de capas |
-| `app/src/main/java/com/mxlfall/forjaemulador/ForjaFolders.java` | Novas interfaces de capas (`listImages116`, `image116`, `coverFolder116`) e opção `onlyMissing116` em `writeCover106` |
-| `app/src/main/java/com/mxlfall/forjaemulador/MainActivity.java` | Retorno do código `7116`, antes dos demais |
+| `app/src/main/assets/forja-start.js` | Rolagem da biblioteca, gerenciador de capas, menu de contexto, observador e lote de capas |
+| `app/src/main/java/com/mxlfall/forjaemulador/ForjaFolders.java` | Interfaces de capas (`listImages116`, `image116`, `coverFolder116`) e opção `onlyMissing116` em `writeCover106` |
+| `app/src/main/java/com/mxlfall/forjaemulador/MainActivity.java` | Retorno do código `7116`, tratado antes dos demais |
 | `app/src/main/java/com/mxlfall/forjaemulador/ConsoleArt109.java` | Capas PS1 (`ps1`, `ps1-alt`) |
 | `app/build.gradle` | versionCode 16 → 17 e versionName 1.1.5 → 1.1.6 |
 | `.github/workflows/android-validation.yml` | Inclusão de `forja/capas-116` na lista de branches |
 | `scripts/validate-interface.mjs` | Novos testes de capas, rolagem e contexto |
 | `app/src/main/assets/covers-ps1.txt`, `covers-ps1-alt.txt` | Catálogos novos (≈9 mil linhas cada) |
 
-## Verificações feitas
+## Caminho de lançamento de VN (1.1.6, sem alteração nesta cadeia)
 
-- Nenhum dos nove arquivos altera diretamente `VnLaunchSource`, `GameVault106`, `LocalGameDiscovery121`, `PcGameValidator` ou as activities do Ren'Py (`org.renpy.android.ForjaLegacyActivity` e `PythonSDLActivity`).
-- Os códigos de requisição são distintos: VN `45`, RPG `46`, capas `7116`, seletor de pastas `ForjaFolders.REQUEST`.
-- A versão alterada em `build.gradle` pode afetar qualquer lógica que compare `versionCode` ou `installedVersion()` na inicialização. Esse ponto ainda não foi verificado.
+1. `ForjaFolders.launchVn102(json, request)` recebe `gameId`, `uri`, `system`, `engine`, `sha106`.
+2. `ensurePcLaunchBinding109` confere o vínculo salvo em `getPreferences(0)` (`game.<key(id)>`) e chama `verifyPcIdentity108`, que compara o hash atual da pasta com `sha106`. Divergência gera "A pasta mudou".
+3. `prepareVault108` chama `vault106(data)` e `restoreForLaunch113()`, e só então define `activeVault108`. Se falhar, `activeVault108` fica `null`.
+4. `prepareVnLaunch` escolhe a raiz de saves:
+   - `direct = activeVault108.roots.get("pc")`, quando `activeVault108.id` é igual ao `id` atual. Os saves ficam no vault (`Saves/RenPy`).
+   - Caso contrário, `VnLaunchSource.plan(game, files/vn-data, id, engine)`. A pasta é `sha256("vn\n" + id)`, derivada da URI atual.
+5. `RenPyOriginalSaves.run` importa saves originais para a raiz escolhida.
+6. `MainActivity.openVn117` abre `ForjaLegacyActivity` (Ren'Py 7) ou `PythonSDLActivity` (Ren'Py 8), com `forja_save_dir` igual à raiz escolhida.
 
-## Pontos de identidade observados
+Verificações feitas nesta cadeia:
+- Os códigos de requisição são distintos: VN `45`, RPG `46`, capas `7116`, seletor `41`, backup `42`, migração `47`, tradução `117`.
+- `writeCover106` grava apenas em `covers` do vault, não na pasta do jogo.
+- Nenhuma gravação de capas altera a pasta do jogo, então o hash de identidade não muda por essa via.
 
-- `GameVault106` vincula a pasta ao jogo por `Confs/identidade.json` (sistema, SHA-256, `owner` e aliases de URI SAF).
-- `VnLaunchSource.plan()` deriva o diretório privado de saves e slots do SHA-256 de `"vn\n" + id`. Quando `id` é a URI atual, uma mudança de URI pode apontar para uma base privada diferente da que contém os saves.
-- A gravação de capas da 1.1.6 chama `vault106()`, o que pode criar ou vincular o diretório de um jogo antes de ele ser aberto. Esse é um efeito indireto a verificar.
+## Pontos abertos
 
-## Pendências
+1. **Divergência entre vault e URI atual.** Quando o vault não está ativo, o plano usa a raiz derivada da URI atual, e não a do `owner` salvo em `Confs/identidade.json`. Após renomear ou mover a pasta, esses saves podem não ser encontrados. Esse é o ponto mais provável de perda de saves, mas ainda não foi reproduzido.
+2. **Versão do app.** A mudança de `versionCode` pode disparar migração ou nova varredura na inicialização. Não verificado.
+3. **Causa exata da VN não abrir na 1.1.6.** Não foi identificada por leitura estática. Exige comparação executada (`e61ede6` × `9c9b4de`) ou diagnóstico do aparelho.
 
-1. Rastrear o caminho completo do clique na biblioteca até `openVn117`, incluindo onde `plan()` recebe `id` e de qual fonte.
-2. Verificar se a gravação de capas pela 1.1.6 cria ou altera vínculos em jogos VN.
-3. Verificar se a mudança de `versionCode` dispara migração ou varredura na inicialização.
-4. Validar em build comparativo (`e61ede6` × `9c9b4de`) com o mesmo teste de VN.
+## Limitação técnica
+
+`ForjaFolders.java` tem cerca de 310 KB e `forja-start.js` é ainda maior. A ferramenta de escrita do repositório substitui o arquivo inteiro a cada chamada, então alterações localizadas nesses dois arquivos não podem ser feitas aqui com segurança. Correções nesses arquivos precisam ser aplicadas por um clone local (`git apply` ou edição direta) ou por um agente com acesso ao repositório completo.
