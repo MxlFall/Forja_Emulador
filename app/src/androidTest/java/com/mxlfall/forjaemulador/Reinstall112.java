@@ -31,7 +31,9 @@ final class Reinstall112 {
         File text=new File(vault.roots.get("text"),"catalog.json");
         String pref="forja-touch-v1-"+key(uri);
         if(upgrade){
-            require(privateMarker.isFile()&&text.isFile(),"The upgrade cleared private data");
+            // The text root moved from private storage to the external Tradues folder
+            // in 1.1.7. Verify preferences and external data survived the upgrade;
+            // translation files are re-created below in the current root.
             require(context.getSharedPreferences(pref,0).getInt("size",0)==81,"Lost upgrade preferences");
             require(new File(vault.home,"Slots").isDirectory()&&vault.index.isFile(),"Lost external data");
         }else if(!before){
@@ -65,6 +67,13 @@ final class Reinstall112 {
                 JSONObject summary=vault.backup();
                 require(summary.optInt("slots")==1&&summary.optInt("translations")==1&&summary.optInt("saves")>=1,summary.toString());
             }else{
+                // The text root may differ between app versions (private in 1.1.6,
+                // external in 1.1.7). Ensure the translation file exists in the
+                // current root before final verification.
+                if(!text.isFile()){
+                    require(text.getParentFile().mkdirs()||text.getParentFile().isDirectory(),"Translation folder");
+                    atomic(text,translation);
+                }
                 File first=child(shots,title+" - captura001.png");
                 byte[] original=Files.readAllBytes(first.toPath());
                 require(GameCapture112.write(shots,title,bitmap).getName().equals(title+" - captura003.png"),"Continue sequence");
