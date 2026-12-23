@@ -258,7 +258,7 @@ def stage_classic_java(out):
     src=(JAVA/"RpgLabLaunch.java").read_text(encoding="utf-8")
     src=cut(src,'            // The translation implementation','        }\n        JSONObject config=')
     src=replace(src,'        }\n        JSONObject config=', '''            if(!fixture){
-                File dir=com.mxlfall.forjaemulador.ForjaTranslations.directory(c,"rpgm",g.uri);
+                String translationIdentity=i.getStringExtra("forja_identity_uri");if(translationIdentity==null||translationIdentity.isEmpty())translationIdentity=g.uri;File dir=com.mxlfall.forjaemulador.ForjaTranslations.directory(c,"rpgm",translationIdentity);
                 File raw=com.mxlfall.forjaemulador.ForjaTranslations.file(dir,"rgss-catalog.hex");
                 File patch=new File(session,"translation.hex");
                 File request=com.mxlfall.forjaemulador.ForjaTranslations.file(dir,"extract-request");
@@ -420,7 +420,7 @@ def stage(out,rgss):
     src=replace(src,'            android.util.Log.e("ForjaModern","Falha ao iniciar MV/MZ",e);','            com.mxlfall.forjaemulador.ForjaDiagnostics116.failure(this,"rpgm",e);\n            android.util.Log.e("ForjaModern","Falha ao iniciar MV/MZ",e);')
     src=replace(src,'                    Toast.makeText(RpgModernActivity.this,"O motor WebView encerrou a execução.",Toast.LENGTH_LONG).show();','                    recordDiagnostic("WebView encerrado; crash="+detail.didCrash());\n                    Toast.makeText(RpgModernActivity.this,"O motor WebView encerrou a execução.",Toast.LENGTH_LONG).show();')
     src=replace(src,'drawerItem("Diagnóstico RPG Maker",android.R.drawable.ic_menu_info_details,()->{closeDrawer();showDiagnostic();});','drawerItem("Copiar diagnóstico",android.R.drawable.ic_menu_info_details,()->{closeDrawer();com.mxlfall.forjaemulador.ForjaDiagnostics116.show(this,"rpgm");});')
-    src=replace(src,'File translationDir=ForjaFolders.dir(ForjaFolders.dir(home,"Confs"),"Traducao");','File translationDir=com.mxlfall.forjaemulador.ForjaTranslations.directory(this,"rpgm",source);')
+    src=replace(src,'File translationDir=ForjaFolders.dir(ForjaFolders.dir(home,"Confs"),"Traducao");','String translationIdentity=getIntent().getStringExtra("forja_identity_uri");if(translationIdentity==null||translationIdentity.isEmpty())translationIdentity=source;File translationDir=com.mxlfall.forjaemulador.ForjaTranslations.directory(this,"rpgm",translationIdentity);')
     src=replace(src,'import java.io.*;','import java.io.*;\nimport com.mxlfall.forjaemulador.ForjaTranslations;')
     # Preserve original data-only MV/MZ translation response.
     src=replace(src,'ForjaFolders.captureRoot(ForjaFolders.root())','ForjaFolders.capture(this)')

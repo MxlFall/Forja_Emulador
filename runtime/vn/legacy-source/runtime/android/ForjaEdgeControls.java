@@ -63,7 +63,8 @@ public final class ForjaEdgeControls extends RelativeLayout {
     public ForjaEdgeControls(Activity activity,File commands,String images,boolean show){
         super(activity);host=activity;bridge=commands;artwork=images==null||images.isEmpty()?null:new File(images);
         visible=show;setClipChildren(false);setClipToPadding(false);
-        String identity=host.getIntent().getStringExtra("forja_source_uri");
+        String identity=host.getIntent().getStringExtra("forja_identity_uri");
+        if(identity==null||identity.isEmpty())identity=host.getIntent().getStringExtra("forja_source_uri");
         if(identity==null||identity.isEmpty()){
             String save=host.getIntent().getStringExtra("forja_save_dir");
             File folder=save==null?commands:new File(save);

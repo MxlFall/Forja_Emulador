@@ -11,7 +11,7 @@ const ctx=vm.createContext({games:records,selected:null,modal:null,scanRequest53
     inspectLibraryData109:(json,include,request)=>calls.push({stage:'data',system:JSON.parse(json).system,include,request})
   }},backupBusy78:()=>false,gameSession24:()=>false,render:()=>{},dlg10:(title,body,buttons)=>{ctx.modal={title,body,buttons}},toast:()=>{},note10:s=>s,
   previousSave59:()=>{},armScan107:()=>{},clearScanTimer107:()=>{},scheduleSync108:()=>{},payload106:g=>g,scanCandidate53:g=>[g],setTimeout:fn=>timers.push(fn)});
-vm.runInContext(source.slice(source.indexOf('  // BEGIN native library reconciliation'),source.indexOf('  // END native library reconciliation')),ctx);
+vm.runInContext(source.slice(source.indexOf('// BEGIN persistent identity 117'),source.indexOf('// END persistent identity 117'))+source.slice(source.indexOf('  // BEGIN native library reconciliation'),source.indexOf('  // END native library reconciliation')),ctx);
 vm.runInContext(source.slice(source.indexOf('  // BEGIN explicit library refresh 109'),source.indexOf('  // END explicit library refresh 109')),ctx);
 vm.runInContext('startLibrary109()',ctx);
 assert.equal(ctx.scanMode121,'library109');

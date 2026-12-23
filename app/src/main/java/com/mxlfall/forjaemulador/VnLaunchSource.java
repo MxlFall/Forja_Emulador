@@ -13,16 +13,16 @@ final class VnLaunchSource {
     private static final Pattern ASSIGN=Pattern.compile("(?m)^\\s*(?:version|version_only|renpy_version)\\s*(?::\\s*str\\s*)?=\\s*[uU]?[\\\"'](?:Ren['’]Py\\s+)?([678]\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?)(?:\\+(?:unofficial|nightly))?[\\\"']\\s*(?:#.*)?$");
     static final class Plan {
         final File game, saves, slots, workspace, originalGame;
-        final String version, engine;
+        final String version, engine, identity;
         Plan(File game,File saves,File slots,String version,String engine){
-            this(game,saves,slots,version,engine,null,game);
+            this(game,saves,slots,version,engine,null,game,"");
         }
-        private Plan(File game,File saves,File slots,String version,String engine,File workspace,File originalGame){
+        private Plan(File game,File saves,File slots,String version,String engine,File workspace,File originalGame,String identity){
             this.originalGame=originalGame;
-            this.game=game;this.saves=saves;this.slots=slots;this.version=version;this.engine=engine;this.workspace=workspace;
+            this.game=game;this.saves=saves;this.slots=slots;this.version=version;this.engine=engine;this.workspace=workspace;this.identity=identity;
         }
     }
-    static Plan working(Plan original,File game){return new Plan(game,original.saves,original.slots,original.version,original.engine,game.getParentFile(),original.originalGame);}
+    static Plan working(Plan original,File game){return new Plan(game,original.saves,original.slots,original.version,original.engine,game.getParentFile(),original.originalGame,original.identity);}
     static File within(File base,String relative)throws IOException{
         if(relative==null||relative.isEmpty()||relative.length()>4096||relative.indexOf('\\')>=0||relative.indexOf(0)>=0)throw new IOException("Caminho inválido");
         File root=base.getCanonicalFile(), current=root;
@@ -144,6 +144,6 @@ final class VnLaunchSource {
         String version=detect(game);
         String engine="auto".equals(choice)?(version.startsWith("7.")?"7":"8"):choice;
         File home=within(dataHome,"RenPy"+engine);
-        return new Plan(game,within(home,"Saves"),within(home,"Slots"),version,engine);
+        return new Plan(game,within(home,"Saves"),within(home,"Slots"),version,engine,null,game,id);
     }
 }
