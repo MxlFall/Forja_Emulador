@@ -1546,10 +1546,16 @@ public final class ForjaFolders {
             String owner=binding.optString("owner","");
             if(!owner.startsWith("saf53:"+system+":content://")||owner.length()>8192)continue;
             boolean confirmed=persistent.equals(binding.optString("persistentId",""));
+            String currentId=data.getString("gameId");
             if(!binding.has("persistentId")){
-                confirmed=persistent.equals(owner);
+                // Legacy vault (pre-1.1.7): confirm by location match so the
+                // persistent ID can be migrated instead of creating a duplicate.
+                confirmed=persistent.equals(owner)||currentId.equals(owner);
                 JSONObject aliases=binding.optJSONObject("aliases");
-                if(aliases!=null)for(Iterator<String> it=aliases.keys();it.hasNext();)if(persistent.equals(aliases.getString(it.next())))confirmed=true;
+                if(aliases!=null)for(Iterator<String> it=aliases.keys();it.hasNext();){
+                    String alias=aliases.getString(it.next());
+                    if(persistent.equals(alias)||currentId.equals(alias))confirmed=true;
+                }
             }
             if(confirmed)return owner;
         }
@@ -1634,8 +1640,11 @@ public final class ForjaFolders {
                 Object raw=data.opt(keys[i]);
                 if(!(raw instanceof String))continue;
                 String value=((String)raw).trim();
-                if(value.length()>0&&value.length()<=256&&value.indexOf('\ufffd')<0&&value.chars().noneMatch(Character::isISOControl))
+                if(value.length()>0&&value.length()<=256&&value.indexOf('\ufffd')<0&&value.chars().noneMatch(Character::isISOControl)){
+                    String lower=value.toLowerCase(java.util.Locale.ROOT);
+                    if(i==0&&(lower.equals("version")||lower.equals("game")||lower.equals("windows")||lower.equals("pc")))continue;
                     values[i]=value;
+                }
             }
         }catch(Exception unavailable){ /* Metadata is optional. */ }
         return values;
@@ -1685,9 +1694,12 @@ public final class ForjaFolders {
             JSONObject aliases=binding.optJSONObject("aliases");
             if(aliases!=null&&aliases.has(key(id)))sameLocation=true;
             if(!requested.isEmpty()&&binding.has("persistentId")&&!requested.equals(persistent)&&(sameContent||sameLocation))throw new IOException("Identidade ambígua");
+            // Legacy vault without persistentId: confirm by location even when
+            // content hash changed, so the scan migrates instead of duplicating.
+            boolean legacyLocation=!requested.isEmpty()&&!binding.has("persistentId")&&sameLocation;
             boolean legacyConfirmation=!requested.isEmpty()&&!binding.has("persistentId")&&sameLocation&&sameContent;
             boolean confirmedLocation=binding.has("persistentId")&&sameLocation;
-            if(sameContent&&(requested.isEmpty()||!binding.has("persistentId")||sameRequested)||sameRequested||legacyConfirmation||confirmedLocation){
+            if(sameContent&&(requested.isEmpty()||!binding.has("persistentId")||sameRequested)||sameRequested||legacyLocation||legacyConfirmation||confirmedLocation){
                 if(!found.isEmpty()&&!found.equals(requested.isEmpty()?persistent:requested))throw new IOException("Identidade ambígua");
                 found=requested.isEmpty()?persistent:requested;
             }

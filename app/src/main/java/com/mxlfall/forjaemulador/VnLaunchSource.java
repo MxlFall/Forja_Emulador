@@ -79,6 +79,12 @@ final class VnLaunchSource {
         }
         return detected;
     }
+    // Generic field/subfolder names must never be accepted as a game title.
+    private static boolean genericTitle(String value){
+        if(value==null)return true;
+        String v=value.trim().toLowerCase(Locale.ROOT);
+        return v.isEmpty()||v.equals("version")||v.equals("game")||v.equals("windows")||v.equals("pc")||v.equals("ren'py")||v.equals("renpy");
+    }
     // Only literal game metadata; never evaluate Ren'Py expressions or deserialize RPYC.
     static String[] metadata(File game)throws IOException{
         String[] values={"",""};
@@ -128,7 +134,9 @@ final class VnLaunchSource {
                 }
             }
         }
-        for(int i=0;i<values.length;i++)if(ambiguous[i])values[i]="";
+        for(int i=0;i<values.length;i++){
+            if(ambiguous[i]||genericTitle(values[i]))values[i]="";
+        }
         return values;
     }
     private static String hex(byte[] bytes){StringBuilder out=new StringBuilder();for(byte b:bytes)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();}

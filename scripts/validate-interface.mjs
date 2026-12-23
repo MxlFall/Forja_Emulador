@@ -400,7 +400,7 @@ assert.equal(vnZip120(['game/script.rpy','game/options.rpy']).length,0);
 assert.equal(vnZip120(['game/data.rpa']).length,0);
 const scanStart120=source.indexOf('  function scanCandidate53('),scanEnd120=source.indexOf('  window.ForjaScanFinalChunk108=',scanStart120);
 assert.ok(scanStart120>=0&&scanEnd120>scanStart120);
-const scan120=vm.runInNewContext(source.slice(identifyStart60,identifyEnd60)+source.slice(evidenceStart60,evidenceEnd60)+source.slice(zipStart60,zipEnd60)+source.slice(scanStart120,scanEnd120)+';scanCandidate53',{systems:[{id:'vn',ext:[]}]});
+const scan120=vm.runInNewContext(source.slice(identityStart,identityEnd)+source.slice(identifyStart60,identifyEnd60)+source.slice(evidenceStart60,evidenceEnd60)+source.slice(zipStart60,zipEnd60)+source.slice(scanStart120,scanEnd120)+';scanCandidate53',{systems:[{id:'vn',ext:[]}]});
 const local120=scan120({system:'vn',dir:true,uri:'content://game',name:'VN',files:vnFiles120(['script.rpy','options.rpy','screens.rpy']).map(f=>({...f,uri:'content://game/'+f.path}))});
 assert.equal(local120.length,1);assert.equal(local120[0].entry,'script.rpy');assert.equal(local120[0].sourceUri53,'content://game');
 const native120={system:'vn',dir:true,uri:'content://game',name:'VN',nativeValidated121:true,files:[{name:'script.rpy',path:'script.rpy',uri:'content://game/script.rpy',size:50}]};
@@ -409,7 +409,7 @@ console.log('ZIP e pastas: reconhecimento RenPy sem exigir a pasta renpy, entrad
 
 const extractStart61=source.indexOf('// BEGIN extract result binding'),extractEnd61=source.indexOf('// END extract result binding',extractStart61);
 assert.ok(extractStart61>=0&&extractEnd61>extractStart61);
-const bind61=vm.runInNewContext(source.slice(extractStart61,extractEnd61)+';bindExtract61');
+const bind61=vm.runInNewContext(source.slice(identityStart,identityEnd)+source.slice(extractStart61,extractEnd61)+';bindExtract61');
 const game61=found60[0],expected61={id:game61.id,uri:game61.sourceUri53,member:game61.archiveMember60};
 const result61={root:'game-12345678-1234-1234-1234-123456789abc',member:expected61.member,bytes:42,files:1};
 assert.equal(bind61(game61,{...expected61,id:'other'},result61),false);
@@ -913,7 +913,7 @@ console.log('VN legacy runtime performance settings persistence validated');
 }
 
 {
-  const runtime=vm.runInNewContext(source.slice(source.indexOf('// BEGIN VN runtime metadata 109'),source.indexOf('// END VN runtime metadata 109'))+';vnMetadata109');
+  const runtime=vm.runInNewContext(source.slice(identityStart,identityEnd)+source.slice(source.indexOf('// BEGIN VN runtime metadata 109'),source.indexOf('// END VN runtime metadata 109'))+';vnMetadata109');
   const sha='a'.repeat(64),g={system:'vn',name:'Pasta',version:'',sha106:sha};
   assert.equal(runtime(g,'b'.repeat(64),'Título errado','7'),false);
   assert.equal(runtime(g,sha,'Título interno','2.3'),true);

@@ -79,7 +79,11 @@ final class GameVault106 {
             boolean sameLocation=sameSystem&&id.equals(boundOwner);
             JSONObject oldAliases=b.optJSONObject("aliases");
             if(sameSystem&&oldAliases!=null&&oldAliases.has(key(id)))sameLocation=true;
-            if(sameSystem&&(sameContent||change&&samePersistent)){
+            // Legacy vaults (pre-1.1.7) have no persistentId. Match them by
+            // location or content and migrate in place instead of creating a
+            // duplicate folder when the content hash changes after an update.
+            boolean legacyVault=sameSystem&&!b.has("persistentId")&&(sameLocation||sameContent);
+            if(sameSystem&&(sameContent||change&&samePersistent||legacyVault&&explicit)){
                 if(sameContent&&explicit&&b.has("persistentId")&&!boundPersistent.equals(this.persistentId))throw new IOException("Identidade ambígua");
                 if(match!=null&&!match.equals(f))throw new IOException("Identidade ambígua");
                 match=f;sha=boundSha;

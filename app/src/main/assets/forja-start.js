@@ -1833,6 +1833,12 @@ const priorAct50=act;act=function(a){if(['mapping:Multiplayer','mapping:Vínculo
     if(typeof games!=='undefined'&&games.includes(g)&&typeof save==='function')save();
     return g.persistentId106;
   }
+  // Generic field/subfolder names are never accepted as a game title (1.1.8).
+  function validTitle118(value){
+    if(typeof value!=='string')return false;
+    const v=value.trim().toLowerCase();
+    return v.length>0&&v.length<=256&&!['version','game','windows','pc','ren\'py','renpy'].includes(v);
+  }
 // END persistent identity 117
 // Android: the original file manager browses a real authorized SAF tree.
 if(typeof window.ForjaFolders!=='undefined'){
@@ -2128,9 +2134,9 @@ if(typeof window.ForjaFolders!=='undefined'){
       size:group.bytes106??(group.incomplete106||group.nativeValidated121&&group.dir?null:group.dir&&uri===group.uri?files.reduce((n,f)=>n+(Number(f.size)||0),0):Number(entry.size)||0),fileCount:group.count106??(group.nativeValidated121&&group.dir?null:group.dir&&uri===group.uri?files.length:1),evidence,storage28:'reference'});
     if(group.nativeValidated121===true&&['vn','rpgm'].includes(sys.id)){
       if(!group.dir||!files[0]?.uri)return [];
-      const record=build(files[0],group.nativeTitle122||group.name,group.uri,group.nativeEngine121||'', ['Validador original do Forja']);
+      const record=build(files[0],validTitle118(group.nativeTitle122)?group.nativeTitle122:group.name,group.uri,group.nativeEngine121||'', ['Validador original do Forja']);
       record.version=group.nativeVersion122||'';
-      record.metadataOrigin=group.nativeTitle122?'Metadados internos':'Nome do arquivo/pasta (alternativo)';
+      record.metadataOrigin=validTitle118(group.nativeTitle122)?'Metadados internos':'Nome do arquivo/pasta (alternativo)';
       return [record];
     }
     if(pc.includes(sys.id)){
@@ -2151,7 +2157,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(sys.id==='ps1'&&matches.some(f=>ext(f)==='m3u'))matches=matches.filter(f=>ext(f)==='m3u');
     if(matches.some(f=>['cue','gdi'].includes(ext(f))))matches=matches.filter(f=>['cue','gdi'].includes(ext(f)));
     if(['nes','snes','n64','gb','gbc','gba','ps1'].includes(sys.id))return matches.filter(f=>f.uri).map(f=>({
-      ...build(f,group.nativeTitle122||f.name.replace(/\.[^.]+$/,''),f.uri,sys.id==='nes'?'FCEUmm':sys.id==='snes'?'Snes9x':sys.id==='n64'?'Mupen64Plus-Next':sys.id==='ps1'?'PCSX-ReARMed':sys.id==='gba'?'beetle-gba':'gambatte'),version:group.nativeVersion122||'',metadataOrigin:group.catalog108?'Catálogo ROM':group.nativeTitle122?'Metadados internos':'Nome do arquivo (alternativo)'}));
+      ...build(f,validTitle118(group.nativeTitle122)?group.nativeTitle122:f.name.replace(/\.[^.]+$/,''),f.uri,sys.id==='nes'?'FCEUmm':sys.id==='snes'?'Snes9x':sys.id==='n64'?'Mupen64Plus-Next':sys.id==='ps1'?'PCSX-ReARMed':sys.id==='gba'?'beetle-gba':'gambatte'),version:group.nativeVersion122||'',metadataOrigin:group.catalog108?'Catálogo ROM':validTitle118(group.nativeTitle122)?'Metadados internos':'Nome do arquivo (alternativo)'}));
     if(group.dir&&matches.length===1)return [build(matches[0],group.name,group.uri)];
     return matches.map(f=>build(f,f.name.replace(/\.[^.]+$/,''),f.uri));
   }
@@ -3204,7 +3210,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   function bindExtract61(g,expected,result){
     if(!g||g.id!==expected.id||g.sourceUri53!==expected.uri||g.archiveMember60!==expected.member||result.member!==expected.member||typeof result.root!=='string'||!/^game-[0-9a-f-]{36}$/.test(result.root)||!Number.isSafeInteger(result.bytes)||result.bytes<0||!Number.isSafeInteger(result.files)||result.files<1||result.files>12000)return false;
     if(['vn','rpgm'].includes(g.system)){
-      if(!g.nameEdited&&typeof result.nativeTitle122==='string'&&result.nativeTitle122.trim()&&result.nativeTitle122.length<=256&&(g.name===g.folder||g.name===String(g.filename||'').replace(/\.(zip|rar|7z)$/i,'')||g.metadataOrigin==='Metadados internos')){
+      if(!g.nameEdited&&validTitle118(result.nativeTitle122)&&(g.name===g.folder||g.name===String(g.filename||'').replace(/\.(zip|rar|7z)$/i,'')||g.metadataOrigin==='Metadados internos')){
         g.name=result.nativeTitle122;g.metadataOrigin='Metadados internos';
       }
       if(!g.versionEdited&&typeof result.nativeVersion122==='string'&&result.nativeVersion122.length<=256&&result.nativeVersion122.trim()&&(!g.version||g.metadataOrigin==='Metadados internos'))g.version=result.nativeVersion122;
@@ -3214,7 +3220,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       g.sha106=result.sha106;
       if(['nes','snes','n64','gb','gbc','gba','ps1'].includes(g.system)){
         g.region106=result.region106;g.revision106=result.revision106;
-        if(!g.nameEdited&&typeof result.nativeTitle122==='string'&&result.nativeTitle122.trim()&&result.nativeTitle122.length<=256&&(result.catalog108||g.metadataOrigin!=='Catálogo ROM')){g.name=result.nativeTitle122;g.metadataOrigin=result.catalog108?'Catálogo ROM':'Metadados internos'}
+        if(!g.nameEdited&&validTitle118(result.nativeTitle122)&&(result.catalog108||g.metadataOrigin!=='Catálogo ROM')){g.name=result.nativeTitle122;g.metadataOrigin=result.catalog108?'Catálogo ROM':'Metadados internos'}
         if(!g.versionEdited&&result.catalog108&&typeof result.nativeVersion122==='string'&&result.nativeVersion122.trim()&&result.nativeVersion122.length<=256)g.version=result.nativeVersion122;
       }
     }
@@ -4452,7 +4458,7 @@ function vnSaveRuntimePerformance112(g,edits,prefs){
 // BEGIN VN runtime metadata 109
 function vnMetadata109(g,sha,title,version){
   if(!g||g.system!=='vn'||g.demo||g.sha106!==sha||!/^[a-f0-9]{64}$/.test(sha))return false;
-  const valid=s=>typeof s==='string'&&s.trim().length>0&&s.length<=256&&!/[\u0000-\u001f\u007f-\u009f]/.test(s);
+  const valid=s=>validTitle118(s)&&!/[\u0000-\u001f\u007f-\u009f]/.test(s);
   let changed=false;
   if(!g.nameEdited&&valid(title)&&(g.name!==title.trim()||g.metadataOrigin!=='Metadados internos')){
     g.name=title.trim();g.metadataOrigin='Metadados internos';changed=true;
@@ -4599,7 +4605,7 @@ if(window.ForjaFolders){
     if(modal?.type==='gameLoading'&&modal.request===request)modal=null;
     if(ok&&g){
       g.last=Date.now();g.playCount=(Number(g.playCount)||0)+1;
-      if(title&&!g.nameEdited&&(g.metadataOrigin==='Nome do arquivo (alternativo)'||g.name===String(g.filename).replace(/\.[^.]+$/,''))){
+      if(validTitle118(title)&&!g.nameEdited&&(g.metadataOrigin==='Nome do arquivo (alternativo)'||g.name===String(g.filename).replace(/\.[^.]+$/,''))){
         g.name=title;g.metadataOrigin='Metadados internos';
       }
       save();
