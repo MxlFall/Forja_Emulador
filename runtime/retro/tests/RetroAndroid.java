@@ -194,7 +194,11 @@ public final class RetroAndroid {
     }
     private void closeGame()throws Exception{
         ui(()->{Method m=RetroActivity.class.getDeclaredMethod("leave");m.setAccessible(true);m.invoke(game);return true;});
-        waitUntil(()->ui(()->game.isDestroyed()&&web.hasWindowFocus()),"Return");
+        long deadline=SystemClock.elapsedRealtime()+90000;
+        while(!ui(()->game.isDestroyed()&&web.hasWindowFocus())){
+            if(SystemClock.elapsedRealtime()>deadline)throw new AssertionError("Return "+js("navigator.userAgent+' '+document.body.innerText.slice(0,240)"));
+            Thread.sleep(100);
+        }
         require(!session.thread.isAlive()&&session.track==null,"Leaked worker/audio");
     }
     private void tap(View view)throws Exception{
