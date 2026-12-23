@@ -381,16 +381,20 @@ final class RetroSession {
         if(finished)return;
         finished=true;playing=false;
         worker.post(()->{
-            worker.removeCallbacksAndMessages(null);
-            metrics108(true);releaseAudio();checkpoint();flush();ready=false;
-            try{RetroNative.close();}catch(LinkageError ignored){}
-            if(system.equals("ps1")&&cart.getParentFile().getName().startsWith("ps1-")&&cart.getParentFile().getParentFile().equals(host.getCacheDir())){
-                File[] tracks=cart.getParentFile().listFiles();
-                if(tracks!=null)for(File track:tracks)track.delete();
-                cart.getParentFile().delete();
-            }else if(host.getIntent().getBooleanExtra("ownedCart117",true))cart.delete();
-            thread.quitSafely();
-            host.runOnUiThread(host::closed);
+            try{
+                worker.removeCallbacksAndMessages(null);
+                metrics108(true);releaseAudio();checkpoint();flush();ready=false;
+                try{RetroNative.close();}catch(LinkageError ignored){}
+                if(system.equals("ps1")&&cart.getParentFile().getName().startsWith("ps1-")&&cart.getParentFile().getParentFile().equals(host.getCacheDir())){
+                    File[] tracks=cart.getParentFile().listFiles();
+                    if(tracks!=null)for(File track:tracks)track.delete();
+                    cart.getParentFile().delete();
+                }else if(host.getIntent().getBooleanExtra("ownedCart117",true))cart.delete();
+            }catch(Exception ignored){
+            }finally{
+                thread.quitSafely();
+                host.runOnUiThread(host::closed);
+            }
         });
     }
 }
