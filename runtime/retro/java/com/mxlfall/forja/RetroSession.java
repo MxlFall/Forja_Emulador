@@ -273,7 +273,10 @@ final class RetroSession {
     }
     private void advance(boolean stream)throws IOException{
         long now=System.nanoTime();
-        boolean present=!stream||frame==null||(!light&&speed<=100)||now-lastDraw>=(light?30000000L:14500000L);
+        // Frame skipping (set in tick) skips the whole presentation: readback, copy and draw.
+        // Emulation, audio and input still run. Skipped frames keep the previous bitmap.
+        boolean skipDraw=stream&&now<skipDrawUntil;
+        boolean present=!skipDraw&&(!stream||frame==null||(!light&&speed<=100)||now-lastDraw>=(light?30000000L:14500000L));
         if(psp||n64||system.equals("ps1")){int v=RetroNative.shapeAxis108(stick,sensitivity108,deadZone108);RetroNative.axis(v>>16,(short)v);RetroNative.videoRead(present);}
         long coreStart=System.nanoTime();
         if(system.equals("ps1"))pollPads(now);
@@ -287,11 +290,7 @@ final class RetroSession {
             pixels.rewind();frame.copyPixelsFromBuffer(pixels);
             if(stream)metricCopies108++;
         }
-        // Duplicated frames keep the previous bitmap. Presentation timing,
-        // audio, controller polling and core emulation remain unchanged.
-        // Frame skipping: skip only draw() when behind schedule, never advance().
-        boolean skipDraw=stream&&now<skipDrawUntil;
-        if(frame!=null&&stream&&present&&size[2]==1&&!skipDraw){long drawStart=System.nanoTime();draw();lastDraw=System.nanoTime();{drawNanos108+=lastDraw-drawStart;metricDraws108++;}}
+        if(frame!=null&&stream&&present&&size[2]==1){long drawStart=System.nanoTime();draw();lastDraw=System.nanoTime();{drawNanos108+=lastDraw-drawStart;metricDraws108++;}}
         if(stream){long audioStart=System.nanoTime();audio(samples);{audioNanos108+=System.nanoTime()-audioStart;metricFrames108++;}}
         frames++;
     }
@@ -322,10 +321,8 @@ final class RetroSession {
         if(elapsed>=2000000000L&&metricFrames108>0){
             double seconds=elapsed/1e9;
             int underruns=track==null?0:Math.max(0,track.getUnderrunCount()-audioUnderrunsStart108);
-            // Adaptive audio latency: increase buffer on underruns, decrease when stable.
-            // Helps low-end devices (e.g. Moto E7) avoid audio crackle.
-            if(underruns>0&&audioMs117<200){audioMs117=Math.min(200,audioMs117+25);releaseAudio();}
-            else if(underruns==0&&audioMs117>50&&metricFrames108>300){audioMs117=Math.max(50,audioMs117-10);releaseAudio();}
+            // Underruns are reported only. Recreating AudioTrack (releaseAudio) on every
+            // window caused clicks; the latency now changes only through the user setting.
             ForjaDiagnostics116.record(host,system,String.format(Locale.ROOT,
                 "Desempenho %.1fs: núcleo %.1f/%.1f quadros/s, apresentação %.1f/s, núcleo+leitura %.2f ms/quadro, desenho %.2f ms/apresentação, áudio %.2f ms/quadro, %dx%d, leve=%s, velocidade=%d%%, cópias vídeo=%d, underruns áudio=%d",
                 seconds,metricFrames108/seconds,av[0]*speed/100.0,metricDraws108/seconds,
