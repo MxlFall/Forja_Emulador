@@ -333,7 +333,8 @@ jobs:
           "$adb" start-server
           "$sdk/emulator/emulator" -avd forja29 -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics -memory 2048 >"$RUNNER_TEMP/forja-emulator.log" 2>&1 &
           emulator_pid=$!
-          trap 'kill "$emulator_pid" 2>/dev/null || true; tail -n 80 "$RUNNER_TEMP/forja-emulator.log"' EXIT
+          logcat_pid=""
+          trap 'kill "${logcat_pid:-}" 2>/dev/null || true; kill "$emulator_pid" 2>/dev/null || true; tail -n 80 "$RUNNER_TEMP/forja-emulator.log"; echo "--- ForjaCloseTrace / AndroidRuntime / DEBUG (logcat do bloco 7) ---"; grep -E "ForjaCloseTrace|AndroidRuntime|DEBUG|libc" "$RUNNER_TEMP/forja-block7-logcat.txt" 2>/dev/null | tail -n 400 || true' EXIT
           export ANDROID_SERIAL=emulator-5554
           deadline=$((SECONDS+360))
           while true; do
@@ -350,6 +351,9 @@ jobs:
           "$adb" shell "mkdir -p '/sdcard/Documents/.Forja/Sony/PlayStation Portable'"
           "$adb" push "$RUNNER_TEMP/retro-src/ppsspp/pspautotests/demos/cube.pbp" '/sdcard/Documents/.Forja/Sony/PlayStation Portable/forja-test.pbp'
           "$adb" logcat -c
+          # Stream the close-path diagnostics to a file so they survive a failing instrumentation step.
+          "$adb" logcat -v threadtime ForjaCloseTrace:I ForjaRetro:I AndroidRuntime:E DEBUG:I libc:F '*:S' > "$RUNNER_TEMP/forja-block7-logcat.txt" 2>&1 &
+          logcat_pid=$!
           timeout 500 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
           "$adb" logcat -d -s ForjaRetro:I AndroidRuntime:E chromium:E | tail -n 70
           # Run the actual launcher in a normal app process, outside instrumentation.
@@ -402,6 +406,8 @@ jobs:
       - name: Mostrar inventário de dependências para revisão
         run: cat app/build/generated/dependencyNotices/inventory.json
       - uses: actions/upload-artifact@v4
+        # Runs even when the instrumentation or a later step fails, so the diagnostics are kept.
+        if: always()
         with:
           name: forja-inventario-licencas
           path: |
@@ -409,6 +415,8 @@ jobs:
             app/build/generated/rar5Jni/libarchive-COPYING.txt
             app/build/generated/dependency-audit.json
             ${{ runner.temp }}/forja-block7.txt
+            ${{ runner.temp }}/forja-block7-logcat.txt
+            ${{ runner.temp }}/forja-emulator.log
             ${{ runner.temp }}/forja-size.txt
             ${{ runner.temp }}/forja-size-arm.txt
             ${{ runner.temp }}/forja-startup.txt
