@@ -7,7 +7,7 @@ Versões reutilizadas para validação interna: Apache Commons Compress 1.27.1 (
 RAR5 do projeto anterior usa libarchive/JNI; não presumir que Junrar suporta RAR5. Recuperar fonte e processo de build verificável, revisar licença e ABIs. Não adicionar binários desconhecidos. Senhas e multipartes não incluídos nesta rodada. Nenhum motor integrado.
 
 ## RAR5 recuperado
-O script tools/build_rar5.sh e runtime/rar5/forja_rar5.c do Forja anterior foram localizados e adaptados. A compilação interna busca a revisão exata d114ceee6de08a7a60ff1209492ba38bf9436f79 do libarchive, fixa NDK 27.2.12479018, inclui COPYING no APK e confere as três ABIs. A versão e os avisos de segurança ainda devem ser revisados antes de distribuir. RAR5 selecionado pela assinatura do arquivo, sem novos motores. A proteção por senha e testes de amostras reais ainda faltam. A compilação da nova integração não foi confirmada no momento do commit.
+O script tools/build_rar5.sh e runtime/rar5/forja_rar5.c do Forja anterior foram localizados e adaptados. A compilação interna busca a revisão exata 68acf70c1fb6e490e45bbd0c29590945c29a069d do libarchive, fixa NDK 27.2.12479018, inclui COPYING no APK e confere as três ABIs. A versão e os avisos de segurança ainda devem ser revisados antes de distribuir. RAR5 selecionado pela assinatura do arquivo, sem novos motores. A proteção por senha e testes de amostras reais ainda faltam. A compilação da nova integração não foi confirmada no momento do commit.
 
 CI 49131029490: libarchive compilou, mas a ligação armeabi-v7a falhou por divergência entre API 29 do CMake e API 23 do clang (__write_chk, nl_langinfo). Ajustado clang armeabi-v7a para API 29, sem remover proteções do linker. Revalidação pendente.
 

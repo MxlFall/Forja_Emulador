@@ -16,7 +16,7 @@ Referência: 037ed7c31fd78bccf727b356308fbaeb8ce1cb19, CI 49157272905 aprovada; 
 | XZ for Java | 1.10 |
 | Junrar | 7.5.5 |
 | Zip4j | 2.11.5 |
-| libarchive | d114ceee6de08a7a60ff1209492ba38bf9436f79 |
+| libarchive | 68acf70c1fb6e490e45bbd0c29590945c29a069d |
 
 A coleta Gradle registra módulos resolvidos, SHA-256, avisos existentes e licenças declaradas em POM. Metadados vazios ou herdados exigem revisão da fonte upstream. Não são uma licença concedida por si só. O código da revisão não consultou base atual de vulnerabilidades nem verificou todos os textos de licença upstream; não afirmar ausência de CVEs.
 

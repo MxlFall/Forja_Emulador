@@ -6,7 +6,7 @@ src="$(realpath "$1")"
 work="$(realpath -m "$2")"
 out="$(realpath -m "$3")"
 mode="$4"
-test "$(git -C "$src" rev-parse HEAD)" = d114ceee6de08a7a60ff1209492ba38bf9436f79
+test "$(git -C "$src" rev-parse HEAD)" = 68acf70c1fb6e490e45bbd0c29590945c29a069d
 mkdir -p "$work" "$out"
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 opts=(-DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_SHARED_LIBS=OFF

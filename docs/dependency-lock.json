@@ -69,7 +69,7 @@
   },
   "native": {
     "repository": "https://github.com/libarchive/libarchive.git",
-    "commit": "d114ceee6de08a7a60ff1209492ba38bf9436f79"
+    "commit": "68acf70c1fb6e490e45bbd0c29590945c29a069d"
   },
   "approvedUpstreamNotices": {
     "com.github.junrar:junrar:8.1.2": {
