@@ -2571,46 +2571,6 @@ if(typeof window.ForjaFolders!=='undefined'){
   // END art109
   const console109=g=>g&&!g.demo&&['nes','snes','n64','gb','gbc','gba','ps1'].includes(g.system);
   let batch109=null;
-  function options109(){
-    const active=prefs.onlineArt109===true;
-    dlg10('Capas dos consoles',note10('NES, SNES, N64, GB, GBC e GBA · Uma imagem com o nome da ROM na mesma pasta tem prioridade sobre a busca online. Capas personalizadas são preservadas.')+
-      note10('Online, o GitHub recebe o pedido da imagem pelo título público do catálogo Libretro. Nenhum arquivo do jogo é enviado. Pode consumir dados móveis.')+
-      item('Buscar ao exibir','globe',active?'Ativado · toque para desativar':'Desativado · toque para ativar','toggleArt109')+
-      item('Atualizar metadados da pasta Forja','folder','Reexaminar jogos e preservar edições manuais','scanForja121')+
-      (batch109?item('Cancelar busca','close',batch109.done+' de '+batch109.list.length,'stopArt109'):
-        item('Buscar capas ausentes','search','Consultar online uma vez para toda a biblioteca','batchArt109')));
-  }
-  async function requestArt109(g,node,mode){
-    if(rootMigrationBusy109)return;
-    const request=String(++nativeSerial51),key=originalKey38(g);
-    pendingCover={key,id:g.id,request,node,mode};
-    let index=-1;
-    try{
-      if(!indexes109.has(g.system)){
-        const response=await fetch('/covers-'+g.system+'.txt');
-        if(!response.ok)throw Error();
-        indexes109.set(g.system,index109(await response.text()));
-      }
-      index=match109(g,indexes109.get(g.system));
-    }catch(e){ /* A capa local independe do catálogo. */ }
-    if(pendingCover?.request!==request)return;
-    try{
-      window.ForjaFolders.previewConsole109(g.system,g.archiveMember60?'':g.sourceUri53||'',index,
-        mode==='single'||mode==='batch'&&!!batch109||prefs.onlineArt109===true,mode==='single',request);
-    }catch(e){window.ForjaCoverPreview(request,'',true)}
-  }
-  function batchNext109(){
-    const b=batch109;
-    if(!b||pendingCover||document.hidden)return;
-    while(b.done<b.list.length){
-      const g=b.list[b.done++];
-      if(!games.includes(g)||coverValid(g.cover)||customCover38(g,'capa')||customCover38(g,shape38())||nativeOriginal38.get(originalKey38(g))||external106.get(g.id)?.original)continue;
-      requestArt109(g,null,'batch');return;
-    }
-    batch109=null;
-    if(!modal)render();
-    toast('Capas encontradas: '+b.ok+' · Sem imagem: '+b.miss+' · Falhas: '+b.failed);
-  }
   const visibleCovers=new Map();
   let pendingCover=null;
   function showPreview(node,url){
@@ -2622,7 +2582,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   function nextCover(){
     if(pendingCover||document.hidden)return;
-    if(batch109){batchNext109();return}
+    if(batch109)return
     if(modal)return;
     for(const [node,g] of visibleCovers){
       visibleCovers.delete(node);
@@ -2633,7 +2593,6 @@ if(typeof window.ForjaFolders!=='undefined'){
       const restored=external106.get(g.id)?.original;
       if(restored||nativeOriginal38.has(key)){showPreview(node,nativeOriginal38.get(key)||restored);continue}
       const request=String(++nativeSerial51);
-      if(console109(g)){requestArt109(g,node,'visible');return}
       pendingCover={key,id:g.id,request,node};
       try{
         if(g.archiveMember60)window.ForjaFolders.previewExtracted112(JSON.stringify(payload106(g)),request);
@@ -2685,7 +2644,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       node.previewGame=g;localObserver.observe(node);
     }
   }
-  if(localObserver)document.addEventListener('visibilitychange',()=>{if(!document.hidden){nativeOriginal38.clear();observeCovers();batchNext109()}});
+  if(localObserver)document.addEventListener('visibilitychange',()=>{if(!document.hidden){nativeOriginal38.clear();observeCovers()}});
   const beforeRenderNative57=render;
   // BEGIN manager116
   function protected116(g){
