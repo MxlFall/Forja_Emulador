@@ -85,13 +85,16 @@ jobs:
           PY
           python3 scripts/audit-dependencies.py --candidate-lock "$RUNNER_TEMP/translation-audit/build/inventory/android-candidate-lock.json" --report "$RUNNER_TEMP/translation-audit/build/inventory/android-advisories.json"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         with:
           name: translation-dependency-inventory
           path: ${{ runner.temp }}/translation-audit/build/inventory
           retention-days: 1
   retention:
-    if: success() && github.event_name != 'pull_request'
+    if: >-
+      success() &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: inventory
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -106,4 +109,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORJA_ARTIFACT_NAMES: translation-dependency-inventory
+          FORJA_ARTIFACT_RETENTION_DAYS: '1'
         run: python3 .github/scripts/prune-artifacts.py

@@ -155,7 +155,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   retention:
-    if: success()
+    if: success() && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     needs: release
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -170,4 +170,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORJA_ARTIFACT_NAMES: Forja-assinado
+          FORJA_ARTIFACT_RETENTION_DAYS: '7'
         run: python3 .github/scripts/prune-artifacts.py

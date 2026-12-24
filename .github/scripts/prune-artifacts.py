@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 
 
 def gh_api(*args):
@@ -34,6 +35,21 @@ def load_artifacts(repo):
     return artifacts
 
 
+def parse_timestamp(value):
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def retention_reached(artifact, retention_days, now):
+    created_at = parse_timestamp(artifact["created_at"])
+    deadlines = [created_at + timedelta(days=retention_days)]
+    if artifact.get("expires_at"):
+        deadlines.append(parse_timestamp(artifact["expires_at"]))
+    return max(deadlines) <= now
+
+
 def main():
     if sys.argv[1:] not in ([], ["--dry-run"]):
         raise SystemExit("usage: prune-artifacts.py [--dry-run]")
@@ -43,9 +59,17 @@ def main():
         for name in os.environ.get("FORJA_ARTIFACT_NAMES", "").split(",")
         if name.strip()
     }
-    if not repo or not names:
-        raise SystemExit("GITHUB_REPOSITORY and FORJA_ARTIFACT_NAMES are required")
+    try:
+        retention_days = int(os.environ.get("FORJA_ARTIFACT_RETENTION_DAYS", "0"))
+    except ValueError:
+        retention_days = 0
+    if not repo or not names or retention_days < 1:
+        raise SystemExit(
+            "GITHUB_REPOSITORY, FORJA_ARTIFACT_NAMES and a positive "
+            "FORJA_ARTIFACT_RETENTION_DAYS are required"
+        )
     dry_run = sys.argv[1:] == ["--dry-run"]
+    now = datetime.now(timezone.utc)
     grouped = defaultdict(list)
     for artifact in load_artifacts(repo):
         if artifact.get("expired"):
@@ -60,6 +84,8 @@ def main():
             reverse=True,
         )
         for artifact in items[5:]:
+            if not retention_reached(artifact, retention_days, now):
+                continue
             artifact_id = artifact["id"]
             if dry_run:
                 print(f"would delete {name} {artifact_id}")

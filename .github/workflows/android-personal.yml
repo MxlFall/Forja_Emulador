@@ -331,7 +331,11 @@ jobs:
           rm -rf "$RUNNER_TEMP/forja-release" "$RUNNER_TEMP/forja-encrypted"
           rm -rf app/build/outputs/apk/personal
   retention:
-    if: success() && github.event_name != 'pull_request'
+    if: >-
+      success() &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.personal_use == true))
     needs: personal
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -346,4 +350,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORJA_ARTIFACT_NAMES: Forja-pessoal-protegido,Forja-pessoal-assinado,Forja-pessoal-auditoria
+          FORJA_ARTIFACT_RETENTION_DAYS: '1'
         run: python3 .github/scripts/prune-artifacts.py

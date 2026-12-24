@@ -426,6 +426,7 @@ jobs:
       - name: Mostrar inventário de dependências para revisão
         run: cat app/build/generated/dependencyNotices/inventory.json
       - uses: actions/upload-artifact@v4
+        if: success() && github.event_name != 'pull_request'
         with:
           name: forja-inventario-licencas
           path: |
@@ -443,7 +444,10 @@ jobs:
           retention-days: 1
           if-no-files-found: error
   retention:
-    if: success() && github.event_name != 'pull_request'
+    if: >-
+      success() &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -458,4 +462,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORJA_ARTIFACT_NAMES: forja-inventario-licencas
+          FORJA_ARTIFACT_RETENTION_DAYS: '1'
         run: python3 .github/scripts/prune-artifacts.py
