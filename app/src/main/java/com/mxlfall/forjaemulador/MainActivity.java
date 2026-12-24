@@ -141,6 +141,7 @@ public class MainActivity extends Activity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
+                if ("blob".equals(uri.getScheme())) return null;
                 if (!isLocal(uri)) return denied(403, "Forbidden");
                 String path = uri.getPath();
                 if (path == null || path.equals("/")) path = "/index.html";
