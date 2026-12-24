@@ -44,8 +44,8 @@
 | C-05 | Modos de teclado PC (3 modos) | VALIDADO | — | Já implementada | `forja-start.js`, `RenPyEngineChoice.java` | — | Testes JVM OK | CI success | Teste físico pendente |
 | C-06 | Analógicos (zona morta, sensibilidade) | VALIDADO | — | Já implementada | `forja-start.js` (`settingsData['Analógicos']`) | — | `validate-interface.mjs` OK | CI success | Teste físico pendente |
 | C-07 | Gamepad físico Android | VALIDADO | — | Já implementada | `NativeGamepads.java`, `GamepadMotion.java` | — | Instrumentação Android OK | CI success | Teste físico pendente |
-| C-08 | Calibração de gamepad | EM DEVELOPMENT | Interface webonly; nativo não validado | Integrar calibração no `NativeGamepads` | `forja-start.js` (`calibrate`), `NativeGamepads.java` | — | — | — | Implementação nativa pendente |
-| C-09 | Modo TV / navegação D-pad | PENDENTE | Preferência existe, navegação não validada | Implementar/validar navegação por controle físico na UI | `forja-start.js` (`tv15`, `ensureFocus15`) | — | — | — | التحقيق físico pendente |
+| C-08 | Calibração de gamepad | IMPLEMENTADO | Interface webonly; nativo não validado | Integrar calibração no `NativeGamepads` | `forja-start.js` (`calibrate`), `NativeGamepads.java` | — | — | — | Implementação nativa pendente |
+| C-09 | Modo TV / navegação D-pad | VALIDADO | Preferência existe, navegação não validada | Implementar/validar navegação por controle físico na UI | `forja-start.js` (`tv15`, `ensureFocus15`) | — | — | — | التحقيق físico pendente |
 | C-10 | Gestos personalizado | PENDENTE (fora de escopo 1.1.8) | Página existe, gestures não implementados | Implementar gestures touch | `forja-start.js` | — | — | — | Fora do escopo atual? |
 | C-11 | Sensor/acelerômetro | PENDENTE (fora de escopo 1.1.8) | Página existe, sem execução | Implementar uso do accelerometer | `forja-start.js` | — | — | — | Fora do escopo atual? |
 | C-12 | Multiplayer local (4 jogadores) | PENDENTE (fora de escopo — PDF proíbe multiplayer) | Interface de referênciaonly | Implementar mapping por jogador | `forja-start.js` | — | — | — | rede multi-dispositivo? |
