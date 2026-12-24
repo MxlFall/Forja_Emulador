@@ -5,6 +5,13 @@ on:
     paths:
       - 'runtime/translation/**'
       - '.github/workflows/translation-dependency-audit.yml'
+      - '.github/scripts/prune-artifacts.py'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'runtime/translation/**'
+      - '.github/workflows/translation-dependency-audit.yml'
+      - '.github/scripts/prune-artifacts.py'
 permissions:
   contents: read
 jobs:
@@ -82,3 +89,21 @@ jobs:
         with:
           name: translation-dependency-inventory
           path: ${{ runner.temp }}/translation-audit/build/inventory
+          retention-days: 1
+  retention:
+    if: success() && github.event_name != 'pull_request'
+    needs: inventory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Manter apenas os cinco inventários de tradução mais recentes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORJA_ARTIFACT_NAMES: translation-dependency-inventory
+        run: python3 .github/scripts/prune-artifacts.py

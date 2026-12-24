@@ -154,3 +154,20 @@ jobs:
           path: ${{ runner.temp }}/forja-release/
           retention-days: 7
           if-no-files-found: error
+  retention:
+    if: success()
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Manter apenas os cinco APKs de release mais recentes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORJA_ARTIFACT_NAMES: Forja-assinado
+        run: python3 .github/scripts/prune-artifacts.py

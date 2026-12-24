@@ -1,6 +1,18 @@
 name: Gerar APK pessoal do Forja
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '*.gradle'
+      - 'gradle.properties'
+      - 'scripts/**'
+      - 'runtime/**'
+      - 'docs/dependency-lock.json'
+      - 'docs/dependency-notice-sources.json'
+      - '.github/workflows/android-personal.yml'
+      - '.github/scripts/prune-artifacts.py'
   workflow_dispatch:
     inputs:
       arm_only:
@@ -22,7 +34,10 @@ concurrency:
 
 jobs:
   personal:
-    if: github.ref == 'refs/heads/main' && inputs.personal_use == true
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.personal_use == true))
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     environment: forja-release
@@ -219,6 +234,7 @@ jobs:
           FORJA_REPOSITORY_PRIVATE: '${{ github.event.repository.private }}'
           FORJA_ENCRYPTED_TEST: 'true'
           FORJA_CERT_SHA256: ${{ vars.FORJA_CERT_SHA256 }}
+          FORJA_ARM_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.arm_only == false && 'false' || 'true' }}
         run: |
           set -euo pipefail
           umask 077
@@ -231,7 +247,7 @@ jobs:
           unset KEYSTORE_B64
           python3 scripts/recover-original-assets.py --check
           verify_args=()
-          if [[ "${{ inputs.arm_only }}" == "true" ]]; then
+          if [[ "$FORJA_ARM_ONLY" == "true" ]]; then
             export ORG_GRADLE_PROJECT_forjaArmOnly=true
             verify_args+=(--arm-only)
           fi
@@ -314,3 +330,20 @@ jobs:
         run: |
           rm -rf "$RUNNER_TEMP/forja-release" "$RUNNER_TEMP/forja-encrypted"
           rm -rf app/build/outputs/apk/personal
+  retention:
+    if: success() && github.event_name != 'pull_request'
+    needs: personal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Manter apenas os cinco artefatos pessoais mais recentes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORJA_ARTIFACT_NAMES: Forja-pessoal-protegido,Forja-pessoal-assinado,Forja-pessoal-auditoria
+        run: python3 .github/scripts/prune-artifacts.py

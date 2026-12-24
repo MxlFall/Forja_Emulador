@@ -1,6 +1,22 @@
 name: Preparar runtimes VN
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'runtime/**'
+      - 'scripts/**'
+      - '.github/workflows/vn-runtime-validation.yml'
+      - '.github/scripts/prune-artifacts.py'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'runtime/**'
+      - 'scripts/**'
+      - '.github/workflows/vn-runtime-validation.yml'
+      - '.github/scripts/prune-artifacts.py'
 permissions:
   contents: read
 concurrency:
@@ -40,4 +56,21 @@ jobs:
           name: forja-vn-runtime-report
           path: ${{ runner.temp }}/forja-vn-report.json
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 1
+  retention:
+    if: success() && github.event_name != 'pull_request'
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Manter apenas os cinco relatórios VN mais recentes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORJA_ARTIFACT_NAMES: forja-vn-runtime-report
+        run: python3 .github/scripts/prune-artifacts.py

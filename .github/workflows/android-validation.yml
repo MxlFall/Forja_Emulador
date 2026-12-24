@@ -26,6 +26,33 @@ on:
       - 'runtime/vn/layout-editor.java.inc'
       - 'runtime/vn/licenses/**'
       - '.github/workflows/android-validation.yml'
+      - '.github/scripts/prune-artifacts.py'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '*.gradle'
+      - 'gradle.properties'
+      - 'scripts/**'
+      - 'docs/dependency-lock.json'
+      - 'docs/dependency-notice-sources.json'
+      - 'runtime/rar5/**'
+      - 'runtime/rpgm/**'
+      - 'runtime/retro/**'
+      - 'runtime/vn/shared-java/**'
+      - 'runtime/vn/legacy-source/runtime/**'
+      - 'runtime/vn/legacy-source/app/src/main/java/**'
+      - 'runtime/translation/**'
+      - 'runtime/vn/prepare-runtimes.py'
+      - 'runtime/vn/stage-integrated.py'
+      - 'runtime/vn/port_controls.py'
+      - 'runtime/vn/control_toggle109.py'
+      - 'runtime/vn/control-toggle109.patch'
+      - 'runtime/vn/ForjaPanels.java'
+      - 'runtime/vn/layout-editor.java.inc'
+      - 'runtime/vn/licenses/**'
+      - '.github/workflows/android-validation.yml'
+      - '.github/scripts/prune-artifacts.py'
   workflow_dispatch:
 
 permissions:
@@ -413,5 +440,22 @@ jobs:
             ${{ runner.temp }}/forja-runtime-smoke.txt
             ${{ runner.temp }}/forja-vn-*.png
             ${{ runner.temp }}/forja-panel-*.png
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: error
+  retention:
+    if: success() && github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Manter apenas os cinco inventários mais recentes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORJA_ARTIFACT_NAMES: forja-inventario-licencas
+        run: python3 .github/scripts/prune-artifacts.py
