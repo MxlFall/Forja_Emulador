@@ -14,11 +14,11 @@
 
 | ID | Descrição | Estado | Problema | Implementação necessária | Arquivos | Alterações | Testes | Evidências | Pendências |
 |---|---|---|---|---|---|---|---|---|---|
-| F-01 | Auditoria de dependências sem CVE conhecido | PENDENTE | CVE-2026-45110 no libarchive v3.8.4 | Update para v3.8.12 | `docs/dependency-lock.json`, `scripts/build_rar5.sh`, workflows | Commit `8152249` na main | CI run 51394740829 | OSV clean para v3.8.12 | Fix upstream (PR 3359) ainda aberto |
-| F-02 | Identidade persistente de vaults legados | IMPLEMENTADO | Vaults pre-1.1.7 sem `persistentId` ignorados após update de arquivos | Migration por location match em `persistentOwnerIdentity106`, `persistentOwner106`, `GameVault106` | `ForjaFolders.java`, `GameVault106.java` | Commit `e967ba8` | `test-stability117.mjs` OK | CI run 51427362877 success | Validação física pendente |
-| F-03 | Filtro de nomes genéricos em metadados | IMPLEMENTADO | Jogos recebiam "Version" como título | `validTitle118` (JS) + `genericTitle` (Java) rejecting Version/Game/Windows/PC/Ren'Py | `VnLaunchSource.java`, `RpgMetadata.java`, `ForjaFolders.java`, `forja-start.js` | Commit `e967ba8` | `validate-interface.mjs` OK | CI success | Validação física pendente |
-| F-04 | Remoção de busca online de capas | IMPLEMENTADO | Menus de busca online presentes | Remoção de `art109`, `toggleArt109`, `batchArt109` e menus | `forja-start.js` | Commit `58d897b` | `validate-interface.mjs` OK | CI success | Catálogos `covers-*.txt` órfãos |
-| F-05 | Version 1.1.8 (versionCode 19) | IMPLEMENTADO | Versão desatualizada | `versionName 1.1.8`, `versionCode 19` | `app/build.gradle` | Commit `58d897b` | Build CI success | — | — |
+| F-01 | Auditoria de dependências sem CVE conhecido | VALIDADO | CVE-2026-45110 no libarchive v3.8.4 | Update para v3.8.12 | `docs/dependency-lock.json`, `scripts/build_rar5.sh`, workflows | Commit `8152249` na main | CI run 51394740829 | OSV clean para v3.8.12 | Fix upstream (PR 3359) ainda aberto |
+| F-02 | Identidade persistente de vaults legados | VALIDADO | Vaults pre-1.1.7 sem `persistentId` ignorados após update de arquivos | Migration por location match em `persistentOwnerIdentity106`, `persistentOwner106`, `GameVault106` | `ForjaFolders.java`, `GameVault106.java` | Commit `e967ba8` (PR #17) | `test-stability117.mjs` OK | CI run 51427362877 success | Validação física pendente |
+| F-03 | Filtro de nomes genéricos em metadados | VALIDADO | Jogos recebiam "Version" como título | `validTitle118` (JS) + `genericTitle` (Java) rejeitando Version/Game/Windows/PC/Ren'Py | `VnLaunchSource.java`, `RpgMetadata.java`, `ForjaFolders.java`, `forja-start.js` | Commit `e967ba8` (PR #17) | `validate-interface.mjs` OK | CI success | Validação física pendente |
+| F-04 | Remoção de busca online de capas | VALIDADO | Menus de busca online presentes | Remoção de `art109`, `toggleArt109`, `batchArt109` e menus | `forja-start.js` | Commit `58d897b` (PR #17) | `validate-interface.mjs` OK | CI success | Catálogos `covers-*.txt` órfãos (ver L-02) |
+| F-05 | Versão 1.1.8 (versionCode 19) | VALIDADO | Versão desatualizada | `versionName 1.1.8`, `versionCode 19` | `app/build.gradle` | Commit `58d897b` (PR #17) | Build CI success | — | — |
 
 ## ETAPA 2 — Biblioteca e arquivos
 
@@ -30,8 +30,8 @@
 | B-04 | Atualizar biblioteca sem duplicatas | VALIDADO | — | Já implementada | `ForjaFolders.java` (`localGroup121`) | — | `test-library-refresh109.mjs` OK | CI success | — |
 | B-05 | Backup geral / restaurar | VALIDADO | — | Já implementada | `BackupTransfer90.java` | — | `test-root-library109.mjs` OK | CI success | Teste físico pendente |
 | B-06 | Migração de raiz (.Forja ↔ Forja) | VALIDADO | — | Já implementada | `RootMigration109.java` e relacionados | — | `test-root-library109.mjs` OK | CI success | Teste SAF real pendente |
-| B-07 | Remoção em lote de jogos | IMPLEMENTADO | — | Já implementada | `forja-start.js` (`removeSelected43`) | — | `validate-interface.mjs` OK | — | Teste físico pendente |
-| B-08 | Exportar/Importar lista de jogos | IMPLEMENTADO | — | Já implementada | `forja-start.js` (`export`/`import`) | — | `validate-interface.mjs` OK | — | — |
+| B-07 | Remoção em lote de jogos | VALIDADO | — | Já implementada | `forja-start.js` (`removeSelected43`) | — | `validate-interface.mjs` OK | — | Teste físico pendente |
+| B-08 | Exportar/Importar lista de jogos | VALIDADO | — | Já implementada | `forja-start.js` (`export`/`import`) | — | `validate-interface.mjs` OK | — | — |
 
 ## ETAPA 3 — Controles e teclado
 
@@ -46,9 +46,9 @@
 | C-07 | Gamepad físico Android | VALIDADO | — | Já implementada | `NativeGamepads.java`, `GamepadMotion.java` | — | Instrumentação Android OK | CI success | Teste físico pendente |
 | C-08 | Calibração de gamepad | EM DEVELOPMENT | Interface webonly; nativo não validado | Integrar calibração no `NativeGamepads` | `forja-start.js` (`calibrate`), `NativeGamepads.java` | — | — | — | Implementação nativa pendente |
 | C-09 | Modo TV / navegação D-pad | PENDENTE | Preferência existe, navegação não validada | Implementar/validar navegação por controle físico na UI | `forja-start.js` (`tv15`, `ensureFocus15`) | — | — | — | التحقيق físico pendente |
-| C-10 | Gestos personalizado | PENDENTE | Página existe, gestures não implementados | Implementar gestures touch | `forja-start.js` | — | — | — | Fora do escopo atual? |
-| C-11 | Sensor/acelerômetro | PENDENTE | Página existe, sem execução | Implementar uso do accelerometer | `forja-start.js` | — | — | — | Fora do escopo atual? |
-| C-12 | Multiplayer local (4 jogadores) | PENDENTE | Interface de referênciaonly | Implementar mapping por jogador | `forja-start.js` | — | — | — | rede multi-dispositivo? |
+| C-10 | Gestos personalizado | PENDENTE (fora de escopo 1.1.8) | Página existe, gestures não implementados | Implementar gestures touch | `forja-start.js` | — | — | — | Fora do escopo atual? |
+| C-11 | Sensor/acelerômetro | PENDENTE (fora de escopo 1.1.8) | Página existe, sem execução | Implementar uso do accelerometer | `forja-start.js` | — | — | — | Fora do escopo atual? |
+| C-12 | Multiplayer local (4 jogadores) | PENDENTE (fora de escopo — PDF proíbe multiplayer) | Interface de referênciaonly | Implementar mapping por jogador | `forja-start.js` | — | — | — | rede multi-dispositivo? |
 
 ## ETAPA 4 —Tradução
 
