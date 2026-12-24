@@ -20,6 +20,9 @@ import java.util.zip.ZipOutputStream;
 public final class Block7Instrumentation extends Instrumentation {
     interface Checked { void run() throws Exception; }
     static void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
+    static JSONObject readVaultBinding(GameVault106 vault)throws Exception{
+        return GameVault106.read(new File(vault.conf,"identidade.json"));
+    }
     static void rejects(Checked operation,String message)throws Exception{
         boolean rejected=false;
         try{operation.run();}catch(IOException expected){rejected=true;}
@@ -63,6 +66,17 @@ public final class Block7Instrumentation extends Instrumentation {
             GameVault106 moved=new GameVault106(context,console,"vn",movedId,second,"Persistente",persistentId,true,()->false);
             check(moved.home.equals(original.home)&&moved.owner.equals(original.owner)&&moved.alias(vnId),"Persistent VN identity survives URI change");
             rejects(()->new GameVault106(context,console,"vn",vnId,second,"Persistente","forja-outro",true,()->false),"Different persistent identity must not claim the same vault");
+            // F-02: Legacy vault (created WITHOUT persistentId, pre-1.1.7) must be
+            // matched and migrated when a new vault is created WITH persistentId,
+            // even when the content hash changed.
+            String legacyId="saf53:vn:content://test/legacy";
+            String legacyHash=GameTree106.key("legacy-first"),updatedHash=GameTree106.key("legacy-second");
+            String legacyPersistent="forja-"+UUID.randomUUID();
+            GameVault106 legacyVault=new GameVault106(context,console,"vn",legacyId,legacyHash,"Legado",()->false);
+            check(!readVaultBinding(legacyVault).has("persistentId"),"Legacy vault must start without persistentId");
+            GameVault106 migrated=new GameVault106(context,console,"vn",legacyId,updatedHash,"Legado",legacyPersistent,true,()->false);
+            check(migrated.home.equals(legacyVault.home),"Legacy vault must be reused after content hash change, not duplicated");
+            check(readVaultBinding(migrated).optString("persistentId","").equals(legacyPersistent),"Legacy vault must be migrated with persistentId");
             check(!ScanRules.isHidden(".Forja")&&!ScanRules.isHidden(".FORJA")&&ScanRules.isHidden(".cache"),"General scan includes hidden Forja root only");
             for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
                 String id="saf53:"+sys+":content://test/"+UUID.randomUUID();
