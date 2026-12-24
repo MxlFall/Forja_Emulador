@@ -261,7 +261,7 @@ const settingsData={
 };
 const app=document.querySelector('#app'),$=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let stored={};try{stored=JSON.parse(localStorage.getItem('forja-visual-v1')||'{}')}catch{}
-let games=Array.isArray(stored.games)?stored.games:[], prefs=stored.prefs||{}, slots=stored.slots||{}, mappings=stored.mappings||{}, layouts=stored.layouts||{}, enabled=stored.enabled||{}, page='home', stack=[], tab='Início', manufacturer=null, category=null, selected=null, selectedCore=null, search='', searching=false, modal=null, sort=prefs['game.sort']||'Nome (A–Z)', expanded={}, hideOverlay=false, editMode=false, slotMode='Salvar', chosenSlot=0, toastTimer, importTarget=null;
+let games=Array.isArray(stored.games)?stored.games:[], prefs=stored.prefs||{}, slots=stored.slots||{}, mappings=stored.mappings||{}, layouts=stored.layouts||{}, enabled=stored.enabled||{}, page='home', stack=[], tab='Início', manufacturer=null, category=null, selected=null, selectedCore=null, search='', searching=false, modal=null, sort=prefs['game.sort']||'Nome (A–Z)', expanded={}, hideOverlay=false, editMode=false, slotMode='Salvar', chosenSlot=0, toastTimer, importTarget=null, calibrationTimer=null;
 // BEGIN library persistence
 // Keep the existing backup format. A full save must never temporarily drop
 // the sections owned by the profile, PC settings and translation editors.
@@ -483,8 +483,14 @@ case'v4bind':bindTarget4=v;{let val=mappings[mapKey(v)],arr=Array.isArray(val)?v
 case'bindAdd':{let value=$('#bindInput4').value.trim(),key=mapKey(bindTarget4),old=mappings[key],arr=Array.isArray(old)?old:old?[old]:[];if(value){mappings[key]=[...new Set([...arr,value])];save4();act('v4bind:'+bindTarget4)}return}
 case'bindRemove':{let key=mapKey(bindTarget4),old=mappings[key];let arr=Array.isArray(old)?old:old?[old]:[];arr.splice(Number(v),1);mappings[key]=arr;save4();act('v4bind:'+bindTarget4);return}
 case'functionbind':mapMode4='functions';mappingTitle='Funções do emulador';go('mapping');return;
-case'calibrate':show('v4html',{title:'Calibrar analógico',html:'<p>Conecte um gamepad e pressione Atualizar. O navegador precisa permitir acesso ao dispositivo.</p><div class="notice" id="calibration">Nenhuma leitura ainda.</div>',actions:'<button data-act="dismiss">Fechar</button><button data-act="readGamepad">Atualizar</button>'});return;
-case'readGamepad':{let pads=connectedPads50();$('#calibration').textContent=pads.length?pads.map(p=>p.id+' · Eixos: '+p.axes.map(x=>x.toFixed(2)).join(', ')).join(' / '):'Nenhum gamepad detectado';return}
+case'calibrate':{
+  const update=()=>{const el=$('#calibration');if(!el)return;let pads=connectedPads50();el.innerHTML=pads.length?pads.map(p=>'<div><b>'+esc(p.id)+'</b> · Eixos: ['+p.axes.map(x=>x.toFixed(3)).join(', ')+']</div>').join(''):'Nenhum gamepad detectado. Conecte um controle e mova os analógicos.'};
+  if(calibrationTimer)clearInterval(calibrationTimer);
+  show('v4html',{title:'Calibrar analógico',html:'<p>Mova os analógicos do gamepad para visualizar os eixos em tempo real.</p><div class="notice" id="calibration">Leendo…</div>',actions:'<button data-act="dismiss">Fechar</button>'});
+  update();
+  calibrationTimer=setInterval(()=>{if(!modal||modal.type!=='v4html'||!$('#calibration')){clearInterval(calibrationTimer);calibrationTimer=null;return}update()},100);
+  return}
+case'readGamepad':{let pads=connectedPads50();$('#calibration').innerHTML=pads.length?pads.map(p=>'<div><b>'+esc(p.id)+'</b> · Eixos: ['+p.axes.map(x=>x.toFixed(3)).join(', ')+']</div>').join(''):'Nenhum gamepad detectado';return}
 case'editorreset':delete V4.configs['layout:'+k+'|'+system4()];delete V4.controlStyles[k+'|'+system4()];break;
 case'v4edit':{let l=gameLayout(),st=styles4()[editIndex4]||{};show('v4html',{title:'Ajustar botão',html:'<select class="field" id="editWhich">'+l.map((x,i)=>'<option value="'+i+'" '+(i===editIndex4?'selected':'')+'>'+esc(x[0])+'</option>').join('')+'</select><label class="v4input">Tamanho (%)<input class="field" type="number" id="editSize" min="40" max="200" value="'+(st.size||100)+'"></label><label class="v4input">Opacidade (%)<input class="field" type="number" id="editOpacity" min="10" max="100" value="'+(st.opacity??75)+'"></label>',actions:'<button data-act="v4removeButton">Remover</button><button data-act="v4editSave">Salvar</button>'});return}
 case'v4editSave':{let i=Number($('#editWhich').value);styles4()[i]={size:Math.max(40,Math.min(200,Number($('#editSize').value)||100)),opacity:Math.max(10,Math.min(100,Number($('#editOpacity').value)||75))};save4();modal=null;render();return}
