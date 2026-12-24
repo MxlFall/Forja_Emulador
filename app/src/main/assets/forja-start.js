@@ -4702,6 +4702,173 @@ renderModal=function(){
 const rootAct109=act,rootBack109=back;
 act=function(a){if(!rootMigrationBusy109)return rootAct109.apply(this,arguments)};
 back=function(){if(!rootMigrationBusy109)return rootBack109.apply(this,arguments)};
+function organizationSettingsGroups(page,definitions){
+  const groups=settingsData[page];
+  if(!Array.isArray(groups))return;
+  const rows=groups.flatMap(([,items])=>items),used=new Set(),result=[];
+  for(const [title,names] of definitions){
+    const items=[];
+    for(const name of names){
+      const row=rows.find(candidate=>candidate[0]===name&&!used.has(candidate));
+      if(row){used.add(row);items.push(row)}
+    }
+    if(items.length)result.push([title,items]);
+  }
+  const remaining=rows.filter(row=>!used.has(row));
+  if(remaining.length)result.push(['Outras opções',remaining]);
+  settingsData[page]=result;
+}
+organizationSettingsGroups('Controles',[
+  ['Personalização',['Editar layout','Modelo de controles','Aparência dos controles','Perfis de controle','Combos']],
+  ['Mapeamento e entrada',['Analógicos','Funções do emulador','Jogador 1','Jogador 2','Jogador 3','Jogador 4','Vínculo multiplayer','Perfil universal','Restaurar mapeamento herdado']],
+  ['Visibilidade',['Ocultar botões']]
+]);
+organizationSettingsGroups('Aparência dos controles',[
+  ['Botões e direcionais',['Catálogo de botões','Estilo de botões','Modelo de joystick','Modelo de direcional','Tamanho dos botões (%)','Opacidade dos botões (%)']],
+  ['Pulsação',['Pulsar ao toque','Intensidade da pulsação (%)']]
+]);
+function organizationOrderSettings(page,groupOrder,rowOrder={}){
+  const groups=settingsData[page];
+  if(!Array.isArray(groups))return;
+  const groupRank=new Map(groupOrder.map((name,index)=>[name,index]));
+  const ordered=[...groups].sort((a,b)=>{
+    const ai=groupRank.has(a[0])?groupRank.get(a[0]):groupOrder.length;
+    const bi=groupRank.has(b[0])?groupRank.get(b[0]):groupOrder.length;
+    return ai-bi;
+  });
+  for(const [title,rows] of ordered){
+    const order=rowOrder[title];
+    if(!order)continue;
+    const rank=new Map(order.map((name,index)=>[name,index]));
+    rows.sort((a,b)=>{
+      const ai=rank.has(a[0])?rank.get(a[0]):order.length;
+      const bi=rank.has(b[0])?rank.get(b[0]):order.length;
+      return ai-bi;
+    });
+  }
+  settingsData[page]=ordered;
+}
+organizationOrderSettings('Configurações',['Aplicativo','Emulação','Biblioteca e dados','Outros'],{
+  'Emulação':['Controles','Vídeo','Salvamentos','Áudio','Desempenho','Sistema','Rede e multiplayer','Ferramentas avançadas']
+});
+for(const [,rows] of settingsData['Configurações']||[]){
+  const row=rows.find(item=>item[0]==='Controles');
+  if(row)row[2]='Layout, aparência, mapeamentos e perfis';
+}
+const organizationPreviousMapping=mapping;
+mapping=function(){
+  return organizationPreviousMapping()
+    .replace('<div class="group-title">Perfis</div>','<div class="group-title">Perfis e mapeamentos</div>')
+    .replace('Configurar automaticamente','Restaurar padrão')
+    .split('Não atribuído').join('Não mapeado');
+};
+const organizationPreviousMenu18=menu18;
+menu18=function(){
+  const html=organizationPreviousMenu18();
+  const template=document.createElement('template');
+  template.innerHTML=html;
+  const menu=template.content.querySelector('.menu');
+  if(!menu)return html;
+  const buttons=Array.from(menu.children).filter(node=>node.tagName==='BUTTON');
+  if(!buttons.length)return html;
+  const definitions=[
+    ['Biblioteca',['add','consoleconfig','viewmenu','sort','filter','selectGames43','manualScan28']],
+    ['Arquivos',['pick','pickfolder','folderCrumb21:0','backupPC','authorize121','scanForja121','scanGeneral121','chooseGame121','autoDiscovery111']],
+    ['Dados',['export','import','removeRoms']],
+    ['Aplicativo',['search','settings','reset','home17','privacy']]
+  ];
+  const used=new Set(),sections=[];
+  for(const [title,actions] of definitions){
+    const items=buttons.filter(button=>actions.includes(button.dataset.act||'')&&!used.has(button));
+    if(!items.length)continue;
+    items.forEach(button=>used.add(button));
+    sections.push([title,items]);
+  }
+  const remaining=buttons.filter(button=>!used.has(button));
+  if(remaining.length)sections.push(['Outras opções',remaining]);
+  const content=sections.map(([title,items],index)=>(index?'<div class="menu-line18"></div>':'')+'<div class="menu-label18">'+esc(title)+'</div>'+items.map(button=>{
+    button.setAttribute('role','menuitem');
+    return button.outerHTML;
+  }).join('')).join('');
+  return '<div class="menu menu18 organization-menu" role="menu" aria-label="Opções">'+content+'</div>';
+};
+const organizationPreviousDrawer14=drawer14;
+drawer14=function(){
+  organizationPreviousDrawer14();
+  const drawer=document.querySelector('.shade .drawer');
+  if(!drawer)return;
+  drawer.classList.add('organization-drawer');
+  drawer.setAttribute('aria-label','Menu principal');
+  if(drawer.querySelector('[data-act="page:Controles"]'))return;
+  drawer.insertAdjacentHTML('beforeend',group('Controles',item('Configurações de controles','game','Layout, aparência e mapeamentos','page:Controles')));
+};
+const organizationPreviousBottom=bottom;
+bottom=function(){
+  return organizationPreviousBottom().replace('<nav class="bottom bottom17"','<nav class="bottom bottom17 organization-bottom"');
+};
+const organizationPreviousEditorPanel13=editorPanel13;
+editorPanel13=function(){
+  organizationPreviousEditorPanel13();
+  const panel=$('#gamezone .editor13');
+  if(!panel)return;
+  panel.classList.add('organization-editor');
+  panel.setAttribute('role','group');
+  panel.setAttribute('aria-label','Editor de controles');
+  const label=(selector,text)=>{
+    const button=panel.querySelector(selector);
+    if(!button)return;
+    const icon=button.querySelector('.icon');
+    button.innerHTML=(icon?icon.outerHTML:'')+esc(text);
+    button.setAttribute('aria-label',text);
+    button.title=text;
+  };
+  label('.editor-actions13 [data-act="editoradd"]','Adicionar botão');
+  label('.editor-actions13 [data-act="editorResetAsk13"]','Restaurar layout');
+  label('.editor-actions13 [data-act="editorfinish"]','Salvar layout');
+  label('.editor-actions13 [data-act="layoutCancel14"]','Cancelar');
+  label('.adjust-actions13 [data-act="resetSelected13"]','Restaurar botão');
+  label('.adjust-actions13 [data-act="removeSelected13"]','Remover botão');
+};
+const organizationStyle=document.createElement('style');
+organizationStyle.id='forja-interface-organization';
+organizationStyle.textContent=`
+#app .section18{font-weight:500}
+#app .bottom17.organization-bottom{border-top:1px solid #ffffff14}
+#app .bottom17.organization-bottom button{color:var(--muted)}
+#app .bottom17.organization-bottom button.active17{color:var(--accent)}
+#app .prefs .group-title{color:var(--accent);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:16px 16px 7px;background:transparent;border-top:1px solid #ffffff12}
+#app .prefs>.group-title:first-child{border-top:0;padding-top:12px}
+#app .prefs .pref{min-height:60px;padding:12px 16px;gap:14px;border-bottom:1px solid #ffffff0c}
+#app .prefs .pref:last-child{border-bottom-color:transparent}
+#app .prefs .pref>.icon{color:var(--accent)}
+#app .prefs .pref .info strong{font-size:15px;font-weight:500}
+#app .prefs .pref .info small{font-size:12px;line-height:1.4}
+#app .prefs .range{padding:14px 16px;border-bottom:1px solid #ffffff0c}
+#app .prefs .range label{color:var(--text);font-size:13px}
+#app .prefs .notice{line-height:1.5}
+.shade .menu.menu18.organization-menu{width:min(300px,calc(100vw - 24px));padding:6px;border:1px solid #ffffff18;border-radius:10px;background:var(--card);box-shadow:0 12px 32px #0008}
+.shade .menu.menu18.organization-menu .menu-label18{padding:10px 10px 4px;color:var(--accent);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.shade .menu.menu18.organization-menu .menu-line18{background:#ffffff12;margin:5px 4px}
+.shade .menu.menu18.organization-menu button{min-height:44px;padding:10px;border-radius:6px;color:var(--text)}
+.shade .menu.menu18.organization-menu button .icon{color:var(--accent)}
+.shade .menu.menu18.organization-menu button:hover{background:var(--panel)}
+.shade .drawer.organization-drawer{background:var(--card)}
+.shade .drawer.organization-drawer .drawer-head{background:linear-gradient(135deg,var(--bar),var(--panel))}
+.shade .drawer.organization-drawer .pref{margin:2px 8px;width:calc(100% - 16px);border-radius:6px}
+#gamezone .editor13.organization-editor{background:var(--card);border:1px solid #ffffff24;border-radius:10px;box-shadow:0 8px 24px #0007;color:var(--text)}
+#gamezone .organization-editor .editor-actions13,#gamezone .organization-editor .adjust-actions13{gap:6px}
+#gamezone .organization-editor .editor-actions13 button,#gamezone .organization-editor .adjust-actions13 button{min-height:36px;padding:7px 8px;border:1px solid #ffffff1c;border-radius:6px;color:var(--text);font-size:11px}
+#gamezone .organization-editor .editor-actions13 button[data-act="editorfinish"]{color:var(--accent);border-color:var(--accent)}
+#gamezone .organization-editor .adjust13 label{color:var(--text)}
+#app .profile-footer14 button,#app .v4actions button,.shade .dialog-actions button{min-height:40px;border-radius:6px}
+@media(max-height:600px){
+  #app .prefs .group-title{padding:8px 12px 4px}
+  #app .prefs .pref{min-height:44px;padding:8px 12px}
+  #app .prefs .range{padding:8px 12px}
+  #gamezone .organization-editor .editor-actions13 button,#gamezone .organization-editor .adjust-actions13 button{min-height:30px;padding:4px 6px}
+}
+`;
+document.head.appendChild(organizationStyle);
 loadAssets29();
 initCovers38();
 render();
