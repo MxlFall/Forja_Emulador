@@ -124,6 +124,25 @@ public final class Block7Instrumentation extends Instrumentation {
             // claim the same vault even with same content hash.
             String otherPersistent="forja-"+UUID.randomUUID();
             rejects(()->new GameVault106(context,console,"vn",dataId,dataHash,"Dados",otherPersistent,true,()->false),"Different persistentId must not claim existing vault");
+            // F-02: Auto-recovery — create vault WITHOUT persistentId; constructor
+            // must recover it from existing identidade.json by content hash match.
+            // Uses minimal data to avoid OOM on emulator.
+            String autoId="saf53:vn:content://test/data-auto";
+            GameVault106 autoVault=new GameVault106(context,console,"vn",autoId,dataHash,"Dados",()->false);
+            check(autoVault.home.equals(dataVault.home),"Auto-recovery must reuse vault by content hash");
+            check(readVaultBinding(autoVault).optString("persistentId","").equals(dataPersistent),"PersistentId auto-recovered");
+            // F-02: Settings (Confs) and screenshots preservation with content integrity.
+            File confFile=new File(dataVault.home,"Confs/config.json");
+            confFile.getParentFile().mkdirs();
+            byte[] confData={1};
+            GameTree106.atomic(confFile,confData);
+            File captureFile=new File(dataVault.home,"- Capturas de Tela/cap.png");
+            captureFile.getParentFile().mkdirs();
+            byte[] capData={2};
+            GameTree106.atomic(captureFile,capData);
+            GameVault106 auto2=new GameVault106(context,console,"vn",autoId,dataHash,"Dados",()->false);
+            check(Arrays.equals(confData,Files.readAllBytes(new File(auto2.home,"Confs/config.json").toPath())),"Settings content intact");
+            check(Arrays.equals(capData,Files.readAllBytes(new File(auto2.home,"- Capturas de Tela/cap.png").toPath())),"Screenshot content intact");
             check(!ScanRules.isHidden(".Forja")&&!ScanRules.isHidden(".FORJA")&&ScanRules.isHidden(".cache"),"General scan includes hidden Forja root only");
             for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
                 String id="saf53:"+sys+":content://test/"+UUID.randomUUID();
