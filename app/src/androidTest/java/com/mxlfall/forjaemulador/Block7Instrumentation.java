@@ -77,6 +77,53 @@ public final class Block7Instrumentation extends Instrumentation {
             GameVault106 migrated=new GameVault106(context,console,"vn",legacyId,updatedHash,"Legado",legacyPersistent,true,()->false);
             check(migrated.home.equals(legacyVault.home),"Legacy vault must be reused after content hash change, not duplicated");
             check(readVaultBinding(migrated).optString("persistentId","").equals(legacyPersistent),"Legacy vault must be migrated with persistentId");
+            // F-02: Data preservation across identity changes. Create a vault with
+            // persistentId, populate saves/slots/controls/translations/covers,
+            // backup, then recreate with a DIFFERENT gameId but SAME persistentId.
+            // All data must remain accessible in the same vault home.
+            String dataId="saf53:vn:content://test/data-original";
+            String dataPersistent="forja-"+UUID.randomUUID();
+            String dataHash=GameTree106.key("data-first");
+            GameVault106 dataVault=new GameVault106(context,console,"vn",dataId,dataHash,"Dados",dataPersistent,true,()->false);
+            // Populate saves
+            File saveDir=new File(dataVault.roots.get("pc"),"RenPy8/Saves");
+            saveDir.mkdirs();
+            byte[] saveData={1,2,3,4,5};
+            GameTree106.atomic(new File(saveDir,"slot1.save"),saveData);
+            // Populate slots
+            File slotDir=new File(dataVault.roots.get("pc"),"RenPy8/Slots");
+            slotDir.mkdirs();
+            GameTree106.atomic(new File(slotDir,"slot-1.state"),new byte[]{9,8,7});
+            // Populate controls
+            File ctrlDir=new File(dataVault.home,"Controles");
+            ctrlDir.mkdirs();
+            GameTree106.atomic(new File(ctrlDir,"forja-controles.json"),"{\"test\":true}".getBytes());
+            // Populate translations
+            File transDir=new File(dataVault.home,"Traduções");
+            transDir.mkdirs();
+            GameTree106.atomic(new File(transDir,"translation.json"),"{\"pt\":\"olá\"}".getBytes());
+            // Populate covers
+            File coverDir=new File(dataVault.home,"Capas");
+            coverDir.mkdirs();
+            GameTree106.atomic(new File(coverDir,"capa_1x1.png"),new byte[]{(byte)137,80,78,71});
+            dataVault.backup();
+            // Re-create with DIFFERENT gameId but SAME persistentId (simulates
+            // game removed from library and re-registered with new URI)
+            String reregisteredId="saf53:vn:content://test/data-reregistered";
+            GameVault106 reregistered=new GameVault106(context,console,"vn",reregisteredId,dataHash,"Dados",dataPersistent,true,()->false);
+            check(reregistered.home.equals(dataVault.home),"Re-registered game must reuse same vault (no duplicate)");
+            // Verify all data is preserved and accessible
+            check(new File(reregistered.roots.get("pc"),"RenPy8/Saves/slot1.save").isFile(),"Save preserved after re-registration");
+            check(new File(reregistered.roots.get("pc"),"RenPy8/Slots/slot-1.state").isFile(),"Slot preserved after re-registration");
+            check(new File(reregistered.home,"Controles/forja-controles.json").isFile(),"Controls preserved after re-registration");
+            check(new File(reregistered.home,"Traduções/translation.json").isFile(),"Translations preserved after re-registration");
+            check(new File(reregistered.home,"Capas/capa_1x1.png").isFile(),"Cover preserved after re-registration");
+            // Verify data content is intact
+            check(Arrays.equals(saveData,Files.readAllBytes(new File(reregistered.roots.get("pc"),"RenPy8/Saves/slot1.save").toPath())),"Save content intact");
+            // F-02: Duplicate prevention — two DIFFERENT persistentIds must NOT
+            // claim the same vault even with same content hash.
+            String otherPersistent="forja-"+UUID.randomUUID();
+            rejects(()->new GameVault106(context,console,"vn",dataId,dataHash,"Dados",otherPersistent,true,()->false),"Different persistentId must not claim existing vault");
             check(!ScanRules.isHidden(".Forja")&&!ScanRules.isHidden(".FORJA")&&ScanRules.isHidden(".cache"),"General scan includes hidden Forja root only");
             for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
                 String id="saf53:"+sys+":content://test/"+UUID.randomUUID();
