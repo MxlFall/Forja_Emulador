@@ -1581,9 +1581,9 @@ listGames=function(gs){let filtered=gs.filter(g=>g.name.toLowerCase().includes(s
 function viewChoices38(){let group=(title,options,key)=>'<section class="view-group38"><h3>'+title+'</h3><div class="view-buttons38" style="--count38:'+options.length+'">'+options.map(([v,label,mini])=>'<button data-act="viewSelect38:'+key+'|'+v+'" aria-pressed="'+(viewDraft38[key]===v)+'" class="'+(viewDraft38[key]===v?'active38':'')+'">'+(mini||'')+'<span>'+label+'</span></button>').join('')+'</div></section>';return '<div class="view-config38">'+group('Visualização',[['Lista','Lista',I('menu')],['Grade','Grade',I('grid')]],'mode')+group('Tamanho',[['pequena','Pequena'],['média','Média'],['grande','Grande']],'size')+group('Capa',shapes38.map(([id,label,ratio])=>[id,label+' ('+ratio+')','<i class="ratio-preview38 ratio-'+(id==='capa'?'1x1':id)+'"></i>']),'shape')+'</div>'}
 viewDialog17=function(){let [mode,size]=viewMode().split(' ');if(page==='browser'&&!prefs['view.'+viewKey()]){mode='Grade';size='média'}viewDraft38={key:viewKey(),mode,size,shape:shape38()};dlg10('Visualização',viewChoices38(),'<button data-act="dismiss">Cancelar</button>'+(page==='browser'?'':'<button data-act="viewAll106">Aplicar em todos</button>')+'<button data-act="viewApply38">Aplicar</button>')};
 function updateView38(k,v){if(!viewDraft38)return;let valid={mode:['Lista','Grade'],size:['pequena','média','grande'],shape:shapes38.map(x=>x[0])};if(!valid[k]?.includes(v))return;viewDraft38[k]=v;document.querySelectorAll('[data-act^="viewSelect38:"]').forEach(e=>{let [a,b]=e.dataset.act.slice(13).split('|'),on=viewDraft38[a]===b;e.classList.toggle('active38',on);e.setAttribute('aria-pressed',String(on))})}
-function coverExt38(file){let ext=String(file.name||'').split('.').pop().toLowerCase();return ['jpg','jpeg','png','webp'].includes(ext)?ext:''}
-async function validateCover38(file){let ext=coverExt38(file);if(!ext||file.size>20*1024*1024)throw Error('Use JPG, JPEG, PNG ou WebP de até 20 MB.');let b=new Uint8Array(await file.slice(0,16).arrayBuffer()),jpg=b[0]===255&&b[1]===216&&b[2]===255,png=[137,80,78,71,13,10,26,10].every((n,i)=>b[i]===n),webp=String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP';if(!(ext==='png'?png:ext==='webp'?webp:jpg))throw Error('Formato de imagem não corresponde à extensão.');let url=URL.createObjectURL(file);try{let img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(Error('Imagem inválida'));img.src=url});if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>50000000)throw Error('Dimensão de imagem inválida ou muito grande.');return {blob:new Blob([file],{type:png?'image/png':webp?'image/webp':'image/jpeg'}),ext,width:img.naturalWidth,height:img.naturalHeight}}finally{URL.revokeObjectURL(url)}}
-function coverRows38(g){return '<section class="cover-edit38"><h3>Capas</h3>'+'<button class="cover-sync38" data-act="singleArt109">Gerenciar capas e alternativas</button>' +coverSlots38.map(([id,label,ratio])=>{let u=customCover38(g,id),r=exactCover38(g,id);return '<div class="cover-edit-row38"><div class="cover-preview38 ratio-'+(id==='capa'?'1x1':id)+'">'+(u?'<img src="'+esc(u)+'" alt="">':I('screen'))+'</div><span><strong>'+label+(ratio?' ('+ratio+')':'')+'</strong><small>'+esc(coverName38(id,window.writeExternal106?'png':r?.ext||'png'))+'</small></span><button data-act="pickCover38:'+id+'" aria-label="Adicionar capa '+(ratio||'geral')+'">'+I('add')+'</button>'+(customCover38(g,id)?'<button data-act="removeCover38:'+id+'" aria-label="Remover capa '+(ratio||'geral')+'">'+I('trash')+'</button>':'')+'</div>'}).join('')+'<button class="cover-sync38" data-act="syncCovers38">'+I('folder')+' Sincronizar pasta Capas</button><small class="cover-note38">JPG, JPEG, PNG ou WebP. Use os nomes indicados. A capa geral se adapta aos três formatos. Cada capa específica tem prioridade.</small></section>'}
+function coverExt38(file){let ext=String(file.name||'').split('.').pop().toLowerCase();return ['jpg','jpeg','png','webp','bmp','gif','avif'].includes(ext)?ext:''}
+async function validateCover38(file){let ext=coverExt38(file);if(!ext||file.size>20*1024*1024)throw Error('Use JPG, JPEG, PNG, WebP, BMP, GIF ou AVIF de até 20 MB.');let b=new Uint8Array(await file.slice(0,16).arrayBuffer()),jpg=b[0]===255&&b[1]===216&&b[2]===255,png=[137,80,78,71,13,10,26,10].every((n,i)=>b[i]===n),webp=String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP',bmp=b[0]===66&&b[1]===77,gif=b[0]===71&&b[1]===73&&b[2]===70&&b[3]===56&&(b[4]===55||b[4]===57)&&b[5]===97,avif=String.fromCharCode(...b.slice(4,8))==='ftyp'&&(String.fromCharCode(...b.slice(8,12))==='avif'||String.fromCharCode(...b.slice(8,12))==='avis');if(!(ext==='png'?png:ext==='webp'?webp:ext==='bmp'?bmp:ext==='gif'?gif:ext==='avif'?avif:jpg))throw Error('Formato de imagem não corresponde à extensão.');let url=URL.createObjectURL(file);try{let img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(Error('Imagem inválida'));img.src=url});if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>50000000)throw Error('Dimensão de imagem inválida ou muito grande.');return {blob:new Blob([file],{type:png?'image/png':webp?'image/webp':bmp?'image/bmp':gif?'image/gif':avif?'image/avif':'image/jpeg'}),ext,width:img.naturalWidth,height:img.naturalHeight}}finally{URL.revokeObjectURL(url)}}
+function coverRows38(g){return '<section class="cover-edit38"><h3>Capas</h3>'+'<button class="cover-sync38" data-act="singleArt109">Gerenciar capas e alternativas</button>' +coverSlots38.map(([id,label,ratio])=>{let u=customCover38(g,id),r=exactCover38(g,id);return '<div class="cover-edit-row38"><div class="cover-preview38 ratio-'+(id==='capa'?'1x1':id)+'">'+(u?'<img src="'+esc(u)+'" alt="">':I('screen'))+'</div><span><strong>'+label+(ratio?' ('+ratio+')':'')+'</strong><small>'+esc(coverName38(id,window.writeExternal106?'png':r?.ext||'png'))+'</small></span><button data-act="pickCover38:'+id+'" aria-label="Adicionar capa '+(ratio||'geral')+'">'+I('add')+'</button>'+(customCover38(g,id)?'<button data-act="removeCover38:'+id+'" aria-label="Remover capa '+(ratio||'geral')+'">'+I('trash')+'</button>':'')+'</div>'}).join('')+'<button class="cover-sync38" data-act="syncCovers38">'+I('folder')+' Sincronizar pasta Capas</button><small class="cover-note38">JPG, JPEG, PNG, WebP, BMP, GIF ou AVIF. Use os nomes indicados. A capa geral se adapta aos três formatos. Cada capa específica tem prioridade.</small></section>'}
 function updateCoverEditor38(g){let section=document.querySelector('.cover-edit38');if(section&&editGame10===g.id){section.outerHTML=coverRows38(g);ensureFocus15()}else if(!modal&&!inGame15())render()}
 const prevImportForm38=importForm10;importForm10=function(c,editing=false){prevImportForm38(c,editing);if(editing&&selected){let a=document.querySelector('.dialog .dialog-actions');a?.insertAdjacentHTML('beforebegin',coverRows38(selected));ensureFocus15()}};
 async function storeCovers38(next){await coverDB38('covers38',true,next);coverRecords38=next;refreshCoverUrls38()}
@@ -2571,46 +2571,6 @@ if(typeof window.ForjaFolders!=='undefined'){
   // END art109
   const console109=g=>g&&!g.demo&&['nes','snes','n64','gb','gbc','gba','ps1'].includes(g.system);
   let batch109=null;
-  function options109(){
-    const active=prefs.onlineArt109===true;
-    dlg10('Capas dos consoles',note10('NES, SNES, N64, GB, GBC e GBA · Uma imagem com o nome da ROM na mesma pasta tem prioridade sobre a busca online. Capas personalizadas são preservadas.')+
-      note10('Online, o GitHub recebe o pedido da imagem pelo título público do catálogo Libretro. Nenhum arquivo do jogo é enviado. Pode consumir dados móveis.')+
-      item('Buscar ao exibir','globe',active?'Ativado · toque para desativar':'Desativado · toque para ativar','toggleArt109')+
-      item('Atualizar metadados da pasta Forja','folder','Reexaminar jogos e preservar edições manuais','scanForja121')+
-      (batch109?item('Cancelar busca','close',batch109.done+' de '+batch109.list.length,'stopArt109'):
-        item('Buscar capas ausentes','search','Consultar online uma vez para toda a biblioteca','batchArt109')));
-  }
-  async function requestArt109(g,node,mode){
-    if(rootMigrationBusy109)return;
-    const request=String(++nativeSerial51),key=originalKey38(g);
-    pendingCover={key,id:g.id,request,node,mode};
-    let index=-1;
-    try{
-      if(!indexes109.has(g.system)){
-        const response=await fetch('/covers-'+g.system+'.txt');
-        if(!response.ok)throw Error();
-        indexes109.set(g.system,index109(await response.text()));
-      }
-      index=match109(g,indexes109.get(g.system));
-    }catch(e){ /* A capa local independe do catálogo. */ }
-    if(pendingCover?.request!==request)return;
-    try{
-      window.ForjaFolders.previewConsole109(g.system,g.archiveMember60?'':g.sourceUri53||'',index,
-        mode==='single'||mode==='batch'&&!!batch109||prefs.onlineArt109===true,mode==='single',request);
-    }catch(e){window.ForjaCoverPreview(request,'',true)}
-  }
-  function batchNext109(){
-    const b=batch109;
-    if(!b||pendingCover||document.hidden)return;
-    while(b.done<b.list.length){
-      const g=b.list[b.done++];
-      if(!games.includes(g)||coverValid(g.cover)||customCover38(g,'capa')||customCover38(g,shape38())||nativeOriginal38.get(originalKey38(g))||external106.get(g.id)?.original)continue;
-      requestArt109(g,null,'batch');return;
-    }
-    batch109=null;
-    if(!modal)render();
-    toast('Capas encontradas: '+b.ok+' · Sem imagem: '+b.miss+' · Falhas: '+b.failed);
-  }
   const visibleCovers=new Map();
   let pendingCover=null;
   function showPreview(node,url){
@@ -2622,7 +2582,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   }
   function nextCover(){
     if(pendingCover||document.hidden)return;
-    if(batch109){batchNext109();return}
+    if(batch109)return
     if(modal)return;
     for(const [node,g] of visibleCovers){
       visibleCovers.delete(node);
@@ -2633,7 +2593,6 @@ if(typeof window.ForjaFolders!=='undefined'){
       const restored=external106.get(g.id)?.original;
       if(restored||nativeOriginal38.has(key)){showPreview(node,nativeOriginal38.get(key)||restored);continue}
       const request=String(++nativeSerial51);
-      if(console109(g)){requestArt109(g,node,'visible');return}
       pendingCover={key,id:g.id,request,node};
       try{
         if(g.archiveMember60)window.ForjaFolders.previewExtracted112(JSON.stringify(payload106(g)),request);
@@ -2685,7 +2644,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       node.previewGame=g;localObserver.observe(node);
     }
   }
-  if(localObserver)document.addEventListener('visibilitychange',()=>{if(!document.hidden){nativeOriginal38.clear();observeCovers();batchNext109()}});
+  if(localObserver)document.addEventListener('visibilitychange',()=>{if(!document.hidden){nativeOriginal38.clear();observeCovers()}});
   const beforeRenderNative57=render;
   // BEGIN manager116
   function protected116(g){

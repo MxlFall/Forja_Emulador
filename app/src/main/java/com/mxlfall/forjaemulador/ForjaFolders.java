@@ -1642,7 +1642,7 @@ public final class ForjaFolders {
                 String value=((String)raw).trim();
                 if(value.length()>0&&value.length()<=256&&value.indexOf('\ufffd')<0&&value.chars().noneMatch(Character::isISOControl)){
                     String lower=value.toLowerCase(java.util.Locale.ROOT);
-                    if(i==0&&(lower.equals("version")||lower.equals("game")||lower.equals("windows")||lower.equals("pc")))continue;
+                    if(i==0&&(lower.equals("version")||lower.equals("game")||lower.equals("windows")||lower.equals("pc")||lower.equals("ren'py")||lower.equals("renpy")))continue;
                     values[i]=value;
                 }
             }

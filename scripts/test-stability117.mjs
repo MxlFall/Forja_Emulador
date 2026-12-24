@@ -82,3 +82,18 @@ console.log('Payloads VN/RPG Maker preservam a identidade persistente OK');
   assert.equal(writes,3);
   console.log('Rolagem: posição preservada e HTML idêntico não recriado OK');
 }
+
+// F-03: filtro de nomes genéricos — rejeita "Version", "Game", etc. como título
+{
+  const validTitle118=vm.runInNewContext(identity+';validTitle118');
+  for(const bad of ['Version','version','VERSION','Game','game','Windows','windows','PC','pc','Ren\'Py','ren\'py','RenPy','renpy','']){
+    assert.equal(validTitle118(bad),false,'Deve rejeitar nome genérico: '+bad);
+  }
+  for(const good of ['Cum Detective','The Morning After','Super Mario 64','GoldenEye 007','Jogo de Teste','Versão 1.0 do Jogo']){
+    assert.equal(validTitle118(good),true,'Deve aceitar título válido: '+good);
+  }
+  assert.equal(validTitle118(null),false);
+  assert.equal(validTitle118(123),false);
+  assert.equal(validTitle118('   '),false);
+  console.log('Filtro de nomes genéricos: rejeita Version/Game/Windows/PC/Ren\'Py, aceita títulos válidos OK');
+}

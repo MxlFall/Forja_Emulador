@@ -11,7 +11,7 @@ final class RpgMetadata {
         if(value.length()>256||value.indexOf('\ufffd')>=0)return "";
         for(int i=0;i<value.length();i++)if(Character.isISOControl(value.charAt(i)))return "";
         String lower=value.toLowerCase(java.util.Locale.ROOT);
-        if(lower.equals("version")||lower.equals("game")||lower.equals("windows")||lower.equals("pc"))return "";
+        if(lower.equals("version")||lower.equals("game")||lower.equals("windows")||lower.equals("pc")||lower.equals("ren'py")||lower.equals("renpy"))return "";
         return value;
     }
     private static String read(File base,String path,int limit)throws IOException{
