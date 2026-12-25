@@ -53,13 +53,14 @@ assert.equal(timers.length,0);
 console.log('Manual library refresh: five platforms, archive fallback, metadata edits, changed identity, cover invalidation, stale reply and cancellation OK');
 // Backup verification describes the external copy, not loose import candidates.
 const vn=records[0],blob='a'.repeat(64)+'.data';
-const summary={status:'verified',path:'Forja/PC/Visual Novel/- Dados dos Jogos/Jogo-fixture',checked:1234,saves:2,slots:1,translations:1,controlGroups:2,quick:[{engine:'RenPy8',file:blob},{engine:'RenPy8',file:'../../evil'}]};
+const summary={status:'verified',path:'Forja/PC/Visual Novel/- Dados dos Jogos/Jogo-fixture',checked:1234,saves:2,slots:1,translations:1,controlGroups:2,conflicts:2,quick:[{engine:'RenPy8',file:blob},{engine:'RenPy8',file:'../../evil'}]};
 ctx.window.ForjaExternalBackup109(vn.id,'wrong',summary);
 assert.equal(vn.backup109,undefined);
 ctx.window.ForjaExternalBackup109(vn.id,vn.sha106,summary);
 assert.equal(vn.backup109.quick.length,1);
 assert.match(ctx.window.libraryDataSummary109(vn),/Cópia externa conferida/);
 assert.ok(ctx.window.libraryDataSummary109(vn).includes('Slots/'+blob));
+assert.match(ctx.window.libraryDataSummary109(vn),/Conflitos de restauração pendentes: 2/);
 ctx.window.ForjaExternalBackup109(vn.id,vn.sha106,{...summary,status:'indexed'});
 assert.match(ctx.window.libraryDataSummary109(vn),/integridade completa não conferida/);
 ctx.window.ForjaExternalBackup109(vn.id,vn.sha106,{status:'unavailable'});

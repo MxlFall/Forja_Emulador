@@ -236,7 +236,81 @@ final class GameVault106 {
         catch(IOException ignored){}
         return false;
     }
+    private static final String RESTORE_CONFLICTS109="conflitos-restauracao.json";
+    private String restoreGeneration108="";
+    private static final class RestoreConflict109 extends IOException{
+        final String scope,path,reason,generation;
+        RestoreConflict109(String scope,String path,String reason,String generation){
+            super("Conflito de restauração: "+scope+"/"+path);this.scope=scope;this.path=path;this.reason=reason;this.generation=generation;
+        }
+    }
+    private JSONObject restoreConflictJournal108()throws Exception{
+        JSONObject journal=read(child(conf,RESTORE_CONFLICTS109));
+        if(journal.length()==0)return new JSONObject().put("version",1).put("conflicts",new JSONArray());
+        if(journal.optInt("version")!=1||journal.optJSONArray("conflicts")==null)throw new IOException("Registro de conflitos inválido");
+        return journal;
+    }
+    private RestoreConflict109 restoreConflict108(String scope,String path,String reason,boolean register)throws Exception{
+        if(register){
+            JSONObject journal=restoreConflictJournal108(),rows=journal.getJSONArray("conflicts");
+            boolean present=false;
+            for(int i=0;i<rows.length();i++){
+                JSONObject old=rows.getJSONObject(i);
+                if(sha.equals(old.optString("sha256"))&&restoreGeneration108.equals(old.optString("generation"))&&scope.equals(old.optString("scope"))&&path.equals(old.optString("path"))&&reason.equals(old.optString("reason"))){present=true;break;}
+            }
+            if(!present){
+                if(rows.length()>=256)throw new IOException("Registro de conflitos cheio");
+                rows.put(new JSONObject().put("scope",scope).put("path",path).put("reason",reason)
+                    .put("sha256",sha).put("persistentId",persistentId).put("generation",restoreGeneration108).put("checked",System.currentTimeMillis()));
+                write(child(conf,RESTORE_CONFLICTS109),journal);
+            }
+        }
+        return new RestoreConflict109(scope,path,reason,restoreGeneration108);
+    }
+    JSONObject restoreConflicts109()throws Exception{return restoreConflictJournal108();}
+    private Object preferenceValue109(JSONArray pair)throws Exception{
+        if(pair.length()!=2)throw new IOException("Preferência inválida");
+        switch(pair.getString(0)){
+            case "Integer":return pair.getInt(1);
+            case "Long":return pair.getLong(1);
+            case "Boolean":return pair.getBoolean(1);
+            case "Float":return (float)pair.getDouble(1);
+            case "String":return pair.getString(1);
+            case "StringSet":{
+                JSONArray array=pair.getJSONArray(1);Set<String> strings=new HashSet<>();
+                for(int i=0;i<array.length();i++){
+                    Object item=array.get(i);if(!(item instanceof String))throw new IOException("Preferência de conjunto inválida");
+                    strings.add((String)item);
+                }
+                return strings;
+            }
+            default:throw new IOException("Tipo de preferência incompatível");
+        }
+    }
+    private void checkPreferences108(JSONObject state,boolean register)throws Exception{
+        String prefix=sys+"."+sha+".";
+        for(int i=-1;i<controls.size()*2;i++){
+            JSONObject values=state.optJSONObject(String.valueOf(i));if(values==null)continue;
+            Map<String,Object> expected=new HashMap<>();
+            for(Iterator<String> it=values.keys();it.hasNext();){
+                String k=it.next();if((i<0&&!k.startsWith(prefix))||k.length()>300)continue;
+                expected.put(k,preferenceValue109(values.getJSONArray(k)));
+            }
+            boolean real=realPreferenceFiles109();
+            Map<String,?> disk=real?VaultPrefs109.read(prefFile109(i)):null;
+            SharedPreferences p=ctx.getSharedPreferences(prefName109(i),real?Context.MODE_MULTI_PROCESS:Context.MODE_PRIVATE);
+            if(real&&!p.getAll().equals(disk))throw new IOException("Preferências locais ainda não sincronizadas");
+            Map<String,?> stored=real?disk:p.getAll();Map<String,Object> current=new HashMap<>();
+            for(Map.Entry<String,?> entry:stored.entrySet()){
+                if(i<0&&!entry.getKey().startsWith(prefix))continue;
+                current.put(entry.getKey(),entry.getValue());
+            }
+            if(current.equals(expected))continue;
+            if(!current.isEmpty())throw restoreConflict108("preferences",String.valueOf(i),"Preferência local diverge do backup",register);
+        }
+    }
     private void preferences(JSONObject state,boolean restore)throws Exception{
+        if(restore)checkPreferences108(state,true);
         for(int i=-1;i<controls.size()*2;i++){
             String prefix=sys+"."+sha+".";
             String name=prefName109(i);
@@ -396,8 +470,42 @@ final class GameVault106 {
         }
         return !occupied108(scope,target);
     }
+    private Map<String,String> expectedRestore108(JSONArray list,String scope,String prefix,boolean verify)throws Exception{
+        Map<String,String> expected=new LinkedHashMap<>();
+        for(int i=0;i<list.length();i++){
+            JSONObject item=list.getJSONObject(i);if(!scope.equals(item.getString("scope")))continue;
+            String rel=item.getString("path");if(!rel.startsWith(prefix))continue;
+            String hash=item.getString("hash");if(!allowed(scope,rel)||!hash.matches("[a-f0-9]{64}"))throw new IOException();
+            if(verify){File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");if(!hash.equals(sha(stored,stop)))throw new IOException("Cópia externa inválida");}
+            String name=rel.substring(prefix.length());if(expected.containsKey(name))throw new IOException("Índice de restauração ambíguo");
+            expected.put(name,hash);
+        }
+        return expected;
+    }
+    private boolean restoreScopeNeeded108(JSONArray list,String scope,File target,String prefix,boolean register)throws Exception{
+        if(!occupied108(scope,target))return true;
+        Map<String,String> expected=expectedRestore108(list,scope,prefix,true);if(expected.isEmpty())return false;
+        GameTree106 tree=new GameTree106(target,stop);Map<String,String> actual=new HashMap<>();
+        for(File file:tree.items)if(file.isFile()){
+            String rel=tree.relative(file);if(!capturable109(scope,rel))continue;
+            actual.put(rel,sha(file,stop));
+        }
+        if(!actual.keySet().equals(expected.keySet()))throw restoreConflict108(scope,prefix,"Escopo ocupado diverge do backup",register);
+        for(Map.Entry<String,String> entry:expected.entrySet())if(!entry.getValue().equals(actual.get(entry.getKey())))
+            throw restoreConflict108(scope,prefix,"Arquivo de destino diverge do backup",register);
+        return false;
+    }
+    private void preflightRestore108(JSONArray list,JSONObject settings,boolean register)throws Exception{
+        for(Map.Entry<String,File> root:roots.entrySet()){
+            String scope=root.getKey();File target=root.getValue();
+            if(sys.equals("vn")&&scope.equals("pc")&&occupied108(scope,target)){
+                for(String engine:new String[]{"RenPy7","RenPy8"})restoreScopeNeeded108(list,scope,child(target,engine),engine+"/",register);
+            }else restoreScopeNeeded108(list,scope,target,"",register);
+        }
+        if(settings!=null)checkPreferences108(settings,register);
+    }
     private void restoreScope108(JSONArray list,String scope,File target,String prefix)throws Exception{
-        if(occupied108(scope,target))return;
+        if(!restoreScopeNeeded108(list,scope,target,prefix,true))return;
         boolean found=false;
         for(int i=0;i<list.length();i++){
             JSONObject item=list.getJSONObject(i);
@@ -433,8 +541,9 @@ final class GameVault106 {
     }
     // Select one complete manifest, never combine files from different generations.
     // A malformed current index may be recovered from the last valid index.
-    private JSONObject restoreManifest108(boolean verifyAll)throws Exception{
-        boolean present=false;
+    private JSONObject restoreManifest108(boolean verifyAll)throws Exception{return restoreManifest108(verifyAll,false);}
+    private JSONObject restoreManifest108(boolean verifyAll,boolean checkDestination)throws Exception{
+        boolean present=false;RestoreConflict109 lastConflict=null;
         for(File manifest:new File[]{index,child(conf,"anterior.json"),child(conf,"recuperacao.json")}){
             check(stop);
             if(!manifest.exists())continue;
@@ -459,11 +568,16 @@ final class GameVault106 {
                     if((verifyAll||restoreRequired108(scope,rel))&&!hash.equals(sha(stored,stop)))
                         throw new IOException("Arquivo de backup danificado");
                 }
+                if(checkDestination){restoreGeneration108=GameTree106.key(doc.toString());preflightRestore108(list,doc.optJSONObject("controls"),false);}
                 return doc;
             }catch(InterruptedIOException cancelled){throw cancelled;}
+            catch(RestoreConflict109 conflict){check(stop);lastConflict=conflict;}
             catch(Exception invalid){check(stop);}
         }
-        if(present)throw new IOException("Nenhuma geração válida dos dados do jogo");
+        if(present){
+            if(lastConflict!=null){restoreGeneration108=lastConflict.generation;throw restoreConflict108(lastConflict.scope,lastConflict.path,lastConflict.reason,true);}
+            throw new IOException("Nenhuma geração válida dos dados do jogo");
+        }
         return new JSONObject();
     }
     private boolean legacyManaged110(String scope,String rel){
@@ -539,7 +653,9 @@ final class GameVault106 {
     Exception restoreForLaunch113()throws Exception{return restore113(true);}
     private Exception restore113(boolean launching)throws Exception{
         seedDirect110();
-        JSONObject doc=restoreManifest108(false);
+        JSONObject doc;
+        restoreGeneration108="";
+        try{doc=restoreManifest108(false,true);}catch(RestoreConflict109 conflict){if(launching)return conflict;throw conflict;}
         if(doc.length()==0){
             markDirect110();
             try{aliasProfiles();aliasControls();}catch(Exception e){if(!launching)throw e;return e;}
@@ -547,6 +663,7 @@ final class GameVault106 {
         }
         Exception deferred=null;
         JSONArray list=doc.getJSONArray("files");
+        try{preflightRestore108(list,doc.optJSONObject("controls"),true);}catch(RestoreConflict109 conflict){if(launching)return conflict;throw conflict;}
         for(Map.Entry<String,File> root:roots.entrySet()){
             String scope=root.getKey();File target=root.getValue();
             try{
@@ -588,9 +705,10 @@ final class GameVault106 {
                 quick.put(new JSONObject().put("engine",rel.substring(0,6)).put("file",hash+".data"));
         }
         JSONObject controls=doc.optJSONObject("controls");
+        int conflicts=restoreConflictJournal108().getJSONArray("conflicts").length();
         return new JSONObject().put("status",status).put("checked",System.currentTimeMillis())
             .put("saves",saves).put("slots",slots).put("translations",text).put("configs",configs)
-            .put("controlGroups",controls==null?0:controls.length()).put("quick",quick);
+            .put("controlGroups",controls==null?0:controls.length()).put("conflicts",conflicts).put("quick",quick);
     }
     /** On a library refresh, check the current manifest and referenced file
      * locations, but do not reread every potentially large backup blob. */
