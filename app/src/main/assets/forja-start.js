@@ -154,9 +154,20 @@ async function stageRestore80(target,covers){
     if(suffix&&suffix[0]!=='|'&&suffix[0]!='\n')return key;
     return prefix+to+suffix;
   }
-  function identityRemapClone109(value,from,to,fromHash,toHash,depth=0){
+  function identityMergeClone109(left,right,depth=0){
+    if(depth>64||!left||!right||typeof left!=='object'||typeof right!=='object'||Array.isArray(left)||Array.isArray(right))throw Error('Configurações conflitantes');
+    const out={...left};
+    for(const [key,value] of Object.entries(right)){
+      if(['__proto__','prototype','constructor'].includes(key))throw Error('Chave inválida');
+      if(Object.prototype.hasOwnProperty.call(out,key)){
+        if(JSON.stringify(out[key])!==JSON.stringify(value))out[key]=identityMergeClone109(out[key],value,depth+1);
+      }else out[key]=value;
+    }
+    return out;
+  }
+  function identityRemapClone109(value,from,to,fromHash,toHash,depth=0,merge=false){
     if(depth>64)throw Error('Configuração profunda');
-    if(Array.isArray(value))return value.map(item=>identityRemapClone109(item,from,to,fromHash,toHash,depth+1));
+    if(Array.isArray(value))return value.map(item=>identityRemapClone109(item,from,to,fromHash,toHash,depth+1,merge));
     if(!value||typeof value!=='object')return value;
     const out={};
     for(const [key,item] of Object.entries(value)){
@@ -166,17 +177,20 @@ async function stageRestore80(target,covers){
       let reference;
       if(key==='scope'&&item==='game:'+from)reference='game:'+to;
       else if((key==='gameId'||key==='game')&&(item===from||item==='game:'+from))reference=item===from?to:'game:'+to;
-      const next=reference!==undefined?reference:identityRemapClone109(item,from,to,fromHash,toHash,depth+1);
+      const next=reference!==undefined?reference:identityRemapClone109(item,from,to,fromHash,toHash,depth+1,merge);
       if(Object.prototype.hasOwnProperty.call(out,name)){
-        if(JSON.stringify(out[name])!==JSON.stringify(next))throw Error('Configurações conflitantes');
+        if(JSON.stringify(out[name])!==JSON.stringify(next)){
+          if(!merge)throw Error('Configurações conflitantes');
+          out[name]=identityMergeClone109(out[name],next,0);
+        }
       }else out[name]=next;
     }
     return out;
   }
-  function planIdentityRemap109(data,from,to,fromHash,toHash){
+  function planIdentityRemap109(data,from,to,fromHash,toHash,merge=false){
     if(!data||typeof data!=='object'||typeof from!=='string'||typeof to!=='string'||!from||!to||from.length>8192||to.length>8192||from===to&&(!fromHash||!toHash||fromHash===toHash))
       throw Error('Identidade inválida');
-    return identityRemapClone109(data,from,to,fromHash,toHash);
+    return identityRemapClone109(data,from,to,fromHash,toHash,0,merge);
   }
   function planIdentityRecords109(records,from,to,keep,label){
     if(!records||typeof records!=='object'||Array.isArray(records))throw Error('Registro inválido');
@@ -2080,6 +2094,131 @@ if(typeof window.ForjaFolders!=='undefined'){
   let autoGlobal57=0,autoTimer57=null;
 
 
+  function duplicateEqual109(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+  function duplicateOwn109(object,key){return Object.prototype.hasOwnProperty.call(object,key)}
+  function duplicatePrimary109(list){
+    const exact=list.filter(g=>persistentValid106(g.persistentId106,g.system)&&g.id===g.persistentId106);
+    if(exact.length===1)return exact[0];
+    if(exact.length>1)return null;
+    let candidates=list;
+    const inside=candidates.filter(g=>g.inside106===true);
+    if(inside.length===1)return inside[0];
+    if(inside.length>1)candidates=inside;
+    const canonical=candidates.filter(g=>typeof g.sourceUri53==='string'&&g.id==='saf53:'+g.system+':'+g.sourceUri53);
+    if(canonical.length===1)return canonical[0];
+    if(canonical.length>1)candidates=canonical;
+    const sourced=candidates.filter(g=>typeof g.sourceUri53==='string'&&g.sourceUri53);
+    if(sourced.length===1)return sourced[0];
+    if(sourced.length>1)candidates=sourced;
+    const entered=candidates.filter(g=>typeof g.entryUri53==='string'&&g.entryUri53);
+    return entered.length===1?entered[0]:null;
+  }
+  function mergeDuplicateGame109(primary,dup){
+    if(primary.system!==dup.system||!primary.sha106||primary.sha106!==dup.sha106||primary.persistentId106!==dup.persistentId106)
+      throw Error('Conteúdo, versão ou identidade divergente');
+    for(const g of [primary,dup])if(g.aliases106!=null&&!Array.isArray(g.aliases106))throw Error('Aliases inválidos');
+    const next={...primary},location=new Set(['id','sourceUri53','entryUri53','filename','entry','folder','extractedUri64','extractedRoot61','extractedEntry61','extractedStorage82','archive','archiveMember60','inside106','region106','revision106','size','fileCount','evidence','unpackedSize60','archiveModified64','extractedBytes61','extractedGameBytes108','extractedSourceSize64','extractedSourceModified64','originalRemoved83']);
+    const identity=new Set(['id','system','persistentId106','sha106','aliases106','name','nameEdited']);
+    const keys=new Set([...Object.keys(primary),...Object.keys(dup)]);
+    for(const key of keys){
+      if(identity.has(key)||location.has(key))continue;
+      if(key==='libraryData109'){if(!duplicateOwn109(primary,key)&&duplicateOwn109(dup,key))next[key]=dup[key];continue}
+      if(!duplicateOwn109(primary,key)&&duplicateOwn109(dup,key)){next[key]=dup[key];continue}
+      if(duplicateOwn109(primary,key)&&duplicateOwn109(dup,key)&&!duplicateEqual109(primary[key],dup[key]))throw Error('Dados do jogo conflitam: '+key);
+    }
+    const custom=g=>g.nameEdited===true||typeof g.name==='string'&&!!g.name&&g.name!==g.filename;
+    const primaryCustom=custom(primary),dupCustom=custom(dup);
+    if(primaryCustom&&dupCustom&&primary.name!==dup.name)throw Error('Nomes personalizados conflitam');
+    if(!primaryCustom&&dupCustom){next.name=dup.name;next.nameEdited=true}
+    else if(primaryCustom){next.name=primary.name;next.nameEdited=true}
+    else{if(primary.name===undefined&&dup.name!==undefined)next.name=dup.name;if(dup.nameEdited===true)next.nameEdited=true}
+    return next;
+  }
+  function mergeDuplicateRecords109(records,from,to,label){
+    const next={...records};
+    if(!duplicateOwn109(records,from))return next;
+    if(duplicateOwn109(records,to)&&!duplicateEqual109(records[from],records[to]))throw Error(label+' conflitantes');
+    next[to]=records[from];
+    return next;
+  }
+  function mergeDuplicateNative109(records,from,game){
+    const next={...records};
+    for(const [key,value] of Object.entries(records)){
+      let parsed;try{parsed=JSON.parse(key)}catch{continue}
+      if(!Array.isArray(parsed)||parsed[0]!==from)continue;
+      const target=JSON.stringify([game.id,game.sha106||parsed[1]||'',game.sourceUri53||parsed[2]||'']);
+      if(duplicateOwn109(next,target)&&!duplicateEqual109(next[target],value))throw Error('Capas nativas conflitantes');
+      next[target]=value;
+    }
+    return next;
+  }
+  function planDuplicateReconciliation109(data,auxiliary={}){
+    if(!data||!Array.isArray(data.games)||data.games.length>4096||!auxiliary||typeof auxiliary!=='object')throw Error('Reconciliação inválida');
+    const games=data.games,conflicts=[],remaps=[],seen=new Set(),removed=new Set(),replacements=new Map();
+    const conflict=(list,reason)=>{
+      const ids=list.map(g=>g&&g.id).filter(id=>typeof id==='string'),key=JSON.stringify([ids,reason]);
+      if(seen.has(key))return;seen.add(key);conflicts.push({ids,reason});
+    };
+    const valid=g=>!!(g&&typeof g.id==='string'&&g.id&&persistentValid106(g.persistentId106,g.system));
+    const identity=g=>valid(g)?'p:'+g.system+':'+g.persistentId106:'l:'+(g&&g.id);
+    const legacyKey=g=>JSON.stringify([g.system,g.sha106||'',g.entryUri53||'',g.sourceUri53||'',g.entryUri53||g.sourceUri53?'':'id:'+g.id]);
+    for(const g of games)if(!g||typeof g!=='object'||typeof g.id!=='string'||!g.id)conflict([g],'Registro de biblioteca inválido');
+    const byId=new Map(),byHash=new Map(),byPersistent=new Map(),byPersistentId=new Map(),byLegacy=new Map(),blockedLegacy=new Set();
+    for(const g of games){
+      if(!g||typeof g!=='object')continue;
+      if(!byId.has(g.id))byId.set(g.id,[]);byId.get(g.id).push(g);
+      if(g.system&&g.sha106){const key=g.system+':'+g.sha106;if(!byHash.has(key))byHash.set(key,[]);byHash.get(key).push(g)}
+      if(valid(g)){
+        const key=g.system+'|'+g.persistentId106;if(!byPersistent.has(key))byPersistent.set(key,[]);byPersistent.get(key).push(g);
+        if(!byPersistentId.has(g.persistentId106))byPersistentId.set(g.persistentId106,[]);byPersistentId.get(g.persistentId106).push(g);
+        blockedLegacy.add(legacyKey(g));
+      }
+    }
+    for(const list of byId.values())if(list.length>1)conflict(list,'IDs duplicados');
+    for(const list of byHash.values()){
+      if(list.length<2)continue;
+      const persistent=list.filter(valid),different=persistent.length?new Set(list.map(identity)).size>1:new Set(list.map(legacyKey)).size>1;
+      if(different)conflict(list,'Mesmo conteúdo com identidades diferentes');
+    }
+    for(const list of byPersistentId.values())if(new Set(list.map(g=>g.system)).size>1)conflict(list,'PersistentId em sistemas diferentes');
+    for(const g of games){
+      if(!g||typeof g!=='object'||valid(g)||g.demo||!g.sha106)continue;
+      const key=legacyKey(g);
+      if(blockedLegacy.has(key)){conflict(games.filter(x=>x&&legacyKey(x)===key),'Identidade legada ambígua');continue}
+      if(!byLegacy.has(key))byLegacy.set(key,[]);byLegacy.get(key).push(g);
+    }
+    let work={prefs:data.prefs,slots:data.slots,mappings:data.mappings,layouts:data.layouts,enabled:data.enabled,v4:data.v4,v10:data.v10,v11:data.v11};
+    let nextCovers=auxiliary.coverRecords38||{},nextFolders=auxiliary.coverFolderHandles38||{},nextExternal=auxiliary.external106||{},nextNative=auxiliary.nativeOriginal38||{};
+    let merged=0;
+    for(const list of [...byPersistent.values(),...byLegacy.values()]){
+      if(list.length<2)continue;
+      if(list.some(g=>!g||g.demo)){conflict(list,'Registro duplicado inválido');continue}
+      if(new Set(list.map(g=>g.id)).size!==list.length){conflict(list,'IDs duplicados');continue}
+      const primary=duplicatePrimary109(list);
+      if(!primary){conflict(list,'Primária ambígua; registros preservados');continue}
+      const dups=list.filter(g=>g!==primary);
+      try{
+        let groupWork=work,groupCovers=nextCovers,groupFolders=nextFolders,groupExternal=nextExternal,groupNative=nextNative,mergedPrimary={...primary};
+        const groupRemaps=[];
+        for(const dup of dups){
+          mergedPrimary=mergeDuplicateGame109(mergedPrimary,dup);
+          const from=dup.id,to=mergedPrimary.id;
+          const planned=planIdentityRemap109(groupWork,from,to,dup.sha106,mergedPrimary.sha106,true);
+          const covers=planIdentityRecords109(groupCovers,from,to,true,'Capas');
+          const folders=planIdentityRecords109(groupFolders,from,to,true,'Vínculos de pastas de capas');
+          const external=mergeDuplicateRecords109(groupExternal,from,to,'Capas externas');
+          const native=mergeDuplicateNative109(groupNative,from,mergedPrimary);
+          const aliases=[...new Set([...(Array.isArray(mergedPrimary.aliases106)?mergedPrimary.aliases106:[]),...(Array.isArray(dup.aliases106)?dup.aliases106:[]),dup.id,dup.sourceUri53,dup.entryUri53])].filter(x=>typeof x==='string'&&x);
+          mergedPrimary.aliases106=aliases;
+          groupWork=planned;groupCovers=covers;groupFolders=folders;groupExternal=external;groupNative=native;groupRemaps.push({from,to});
+        }
+        work=groupWork;nextCovers=groupCovers;nextFolders=groupFolders;nextExternal=groupExternal;nextNative=groupNative;
+        replacements.set(primary,mergedPrimary);for(const dup of dups)removed.add(dup);remaps.push(...groupRemaps);merged+=dups.length;
+      }catch(error){conflict(list,error.message||'Falha na migração; registros preservados')}
+    }
+    const nextGames=games.filter(g=>!removed.has(g)).map(g=>replacements.get(g)||g);
+    return {data:{...data,...work,games:nextGames},coverRecords38:nextCovers,coverFolderHandles38:nextFolders,external106:nextExternal,nativeOriginal38:nextNative,merged,conflicts,remaps};
+  }
   // BEGIN native library reconciliation
   function uniqueImports109(records,candidates){
     const ids=new Set(),entries=new Set(),accepted=[];
@@ -2491,15 +2630,15 @@ if(typeof window.ForjaFolders!=='undefined'){
     pendingCover=null;nativeOriginal38.clear();
     libraryNext109();
   }
+  let duplicateConflicts109=[];
+  window.ForjaDuplicateConflicts109=()=>duplicateConflicts109.map(c=>({ids:[...c.ids],reason:c.reason}));
   function finishLibrary109(){
     const b=libraryRefresh109;if(!b)return;
     clearScanTimer107();libraryRefresh109=null;scanRequest53='';scanMode121='';
     if(b.done||b.updated)previousSave59();
     if(modal?.scan106)modal=null;
-    // Reconcile duplicate library entries by system+SHA identity.
-    // Merges user data (favorites, custom names, covers) and removes duplicates.
     const merged=reconcileLibrary109();
-    const summary=b.done+' jogo(s) · '+b.updated+' metadados atualizados · '+b.inspected+' pastas de dados conferidas'+(merged?' · '+merged+' duplicata(s) reconciliada(s)':'');
+    const summary=b.done+' jogo(s) · '+b.updated+' metadados atualizados · '+b.inspected+' pastas de dados conferidas'+(merged?' · '+merged+' duplicata(s) reconciliada(s)':'')+(duplicateConflicts109.length?' · '+duplicateConflicts109.length+' conflito(s) preservado(s)':'');
     if(!document.hidden)dlg10('Biblioteca atualizada',note10(summary)+note10(b.covers+' arquivo(s) de capa · '+b.saves+' arquivo(s) de save para conferir')+
       (b.unverified||b.errors||b.partial?note10('Origem não confirmada ou compactada: '+b.unverified+' · Dados indisponíveis: '+b.errors+' · Leitura parcial: '+b.partial):'')+
       (b.foreign||b.invalid?note10('Estados de outra ROM: '+b.foreign+' · Cabeçalhos inválidos: '+b.invalid):'')+
@@ -2507,40 +2646,51 @@ if(typeof window.ForjaFolders!=='undefined'){
     else toast(summary);
     scheduleSync108();
   }
-  // Merge duplicate library entries that share the same system+SHA identity.
-  // Preserves favorites, custom names, covers and history from all duplicates.
   function reconcileLibrary109(){
-    const byIdentity=new Map();
-    for(const g of games){
-      if(!g.sha106||!g.system)continue;
-      const key=g.system+':'+g.sha106;
-      if(!byIdentity.has(key))byIdentity.set(key,[]);
-      byIdentity.get(key).push(g);
+    const previousSelected=selected;
+    let plan;
+    try{
+      plan=planDuplicateReconciliation109({games,prefs,slots,mappings,layouts,enabled,v4:V4,v10:P10,v11:F11},{
+        coverRecords38,coverFolderHandles38,external106:Object.fromEntries(external106),nativeOriginal38:Object.fromEntries(nativeOriginal38)
+      });
+    }catch(error){
+      duplicateConflicts109=[{ids:[],reason:'Reconciliação não aplicada: '+(error.message||error)}];return 0;
     }
-    let merged=0;
-    for(const [key,list] of byIdentity){
-      if(list.length<2)continue;
-      // Keep the first entry as primary, merge user data from others.
-      const primary=list[0];
-      for(let i=1;i<list.length;i++){
-        const dup=list[i];
-        if(dup.favorite)primary.favorite=true;
-        if(dup.last&&(!primary.last||dup.last>primary.last))primary.last=dup.last;
-        // Keep a custom name if primary has the default filename name.
-        if(dup.name&&dup.name!==dup.filename&&(!primary.name||primary.name===primary.filename))primary.name=dup.name;
-        // Keep a cover if primary has none.
-        if(dup.cover&&!primary.cover)primary.cover=dup.cover;
-        // Merge aliases for cross-reference.
-        if(dup.sourceUri53&&dup.sourceUri53!==primary.sourceUri53){
-          primary.aliases106=primary.aliases106||[];
-          if(!primary.aliases106.includes(dup.sourceUri53))primary.aliases106.push(dup.sourceUri53);
-        }
-        games=games.filter(g=>g!==dup);
-        merged++;
-      }
+    duplicateConflicts109=plan.conflicts||[];
+    if(!plan.merged)return 0;
+    const data={games:plan.data.games,prefs:plan.data.prefs,slots:plan.data.slots,mappings:plan.data.mappings,layouts:plan.data.layouts,enabled:plan.data.enabled,v4:plan.data.v4,v10:plan.data.v10,v11:plan.data.v11};
+    let encoded;
+    try{encoded=JSON.stringify(data)}catch(error){
+      duplicateConflicts109.push({ids:plan.remaps.flatMap(r=>[r.from,r.to]),reason:'Dados serializáveis preservados; reconciliação não aplicada'});return 0;
     }
-    if(merged>0)save();
-    return merged;
+    let previous;
+    try{
+      previous=localStorage.getItem(libraryKey);
+      localStorage.setItem(libraryKey,encoded);
+      if(localStorage.getItem(libraryKey)!==encoded)throw Error('Biblioteca não confirmada');
+    }catch(error){
+      try{if(previous===null||previous===undefined)localStorage.removeItem(libraryKey);else localStorage.setItem(libraryKey,previous)}catch(_){}
+      duplicateConflicts109.push({ids:plan.remaps.flatMap(r=>[r.from,r.to]),reason:'Falha de persistência; registros preservados'});return 0;
+    }
+    savedSections=sectionSnapshot(data);
+    games=plan.data.games;prefs=plan.data.prefs;slots=plan.data.slots;mappings=plan.data.mappings;layouts=plan.data.layouts;enabled=plan.data.enabled;
+    identityReplace109(V4,plan.data.v4||{});identityReplace109(P10,plan.data.v10||{});identityReplace109(F11,plan.data.v11||{});
+    coverRecords38=plan.coverRecords38||{};coverFolderHandles38=plan.coverFolderHandles38||{};
+    external106.clear();for(const [key,value] of Object.entries(plan.external106||{}))external106.set(key,value);
+    nativeOriginal38.clear();for(const [key,value] of Object.entries(plan.nativeOriginal38||{}))nativeOriginal38.set(key,value);
+    const selectedRemap=previousSelected&&plan.remaps.find(r=>r.from===previousSelected.id||r.to===previousSelected.id);
+    for(const r of plan.remaps){
+      if(ready106.has(r.from)){ready106.delete(r.from);ready106.add(r.to)}
+      if(libraryDirtyCovers109.has(r.from)){libraryDirtyCovers109.delete(r.from);libraryDirtyCovers109.add(r.to)}
+      if(syncQueue108.has(r.from)){const value=syncQueue108.get(r.from);syncQueue108.delete(r.from);if(!syncQueue108.has(r.to))syncQueue108.set(r.to,value)}
+      for(const map of [localPending59,localLast59])if(map.has(r.from)){const value=map.get(r.from);map.delete(r.from);if(!map.has(r.to))map.set(r.to,value)}
+      if(editGame10===r.from)editGame10=r.to;
+    }
+    if(selectedRemap)selected=games.find(g=>g.id===selectedRemap.to)||null;
+    refreshCoverUrls38();
+    coverDB38('covers38',true,coverRecords38).catch(()=>toast('Cópia de capa pendente; alias preservado.'));
+    coverDB38('coverFolders38',true,coverFolderHandles38).catch(()=>{});
+    return plan.merged;
   }
   function libraryNext109(){
     const b=libraryRefresh109;if(!b)return;
