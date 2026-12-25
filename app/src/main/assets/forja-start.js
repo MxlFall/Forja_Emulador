@@ -2566,7 +2566,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     const count=k=>Number.isSafeInteger(data[k])&&data[k]>=0?data[k]:0;
     const path=typeof data.path==='string'&&data.path.length<=8192?data.path:'';
     const quick=Array.isArray(data.quick)?data.quick.filter(q=>q&&/^RenPy[78]$/.test(q.engine)&&/^[a-f0-9]{64}\.data$/.test(q.file)).slice(0,8).map(q=>({engine:q.engine,file:q.file})):[];
-    return {sha,status:data.status,path,checked:Number.isSafeInteger(data.checked)?data.checked:0,saves:count('saves'),slots:count('slots'),translations:count('translations'),configs:count('configs'),controlGroups:count('controlGroups'),quick};
+    return {sha,status:data.status,path,checked:Number.isSafeInteger(data.checked)?data.checked:0,saves:count('saves'),slots:count('slots'),translations:count('translations'),configs:count('configs'),controlGroups:count('controlGroups'),conflicts:count('conflicts'),quick};
   }
   function backupLines109(g){
     const b=g?.backup109;
@@ -2576,6 +2576,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(b.path)lines.push('Pasta: '+b.path);
     if(b.status!=='empty'){
       lines.push('Arquivos copiados: Saves '+b.saves+' · Slots '+b.slots+' · Traduções '+b.translations+' · Confs '+b.configs+' · Grupos de controles '+b.controlGroups);
+      if(b.conflicts)lines.push('Conflitos de restauração pendentes: '+b.conflicts);
       for(const item of b.quick||[])lines.push('Slot rápido '+item.engine+': Slots/'+item.file);
     }
     if(b.checked)lines.push('Conferência: '+new Date(b.checked).toLocaleString('pt-BR'));

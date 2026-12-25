@@ -115,6 +115,63 @@ public final class Block7Instrumentation extends Instrumentation {
         }
     }
 
+    private static void restoreConflicts109(Context context)throws Exception{
+        File root=Files.createTempDirectory(context.getCacheDir().toPath(),"restore-conflict").toFile().getCanonicalFile();
+        String id="saf53:n64:content://test/restore-conflict";
+        String scope=UUID.nameUUIDFromBytes(("n64\n"+id).getBytes(StandardCharsets.UTF_8)).toString();
+        String touch="forja-touch-v1-"+scope,pad="forja-pad-v1-"+scope;
+        try{
+            File console=GameTree106.directory(root,"Console");
+            GameVault106 vault=new GameVault106(context,console,"n64",id,GameTree106.key("restore-conflict"),"Restore Conflict",()->false);
+            File save=new File(vault.roots.get("cart"),"cart.sram");
+            check(save.getParentFile().isDirectory()||save.getParentFile().mkdirs(),"Restore fixture directory");
+            byte[] backup={1,2,3},local={9,8,7};
+            GameTree106.atomic(save,backup);
+            check(context.getSharedPreferences(touch,Context.MODE_PRIVATE).edit().putString("fixture","backup").commit(),"Preference fixture");
+            vault.backup();
+            GameTree106.atomic(save,local);
+            rejects(()->vault.restore(),"Occupied destination must conflict");
+            check(Arrays.equals(local,Files.readAllBytes(save.toPath())),"Occupied destination overwritten");
+            check(vault.restoreConflicts109().getJSONArray("conflicts").length()==1,"File conflict not registered");
+            GameTree106.atomic(save,backup);
+            check(context.getSharedPreferences(touch,Context.MODE_PRIVATE).edit().putString("fixture","local").commit(),"Preference conflict fixture");
+            rejects(()->vault.restore(),"Preference conflict must be rejected");
+            check("local".equals(context.getSharedPreferences(touch,Context.MODE_PRIVATE).getString("fixture","")),"Preference overwritten");
+            check(vault.restoreConflicts109().getJSONArray("conflicts").length()==2,"Preference conflict not registered");
+            check(Files.deleteIfExists(save.toPath()),"Remove restore fixture save");
+            rejects(()->vault.restore(),"Conflict must abort before file publication");
+            check(!save.exists(),"Partial restore published a file");
+            check("local".equals(context.getSharedPreferences(touch,Context.MODE_PRIVATE).getString("fixture","")),"Preference changed during rollback");
+            GameTree106.atomic(save,backup);
+            check(context.getSharedPreferences(touch,Context.MODE_PRIVATE).edit().putString("fixture","backup").commit(),"Restore identical fixture");
+            vault.restore();
+            check(Arrays.equals(backup,Files.readAllBytes(save.toPath())),"Identical restore changed data");
+            check(Files.deleteIfExists(save.toPath()),"Remove empty restore fixture");
+            check(context.getSharedPreferences(touch,Context.MODE_PRIVATE).edit().clear().commit(),"Clear preference fixture");
+            vault.restore();
+            check(Arrays.equals(backup,Files.readAllBytes(save.toPath())),"Empty destination not restored");
+            check("backup".equals(context.getSharedPreferences(touch,Context.MODE_PRIVATE).getString("fixture","")),"Empty preferences not restored");
+            check(vault.restoreConflicts109().getJSONArray("conflicts").length()==2,"Conflict journal was not preserved");
+            byte[] newer={4,5,6};
+            GameTree106.atomic(save,newer);
+            check(context.getSharedPreferences(touch,Context.MODE_PRIVATE).edit().putString("fixture","newer").commit(),"New generation fixture");
+            vault.backup();
+            GameTree106.atomic(save,backup);
+            check(context.getSharedPreferences(touch,Context.MODE_PRIVATE).edit().putString("fixture","backup").commit(),"Previous generation destination");
+            vault.restore();
+            check(Arrays.equals(backup,Files.readAllBytes(save.toPath())),"Compatible previous generation not selected");
+            check(vault.restoreConflicts109().getJSONArray("conflicts").length()==2,"Speculative conflict was registered");
+            check(new File(vault.conf,"anterior.json").delete(),"Remove previous generation fixture");
+            GameTree106.atomic(save,local);
+            check(context.getSharedPreferences(touch,Context.MODE_PRIVATE).edit().putString("fixture","local").commit(),"Uncompatible generation destination");
+            rejects(()->vault.restore(),"Incompatible generations must preserve destination");
+            check(Arrays.equals(local,Files.readAllBytes(save.toPath())),"Incompatible generation overwritten destination");
+            check(vault.restoreConflicts109().getJSONArray("conflicts").length()==3,"Generation conflict not registered");
+        }finally{
+            context.deleteSharedPreferences(touch);context.deleteSharedPreferences(pad);ZipExtraction.remove(root);
+        }
+    }
+
     private boolean storageOnly;
     private String reinstall112;
     private static void libraryData109(Context context,File root)throws Exception{
@@ -388,6 +445,7 @@ public final class Block7Instrumentation extends Instrumentation {
             }finally{remove(root);}
             diagnostics(context);
             vault106(context);
+            restoreConflicts109(context);
             new com.mxlfall.forja.RetroAndroid(this).run();
             result.putString("forja_block7","PASS");
             result.putString("coverage","Launch cancellation, orientation, presplash, runtime isolation, button bitmaps, RPG metadata, local cover preview, library inventory in five platforms; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
