@@ -63,6 +63,18 @@ public final class Block7Instrumentation extends Instrumentation {
             GameVault106 moved=new GameVault106(context,console,"vn",movedId,second,"Persistente",persistentId,true,()->false);
             check(moved.home.equals(original.home)&&moved.owner.equals(original.owner)&&moved.alias(vnId),"Persistent VN identity survives URI change");
             rejects(()->new GameVault106(context,console,"vn",vnId,second,"Persistente","forja-outro",true,()->false),"Different persistent identity must not claim the same vault");
+            String duplicateId="saf53:vn:content://test/duplicate";
+            GameVault106 duplicate=new GameVault106(context,console,"vn",duplicateId,second,"Duplicate","forja-duplicate",true,()->false);
+            JSONObject duplicateIdentity=GameVault106.read(new File(duplicate.conf,"identidade.json"));
+            duplicateIdentity.put("persistentId",persistentId);
+            GameVault106.write(new File(duplicate.conf,"identidade.json"),duplicateIdentity);
+            rejects(()->new GameVault106(context,console,"vn",duplicateId,second,"Duplicate",persistentId,true,()->false),"Duplicate persistent identity must be ambiguous");
+            String legacyId="saf53:vn:content://test/legacy",legacyHash=GameTree106.key("legacy");
+            GameVault106 legacy=new GameVault106(context,console,"vn",legacyId,legacyHash,"Legacy",()->false);
+            String legacyCloneId="saf53:vn:content://test/legacy-clone";
+            rejects(()->new GameVault106(context,console,"vn",legacyCloneId,legacyHash,"Legacy clone","forja-legacy-clone",true,()->false),"Legacy content-only clone must not be claimed");
+            GameVault106 legacyUpdated=new GameVault106(context,console,"vn",legacyId,GameTree106.key("legacy-updated"),"Legacy","forja-legacy",true,()->false);
+            check(legacyUpdated.home.equals(legacy.home),"Legacy location must survive a content update");
             check(!ScanRules.isHidden(".Forja")&&!ScanRules.isHidden(".FORJA")&&ScanRules.isHidden(".cache"),"General scan includes hidden Forja root only");
             for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
                 String id="saf53:"+sys+":content://test/"+UUID.randomUUID();

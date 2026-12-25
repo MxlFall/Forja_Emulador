@@ -32,6 +32,51 @@ assert.equal(unknown.updates.length,0);
 const fresh=plan([],[{...moved,persistentId106:''}]);
 assert.equal(fresh.added.length,1);
 assert.match(fresh.added[0].persistentId106,/^forja-/);
+
+const renamed={...old,id:'saf53:vn:content://renamed',sourceUri53:'content://renamed',entryUri53:'content://renamed/script.rpy'};
+const renamedPlan=plan([old],[renamed]);
+assert.equal(renamedPlan.added.length,0);
+assert.equal(renamedPlan.updates.length,1);
+assert.equal(renamedPlan.updates[0].patch.id,renamed.id);
+assert.equal({...old,...renamedPlan.updates[0].patch}.persistentId106,persistent);
+
+const movedUpdated={...renamed,sha106:'b'.repeat(64)};
+const movedPlan=plan([old],[movedUpdated]);
+assert.equal(movedPlan.updates.length,1);
+assert.equal(movedPlan.updates[0].patch.sha106,movedUpdated.sha106);
+assert.equal({...old,...movedPlan.updates[0].patch}.persistentId106,persistent);
+
+const copied={...old,id:'saf53:vn:content://copied',sourceUri53:'content://copied',entryUri53:'content://copied/script.rpy'};
+const copiedPlan=plan([old],[copied]);
+assert.equal(copiedPlan.updates.length,1);
+assert.equal({...old,...copiedPlan.updates[0].patch}.persistentId106,persistent);
+const duplicate=plan([old,copied],[copied]);
+assert.equal(duplicate.updates.length,0);
+assert.equal(duplicate.added.length,0);
+
+const clone={...old,id:'saf53:vn:content://clone',sourceUri53:'content://clone',entryUri53:'content://clone/script.rpy',persistentId106:'forja-clone'};
+const clonePlan=plan([old],[clone]);
+assert.equal(clonePlan.updates.length,0);
+assert.equal(clonePlan.added.length,1);
+assert.equal(clonePlan.added[0].persistentId106,'forja-clone');
+
+const legacy={...old,persistentId106:''};
+const legacyClone={...clone,persistentId106:''};
+const legacyPlan=plan([legacy],[legacyClone]);
+assert.equal(legacyPlan.updates.length,0);
+assert.equal(legacyPlan.added.length,1);
+assert.match(legacyPlan.added[0].persistentId106,/^forja-/);
+
+const similar={...clone,id:'saf53:vn:content://similar',sourceUri53:'content://similar',entryUri53:'content://similar/script.rpy',sha106:'c'.repeat(64),persistentId106:'forja-similar',name:old.name};
+const similarPlan=plan([old],[similar]);
+assert.equal(similarPlan.updates.length,0);
+assert.equal(similarPlan.added.length,1);
+
+const identityConflict=plan([old],[ {...old,persistentId106:'forja-other'} ]);
+assert.equal(identityConflict.updates.length,0);
+assert.equal(identityConflict.added.length,0);
+console.log('P1-01: rename, move, update, copy, conflict, similar names and clones OK');
+
 const cartridge={...old,system:'n64',id:'saf53:n64:content://old',persistentId106:undefined};
 const cartridgeChanged=plan([cartridge],[{...cartridge,sha106:'c'.repeat(64)}]);
 assert.equal(cartridgeChanged.added.length,0);

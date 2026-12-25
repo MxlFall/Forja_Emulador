@@ -1528,38 +1528,32 @@ public final class ForjaFolders {
     private String persistentOwnerIdentity106(JSONObject data)throws Exception{
         String persistent=data.optString("persistentId106",""),system=data.optString("system","");
         if(!persistent117(persistent,system)||!data.has("brand"))return "";
-        GameVault106 linked=linked106.get(data.getString("gameId"));
-        if(linked!=null&&persistent.equals(linked.persistentId))return linked.owner;
-        File console=consoleAt111(dataRoot111(),data),directory=child(console,DATA);
-        if(!directory.isDirectory())return "";
-        File[] dirs=directory.listFiles();
-        if(dirs==null||dirs.length>6000)throw new IOException("Identidade ambígua");
-        for(File folder:dirs){
-            if(!LocalGameDiscovery121.safe(folder)||!folder.isDirectory())continue;
-            JSONObject binding;
-            try{
-                File file=VnLaunchSource.within(folder,"Confs/identidade.json");
-                if(!file.isFile())continue;
-                binding=GameVault106.read(file);
-            }catch(IOException|JSONException broken){continue;}
+        String currentId=data.getString("gameId"),digest=data.optString("sha106","");
+        String found="";
+        int matches=0;
+        for(JSONObject binding:readPersistentBindings106(data)){
             if(!system.equals(binding.optString("system")))continue;
             String owner=binding.optString("owner","");
             if(!owner.startsWith("saf53:"+system+":content://")||owner.length()>8192)continue;
-            boolean confirmed=persistent.equals(binding.optString("persistentId",""));
-            String currentId=data.getString("gameId");
-            if(!binding.has("persistentId")){
-                // Legacy vault (pre-1.1.7): confirm by location match so the
-                // persistent ID can be migrated instead of creating a duplicate.
-                confirmed=persistent.equals(owner)||currentId.equals(owner);
-                JSONObject aliases=binding.optJSONObject("aliases");
-                if(aliases!=null)for(Iterator<String> it=aliases.keys();it.hasNext();){
-                    String alias=aliases.getString(it.next());
-                    if(persistent.equals(alias)||currentId.equals(alias))confirmed=true;
-                }
+            boolean hasPersistent=binding.has("persistentId"),sameLocation=GameVault106.identityLocation106(binding,currentId,persistent);
+            String bound=hasPersistent?binding.optString("persistentId",""):owner;
+            boolean sameContent=GameVault106.identityHash106(digest)&&digest.equals(binding.optString("sha256"));
+            if(hasPersistent&&binding.has("sha256")&&!GameVault106.identityHash106(binding.optString("sha256",""))&&(sameLocation||persistent.equals(bound)))throw new IOException("Identidade ambígua");
+            if(hasPersistent&&!persistent117(bound,system)){
+                if(sameContent||sameLocation)throw new IOException("Identidade ambígua");
+                continue;
             }
-            if(confirmed)return owner;
+            boolean samePersistent=hasPersistent&&persistent.equals(bound);
+            if(hasPersistent&&!samePersistent){
+                if(sameContent||sameLocation)throw new IOException("Identidade ambígua");
+                continue;
+            }
+            if(!samePersistent&&!sameLocation)continue;
+            matches++;
+            if(matches>1)throw new IOException("Identidade ambígua");
+            found=owner;
         }
-        return "";
+        return found;
     }
     private boolean persistentConfirmed106(JSONObject data)throws Exception{
         return !persistentOwnerIdentity106(data).isEmpty();
@@ -1686,23 +1680,25 @@ public final class ForjaFolders {
         if(!Arrays.asList("vn","rpgm").contains(system)||!requested.isEmpty()&&!persistent117(requested,system))return "";
         if(bindings==null)bindings=readPersistentBindings106(row);
         String found="";
+        int matches=0;
         for(JSONObject binding:bindings){
-            String owner=binding.optString("owner",id),persistent=binding.optString("persistentId",owner);
-            if(!owner.startsWith("saf53:"+system+":content://")||owner.length()>8192||!persistent117(persistent,system))continue;
-            boolean sameContent=digest.matches("[0-9a-f]{64}")&&digest.equals(binding.optString("sha256")),sameRequested=!requested.isEmpty()&&requested.equals(persistent);
-            boolean sameLocation=id.equals(owner);
-            JSONObject aliases=binding.optJSONObject("aliases");
-            if(aliases!=null&&aliases.has(key(id)))sameLocation=true;
-            if(!requested.isEmpty()&&binding.has("persistentId")&&!requested.equals(persistent)&&(sameContent||sameLocation))throw new IOException("Identidade ambígua");
-            // Legacy vault without persistentId: confirm by location even when
-            // content hash changed, so the scan migrates instead of duplicating.
-            boolean legacyLocation=!requested.isEmpty()&&!binding.has("persistentId")&&sameLocation;
-            boolean legacyConfirmation=!requested.isEmpty()&&!binding.has("persistentId")&&sameLocation&&sameContent;
-            boolean confirmedLocation=binding.has("persistentId")&&sameLocation;
-            if(sameContent&&(requested.isEmpty()||!binding.has("persistentId")||sameRequested)||sameRequested||legacyLocation||legacyConfirmation||confirmedLocation){
-                if(!found.isEmpty()&&!found.equals(requested.isEmpty()?persistent:requested))throw new IOException("Identidade ambígua");
-                found=requested.isEmpty()?persistent:requested;
+            String owner=binding.optString("owner",id);
+            if(!owner.startsWith("saf53:"+system+":content://")||owner.length()>8192)continue;
+            boolean hasPersistent=binding.has("persistentId"),sameLocation=GameVault106.identityLocation106(binding,id,requested);
+            String persistent=hasPersistent?binding.optString("persistentId",""):owner;
+            boolean sameContent=GameVault106.identityHash106(digest)&&digest.equals(binding.optString("sha256"));
+            if(hasPersistent&&binding.has("sha256")&&!GameVault106.identityHash106(binding.optString("sha256",""))&&(sameLocation||requested.equals(persistent)))throw new IOException("Identidade ambígua");
+            if(hasPersistent&&!persistent117(persistent,system)){
+                if(sameContent||sameLocation)throw new IOException("Identidade ambígua");
+                continue;
             }
+            boolean sameRequested=!requested.isEmpty()&&requested.equals(persistent);
+            if(!requested.isEmpty()&&hasPersistent&&!sameRequested&&(sameContent||sameLocation))throw new IOException("Identidade ambígua");
+            boolean confirmed=requested.isEmpty()?sameLocation:sameRequested||!hasPersistent&&sameLocation;
+            if(!confirmed)continue;
+            matches++;
+            if(matches>1)throw new IOException("Identidade ambígua");
+            found=requested.isEmpty()?persistent:requested;
         }
         return found;
     }
@@ -4177,9 +4173,8 @@ public final class ForjaFolders {
             String identity=uri,persistent=data.optString("persistentId106","");
             if(!persistent.isEmpty()){
                 String owner=persistentOwnerIdentity106(data);
-                if(!owner.isEmpty())identity=owner.substring(("saf53:"+sys+":").length());
-                else if(persistent.startsWith("saf53:"+sys+":content://")&&!persistent.equals("saf53:"+sys+":"+uri))
-                    throw new IOException("Identidade de tradução não confirmada");
+                if(owner.isEmpty())throw new IOException("Identidade de tradução não confirmada");
+                identity=owner.substring(("saf53:"+sys+":").length());
             }
             java.io.File dir=ForjaTranslations.directory(activity,sys,identity);
             if("prompt".equals(action)){

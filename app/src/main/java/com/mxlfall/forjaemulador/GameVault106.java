@@ -76,15 +76,15 @@ final class GameVault106 {
             }
             String boundSha=b.optString("sha256"),boundOwner=b.optString("owner",id),boundPersistent=b.optString("persistentId",boundOwner);
             boolean sameSystem=sys.equals(b.optString("system")),sameContent=sameSystem&&requestedSha.equals(boundSha),samePersistent=sameSystem&&this.persistentId.equals(boundPersistent);
-            boolean sameLocation=sameSystem&&id.equals(boundOwner);
-            JSONObject oldAliases=b.optJSONObject("aliases");
-            if(sameSystem&&oldAliases!=null&&oldAliases.has(key(id)))sameLocation=true;
+            boolean sameLocation=sameSystem&&identityLocation106(b,id,this.persistentId);
+            if(explicit&&sameSystem&&b.has("persistentId")&&samePersistent&&b.has("sha256")&&!identityHash106(boundSha))throw new IOException("Identidade ambígua");
             // Legacy vaults (pre-1.1.7) have no persistentId. Match them by
             // location or content and migrate in place instead of creating a
             // duplicate folder when the content hash changes after an update.
-            boolean legacyVault=sameSystem&&!b.has("persistentId")&&(sameLocation||sameContent);
+            boolean legacyVault=sameSystem&&!b.has("persistentId")&&(sameLocation||!explicit&&sameContent);
+            if(explicit&&sameSystem&&b.has("persistentId")&&!boundPersistent.equals(this.persistentId)&&(sameContent||sameLocation))throw new IOException("Identidade ambígua");
+            if(explicit&&sameSystem&&!b.has("persistentId")&&sameContent&&!sameLocation)throw new IOException("Identidade ambígua");
             if(sameSystem&&(sameContent||change&&samePersistent||legacyVault&&explicit)){
-                if(sameContent&&explicit&&b.has("persistentId")&&!boundPersistent.equals(this.persistentId))throw new IOException("Identidade ambígua");
                 if(match!=null&&!match.equals(f))throw new IOException("Identidade ambígua");
                 match=f;sha=boundSha;
                 if(!explicit)this.persistentId=boundPersistent;
@@ -150,6 +150,24 @@ final class GameVault106 {
     private static boolean validPersistent(String value,String system){
         return value!=null&&value.length()>=8&&value.length()<=256&&
             (value.startsWith("saf53:"+system+":content://")||value.matches("forja-[A-Za-z0-9-]+"));
+    }
+    static boolean identityHash106(String value){
+        return value!=null&&value.matches("[0-9a-f]{64}");
+    }
+    static boolean identityLocation106(JSONObject binding,String id,String persistent){
+        String owner=binding.optString("owner","");
+        if(id.equals(owner)||persistent!=null&&!persistent.isEmpty()&&persistent.equals(owner))return true;
+        JSONObject aliases=binding.optJSONObject("aliases");
+        if(aliases==null)return false;
+        String currentAlias=aliases.optString(key(id),"");
+        if(aliases.has(key(id))&&id.equals(currentAlias))return true;
+        String persistentAlias=persistent==null?"":aliases.optString(key(persistent),"");
+        if(persistent!=null&&!persistent.isEmpty()&&persistent.equals(persistentAlias))return true;
+        for(Iterator<String> it=aliases.keys();it.hasNext();){
+            String value=aliases.optString(it.next(),"");
+            if(id.equals(value)||persistent!=null&&!persistent.isEmpty()&&persistent.equals(value))return true;
+        }
+        return false;
     }
     String bucket(String scope,String rel){
         if(scope.equals("profiles"))return "Confs";
