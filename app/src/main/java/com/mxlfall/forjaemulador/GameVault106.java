@@ -252,7 +252,7 @@ final class GameVault106 {
     }
     private RestoreConflict109 restoreConflict108(String scope,String path,String reason,boolean register)throws Exception{
         if(register){
-            JSONObject journal=restoreConflictJournal108(),rows=journal.getJSONArray("conflicts");
+            JSONObject journal=restoreConflictJournal108();JSONArray rows=journal.getJSONArray("conflicts");
             boolean present=false;
             for(int i=0;i<rows.length();i++){
                 JSONObject old=rows.getJSONObject(i);
