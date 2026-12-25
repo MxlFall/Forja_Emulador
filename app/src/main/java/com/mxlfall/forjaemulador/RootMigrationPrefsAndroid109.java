@@ -97,6 +97,27 @@ final class RootMigrationPrefsAndroid109 {
             if(!src.edit().clear().commit()||!snapshot(src).isEmpty())throw new IOException("Falha ao liberar controles antigos");
         }
     }
+    static JSONObject prepareControlCopy(Context context,String old,String next)throws Exception{
+        checkName(old);checkName(next);
+        if(old.equals(next))throw new IOException("Repeated control scope");
+        SharedPreferences src=context.getSharedPreferences(old,Context.MODE_PRIVATE),dst=context.getSharedPreferences(next,Context.MODE_PRIVATE);
+        Map<String,Object> values=snapshot(src),destination=snapshot(dst);
+        if(!destination.isEmpty()&&!destination.equals(values))throw new IOException("Configuração de controle no destino");
+        return new JSONObject().put("old",old).put("next",next).put("values",encode(values));
+    }
+    static void applyControlCopy(Context context,JSONObject group)throws Exception{
+        String old=group.getString("old"),next=group.getString("next");checkName(old);checkName(next);
+        Map<String,Object> expected=decode(group.getJSONObject("values"));
+        SharedPreferences src=context.getSharedPreferences(old,Context.MODE_PRIVATE),dst=context.getSharedPreferences(next,Context.MODE_PRIVATE);
+        Map<String,Object> source=snapshot(src),destination=snapshot(dst);
+        if(!source.equals(expected)&&!(source.isEmpty()&&destination.equals(expected)))throw new IOException("Controles de origem mudaram");
+        if(!destination.isEmpty()&&!destination.equals(expected))throw new IOException("Configuração de controle no destino");
+        if(destination.isEmpty()&&!expected.isEmpty()){
+            SharedPreferences.Editor editor=dst.edit();
+            for(Map.Entry<String,Object> pair:expected.entrySet())put(editor,pair.getKey(),pair.getValue());
+            if(!editor.commit()||!expected.equals(snapshot(dst)))throw new IOException("Falha ao gravar controles");
+        }
+    }
     /** Atomic changes within MainActivity's preferences (bindings and root). */
     static JSONObject prepareBindings(SharedPreferences prefs,JSONArray rows,RootMigration109.Plan plan,String oldTree,String newTree)throws Exception{
         JSONObject before=new JSONObject(),after=new JSONObject();

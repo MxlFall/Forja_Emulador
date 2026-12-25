@@ -139,6 +139,61 @@ async function stageRestore80(target,covers){
     return next;
   }
   // END root migration planning
+
+  // BEGIN identity data remapping
+  function identityRemapKey109(key,from,to,fromHash,toHash){
+    if(typeof key!=='string')return key;
+    if(fromHash&&toHash&&fromHash!==toHash){
+      const prefix='cover.frame.'+fromHash+'|';
+      if(key.startsWith(prefix))return 'cover.frame.'+toHash+'|'+key.slice(prefix.length);
+    }
+    const at=key.indexOf(from);
+    if(at<0)return key;
+    const prefix=key.slice(0,at),suffix=key.slice(at+from.length);
+    if(!['','game:','layout:game:','skipAuto.','view.','cover.shape.','cover.frame.'].includes(prefix))return key;
+    if(suffix&&suffix[0]!=='|'&&suffix[0]!='\n')return key;
+    return prefix+to+suffix;
+  }
+  function identityRemapClone109(value,from,to,fromHash,toHash,depth=0){
+    if(depth>64)throw Error('Configuração profunda');
+    if(Array.isArray(value))return value.map(item=>identityRemapClone109(item,from,to,fromHash,toHash,depth+1));
+    if(!value||typeof value!=='object')return value;
+    const out={};
+    for(const [key,item] of Object.entries(value)){
+      if(['__proto__','prototype','constructor'].includes(key))throw Error('Chave inválida');
+      const name=identityRemapKey109(key,from,to,fromHash,toHash);
+      if(['__proto__','prototype','constructor'].includes(name))throw Error('Chave inválida');
+      let reference;
+      if(key==='scope'&&item==='game:'+from)reference='game:'+to;
+      else if((key==='gameId'||key==='game')&&(item===from||item==='game:'+from))reference=item===from?to:'game:'+to;
+      const next=reference!==undefined?reference:identityRemapClone109(item,from,to,fromHash,toHash,depth+1);
+      if(Object.prototype.hasOwnProperty.call(out,name)){
+        if(JSON.stringify(out[name])!==JSON.stringify(next))throw Error('Configurações conflitantes');
+      }else out[name]=next;
+    }
+    return out;
+  }
+  function planIdentityRemap109(data,from,to,fromHash,toHash){
+    if(!data||typeof data!=='object'||typeof from!=='string'||typeof to!=='string'||!from||!to||from.length>8192||to.length>8192||from===to&&(!fromHash||!toHash||fromHash===toHash))
+      throw Error('Identidade inválida');
+    return identityRemapClone109(data,from,to,fromHash,toHash);
+  }
+  function planIdentityRecords109(records,from,to,keep,label){
+    if(!records||typeof records!=='object'||Array.isArray(records))throw Error('Registro inválido');
+    const next={...records};
+    for(const [key,value] of Object.entries(records)){
+      const name=identityRemapKey109(key,from,to);
+      if(['__proto__','prototype','constructor'].includes(name))throw Error('Chave inválida');
+      if(name===key)continue;
+      if(Object.prototype.hasOwnProperty.call(records,name)&&records[name]!==value||Object.prototype.hasOwnProperty.call(next,name)&&next[name]!==value)
+        throw Error(label+' conflitantes');
+      next[name]=value;
+      if(!keep)delete next[key];
+    }
+    return next;
+  }
+  // END identity data remapping
+
 // The native journal gates normal startup until both launcher storage and
 // IndexedDB have been confirmed. Replaying either half is safe.
 let rootMigrationBusy109=false,rootMigrationHandler109=null;
@@ -1549,7 +1604,6 @@ async function coverDB38(key,write=false,value){let db=await db13();try{return a
 function coverKey38(id,shape){return id+'|'+shape}
 function refreshCoverUrls38(){for(let url of Object.values(coverUrls38))URL.revokeObjectURL(url);coverUrls38={};for(let [k,r] of Object.entries(coverRecords38))if(r?.blob instanceof Blob)coverUrls38[k]=URL.createObjectURL(r.blob)}
 async function initCovers38(){try{coverRecords38=await coverDB38('covers38')||{};coverFolderHandles38=await coverDB38('coverFolders38')||{};refreshCoverUrls38();if(!modal&&!inGame15()&&(Object.keys(coverRecords38).length||Object.keys(coverFolderHandles38).length))render()}catch(e){console.warn('Capas:',e)}}
-function exactCover38(g,shape){return coverRecords38[coverKey38(g.id,shape)]}
 function size106(g){
   const unit=n=>!Number.isFinite(n)||n<0?'Tamanho desconhecido':n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?Math.round(n/1024)+' KB':n+' B';
   const archiveSize=g.extractedRoot61&&Number.isSafeInteger(g.extractedGameBytes108)?unit(g.extractedGameBytes108)+' do jogo':unit(g.unpackedSize60)+(['nes','snes','n64','gb','gbc','gba','ps1'].includes(g.system)?' da ROM':' descompactado (estimativa)');
@@ -1558,13 +1612,50 @@ function size106(g){
 }
 const external106=new Map(),nativeOriginal38=new Map();
 function originalKey38(g){return JSON.stringify([g.id,g.sha106||'',g.sourceUri53||''])}
+function coverIdentities38(g){
+  const ids=[g.id,...(Array.isArray(g.aliases106)?g.aliases106:[])].filter(id=>typeof id==='string'&&id);
+  return [...new Set(ids)];
+}
+function coverRecordKey38(g,shape){
+  const current=coverKey38(g.id,shape);
+  if(Object.prototype.hasOwnProperty.call(coverRecords38,current))return current;
+  let found='',value,foundValue=false;
+  for(const id of coverIdentities38(g).slice(1)){
+    const key=coverKey38(id,shape);
+    if(!Object.prototype.hasOwnProperty.call(coverRecords38,key))continue;
+    if(foundValue&&value!==coverRecords38[key])return '';
+    found=key;value=coverRecords38[key];foundValue=true;
+  }
+  return foundValue?found:'';
+}
+function exactCover38(g,shape){const key=coverRecordKey38(g,shape);return key?coverRecords38[key]:undefined}
+function externalRecord38(g){
+  if(external106.has(g.id))return external106.get(g.id);
+  let found,foundValue=false;
+  for(const id of coverIdentities38(g).slice(1))if(external106.has(id)){
+    const value=external106.get(id);
+    if(foundValue&&value!==found)return null;
+    found=value;foundValue=true;
+  }
+  return foundValue?found:undefined;
+}
+function coverFolderKey38(g){
+  if(Object.prototype.hasOwnProperty.call(coverFolderHandles38,g.id))return g.id;
+  let found='',value,foundValue=false;
+  for(const id of coverIdentities38(g).slice(1))if(Object.prototype.hasOwnProperty.call(coverFolderHandles38,id)){
+    const handle=coverFolderHandles38[id];
+    if(foundValue&&value!==handle)return '';
+    found=id;value=handle;foundValue=true;
+  }
+  return foundValue?found:'';
+}
 function customCover38(g,shape){
-  const key=coverKey38(g.id,shape),record=coverRecords38[key],local=coverUrls38[key]||'',external=external106.get(g.id);
+  const key=coverRecordKey38(g,shape)||coverKey38(g.id,shape),record=exactCover38(g,shape),local=coverUrls38[key]||'',external=externalRecord38(g);
   if(record?.external108===false&&local)return local;
   if(external?.[shape])return external[shape];
-  return record?.external108===true&&external106.has(g.id)?'':local;
+  return record?.external108===true&&externalRecord38(g)?'':local;
 }
-function coverSrc38(g,shape){return customCover38(g,shape)||customCover38(g,'capa')||(coverValid(g.cover)?g.cover:nativeOriginal38.get(originalKey38(g))||external106.get(g.id)?.original||'')}
+function coverSrc38(g,shape){return customCover38(g,shape)||customCover38(g,'capa')||(coverValid(g.cover)?g.cover:nativeOriginal38.get(originalKey38(g))||externalRecord38(g)?.original||'')}
 function bestCover38(g){return coverSrc38(g,shape38())}
 function frameKey116(g,shape){return 'cover.frame.'+(g.sha106||g.id)+'|'+shape}
 function frameStyle116(v){
@@ -1587,14 +1678,14 @@ function coverRows38(g){return '<section class="cover-edit38"><h3>Capas</h3>'+'<
 function updateCoverEditor38(g){let section=document.querySelector('.cover-edit38');if(section&&editGame10===g.id){section.outerHTML=coverRows38(g);ensureFocus15()}else if(!modal&&!inGame15())render()}
 const prevImportForm38=importForm10;importForm10=function(c,editing=false){prevImportForm38(c,editing);if(editing&&selected){let a=document.querySelector('.dialog .dialog-actions');a?.insertAdjacentHTML('beforebegin',coverRows38(selected));ensureFocus15()}};
 async function storeCovers38(next){await coverDB38('covers38',true,next);coverRecords38=next;refreshCoverUrls38()}
-async function writeCoverFolder38(g,shape,record){if(window.writeExternal106)return window.writeExternal106(g,shape,record);let h=coverFolderHandles38[g.id];if(!h)return false;try{if(h.queryPermission&&await h.queryPermission({mode:'readwrite'})!=='granted')return false;let f=await h.getFileHandle(coverName38(shape,record.ext),{create:true}),w=await f.createWritable();try{await w.write(record.blob);await w.close()}catch(e){await w.abort().catch(()=>{});throw e}return true}catch(e){console.warn('Pasta Capas:',e);return false}}
+async function writeCoverFolder38(g,shape,record){if(window.writeExternal106)return window.writeExternal106(g,shape,record);let h=coverFolderHandles38[coverFolderKey38(g)];if(!h)return false;try{if(h.queryPermission&&await h.queryPermission({mode:'readwrite'})!=='granted')return false;let f=await h.getFileHandle(coverName38(shape,record.ext),{create:true}),w=await f.createWritable();try{await w.write(record.blob);await w.close()}catch(e){await w.abort().catch(()=>{});throw e}return true}catch(e){console.warn('Pasta Capas:',e);return false}}
 function chooseCover38(shape){let g=games.find(x=>x.id===editGame10);if(!g||!coverSlots38.some(x=>x[0]===shape))return;let inp=document.createElement('input');inp.type='file';inp.accept='.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';inp.hidden=true;document.body.append(inp);inp.addEventListener('change',async()=>{let f=inp.files?.[0];inp.remove();if(!f)return;try{let r=await validateCover38(f);r.external108=false;let key=coverKey38(g.id,shape);await storeCovers38({...coverRecords38,[key]:r});updateCoverEditor38(g);let written=await writeCoverFolder38(g,shape,r);if(written){await storeCovers38({...coverRecords38,[key]:{...r,external108:true}});if(window.refreshExternal108){external106.delete(g.id);window.refreshExternal108(g);}}updateCoverEditor38(g);toast(written?'Capa salva na pasta Capas':'Capa apenas local. A gravação na .Forja não foi confirmada.')}catch(e){toast(e.message||'Falha ao salvar capa')}});inp.addEventListener('cancel',()=>inp.remove());inp.click()}
 async function removeCover38(shape){let g=games.find(x=>x.id===editGame10);if(!g||!coverSlots38.some(x=>x[0]===shape))return;try{if(g.sha106&&window.archiveExternal108){
   const ok=await window.archiveExternal108(g,shape);
   if(!ok){toast('Não foi possível arquivar a capa na pasta. Nenhuma remoção local aplicada.');return;}
 }
-let next={...coverRecords38};delete next[coverKey38(g.id,shape)];await storeCovers38(next);
-const external={...external106.get(g.id)};delete external[shape];external106.set(g.id,external);
+let next={...coverRecords38};for(const id of coverIdentities38(g))delete next[coverKey38(id,shape)];await storeCovers38(next);
+for(const id of coverIdentities38(g)){const external={...external106.get(id)};delete external[shape];external106.set(id,external)}
 if(g.sha106&&window.refreshExternal108)window.refreshExternal108(g);
 updateCoverEditor38(g);toast('Capa personalizada removida; imagens arquivadas preservadas')}catch(e){toast(e.message||'Não foi possível remover')}}
 function coverFileShape38(name){if(/^capa\.(png|jpe?g|webp)$/i.test(name))return "capa";let m=/^(?:capa_)?(1x1|3x4|4x3)\.(png|jpe?g|webp)$/i.exec(name);return m?m[1].toLowerCase():''}
@@ -2223,7 +2314,10 @@ if(typeof window.ForjaFolders!=='undefined'){
         render();toast(data.error||'Arquivo diferente ou indisponível. Dados anteriores preservados.');return;
       }
       const update=planNativeLibrary54([target],[fresh],false).updates[0];
-      if(update){if(update.patch.id)alias106(target,update.patch.id);Object.assign(target,update.patch);save();sync106(target,false)}
+      if(update){
+        if(update.patch.id&&!alias106(target,update.patch.id,update.patch)){render();toast('Conflito de dados preservado; identidade não alterada.');return}
+        Object.assign(target,update.patch);save();sync106(target,false)
+      }
       nativeOriginal38.delete(originalKey38(target));
       render();toast(update?'Metadados atualizados.':'Metadados já conferidos.');return;
     }
@@ -2470,7 +2564,10 @@ if(typeof window.ForjaFolders!=='undefined'){
     }else{
       b.origin='verified';
       const update=planNativeLibrary54([g],[fresh],false).updates[0];
-      if(update){if(update.patch.id)alias106(g,update.patch.id);Object.assign(g,update.patch);b.updated++;}
+      if(update){
+        if(update.patch.id&&!alias106(g,update.patch.id,update.patch)){b.unverified++;toast('Conflito de dados preservado; identidade não alterada.');libraryInspect109();return}
+        Object.assign(g,update.patch);b.updated++;
+      }
     }
     libraryInspect109();
   }
@@ -3023,7 +3120,8 @@ if(typeof window.ForjaFolders!=='undefined'){
   window.ForjaHash106=(id,sha)=>{
     const g=games.find(x=>x.id===id);
     if(!g||g.sha106===sha||!/^[a-f0-9]{64}$/.test(sha))return;
-    g.sha106=sha;ready106.delete(id);previousSave59();sync106(g,false);
+    if(!alias106(g,id,{sha106:sha})){toast('Conflito de dados preservado; hash não alterado.');return}
+    ready106.delete(id);previousSave59();sync106(g,false);
   };
   window.ForjaStorage106=()=>toast('Cópia externa não confirmada. Confira a .Forja e as permissões; limpar dados pode apagar saves e configurações.');
   window.writeExternal106=async (g,shape,record)=>{
@@ -3060,15 +3158,66 @@ if(typeof window.ForjaFolders!=='undefined'){
       }
     if(!V4.combos[k])V4.combos[k]=c.combos;
   }
-  function alias106(g,id){
-    const c=gameData21(g)[0].children().find(n=>n.name==='config.json').data;
-    inherit106(g.id,id,c);
-    const next={...coverRecords38};let changed=false;
-    for(const [shape] of coverSlots38){
-      const src=exactCover38(g,shape),key=coverKey38(id,shape);
-      if(src&&!next[key]){next[key]=src;changed=true}
+  function identityReplace109(target,value){
+    for(const key of Object.keys(target))delete target[key];
+    Object.assign(target,value);
+  }
+  function alias106(g,id,patch={}){
+    if(!g||!games.includes(g)||typeof id!=='string'||!id||!patch||typeof patch!=='object'||Array.isArray(patch))return false;
+    const from=g.id;
+    const nextHash=typeof patch.sha106==='string'&&/^[a-f0-9]{64}$/.test(patch.sha106)?patch.sha106:g.sha106;
+    if(from===id&&nextHash===g.sha106)return true;
+    if(games.some(x=>x!==g&&x.id===id))return false;
+    const aliases=[...new Set([...(Array.isArray(g.aliases106)?g.aliases106:[]),...(Array.isArray(patch.aliases106)?patch.aliases106:[]),...(from===id?[]:[from])])].filter(x=>typeof x==='string'&&x).slice(-32);
+    if(from!==id&&!aliases.includes(from))aliases.push(from);
+    const nextGame={...g,...patch,id};
+    if(from!==id||aliases.length>0)nextGame.aliases106=aliases;
+    let planned,covers,folders,external,originalCopies=new Map();
+    try{
+      planned=planIdentityRemap109({prefs,slots,mappings,layouts,enabled,v4:V4,v10:P10,v11:F11},from,id,g.sha106,nextHash);
+      covers=planIdentityRecords109(coverRecords38,from,id,true,'Capas');
+      folders=planIdentityRecords109(coverFolderHandles38,from,id,true,'Vínculos de pastas de capas');
+      external=new Map(external106);
+      if(external.has(from)){
+        if(external.has(id)&&JSON.stringify(external.get(id))!==JSON.stringify(external.get(from)))throw Error('Capas conflitantes');
+        external.set(id,external.get(from));
+      }
+      if(g.sha106===nextGame.sha106&&g.sourceUri53===nextGame.sourceUri53)for(const [key,value] of nativeOriginal38){
+        try{
+          const parsed=JSON.parse(key);
+          if(parsed[0]!==from)continue;
+          const nextKey=originalKey38(nextGame);
+          if(nativeOriginal38.has(nextKey)&&nativeOriginal38.get(nextKey)!==value)throw Error('Capas conflitantes');
+          originalCopies.set(nextKey,value);
+        }catch(error){if(error instanceof SyntaxError)continue;throw error}
+      }
+    }catch(e){return false}
+    const data={games:games.map(x=>x===g?nextGame:x),prefs:planned.prefs,slots:planned.slots,mappings:planned.mappings,layouts:planned.layouts,enabled:planned.enabled,v4:planned.v4,v10:planned.v10,v11:planned.v11};
+    let encoded;
+    try{encoded=JSON.stringify(data)}catch(e){return false}
+    const previous=localStorage.getItem(libraryKey);
+    try{
+      localStorage.setItem(libraryKey,encoded);
+      if(localStorage.getItem(libraryKey)!==encoded)throw Error('Biblioteca não confirmada');
+    }catch(e){
+      try{if(previous===null)localStorage.removeItem(libraryKey);else localStorage.setItem(libraryKey,previous)}catch(_){}
+      return false;
     }
-    if(changed)storeCovers38(next).catch(()=>toast('Cópia de capa pendente.'));
+    savedSections=sectionSnapshot(data);
+    prefs=planned.prefs;slots=planned.slots;mappings=planned.mappings;layouts=planned.layouts;enabled=planned.enabled;
+    identityReplace109(V4,planned.v4);identityReplace109(P10,planned.v10);identityReplace109(F11,planned.v11);
+    Object.assign(g,patch);g.id=id;if(from!==id||aliases.length>0)g.aliases106=aliases;
+    external106.clear();for(const [key,value] of external)external106.set(key,value);
+    for(const [key,value] of originalCopies)nativeOriginal38.set(key,value);
+    if(ready106.has(from))ready106.add(id);
+    if(libraryDirtyCovers109.delete(from))libraryDirtyCovers109.add(id);
+    if(syncQueue108.has(from)){syncQueue108.delete(from);syncQueue108.set(id,{sha:g.sha106||'',refresh:true})}
+    localPending59.delete(from);localPending59.delete(id);localLast59.delete(from);localLast59.delete(id);
+    if(editGame10===from)editGame10=id;
+    coverRecords38=covers;coverFolderHandles38=folders;refreshCoverUrls38();
+    storeCovers38(covers).catch(()=>toast('Cópia de capa pendente; alias preservado.'));
+    coverDB38('coverFolders38',true,folders).catch(()=>{});
+    return true;
   }
   window.ForjaSync106=(id,sha,covers,saved,refresh)=>{
     finishSync108(id,sha);
@@ -4182,15 +4331,15 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(a==='nativeScanExtractConfirm82'){extractQueue82=extractionQueue82(scanCandidates53);act('nativeScanImport53');nextExtraction82();return}
     if(a==='nativeScanImport53'||a==='nativeScanExtract82'){
       if(a==='nativeScanExtract82'){dlg10('Adicionar e extrair compactados',note10('Extrair automaticamente os novos compactados reconhecidos, um por vez, na memória interna? Os compactados serão preservados. A fila pausa ao sair da biblioteca e para ao cancelar ou em caso de falha.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeScanExtractConfirm82">Adicionar e extrair</button>');return}
-      let n=0,u=0;
+      let n=0,u=0,conflicts=0;
       for(const g of uniqueImports109(games,scanCandidates53)){delete prefs['skipAuto.'+g.id];games.push(g);n++}
-      const current109=new Set(games);
+      const current109=new Set(games),blocked=new Set();
       for(const {record,patch} of scanUpdates54)if(current109.has(record)){
-        if(patch.id)alias106(record,patch.id);
+        if(patch.id&&!alias106(record,patch.id,patch)){blocked.add(record);conflicts++;continue}
         Object.assign(record,patch);u++;
       }
-      for(const g of [...scanCandidates53,...scanUpdates54.map(x=>x.record)])sync106(g,false);
-      scanCandidates53=[];scanUpdates54=[];save();modal=null;render();toast(n+' adicionado(s) · '+u+' atualizado(s)');return
+      for(const g of [...scanCandidates53,...scanUpdates54.map(x=>x.record)])if(!blocked.has(g))sync106(g,false);
+      scanCandidates53=[];scanUpdates54=[];save();modal=null;render();toast(n+' adicionado(s) · '+u+' atualizado(s)'+(conflicts?' · '+conflicts+' conflito(s) preservado(s)':''));return
     }
     if(a==='pickfolder'&&page!=='browser'){
       dlg10('Escanear pasta',note10('Buscar jogos nas pastas de consoles da .Forja autorizada no gerenciador de arquivos. A busca manual inspeciona até 64 arquivos ZIP, RAR ou 7z, conforme o espaço e os limites de leitura disponíveis. A extração é oferecida após a confirmação; nenhum original será modificado.'),'<button data-act="dismiss">Cancelar</button><button data-act="nativeScanConfirm53">Escanear</button>');return
