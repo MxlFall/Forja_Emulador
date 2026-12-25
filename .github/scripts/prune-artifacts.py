@@ -5,6 +5,7 @@ import subprocess
 import sys
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from fnmatch import fnmatchcase
 
 
 def gh_api(*args):
@@ -59,14 +60,25 @@ def main():
         for name in os.environ.get("FORJA_ARTIFACT_NAMES", "").split(",")
         if name.strip()
     }
+    groups = defaultdict(list)
+    for entry in os.environ.get("FORJA_ARTIFACT_GROUPS", "").split(","):
+        entry = entry.strip()
+        if not entry:
+            continue
+        label, separator, patterns = entry.partition("=")
+        if not separator or not label.strip() or not patterns.strip():
+            raise SystemExit("FORJA_ARTIFACT_GROUPS entries must use label=pattern[|pattern...]")
+        groups[label.strip()].extend(
+            pattern.strip() for pattern in patterns.split("|") if pattern.strip()
+        )
     try:
         retention_days = int(os.environ.get("FORJA_ARTIFACT_RETENTION_DAYS", "0"))
     except ValueError:
         retention_days = 0
-    if not repo or not names or retention_days < 1:
+    if not repo or (not names and not groups) or retention_days < 1:
         raise SystemExit(
-            "GITHUB_REPOSITORY, FORJA_ARTIFACT_NAMES and a positive "
-            "FORJA_ARTIFACT_RETENTION_DAYS are required"
+            "GITHUB_REPOSITORY, FORJA_ARTIFACT_NAMES or FORJA_ARTIFACT_GROUPS "
+            "and a positive FORJA_ARTIFACT_RETENTION_DAYS are required"
         )
     dry_run = sys.argv[1:] == ["--dry-run"]
     now = datetime.now(timezone.utc)
@@ -74,9 +86,16 @@ def main():
     for artifact in load_artifacts(repo):
         if artifact.get("expired"):
             continue
-        if artifact.get("name") not in names:
+        name = artifact.get("name", "")
+        group = name if name in names else None
+        if group is None:
+            for label, patterns in groups.items():
+                if any(fnmatchcase(name, pattern) for pattern in patterns):
+                    group = label
+                    break
+        if group is None:
             continue
-        grouped[artifact["name"]].append(artifact)
+        grouped[group].append(artifact)
     for name in sorted(grouped):
         items = sorted(
             grouped[name],

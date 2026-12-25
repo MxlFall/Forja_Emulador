@@ -305,6 +305,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Identificar APKs de validação
+        id: build-info
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2; exit}' app/build.gradle)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          {
+            echo "universal_name=Forja-v${version}-debug-UNIVERSAL.apk"
+            echo "arm_name=Forja-v${version}-debug-ARM64.apk"
+          } >> "$GITHUB_OUTPUT"
       - name: Compilar internamente, sem publicar APK
         shell: bash
         run: |
@@ -332,7 +343,7 @@ jobs:
       - name: Confirmar APK de validação
         run: |
           set -o pipefail
-          python3 scripts/verify-apk.py --require-runtimes app/build/outputs/apk/debug/app-debug.apk | tee "$RUNNER_TEMP/forja-size.txt"
+          python3 scripts/verify-apk.py --require-runtimes "app/build/outputs/apk/debug/${{ steps.build-info.outputs.universal_name }}" | tee "$RUNNER_TEMP/forja-size.txt"
       - name: Auditoria conjunta de dependências e segurança
         run: |
           python3 scripts/audit-dependencies.py --self-test
@@ -340,6 +351,8 @@ jobs:
       - name: Testes Android do bloco 7 (tradução, isolamento e diagnóstico)
         timeout-minutes: 25
         shell: bash
+        env:
+          FORJA_DEBUG_APK: app/build/outputs/apk/debug/${{ steps.build-info.outputs.universal_name }}
         run: |
           set -euo pipefail
           gradle --no-daemon :app:assembleDebugAndroidTest
@@ -418,11 +431,12 @@ jobs:
       - name: Medir o APK ARM e confirmar os mesmos motores nas duas arquiteturas
         run: |
           set -eo pipefail
-          apk=app/build/outputs/apk/debug/app-debug.apk
-          universal=$(stat -c %s "$apk")
+          universal_apk="app/build/outputs/apk/debug/${{ steps.build-info.outputs.universal_name }}"
+          arm_apk="app/build/outputs/apk/debug/${{ steps.build-info.outputs.arm_name }}"
+          universal=$(stat -c %s "$universal_apk")
           gradle --no-daemon -PforjaArmOnly=true :app:assembleDebug
-          python3 scripts/verify-apk.py --arm-only --require-runtimes "$apk" | tee "$RUNNER_TEMP/forja-size-arm.txt"
-          test "$(stat -c %s "$apk")" -lt "$universal"
+          python3 scripts/verify-apk.py --arm-only --require-runtimes "$arm_apk" | tee "$RUNNER_TEMP/forja-size-arm.txt"
+          test "$(stat -c %s "$arm_apk")" -lt "$universal"
       - name: Mostrar inventário de dependências para revisão
         run: cat app/build/generated/dependencyNotices/inventory.json
       - uses: actions/upload-artifact@v4

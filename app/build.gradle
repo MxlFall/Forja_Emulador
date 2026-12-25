@@ -2,6 +2,7 @@ plugins { id 'com.android.application' }
 
 def env = System.getenv()
 def armOnly = providers.gradleProperty('forjaArmOnly').orElse('false').get().toBoolean()
+def abiLabel = armOnly ? 'ARM64' : 'UNIVERSAL'
 def vnGenerated = env.FORJA_VN_GENERATED ? file(env.FORJA_VN_GENERATED) : null
 if (vnGenerated != null && !new File(vnGenerated,'renpyandroid.aar').isFile()) throw new GradleException('Payload VN de validação ausente')
 def signingFields = ['KEYSTORE_PATH','KEYSTORE_PASSWORD','KEY_ALIAS','KEY_PASSWORD']
@@ -15,8 +16,8 @@ android {
         applicationId 'com.mxlfall.forjaemulador'
         minSdk 29
         targetSdk 34
-        versionCode 19
-        versionName '1.1.8'
+        versionCode 20
+        versionName '1.1.9'
         // Keep the default universal APK for emulators. Some ARM64 phones
         // ship a 32-bit Android OS, so the phone build must support both.
         if (armOnly) {
@@ -80,6 +81,13 @@ android {
                 variant.jniLibs.srcDir(new File(vnGenerated,'jni'))
             }
         }
+    }
+}
+
+android.applicationVariants.all { variant ->
+    variant.outputs.all { output ->
+        def variantLabel = variant.name == 'personal' ? 'pessoal' : variant.name
+        output.outputFileName = "Forja-v${variant.versionName}-${variantLabel}-${abiLabel}.apk"
     }
 }
 

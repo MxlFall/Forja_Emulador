@@ -20,7 +20,8 @@ verify_reinstall(){
 verify_reinstall seed
 "$adb" uninstall "$pkg.test"
 "$adb" uninstall "$pkg"
-"$adb" install -t app/build/outputs/apk/debug/app-debug.apk
+current_apk="${FORJA_DEBUG_APK:-app/build/outputs/apk/debug/app-debug.apk}"
+"$adb" install -t "$current_apk"
 "$adb" install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 "$adb" shell pm grant "$pkg" android.permission.READ_EXTERNAL_STORAGE
 "$adb" shell pm grant "$pkg" android.permission.WRITE_EXTERNAL_STORAGE

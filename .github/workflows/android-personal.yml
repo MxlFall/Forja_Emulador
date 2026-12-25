@@ -223,6 +223,26 @@ jobs:
         run: |
           gradle --no-daemon :app:validateArchiveReaders :app:lintDebug :app:collectDependencyNotices
           python3 scripts/audit-dependencies.py --personal
+      - name: Identificar versão e arquitetura do APK pessoal
+        id: build-info
+        env:
+          FORJA_ARM_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.arm_only == false && 'false' || 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2; exit}' app/build.gradle)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$FORJA_ARM_ONLY" == "true" ]]; then abi=ARM64; else abi=UNIVERSAL; fi
+          apk_name="Forja-v${version}-pessoal-${abi}.apk"
+          zip_name="Forja-v${version}-pessoal-${abi}.zip"
+          protected_name="Forja-v${version}-pessoal-protegido-${abi}"
+          signed_name="Forja-v${version}-pessoal-assinado-${abi}"
+          {
+            echo "apk_name=$apk_name"
+            echo "zip_name=$zip_name"
+            echo "protected_name=$protected_name"
+            echo "signed_name=$signed_name"
+          } >> "$GITHUB_OUTPUT"
       - name: Gerar APK pessoal com assinatura permanente
         shell: bash
         env:
@@ -235,6 +255,7 @@ jobs:
           FORJA_ENCRYPTED_TEST: 'true'
           FORJA_CERT_SHA256: ${{ vars.FORJA_CERT_SHA256 }}
           FORJA_ARM_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.arm_only == false && 'false' || 'true' }}
+          APK_NAME: ${{ steps.build-info.outputs.apk_name }}
         run: |
           set -euo pipefail
           umask 077
@@ -253,9 +274,9 @@ jobs:
           fi
           gradle --no-daemon :app:assemblePersonal :app:lintPersonal
           mkdir -p "$RUNNER_TEMP/forja-release"
-          cp app/build/outputs/apk/personal/app-personal.apk "$RUNNER_TEMP/forja-release/Forja.apk"
-          python3 scripts/verify-apk.py --personal --require-runtimes "${verify_args[@]}" "$RUNNER_TEMP/forja-release/Forja.apk"
-          python3 - "$RUNNER_TEMP/forja-release/Forja.apk" <<'PY'
+          cp "app/build/outputs/apk/personal/$APK_NAME" "$RUNNER_TEMP/forja-release/$APK_NAME"
+          python3 scripts/verify-apk.py --personal --require-runtimes "${verify_args[@]}" "$RUNNER_TEMP/forja-release/$APK_NAME"
+          python3 - "$RUNNER_TEMP/forja-release/$APK_NAME" <<'PY'
           import sys, zipfile, os, collections
           totals=collections.defaultdict(lambda:[0,0])
           with zipfile.ZipFile(sys.argv[1]) as apk:
@@ -268,12 +289,14 @@ jobs:
           for key,(raw,packed) in sorted(totals.items(),key=lambda item:-item[1][1]):
               print(f'{key}: {packed/1048576:.2f} MiB no APK; {raw/1048576:.2f} MiB descomprimidos')
           PY
-          (cd "$RUNNER_TEMP/forja-release" && sha256sum Forja.apk > SHA256SUMS.txt)
+          (cd "$RUNNER_TEMP/forja-release" && sha256sum "$APK_NAME" > SHA256SUMS.txt)
       - name: Proteger APK pessoal antes de disponibilizar artefato público
         if: github.event.repository.private != true
         shell: bash
         env:
           FORJA_TEST_PASSWORD: ${{ secrets.FORJA_TEST_PASSWORD }}
+          APK_NAME: ${{ steps.build-info.outputs.apk_name }}
+          ZIP_NAME: ${{ steps.build-info.outputs.zip_name }}
         run: |
           set -euo pipefail
           set +x
@@ -284,12 +307,12 @@ jobs:
           trap 'rm -rf "$src"' EXIT
           mkdir -m 700 "$dst"
           seven="$(command -v 7z || command -v 7zz)"
-          (cd "$src" && "$seven" a -tzip -mem=AES256 -p"$FORJA_TEST_PASSWORD" "$dst/Forja-pessoal.zip" Forja.apk SHA256SUMS.txt >/dev/null)
-          "$seven" t -p"$FORJA_TEST_PASSWORD" "$dst/Forja-pessoal.zip" >/dev/null
-          python3 - "$dst/Forja-pessoal.zip" <<'PY'
+          (cd "$src" && "$seven" a -tzip -mem=AES256 -p"$FORJA_TEST_PASSWORD" "$dst/$ZIP_NAME" "$APK_NAME" SHA256SUMS.txt >/dev/null)
+          "$seven" t -p"$FORJA_TEST_PASSWORD" "$dst/$ZIP_NAME" >/dev/null
+          python3 - "$dst/$ZIP_NAME" "$APK_NAME" <<'PY'
           import sys, zipfile, struct
           with zipfile.ZipFile(sys.argv[1]) as z:
-              assert set(z.namelist()) == {'Forja.apk','SHA256SUMS.txt'}
+              assert set(z.namelist()) == {sys.argv[2],'SHA256SUMS.txt'}
               for i in z.infolist():
                   assert i.flag_bits & 1 and i.compress_type == 99, 'Entry is not AES encrypted'
                   extra=i.extra
@@ -307,14 +330,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event.repository.private != true
         with:
-          name: Forja-pessoal-protegido
-          path: ${{ runner.temp }}/forja-encrypted/Forja-pessoal.zip
+          name: ${{ steps.build-info.outputs.protected_name }}
+          path: ${{ runner.temp }}/forja-encrypted/${{ steps.build-info.outputs.zip_name }}
           retention-days: 1
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: github.event.repository.private == true
         with:
-          name: Forja-pessoal-assinado
+          name: ${{ steps.build-info.outputs.signed_name }}
           path: ${{ runner.temp }}/forja-release/
           retention-days: 1
           if-no-files-found: error
@@ -349,6 +372,7 @@ jobs:
       - name: Manter apenas os cinco artefatos pessoais mais recentes
         env:
           GH_TOKEN: ${{ github.token }}
-          FORJA_ARTIFACT_NAMES: Forja-pessoal-protegido,Forja-pessoal-assinado,Forja-pessoal-auditoria
+          FORJA_ARTIFACT_NAMES: Forja-pessoal-auditoria
+          FORJA_ARTIFACT_GROUPS: 'pessoal-protegido=Forja-v*-pessoal-protegido-*|Forja-pessoal-protegido,pessoal-assinado=Forja-v*-pessoal-assinado-*|Forja-pessoal-assinado'
           FORJA_ARTIFACT_RETENTION_DAYS: '1'
         run: python3 .github/scripts/prune-artifacts.py

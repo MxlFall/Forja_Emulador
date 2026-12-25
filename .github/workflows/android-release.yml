@@ -124,6 +124,19 @@ jobs:
         run: |
           gradle --no-daemon :app:validateArchiveReaders :app:lintDebug :app:collectDependencyNotices
           python3 scripts/audit-dependencies.py --enforce
+      - name: Identificar versão e arquitetura do APK de release
+        id: build-info
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2; exit}' app/build.gradle)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          apk_name="Forja-v${version}-release-UNIVERSAL.apk"
+          artifact_name="Forja-v${version}-release-UNIVERSAL"
+          {
+            echo "apk_name=$apk_name"
+            echo "artifact_name=$artifact_name"
+          } >> "$GITHUB_OUTPUT"
       - name: Preparar chave privada e gerar APK assinado
         shell: bash
         env:
@@ -132,6 +145,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.FORJA_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.FORJA_KEY_PASSWORD }}
           FORJA_CERT_SHA256: ${{ vars.FORJA_CERT_SHA256 }}
+          APK_NAME: ${{ steps.build-info.outputs.apk_name }}
         run: |
           set -euo pipefail
           umask 077
@@ -145,12 +159,12 @@ jobs:
           python3 scripts/recover-original-assets.py --check
           gradle --no-daemon :app:assembleRelease :app:lintRelease
           mkdir -p "$RUNNER_TEMP/forja-release"
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/forja-release/Forja.apk"
-          python3 scripts/verify-apk.py --release "$RUNNER_TEMP/forja-release/Forja.apk"
-          (cd "$RUNNER_TEMP/forja-release" && sha256sum Forja.apk > SHA256SUMS.txt)
+          cp "app/build/outputs/apk/release/$APK_NAME" "$RUNNER_TEMP/forja-release/$APK_NAME"
+          python3 scripts/verify-apk.py --release "$RUNNER_TEMP/forja-release/$APK_NAME"
+          (cd "$RUNNER_TEMP/forja-release" && sha256sum "$APK_NAME" > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Forja-assinado
+          name: ${{ steps.build-info.outputs.artifact_name }}
           path: ${{ runner.temp }}/forja-release/
           retention-days: 7
           if-no-files-found: error
@@ -169,6 +183,6 @@ jobs:
       - name: Manter apenas os cinco APKs de release mais recentes
         env:
           GH_TOKEN: ${{ github.token }}
-          FORJA_ARTIFACT_NAMES: Forja-assinado
+          FORJA_ARTIFACT_GROUPS: 'release=Forja-v*-release-*|Forja-assinado'
           FORJA_ARTIFACT_RETENTION_DAYS: '7'
         run: python3 .github/scripts/prune-artifacts.py
