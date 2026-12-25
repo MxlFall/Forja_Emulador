@@ -31,6 +31,8 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     assert "ForjaDiagnostics116.show" in rapt.with_name("ForjaEdgeControls.java").read_text(encoding="utf-8")
     shared=helper.parent.parent/"forja"
     overlay=(shared/"ForjaEngineOverlay.java").read_text(encoding="utf-8")
+    assert 'returnLauncherEdit107("cursor.model"' in overlay
+    assert '02_cursores/modelo_' in overlay
     binding=overlay[overlay.index('final String source="native-combo:'):overlay.index('public void clearGamepad()')]
     assert "comboInput.replace(" in binding and "comboInput.release(" in binding
     assert "performClick(" not in binding, "Release must not dispatch a second VN action"
@@ -54,6 +56,8 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     assets=out/"assets"
     java=out/"rpgm-java/com/mxlfall/forja"
     modern=(java/"RpgModernActivity.java").read_text(encoding="utf-8")
+    assert 'preferredCursorModel' in modern and 'cursor.model' in modern
+    assert '02_cursores/modelo_' in modern
     for adapter in (modern,classic_controls,rapt.with_name("ForjaEdgeControls.java").read_text(encoding="utf-8")):
         for tool in ("sound","speed","translate"):
             assert 'case "'+tool+'":' in adapter

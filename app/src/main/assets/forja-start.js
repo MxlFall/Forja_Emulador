@@ -852,6 +852,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)document.qu
 
 // V12 — biblioteca vetorial compartilhada e revisão das famílias.
 const COLOR12={Branco:'#ffffff',Dourado:'#d4af37',Grafite:'#666b70'};
+const CONTROL_COLORS12=['Branco','Dourado'];
+function validControlColor12(value){return CONTROL_COLORS12.includes(value)?value:'Branco'}
 const oldIcon12=iconFor11;
 const dirs12=['↑','↓','←','→'];
 const functions12=['Menu','Captura','Teclado','Ocultar','Mostrar / ocultar controles','Avançar','Retroceder','Leitura automática','Pausa','Continuar','Reiniciar','Sair','Configurações','Salvar estado','Carregar estado','Slot seguinte','Slot anterior','Velocidade alternativa','Pausa','Captura de tela','Rebobinar','Turbo','Volume +','Volume −','Tela cheia','Bloquear','Desbloquear','Alternar telas','Alternar disposição','Microfone','Tradução','Histórico','Mouse virtual','Clique esquerdo','Clique direito','Clique central','Atender','Encerrar','Seleção esquerda','Seleção direita','Enter','Escape','Space','Shift','Ctrl','Alt','Tab','Backspace','Start','Select','Home','Mode','Option','Option 1','Option 2','Reset','Analog','Fire','Fire 1','Fire 2','Dificuldade A','Dificuldade B','Cor','Preto e branco'];
@@ -893,13 +895,13 @@ appRows12.find(x=>x[0]==='Estilo de botões')[4]=['Branco','Dourado','Grafite'];
 appRows12.find(x=>x[0]==='Modelo de joystick')[4]=['1','2','3','4','5'];
 appRows12.find(x=>x[0]==='Modelo de direcional')[4]=['1','2','3','4','5'];
 appRows12.unshift(['Catálogo de botões','game','Prévia das formas e cores','catalog12']);
-function artColor12(){return COLOR12[prefValue4('Estilo de botões','Branco','Aparência dos controles')]||COLOR12.Branco}
+function artColor12(){return COLOR12[validControlColor12(prefValue4('Estilo de botões','Branco','Aparência dos controles'))]}
 const beforeSync12=syncControls11;
 syncControls11=function(){beforeSync12();let z=$('#gamezone');if(!z)return;let color=artColor12();z.style.setProperty('--art12',color);document.querySelectorAll('.ctrl[data-control]').forEach(el=>{let b=el.dataset.control;el.dataset.family12=family12(b);el.style.color=color;el.style.background='transparent';el.style.border='none';el.innerHTML=iconFor11(b);if(el.dataset.family12==='stick')el.classList.add('stick11');if(el.dataset.family12==='direction'||el.dataset.family12==='stick')el.classList.add('pad');el.style.setProperty('--width12',(['oval','shoulder','forja','t9'].includes(el.dataset.family12)?(el.dataset.family12==='forja'?88:74):el.dataset.family12==='stick'||el.dataset.family12==='direction'?100:54)+'px');el.style.setProperty('--height12',(['oval','shoulder','forja','t9'].includes(el.dataset.family12)?(el.dataset.family12==='forja'?38:32):el.dataset.family12==='stick'||el.dataset.family12==='direction'?100:54)+'px')})};
 function catalogGroups12(){return [['Ação / PlayStation',['A','B','X','Y','□','○','△','×','C↑','C→','C↓','C←']],['Gatilhos e ombros',['L','R','L1','L2','L3','R1','R2','R3','ZL','ZR']],['Quadrados e numéricos',['OK','Z',...'0123456789','*','#']],['Funções do Forja',[...new Set(functions12)]],['Direcionais',['↑','↓','←','→','D-pad']],['Analógicos',['Analógico 1','Analógico 2','Cursor']],['Personalizáveis',Array.from({length:12},(_,i)=>'Personalizável '+(i+1))],['Contornos vazios',['Circular','Quadrado','Retangular','Oval horizontal','Oval vertical','Triangular','Pentagonal','Hexagonal','Octogonal'].map(s=>'Contorno '+s)],...(isPC10()? [['Teclado PC',pcKeys12]]:[]) ] }
 let filter12='',catalogColor12='',catalogModel12=0;
 function preview12(b,m){return '<span class="preview-art12 '+family12(b)+'">'+iconFor11(b,m)+'</span>'}
-function catalogPage12(){let color=catalogColor12||prefValue4('Estilo de botões','Branco','Aparência dos controles');return '<main class="prefs catalog12" style="--preview12:'+COLOR12[color]+'">'+group('Aparência','<div class="palette12">'+Object.keys(COLOR12).map(c=>'<button data-act="previewColor12:'+c+'" class="'+(c===color?'selected12':'')+'"><span style="color:'+COLOR12[c]+'">◯</span>'+c+'</button>').join('')+'</div><div class="model12">'+Array.from({length:5},(_,i)=>'<button data-act="previewModel12:'+(i+1)+'" class="'+(catalogModel12===i+1?'selected12':'')+'">Modelo '+(i+1)+'</button>').join('')+'</div>'+item('Usar cor selecionada','check','','applyColor12:'+color)+item('Pesquisar botão','search',filter12||'Todos os tipos','catalogSearch12'))+catalogGroups12().map(([g,bs])=>{let filtered=bs.filter(b=>b.toLowerCase().includes(filter12.toLowerCase()));return filtered.length?group(g,'<div class="catalog-grid12">'+filtered.map(b=>'<div class="catalog-item12">'+preview12(b,catalogModel12||undefined)+'<small>'+esc(b==='Menu'?'Forja':b)+'</small></div>').join('')+'</div>'):''}).join('')+note10('Desenhos vetoriais revisados, baseados nas famílias do pacote Forja. As áreas vazias permanecem transparentes em todas as cores.')+'</main>'}
+function catalogPage12(){let color=validControlColor12(catalogColor12||prefValue4('Estilo de botões','Branco','Aparência dos controles'));return '<main class="prefs catalog12" style="--preview12:'+COLOR12[color]+'">'+group('Aparência','<div class="palette12">'+CONTROL_COLORS12.map(c=>'<button data-act="previewColor12:'+c+'" class="'+(c===color?'selected12':'')+'"><span style="color:'+COLOR12[c]+'">◯</span>'+c+'</button>').join('')+'</div><div class="model12">'+Array.from({length:5},(_,i)=>'<button data-act="previewModel12:'+(i+1)+'" class="'+(catalogModel12===i+1?'selected12':'')+'">Modelo '+(i+1)+'</button>').join('')+'</div>'+item('Usar cor selecionada','check','','applyColor12:'+color)+item('Pesquisar botão','search',filter12||'Todos os tipos','catalogSearch12'))+catalogGroups12().map(([g,bs])=>{let filtered=bs.filter(b=>b.toLowerCase().includes(filter12.toLowerCase()));return filtered.length?group(g,'<div class="catalog-grid12">'+filtered.map(b=>'<div class="catalog-item12">'+preview12(b,catalogModel12||undefined)+'<small>'+esc(b==='Menu'?'Forja':b)+'</small></div>').join('')+'</div>'):''}).join('')+note10('Desenhos vetoriais revisados, baseados nas famílias do pacote Forja. As áreas vazias permanecem transparentes em todas as cores.')+'</main>'}
 let editorPicker12=false;
 function picker12(){let allowed=[...new Set([...buttons(),...functions12.filter(b=>!['Menu','Forja'].includes(b)),'D-pad','Analógico 1','Analógico 2',...Array.from({length:12},(_,i)=>'Personalizável '+(i+1)),...['Circular','Quadrado','Retangular','Oval horizontal','Oval vertical','Triangular','Pentagonal','Hexagonal','Octogonal'].map(s=>'Contorno '+s)])];let q=filter12.toLowerCase();dlg10('Adicionar botão','<div class="picker12" style="--preview12:'+artColor12()+'"><input id="pickerSearch12" class="field" placeholder="Pesquisar botão" value="'+esc(filter12)+'"><div class="catalog-grid12" id="pickerGrid12">'+allowed.filter(b=>b.toLowerCase().includes(q)).map(b=>'<button class="catalog-item12" data-act="pickerAdd12:'+esc(b)+'">'+preview12(b)+'<small>'+esc(b)+'</small></button>').join('')+'</div></div>');let inp=$('#pickerSearch12');if(inp)inp.oninput=()=>{filter12=inp.value;$('#pickerGrid12').innerHTML=allowed.filter(b=>b.toLowerCase().includes(filter12.toLowerCase())).map(b=>'<button class="catalog-item12" data-act="pickerAdd12:'+esc(b)+'">'+preview12(b)+'<small>'+esc(b)+'</small></button>').join('')}}
 const oldModal12=renderModal;
@@ -911,7 +913,7 @@ const oldAct12=act;act=function(a){let [cmd,...parts]=a.split(':'),v=parts.join(
 case'catalog12':filter12='';catalogColor12='';catalogModel12=0;go('catalog12');return;
 case'previewColor12':catalogColor12=v;render();return;
 case'previewModel12':catalogModel12=Number(v);render();return;
-case'applyColor12':if(COLOR12[v]){prefs[scopeKey4()+'|Aparência dos controles|Estilo de botões']=v;save();toast('Estilo '+v+' aplicado');render()}return;
+case'applyColor12':if(validControlColor12(v)===v){prefs[scopeKey4()+'|Aparência dos controles|Estilo de botões']=v;save();toast('Estilo '+v+' aplicado');render()}return;
 case'catalogSearch12':dlg10('Pesquisar botão',field10('catQuery12','Nome',filter12),'<button data-act="dismiss">Cancelar</button><button data-act="catSearchYes12">Pesquisar</button>');return;
 case'catSearchYes12':filter12=$('#catQuery12').value;modal=null;render();return;
 case'editoradd':filter12='';picker12();return;
@@ -1851,7 +1853,7 @@ settingsData['Gerenciar arquivos']=[['Arquivos',[['Abrir gerenciador de arquivos
 keep44('Gerenciar dados de jogos',[],['Exportar dados de jogos','Importar dados de jogos','Limpar arquivos temporários','Limpar cache ao sair','Limite de cache por plataforma']);
 settingsData['Gerenciar dados de jogos']=[['Dados e configurações',[['Backup geral','upload','Biblioteca, preferências e metadados','backupPC'],['Restaurar backup','download','Importar backup com confirmação','restorePC']]]];
 keep44('Controles',['Editar layout','Modelo de controles','Perfis de controle','Combos','Analógicos','Aparência dos controles','Funções do emulador','Ocultar botões','Perfil universal','Restaurar mapeamento herdado','Jogador 1','Jogador 2','Jogador 3','Jogador 4','Vínculo multiplayer'],['Tela sensível ao toque','DualShock','Ativar L3 e R3','Modo D-pad','Associação de mapeamento','L1 + R1 abre menu','Desativar analógico para digital','Limite analógico para digital','Gestos','Sensor']);
-keep44('Aparência dos controles',['Estilo de botões','Opacidade dos botões (%)','Tamanho dos botões (%)','Pulsar ao toque','Intensidade da pulsação (%)','Modelo de joystick','Modelo de direcional'],['Botões originais do Forja','Estilo de analógico','Espaçamento (%)','Ocultar círculo do analógico','Orientação do layout']);
+keep44('Aparência dos controles',['Catálogo de botões','Estilo de botões','Opacidade dos botões (%)','Tamanho dos botões (%)','Pulsar ao toque','Intensidade da pulsação (%)','Modelo de joystick','Modelo de direcional'],['Botões originais do Forja','Estilo de analógico','Espaçamento (%)','Ocultar círculo do analógico','Orientação do layout']);
 keep44('Analógicos',['Calibrar analógico'],['Analógico direito personalizado']);
 keep44('Controles de PC',['Sem controles ativos por padrão','Modo do teclado','Tamanho do teclado','Testar teclado Forja'],['Ocultar controles com toque']);
 keep44('Vídeo',['Orientação da tela','Modo de escala'],['Resolução renderizada','Filtro de vídeo padrão']);
@@ -4585,6 +4587,8 @@ function vnControlDefaults104(g,prefs,configs,styles,layouts,system='vn'){
     'keyboard.mode':keyboardPreference117(prefs,chain),
     'keyboard.size':get('Controles de PC','Tamanho do teclado','Pequeno')==='Médio'?'medium':'small',
     'joystick.model':String(Math.max(1,Math.min(5,Math.round(Number(get('Aparência dos controles','Modelo de joystick','1'))||1))))};
+  const directionalModel=get('Aparência dos controles','Modelo de direcional','');
+  if(directionalModel!=='')out['cursor.model']=String(Math.max(1,Math.min(5,Math.round(Number(directionalModel)||1))));
   const aliases={'Forja':'forja','Menu':'forja','Captura':'capture','Captura de tela':'capture','↑':'up','↓':'down','←':'left','→':'right','OK':'ok','Enter':'ok','Escape':'back','Voltar':'back','Space':'advance','Avançar':'advance','Analógico 1':'stick','Joystick':'stick','Cursor':'stick','Ocultar':'hide','Teclado':'keyboard','Configurações':'settings','Salvar estado':'slots','Salvar rápido':'quick_save','Carregar rápido':'quick_load','Sair':'quit','Mostrar':'controls_show','Mostrar / ocultar controles':'controls_show','Ocultar controles':'controls_hide'};
   if(system==='ps1')Object.assign(aliases,{'×':'a','○':'b','□':'x','△':'y',Start:'start',Select:'select',L1:'l',R1:'r',L2:'l2',R2:'r2',L3:'l3',R3:'r3'});
   if(system==='n64')Object.assign(aliases,{A:'a',B:'b',Start:'start',Z:'z',L:'l',R:'r','C↑':'cu','C↓':'cd','C←':'cl','C→':'cr'});
@@ -4697,6 +4701,12 @@ function vnReturnEdits107(id,edits,prefs,configs,styles,layouts,factory){
   }
   if(['small','medium'].includes(edits['keyboard.size']))set(scope+'|Controles de PC|Tamanho do teclado',edits['keyboard.size']==='medium'?'Médio':'Pequeno');
   if(/^[1-5]$/.test(String(edits['joystick.model'])))set(scope+'|Aparência dos controles|Modelo de joystick',String(edits['joystick.model']));
+  const directionalKey=scope+'|Aparência dos controles|Modelo de direcional',directionalModel=String(edits['cursor.model']);
+  if(/^[0-5]$/.test(directionalModel)){
+    if(directionalModel==='0'){
+      if(prefs[directionalKey]!==undefined){delete prefs[directionalKey];changed=true}
+    }else set(directionalKey,directionalModel);
+  }
   const fields=Object.keys(edits).filter(x=>/^layout\.v1\.[a-z_]+\.(x|y|size|opacity)$/.test(x));
   if(!fields.length)return changed;
   let source=null,sourceStyle={};

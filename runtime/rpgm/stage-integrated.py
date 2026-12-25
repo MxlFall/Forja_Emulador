@@ -402,6 +402,37 @@ def patch_sdl_permissions(sdl):
         raise RuntimeError("SDL audio capture/playback invariant")
     path.write_text(src,encoding="utf-8")
 
+def modern_appearance(src):
+    src=replace(src,'    private int inheritedStickModel=1;','''    private int inheritedStickModel=1;
+    private int inheritedCursorModel;''')
+    src=replace(src,'''    private void applySkin(String id,String path){
+        ImageButton b=skinButtons.get(id);
+        if(b==null)return;
+        android.graphics.Bitmap bitmap=buttonArt.load(path);''','''    private void applySkin(String id,String path){
+        ImageButton b=skinButtons.get(id);
+        if(b==null)return;
+        int cursor=preferredCursorModel();
+        if(cursor>=1&&cursor<=5){
+            int index=java.util.Arrays.asList("left","up","right","down").indexOf(id);
+            if(index>=0)path="02_cursores/modelo_"+cursor+"/"+new String[]{"esquerda","cima","direita","baixo"}[index]+".png";
+        }
+        android.graphics.Bitmap bitmap=buttonArt.load(path);''')
+    src=replace(src,'        values.put("joystick.model",Integer.toString(virtualStick==null?1:virtualStick.model()));','''        values.put("joystick.model",Integer.toString(virtualStick==null?1:virtualStick.model()));
+        values.put("cursor.model",Integer.toString(preferredCursorModel()));''')
+    src=replace(src,'''        inheritedStickModel=1;
+        try{inheritedStickModel=Integer.parseInt(values.get("joystick.model"));}catch(NumberFormatException ignored){}''','''        inheritedStickModel=1;
+        try{inheritedStickModel=Integer.parseInt(values.get("joystick.model"));}catch(NumberFormatException ignored){}
+        inheritedCursorModel=0;
+        try{inheritedCursorModel=Integer.parseInt(values.get("cursor.model"));}catch(NumberFormatException ignored){}''')
+    src=replace(src,'    private int preferredStickModel(){','''    private int preferredCursorModel(){
+        int model=inheritedCursorModel;
+        if(!universalControls&&controlPrefs!=null)model=controlPrefs.getInt("cursor.model",model);
+        return Math.max(0,Math.min(5,model));
+    }
+    private int preferredStickModel(){''')
+    return src
+
+
 def stage(out,rgss):
     java=out/"rpgm-java/com/mxlfall/forja"
     java.mkdir(parents=True,exist_ok=False)
@@ -410,6 +441,7 @@ def stage(out,rgss):
     for name in classes:shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
     shutil.copy2(HERE/"RpgRuntimePaths113.java",java/"RpgRuntimePaths113.java")
     src=toggle109("RpgModernActivity.java",(JAVA/"RpgModernActivity.java").read_text(encoding="utf-8"))
+    src=modern_appearance(src)
     src=replace(src,'String controlId=RenPyGames.digest(source);', 'String identity=getIntent().getStringExtra("forja_identity_uri");if(identity==null||identity.isEmpty())identity=source;\n            String controlId=RenPyGames.digest(identity);')
     src=replace(src,'    public final class SaveBridge {','''    public final class SaveBridge {
         @JavascriptInterface public String identity106(){return getIntent().getStringExtra("forja_content");}''')

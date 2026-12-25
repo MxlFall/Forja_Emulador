@@ -2516,7 +2516,7 @@ public final class ForjaFolders {
             java.util.Iterator<String> keys=clean.keys();
             while(keys.hasNext()){
                 String key=keys.next();
-                if(!key.startsWith("layout.v1.")&&!key.equals("controls.color")&&!key.startsWith("keyboard.")&&!key.equals("joystick.model"))keys.remove();
+                if(!key.startsWith("layout.v1.")&&!key.equals("controls.color")&&!key.startsWith("keyboard.")&&!key.equals("joystick.model")&&!key.equals("cursor.model"))keys.remove();
             }
             for(String scope:new String[]{"game","general"}){
                 String value=received.optString("performance."+scope,"");
@@ -2545,7 +2545,9 @@ public final class ForjaFolders {
             if(key.equals("controls.color")&&java.util.Arrays.asList("white","gold").contains(value)||
                key.equals("keyboard.mode")&&java.util.Arrays.asList("android","auto","manual").contains(value)||
                key.equals("keyboard.size")&&java.util.Arrays.asList("small","medium").contains(value)){clean.put(key,value);continue;}
-            if((key.equals("joystick.model")&&value.matches("[1-5]"))||(key.equals("joystick")&&value.matches("true|false"))){clean.put(key,value);continue;}
+            if((key.equals("joystick.model")&&value.matches("[1-5]"))||
+               (key.equals("cursor.model")&&value.matches("[0-5]"))||
+               ((key.equals("joystick")||key.equals("joystick.dual"))&&value.matches("true|false"))){clean.put(key,value);continue;}
             if(key.matches("pad\\.v1\\.standard:key:(19|20|21|22|96|97|99|100|102|103|104|105|106|107|108|109|110)")||
                key.matches("button\\.v1\\.(up|down|left|right|ok|back|advance|menu"+(rpg?"|dash|pageup|pagedown":"")+")")){
                 String group=command+"(,"+command+"){0,5}",stage="100/([6-9][0-9]|[1-9][0-9]{2}|1000)/"+group;
