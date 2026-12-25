@@ -8,6 +8,16 @@ const read = p => fs.readFileSync(path.join(root,p),'utf8');
 const source = read('forja-start.js');
 new vm.Script(source,{filename:'forja-start.js'});
 {
+  const start=source.indexOf('const COLOR12='),end=source.indexOf('const oldIcon12=iconFor11;',start);
+  assert.ok(start>=0&&end>start);
+  const contract=vm.runInNewContext(source.slice(start,end)+';({CONTROL_COLORS12,validControlColor12})');
+  assert.deepEqual(Array.from(contract.CONTROL_COLORS12),['Branco','Dourado']);
+  assert.equal(contract.validControlColor12('Branco'),'Branco');
+  assert.equal(contract.validControlColor12('Dourado'),'Dourado');
+  assert.equal(contract.validControlColor12('Grafite'),'Branco');
+  assert.equal(contract.validControlColor12('Azul'),'Branco');
+}
+{
   let value='{}',writes=0,failed=false;
   const sections={v4:{scope:'game'},v10:{plugins:{a:['example']}},v11:{models:['en']}};
   const ctx={
@@ -740,6 +750,10 @@ assert.equal(gamePortrait({system:'vn',id:'g'},{...orientationPrefs,'game:g|Víd
 const vnPrefs104={'global|Aparência dos controles|Estilo de botões':'Dourado','console:vn|Controles de PC|Tamanho do teclado':'Médio','game:g|Controles de PC|Abrir teclado automaticamente':true};
 const vnSettings104=vnDefaults104({id:'g'},vnPrefs104,{'layout:game:g|vn':[['Forja',50,10],['Enter',91,88],['inexistente',20,20]]},{'game:g|vn':{1:{size:150,opacity:50}}},{});
 assert.equal(vnSettings104['controls.color'],'gold');assert.equal(vnSettings104['keyboard.mode'],'auto');assert.equal(vnSettings104['keyboard.size'],'medium');assert.equal(vnSettings104['layout.v1.ok.x'],'0.91');assert.equal(vnSettings104['layout.v1.ok.size'],'150');assert.equal(vnSettings104['layout.v1.ok.opacity'],'50');assert.equal(vnSettings104['layout.v1.inexistente.x'],undefined);
+const directional104=vnDefaults104({id:'g'},{...vnPrefs104,'game:g|Aparência dos controles|Modelo de direcional':'4'},{},{},{});
+assert.equal(directional104['cursor.model'],'4');
+assert.equal(vnDefaults104({id:'g'},{},{'layout:game:g|vn':[]},{},{})['cursor.model'],undefined);
+assert.equal(vnDefaults104({id:'g'},{'game:g|Aparência dos controles|Modelo de direcional':'9'},{},{},{})['cursor.model'],'5');
 assert.equal(vnDefaults104({id:'g'},{...vnPrefs104,'layout.factory41.game:g|vn':'factory'},{'layout:game:g|vn':[['Forja',50,10]]},{},{} )['layout.v1.forja.x'],undefined);
 for(const [label,mode] of [['Teclado do aparelho','android'],['Teclado Forja automático','auto'],['Teclado Forja manual','manual']]){
   const prefs={'global|Controles de PC|Modo do teclado':'Teclado do aparelho','console:vn|Controles de PC|Modo do teclado':'Teclado Forja manual','game:g|Controles de PC|Modo do teclado':label};
@@ -816,6 +830,12 @@ assert.equal(vnEdits107('g',{'controls.color':'gold','keyboard.mode':'auto','lay
 assert.equal(p107['game:g|Aparência dos controles|Estilo de botões'],'Dourado');assert.equal(p107['game:g|Controles de PC|Modo do teclado'],'Teclado Forja automático');
 assert.equal(c107['layout:game:g|vn'][1][1],50);assert.equal(c107['layout:console:vn|vn'][1][1],88);assert.equal(s107['game:g|vn'][1].opacity,60);
 assert.equal(vnEdits107('other',{'layout.v1.ok.x':'-1','controls.color':'invalid'},{},{},{},{},[]),false);
+const directionalPrefs107={};
+assert.equal(vnEdits107('g',{'cursor.model':'3'},directionalPrefs107,{},{},{},{},[]),true);
+assert.equal(directionalPrefs107['game:g|Aparência dos controles|Modelo de direcional'],'3');
+assert.equal(vnEdits107('g',{'cursor.model':'0'},directionalPrefs107,{},{},{},{},[]),true);
+assert.equal(directionalPrefs107['game:g|Aparência dos controles|Modelo de direcional'],undefined);
+assert.equal(vnEdits107('g',{'cursor.model':'9'},directionalPrefs107,{},{},{},{},[]),false);
 console.log('VN return control edits validated');
 
 const vnPerfStart108=source.indexOf('// BEGIN VN performance projection'),vnPerfEnd108=source.indexOf('// END VN performance projection',vnPerfStart108);

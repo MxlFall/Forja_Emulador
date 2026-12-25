@@ -134,6 +134,7 @@ def patch(name,src,replace):
         prefs.edit().putBoolean("joystick",joystick).putBoolean("joystick.dual",dual)
             .putInt("joystick.model",stick.model()).putInt("cursor.model",cursorModel).apply();
         returnLauncherEdit107("joystick.model",Integer.toString(stick.model()));
+        returnLauncherEdit107("cursor.model",Integer.toString(cursorModel));
     }
     void directionChoice(int mode,int model,int cursor){
         applyDirection(mode>0,mode==2,model,cursor);
