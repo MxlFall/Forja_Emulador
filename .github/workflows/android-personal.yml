@@ -72,6 +72,7 @@ jobs:
         run: |
           node scripts/validate-interface.mjs
           node scripts/test-stability117.mjs
+          node scripts/test-identity-remap109.mjs
           python3 scripts/validate-android-launchers.py
           python3 scripts/recover-original-assets.py --check
           python3 scripts/recover-original-assets.py --self-test

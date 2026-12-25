@@ -175,7 +175,11 @@ final class GameVault106 {
         return rel.startsWith("slot-")||rel.startsWith("Slots/")||rel.contains("/Slots/")||rel.matches("continue(-[0-9a-f]{64})?\\.state")?"Slots":"Saves";
     }
     private String prefName109(int i){
-        return i<0?"forja-console-v1":(i%2==0?"forja-touch-v1-":"forja-pad-v1-")+controls.get(i/2);
+        if(i<0)return "forja-console-v1";
+        return prefName109(i,controls.get(i/2));
+    }
+    private String prefName109(int i,String scope){
+        return i<0?"forja-console-v1":(i%2==0?"forja-touch-v1-":"forja-pad-v1-")+scope;
     }
     private File prefFile109(int i)throws IOException{
         return VaultPrefs109.file(ctx,prefName109(i));
@@ -334,16 +338,38 @@ final class GameVault106 {
             boolean changed=false;
             for(String system:systems){
                 String target=profileKey(system,id);
-                if(links.has(target))continue;
                 Set<String> from=new HashSet<>();
                 for(String origin:aliases){
                     String name=profileKey(system,origin);
                     if(links.has(name))from.add(links.getString(name));
                 }
+                if(from.size()>1)throw new IOException("Perfis ambíguos");
+                if(links.has(target)){
+                    if(from.size()==1&&!from.contains(links.getString(target)))throw new IOException("Conflito de perfil");
+                    continue;
+                }
                 if(from.size()==1&&links.length()<1000){links.put(target,from.iterator().next());changed=true;}
             }
             if(changed)write(file,library);
         }
+    }
+    private void aliasControls()throws Exception{
+        if(!ScanRules.isCartridgeSystem(sys)||aliases.size()<2||controls.isEmpty())return;
+        String target=controls.get(0);
+        Set<String> origins=new HashSet<>();
+        for(String alias:aliases){
+            if(alias.equals(id))continue;
+            String scope=UUID.nameUUIDFromBytes((sys+"\n"+alias).getBytes(UTF_8)).toString();
+            if(!scope.equals(target))origins.add(scope);
+        }
+        List<JSONObject> groups=new ArrayList<>();
+        for(String origin:origins)for(int i=0;i<controls.size()*2;i++){
+            String oldName=prefName109(i,origin),newName=prefName109(i,target);
+            if(oldName.equals(newName))continue;
+            JSONObject group=RootMigrationPrefsAndroid109.prepareControlCopy(ctx,oldName,newName);
+            if(group.getJSONObject("values").length()>0)groups.add(group);
+        }
+        for(JSONObject group:groups)RootMigrationPrefsAndroid109.applyControlCopy(ctx,group);
     }
     // Ren'Py 7 and 8 use distinct private directories. An existing Ren'Py 7
     // save must not block restoration of an entirely absent Ren'Py 8 data set.
@@ -516,7 +542,7 @@ final class GameVault106 {
         JSONObject doc=restoreManifest108(false);
         if(doc.length()==0){
             markDirect110();
-            try{aliasProfiles();}catch(Exception e){if(!launching)throw e;return e;}
+            try{aliasProfiles();aliasControls();}catch(Exception e){if(!launching)throw e;return e;}
             return null;
         }
         Exception deferred=null;
@@ -537,7 +563,7 @@ final class GameVault106 {
         markDirect110();
         try{
             if(settings!=null)preferences(settings,true);
-            aliasProfiles();
+            aliasProfiles();aliasControls();
         }catch(Exception ex){
             if(!launching||ex instanceof InterruptedIOException)throw ex;
             deferred=ex;
