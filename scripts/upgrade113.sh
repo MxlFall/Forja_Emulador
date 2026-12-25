@@ -43,7 +43,8 @@ verify_version 1.1.2
 "$adb" shell pm grant "$pkg" android.permission.READ_EXTERNAL_STORAGE
 "$adb" shell pm grant "$pkg" android.permission.WRITE_EXTERNAL_STORAGE
 verify_data seed
-"$adb" install -r -t app/build/outputs/apk/debug/app-debug.apk
+current_apk="${FORJA_DEBUG_APK:-app/build/outputs/apk/debug/app-debug.apk}"
+"$adb" install -r -t "$current_apk"
 "$adb" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 current=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2}' app/build.gradle)
 [[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
