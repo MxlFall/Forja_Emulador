@@ -219,6 +219,107 @@ public final class Block7Instrumentation extends Instrumentation {
         }
     }
 
+    private static byte[] profileLibrary122(String title)throws Exception{
+        String id="b864aa52-2b5c-44b3-886c-6b6a1e73a89a";
+        return new JSONObject().put("version",1).put("profiles",new JSONObject().put(id,
+            new JSONObject().put("name",title).put("system","n64").put("settings",new JSONObject().put("button.v1.a","a"))))
+            .put("links",new JSONObject().put("n64\nfixture",id)).put("universalId",JSONObject.NULL)
+            .put("universalActive",false).put("general",new JSONObject()).put("systems",new JSONObject())
+            .toString().getBytes(StandardCharsets.UTF_8);
+    }
+    private static String profileDigest122(byte[] data){return GameTree106.hex(GameTree106.digest().digest(data));}
+    private static void legacyProfile122(GameVault106 v,byte[] bytes)throws Exception{
+        String hash=profileDigest122(bytes);
+        GameTree106.atomic(new File(v.conf,hash+".data"),bytes);
+        JSONObject doc=GameVault106.read(v.index);
+        if(!doc.has("files"))doc.put("sha256",v.sha).put("files",new JSONArray()).put("controls",new JSONObject());
+        JSONArray files=doc.getJSONArray("files"),next=new JSONArray();
+        for(int i=0;i<files.length();i++)if(!"profiles".equals(files.getJSONObject(i).optString("scope")))next.put(files.getJSONObject(i));
+        next.put(new JSONObject().put("scope","profiles").put("path","library.json").put("hash",hash));
+        GameVault106.write(v.index,doc.put("files",next));
+    }
+    private static byte[] centralLibrary122(File backup)throws Exception{
+        JSONObject wrapper=new JSONObject(new String(Files.readAllBytes(backup.toPath()),StandardCharsets.UTF_8));
+        byte[] bytes=wrapper.getString("library").getBytes(StandardCharsets.UTF_8);
+        check(profileDigest122(bytes).equals(wrapper.getString("sha256")),"Central library digest");
+        return bytes;
+    }
+    private static void centralProfiles122(Context context)throws Exception{
+        File area=Files.createTempDirectory(context.getCacheDir().toPath(),"central-profiles").toFile().getCanonicalFile();
+        File root=GameTree106.directory(area,".Forja"),privateFiles=GameTree106.directory(area,"private");
+        String prefix="forja-central-profile-fixture-"+UUID.randomUUID()+"-";
+        Set<String> touchedPrefs=new HashSet<>();
+        Context sandbox=new android.content.ContextWrapper(context){
+            @Override public File getFilesDir(){return privateFiles;}
+            @Override public android.content.SharedPreferences getSharedPreferences(String name,int mode){
+                String isolated=prefix+name;touchedPrefs.add(isolated);return context.getSharedPreferences(isolated,mode);
+            }
+        };
+        try{
+            File brand=GameTree106.directory(root,"Nintendo"),console=GameTree106.directory(brand,"Nintendo 64");
+            GameVault106 a=new GameVault106(sandbox,console,root,"n64","saf53:n64:content://fixture/a",
+                GameTree106.key("central-a"),"First",null,false,()->false);
+            GameVault106 b=new GameVault106(sandbox,console,root,"n64","saf53:n64:content://fixture/b",
+                GameTree106.key("central-b"),"Second",null,false,()->false);
+            File privateDir=GameTree106.directory(privateFiles,"control-profiles"),library=new File(privateDir,"library.json");
+            File backup=new File(root,"- Dados/Controles/biblioteca.json");
+            byte[] old=profileLibrary122("Original"),newer=profileLibrary122("Edited"),other=profileLibrary122("External");
+            legacyProfile122(a,old);
+            // Upgrade from a legacy per-game backup with the current private profiles.
+            GameTree106.atomic(library,old);
+            a.restore();a.backup();b.restore();b.backup();
+            check(Arrays.equals(old,centralLibrary122(backup)),"Central snapshot created");
+            check(new File(a.conf,profileDigest122(old)+".data").isFile(),"Legacy data preserved");
+            check(!new File(b.conf,profileDigest122(old)+".data").exists(),"No per-game global profile blob");
+            check(!new File(b.home,"Controles/forja-controles.json").exists(),"No mirror without game-specific preferences");
+            String scope=UUID.nameUUIDFromBytes(("n64\n"+a.id).getBytes(StandardCharsets.UTF_8)).toString();
+            check(sandbox.getSharedPreferences("forja-touch-v1-"+scope,0).edit().putInt("size",81).commit(),"Game-specific control fixture");
+            a.backup();
+            JSONObject individual=GameVault106.read(new File(a.home,"Controles/forja-controles.json"));
+            check(individual.getJSONObject("preferences").getJSONObject("0").has("size")&&!individual.has("profiles"),
+                "Existing individual control mirror contains no global library");
+            GameTree106.atomic(library,newer);b.backup();
+            check(Arrays.equals(newer,centralLibrary122(backup)),"Local profile update backed up");
+            a.restore();
+            check(Arrays.equals(newer,Files.readAllBytes(library.toPath())),"Stale game profile did not replace current profiles");
+            check(!new File(a.conf,profileDigest122(newer)+".data").exists()&&!new File(b.conf,profileDigest122(newer)+".data").exists(),"New profile not copied into games");
+            check(library.delete(),"Clear private profiles");
+            a.restore();
+            check(Arrays.equals(newer,Files.readAllBytes(library.toPath())),"Reinstall restored central profiles");
+            // Editing an independent externally copied central snapshot is safe
+            // while local is unchanged, but simultaneous divergent edits conflict.
+            GameTree106.write(backup,new JSONObject().put("format","forja-control-profiles-backup").put("version",1)
+                .put("sha256",profileDigest122(other)).put("library",new String(other,StandardCharsets.UTF_8)));
+            a.restore();
+            check(Arrays.equals(other,Files.readAllBytes(library.toPath())),"Recognize external central profiles");
+            GameTree106.atomic(library,newer);
+            GameTree106.write(backup,new JSONObject().put("format","forja-control-profiles-backup").put("version",1)
+                .put("sha256",profileDigest122(old)).put("library",new String(old,StandardCharsets.UTF_8)));
+            File save=new File(b.roots.get("cart"),"cart.sram");
+            check(save.getParentFile().isDirectory()||save.getParentFile().mkdirs(),"Fixture save directory");
+            byte[] saved={5,6,7};
+            GameTree106.atomic(save,saved);
+            rejects(()->b.backup(),"Divergent central profiles not overwritten");
+            check(Arrays.equals(newer,Files.readAllBytes(library.toPath()))&&Arrays.equals(old,centralLibrary122(backup)),"Both divergent profile copies preserved");
+            JSONArray files=GameVault106.read(b.index).getJSONArray("files");
+            boolean saveIndexed=false;
+            for(int i=0;i<files.length();i++)if("cart.sram".equals(files.getJSONObject(i).optString("path")))saveIndexed=true;
+            check(saveIndexed,"Game save checkpoint independent of profile conflict");
+            // No local or central library: a single verified historic snapshot
+            // can migrate, but competing per-game snapshots must stay intact.
+            check(library.delete()&&backup.delete(),"Clear libraries for legacy recovery");
+            legacyProfile122(b,other);
+            check(a.restoreForLaunch113()!=null,"Conflicting legacy profiles reported separately");
+            check(!library.exists()&&!backup.exists(),"Ambiguous legacy recovery did not publish");
+            legacyProfile122(b,old);
+            a.restore();check(Arrays.equals(old,centralLibrary122(backup)),"Agreed legacy snapshots migrated");
+            check(Arrays.equals(old,Files.readAllBytes(library.toPath())),"Legacy library restored");
+        }finally{
+            for(String name:touchedPrefs)context.deleteSharedPreferences(name);
+            ZipExtraction.remove(area);
+        }
+    }
+
     private boolean storageOnly;
     private String reinstall112;
     private static void libraryData109(Context context,File root)throws Exception{
@@ -494,6 +595,7 @@ public final class Block7Instrumentation extends Instrumentation {
             vault106(context);
             storageRecovery121(context);
             restoreConflicts109(context);
+            centralProfiles122(context);
             new com.mxlfall.forja.RetroAndroid(this).run();
             result.putString("forja_block7","PASS");
             result.putString("coverage","Launch cancellation, orientation, presplash, runtime isolation, button bitmaps, RPG metadata, local cover preview, library inventory in five platforms; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");

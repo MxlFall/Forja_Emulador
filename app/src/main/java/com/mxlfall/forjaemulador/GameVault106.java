@@ -21,6 +21,7 @@ final class GameVault106 {
     private final Map<String,File> legacyPrivate=new LinkedHashMap<>();
     final List<String> controls=new ArrayList<>();
     final File index;
+    private final CentralProfiles122 centralProfiles;
     private final Set<String> aliases=new HashSet<>();
     static JSONObject read(File f)throws Exception{
         if(!f.isFile())return new JSONObject();
@@ -47,6 +48,14 @@ final class GameVault106 {
         this(c,console,system,gameId,hash,displayName,null,false,cancel);
     }
     GameVault106(Context c,File console,String system,String gameId,String hash,String displayName,String persistentId,boolean allowIdentityChange,BooleanSupplier cancel)throws Exception{
+        this(c,console,libraryRoot122(console),system,gameId,hash,displayName,persistentId,allowIdentityChange,cancel);
+    }
+    private static File libraryRoot122(File console){
+        for(File parent=console.getParentFile();parent!=null;parent=parent.getParentFile())
+            if(LocalGameDiscovery121.library109(parent.getName()))return parent;
+        return console.getParentFile(); // isolated test vaults
+    }
+    GameVault106(Context c,File console,File libraryRoot,String system,String gameId,String hash,String displayName,String persistentId,boolean allowIdentityChange,BooleanSupplier cancel)throws Exception{
         ctx=c;sys=system;id=gameId;sha=hash;currentSha=hash;stop=cancel;
         this.displayName=safeDirName(displayName);
         boolean explicit=persistentId!=null&&!persistentId.isEmpty();
@@ -145,6 +154,7 @@ final class GameVault106 {
             controls.add(UUID.nameUUIDFromBytes((sys+"\n"+id).getBytes(UTF_8)).toString());
         }
         roots.put("profiles",new File(files,"control-profiles"));
+        centralProfiles=new CentralProfiles122(libraryRoot,roots.get("profiles"),stop);
 
     }
     static boolean validPersistent(String value,String system){
@@ -424,7 +434,9 @@ final class GameVault106 {
         if(aliases.size()<2||!file.isFile())return;
         try(RandomAccessFile lock=new RandomAccessFile(child(folder,"library.lock"),"rw");
             java.nio.channels.FileLock held=lock.getChannel().lock()){
-            JSONObject library=read(file),links=library.optJSONObject("links");
+            byte[] committed=centralProfiles.privateBytes(file);
+            if(committed==null)return;
+            JSONObject library=new JSONObject(new String(committed,UTF_8)),links=library.optJSONObject("links");
             if(links==null)return;
             String[] systems=sys.equals("vn")?new String[]{"Visual Novel"}:sys.equals("rpgm")?
                 new String[]{"RPG Maker XP","RPG Maker VX","RPG Maker VX Ace","RPG Maker MV","RPG Maker MZ"}:new String[]{sys};
@@ -441,9 +453,16 @@ final class GameVault106 {
                     if(from.size()==1&&!from.contains(links.getString(target)))throw new IOException("Conflito de perfil");
                     continue;
                 }
-                if(from.size()==1&&links.length()<1000){links.put(target,from.iterator().next());changed=true;}
+                if(from.size()==1){
+                    if(links.length()>=10000)throw new IOException("Limite de vínculos de perfis atingido");
+                    links.put(target,from.iterator().next());changed=true;
+                }
             }
-            if(changed)write(file,library);
+            if(changed){
+                byte[] updated=library.toString().getBytes(UTF_8);
+                if(updated.length>8*1024*1024)throw new IOException("Biblioteca de perfis muito grande");
+                centralProfiles.restorePrivate(file,updated);
+            }
         }
     }
     private void aliasControls()throws Exception{
@@ -517,6 +536,7 @@ final class GameVault106 {
     private void preflightRestore108(JSONArray list,JSONObject settings,boolean register)throws Exception{
         for(Map.Entry<String,File> root:roots.entrySet()){
             String scope=root.getKey();File target=root.getValue();
+            if(scope.equals("profiles"))continue; // global, reconciled independently
             if(sys.equals("vn")&&scope.equals("pc")&&occupied108(scope,target)){
                 for(String engine:new String[]{"RenPy7","RenPy8"})restoreScopeNeeded108(list,scope,child(target,engine),engine+"/",register);
             }else restoreScopeNeeded108(list,scope,target,"",register);
@@ -579,6 +599,7 @@ final class GameVault106 {
                     if(!roots.containsKey(scope)||!allowed(scope,rel)||!hash.matches("[a-f0-9]{64}")||!seen.add(scope+"\n"+rel))
                         throw new IOException("Índice de dados inválido");
                     VnLaunchSource.within(roots.get(scope),rel);
+                    if(scope.equals("profiles"))continue; // legacy global backup, never required to restore a game
                     File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");
                     if(!stored.isFile())throw new IOException("Arquivo de backup ausente");
                     // Verify blobs that will actually be restored before publishing
@@ -666,6 +687,18 @@ final class GameVault106 {
         File marker=directMarker110();
         if(!marker.exists())write(marker,new JSONObject().put("sha256",sha));
     }
+    static final class ProfileWarning122 extends IOException{
+        ProfileWarning122(Throwable cause){super("Cópia central de perfis pendente; dados do jogo preservados",cause);}
+    }
+    private Exception restoreProfiles122(JSONObject doc,boolean launching)throws Exception{
+        try{centralProfiles.sync(doc,home);aliasProfiles();return null;}
+        catch(InterruptedIOException cancelled){throw cancelled;}
+        catch(Exception failure){
+            ProfileWarning122 warning=new ProfileWarning122(failure);
+            if(!launching)throw warning;
+            return warning;
+        }
+    }
     void restore()throws Exception{restore113(false);}
     // First restore the engine's authoritative files. Secondary data is retried
     // independently on the next launch, without replacing its backup meanwhile.
@@ -677,14 +710,15 @@ final class GameVault106 {
         try{doc=restoreManifest108(false,true);}catch(RestoreConflict109 conflict){if(launching)return conflict;throw conflict;}
         if(doc.length()==0){
             markDirect110();
-            try{aliasProfiles();aliasControls();}catch(Exception e){if(!launching)throw e;return e;}
-            return null;
+            try{aliasControls();}catch(Exception e){if(!launching||e instanceof InterruptedIOException)throw e;return e;}
+            return restoreProfiles122(doc,launching);
         }
         Exception deferred=null;
         JSONArray list=doc.getJSONArray("files");
         try{preflightRestore108(list,doc.optJSONObject("controls"),true);}catch(RestoreConflict109 conflict){if(launching)return conflict;throw conflict;}
         for(Map.Entry<String,File> root:roots.entrySet()){
             String scope=root.getKey();File target=root.getValue();
+            if(scope.equals("profiles"))continue;
             try{
                 if(sys.equals("vn")&&scope.equals("pc")&&occupied108(scope,target)){
                     for(String engine:new String[]{"RenPy7","RenPy8"})restoreScope108(list,scope,child(target,engine),engine+"/");
@@ -699,12 +733,13 @@ final class GameVault106 {
         markDirect110();
         try{
             if(settings!=null)preferences(settings,true);
-            aliasProfiles();aliasControls();
+            aliasControls();
         }catch(Exception ex){
             if(!launching||ex instanceof InterruptedIOException)throw ex;
             deferred=ex;
         }
-        return deferred;
+        Exception profileWarning=restoreProfiles122(doc,launching);
+        return deferred==null?profileWarning:deferred;
     }
     /** Report the contents of the protected external copy separately from
      * the loose files that the user may choose to import. */
@@ -714,6 +749,7 @@ final class GameVault106 {
         if(files!=null)for(int i=0;i<files.length();i++){
             JSONObject entry=files.getJSONObject(i);
             String scope=entry.getString("scope"),rel=entry.getString("path"),hash=entry.getString("hash");
+            if(scope.equals("profiles"))continue; // legacy global copy is not a verified game configuration
             switch(bucket(scope,rel)){
                 case "Saves":saves++;break;
                 case "Slots":slots++;break;
@@ -746,6 +782,7 @@ final class GameVault106 {
             if(!roots.containsKey(scope)||!allowed(scope,rel)||!hash.matches("[a-f0-9]{64}")||!seen.add(scope+"\n"+rel))
                 throw new IOException("Índice de dados inválido");
             VnLaunchSource.within(roots.get(scope),rel);
+            if(scope.equals("profiles"))continue;
             File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");
             if(!stored.isFile())throw new IOException("Arquivo de backup ausente");
         }
@@ -764,6 +801,15 @@ final class GameVault106 {
     JSONObject backup()throws Exception{return backup109(null);}
     JSONObject backup109(String snapshot)throws Exception{return backup109(snapshot,()->true);}
     JSONObject backup109(String snapshot,BooleanSupplier stable)throws Exception{
+        // Keep game backup publication independent of a global profile conflict.
+        Exception profileFailure=null;
+        try{centralProfiles.sync(null,home);}catch(InterruptedIOException cancelled){throw cancelled;}
+        catch(Exception failure){profileFailure=failure;}
+        JSONObject result=backupGame122(snapshot,stable);
+        if(profileFailure!=null)throw new ProfileWarning122(profileFailure);
+        return result;
+    }
+    private JSONObject backupGame122(String snapshot,BooleanSupplier stable)throws Exception{
         JSONArray list=new JSONArray();JSONObject controls=new JSONObject();
         // Never rotate a malformed or incomplete current generation over a good prior.
         // Verify the fallback before publishing a new index, including occupied scopes.
@@ -777,7 +823,7 @@ final class GameVault106 {
         Set<String> populated=new HashSet<>();
         List<File> newBlobs=new ArrayList<>();
         for(Map.Entry<String,File> root:roots.entrySet()){
-            if(!root.getValue().isDirectory())continue;
+            if(root.getKey().equals("profiles")||!root.getValue().isDirectory())continue;
             GameTree106 tree=new GameTree106(root.getValue(),stop);
             for(File src:tree.items)if(src.isFile()){
                 String scope=root.getKey(),rel=tree.relative(src);
@@ -859,7 +905,7 @@ final class GameVault106 {
                 String digest=entry.getString("hash");
                 if(!digest.matches("[a-f0-9]{64}")||keep.contains(digest))continue;
                 String scope=entry.getString("scope"),path=entry.getString("path");
-                if(!roots.containsKey(scope)||!allowed(scope,path))continue;
+                if(scope.equals("profiles")||!roots.containsKey(scope)||!allowed(scope,path))continue;
                 File file=child(directory(home,bucket(scope,path)),digest+".data");
                 if(file.isFile()&&sha(file,stop).equals(digest))file.delete();
             }

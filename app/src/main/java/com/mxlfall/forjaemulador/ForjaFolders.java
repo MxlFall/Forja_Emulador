@@ -210,7 +210,7 @@ public final class ForjaFolders {
         String hash=data.optString("sha106",known);
         if(hash.isEmpty())hash=activity.getPreferences(0).getString("game."+key(persistent),"");
         if(!hash.matches("[0-9a-f]{64}"))throw new IOException("Escaneie o jogo novamente.");
-        File console=consoleAt111(dataRoot111(),data);
+        File libraryRoot=dataRoot111(),console=consoleAt111(libraryRoot,data);
         String displayName=data.optString("name","");
         boolean change=data.optBoolean("identityChange106",false)&&persistentConfirmed106(data);
         if(!change&&!known.isEmpty()&&!known.equals(hash))throw new IOException("A pasta mudou. Localize a versão correta.");
@@ -218,7 +218,7 @@ public final class ForjaFolders {
         boolean mismatch=!persistent.isEmpty()&&v!=null&&!v.persistentId.equals(persistent);
         if(v==null||mismatch||!v.currentSha.equals(hash)&&!change||!v.home.getParentFile().getParentFile().equals(console)||!v.index.getParentFile().isDirectory()){
             if(linked106.size()>=2000)linked106.clear();
-            v=new GameVault106(activity,console,sys,id,hash,displayName,persistent,change,()->closed);
+            v=new GameVault106(activity,console,libraryRoot,sys,id,hash,displayName,persistent,change,()->closed);
             linked106.put(id,v);
         }
         v.currentSha=hash;
@@ -261,9 +261,14 @@ public final class ForjaFolders {
                 throw new IOException("Identidade do jogo não persistida");
             activeVault108=v;
             if(deferred!=null){
-                deferredVault113=true;
                 trace113(sys,"Restauração complementar pendente",deferred);
-                backupEvent109(id,sha,backupError109());warn106();return;
+                backupEvent109(id,sha,backupError109());warn106();
+                // Global profile conflicts must not suppress independent game
+                // checkpoints. Other deferred restores still prevent replacing
+                // their unresolved per-game backups.
+                if(!(deferred instanceof GameVault106.ProfileWarning122)){
+                    deferredVault113=true;return;
+                }
             }
             // A private checkpoint failure must not interrupt the verified direct save path.
             try{
@@ -575,11 +580,16 @@ public final class ForjaFolders {
                 GameVault106 v=vault106(data);
                 JSONObject saved=new JSONObject();
                 if(!refresh){
-                    v.restore();
+                    try{
+                        v.restore();
+                        // Reading or recovering an existing backup is not a new save.
+                        // Only initialize the backup here if none exists.
+                        if(!v.index.exists())v.backup();
+                    }catch(GameVault106.ProfileWarning122 profile){
+                        trace113(v.sys,"Cópia central de perfis pendente",profile);
+                        backupEvent109(v.id,v.currentSha,backupError109());warn106();
+                    }
                     saved=GameVault106.read(child(v.conf,"automatico.json"));
-                    // Reading or recovering an existing backup is not a new save.
-                    // Only initialize the backup here if none exists.
-                    if(!v.index.exists())v.backup();
                 }
                 JSONObject covers=readVaultCovers109(v);
                 evaluate("window.ForjaSync106 && window.ForjaSync106("+JSONObject.quote(v.id)+","+JSONObject.quote(v.currentSha)+","+covers+","+saved+","+refresh+")");
