@@ -58,6 +58,13 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     modern=(java/"RpgModernActivity.java").read_text(encoding="utf-8")
     assert 'preferredCursorModel' in modern and 'cursor.model' in modern
     assert '02_cursores/modelo_' in modern
+    assert 'forja_control_edits107' in modern and 'returnLayoutEdits107' in modern
+    assert 'chooseCursorModel' in modern and 'returnLauncherEdit107("cursor.model"' in modern
+    assert 'returnLauncherEdit107("controls.color"' in modern and 'returnLauncherEdit107("joystick.model"' in modern
+    assert 'forja_control_edits107' in overlay and 'returnLayoutEdits107' in overlay
+    assert 'returnPendingEdits107' in modern and 'returnPendingEdits107' in overlay
+    assert 'returnPendingEdits107(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG)' in modern
+    assert 'editor.returnPendingEdits107(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG)' in classic_controls
     for adapter in (modern,classic_controls,rapt.with_name("ForjaEdgeControls.java").read_text(encoding="utf-8")):
         for tool in ("sound","speed","translate"):
             assert 'case "'+tool+'":' in adapter

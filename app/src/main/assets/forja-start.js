@@ -4691,8 +4691,8 @@ function vnMappings105(g,mappings,combos,universal,system='vn'){
 }
 // END VN launcher mapping projection
 // BEGIN VN return control edits
-function vnReturnEdits107(id,edits,prefs,configs,styles,layouts,factory){
-  const scope='game:'+id,k=scope+'|vn',chain=[scope,'console:vn','global'];
+function vnReturnEdits107(id,edits,prefs,configs,styles,layouts,factory,system='vn'){
+  const scope='game:'+id,k=scope+'|'+system,chain=[scope,'console:'+system,'global'];
   let changed=false;
   const set=(key,value)=>{if(prefs[key]!==value){prefs[key]=value;changed=true}};
   if(edits['controls.color']==='gold'||edits['controls.color']==='white')set(scope+'|Aparência dos controles|Estilo de botões',edits['controls.color']==='gold'?'Dourado':'Branco');
@@ -4711,13 +4711,14 @@ function vnReturnEdits107(id,edits,prefs,configs,styles,layouts,factory){
   if(!fields.length)return changed;
   let source=null,sourceStyle={};
   for(const s of chain){
-    if(prefs['layout.factory41.'+s+'|vn']==='factory'){source=factory;break}
-    if(Array.isArray(configs['layout:'+s+'|vn'])){source=configs['layout:'+s+'|vn'];sourceStyle=styles[s+'|vn']||{};break}
+    if(prefs['layout.factory41.'+s+'|'+system]==='factory'){source=factory;break}
+    if(Array.isArray(configs['layout:'+s+'|'+system])){source=configs['layout:'+s+'|'+system];sourceStyle=styles[s+'|'+system]||{};break}
   }
-  source=source||layouts.vn||factory;
+  source=source||layouts[system]||factory;
   if(!Array.isArray(source))return changed;
   const next=source.map(x=>[...x]),nextStyles=JSON.parse(JSON.stringify(sourceStyle));
   const aliases={forja:['Menu','Forja'],capture:['Captura','Captura de tela'],ok:['Enter','OK'],back:['Escape','Voltar'],advance:['Space','Avançar'],hide:['Ocultar'],keyboard:['Teclado'],settings:['Configurações'],slots:['Salvar estado'],quick_save:['Salvar rápido'],quick_load:['Carregar rápido'],quit:['Sair'],controls_show:['Mostrar / ocultar controles','Mostrar','Ocultar controles'],controls_hide:['Ocultar controles'],stick:['Analógico 1','Joystick','Cursor'],up:['↑'],down:['↓'],left:['←'],right:['→']};
+  if(system==='rpgm')Object.assign(aliases,{advance:['Space','Avançar','Z'],menu:['X'],dash:['Shift'],pageup:['Page Up','Q'],pagedown:['Page Down','W']});
   let layoutChanged=false;
   for(const field of fields){
     const [, , id2,property]=field.split('.'),names=aliases[id2]||[],ix=next.findIndex(x=>names.includes(x[0])),n=Number(edits[field]);
@@ -4802,6 +4803,12 @@ if(window.ForjaFolders){
     const factory=[['Captura',40,7,'menub'],['Menu',60,7,'menub'],['Teclado',15,7,'menub'],['Ocultar',85,7,'menub'],['D-pad',15,76,'pad'],['Enter',88,74,''],['Escape',76,85,''],['Space',50,91,'menub']];
     const performanceChanged=vnSaveRuntimePerformance112(g,edits,prefs);
     if(vnReturnEdits107(id,edits,prefs,V4.configs,V4.controlStyles,layouts,factory)||performanceChanged){save();render()}
+  };
+  window.ForjaRpgControlEdits107=function(id,edits){
+    const g=games.find(x=>x.id===id&&x.system==='rpgm'&&!x.demo);
+    if(!g||!edits||typeof edits!=='object')return;
+    const factory=[['Captura',40,7,'menub'],['Menu',60,7,'menub'],['Teclado',15,7,'menub'],['Ocultar',85,7,'menub'],['D-pad',15,76,'pad'],['Enter',88,74,''],['Escape',76,85,''],['Space',50,91,'menub']];
+    if(vnReturnEdits107(id,edits,prefs,V4.configs,V4.controlStyles,layouts,factory,'rpgm')){save();render()}
   };
   const beforeVnStart102=startGame,beforeVnAct102=act;
   function cancelVn102(){

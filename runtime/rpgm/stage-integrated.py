@@ -100,7 +100,7 @@ def classic_menu(src):
             ()->{closeDrawer();ForjaPanels.translation(activity);},()->{closeDrawer();showKeyboard(false);},
             ()->{closeDrawer();ForjaPanels.restart(activity,()->{
                 if(!activity.checkpoint106(true))return;
-                activity.setResult(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);
+                editor.returnPendingEdits107(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);
                 MainActivity.nativeRequestQuit();
             });},this::confirmQuit);
 """)
@@ -206,7 +206,7 @@ def modern_menu(src):
             ()->{closeDrawer();ForjaPanels.translation(this);},()->{closeDrawer();showKeyboard();},
             ()->{closeDrawer();ForjaPanels.restart(this,()->{
                 web.evaluateJavascript("window.ForjaContinue106?window.ForjaContinue106(true):true",ok->{
-                    if("true".equals(ok)){setResult(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);finish();}
+                    if("true".equals(ok)){returnPendingEdits107(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);finish();}
                 });
             });},this::quit);
     }
@@ -433,6 +433,65 @@ def modern_appearance(src):
     return src
 
 
+def modern_return_edits(src):
+    src=replace(src,'    private boolean universalControls;','''    private boolean universalControls;
+    private final org.json.JSONObject launcherEdits107=new org.json.JSONObject();
+    private java.util.Map<String,String> launcherBefore107;''')
+    src=replace(src,'    private Map<String,String> captureControlProfile(){','''    private void returnLauncherEdit107(String key,String value){
+        if(universalControls)return;
+        try{
+            launcherEdits107.put(key,value);
+            returnPendingEdits107(Activity.RESULT_OK);
+        }catch(org.json.JSONException ignored){}
+    }
+    private void returnPendingEdits107(int resultCode){
+        if(launcherEdits107.length()==0){setResult(resultCode);return;}
+        android.content.Intent result=new android.content.Intent();
+        result.putExtra("forja_control_edits107",launcherEdits107.toString());
+        setResult(resultCode,result);
+    }
+    private void returnLayoutEdits107(java.util.Map<String,String> before){
+        if(before==null||universalControls||controls==null)return;
+        for(java.util.Map.Entry<String,String> entry:controls.snapshot().entrySet()){
+            if(!java.util.Objects.equals(before.get(entry.getKey()),entry.getValue()))
+                returnLauncherEdit107(entry.getKey(),entry.getValue());
+        }
+    }
+    private Map<String,String> captureControlProfile(){''')
+    src=replace(src,'        controls.begin((label,scale,opacity)->{','        launcherBefore107=controls.snapshot();controls.begin((label,scale,opacity)->{')
+    src=replace(src,'        controls.finish(save);','        controls.finish(save);if(save)returnLayoutEdits107(launcherBefore107);launcherBefore107=null;')
+    src=replace(src,'            controlPrefs.edit().putString(ForjaControlPreviews.COLOR_KEY,i==1?"gold":"white").apply();','''            controlPrefs.edit().putString(ForjaControlPreviews.COLOR_KEY,i==1?"gold":"white").apply();
+            returnLauncherEdit107("controls.color",i==1?"gold":"white");''')
+    src=replace(src,'controlPrefs.edit().putString("keyboard.size",n==1?"medium":"small").apply();','''controlPrefs.edit().putString("keyboard.size",n==1?"medium":"small").apply();
+                returnLauncherEdit107("keyboard.size",n==1?"medium":"small");''')
+    src=replace(src,'                controlPrefs.edit().putString(ForjaProfileRules.KEYBOARD_MODE,ForjaProfileRules.keyboardModes()[i]).apply();','''                controlPrefs.edit().putString(ForjaProfileRules.KEYBOARD_MODE,ForjaProfileRules.keyboardModes()[i]).apply();
+                returnLauncherEdit107("keyboard.mode",ForjaProfileRules.keyboardModes()[i]);''')
+    src=replace(src,'                if(controlPrefs!=null)controlPrefs.edit().putInt("joystick.model",index+1).apply();','''                if(controlPrefs!=null){
+                    controlPrefs.edit().putInt("joystick.model",index+1).apply();
+                    returnLauncherEdit107("joystick.model",Integer.toString(index+1));
+                }''')
+    src=replace(src,'    private boolean preferredStick(){','''    private void chooseCursorModel(){
+        if(!canEditGameControls())return;
+        String[] labels={"Modelo 1","Modelo 2","Modelo 3","Modelo 4","Modelo 5"};
+        int current=preferredCursorModel();
+        if(current>=1&&current<=5)labels[current-1]+=" • atual";
+        ForjaVisual.dialog(this).setTitle("Modelo do direcional")
+            .setAdapter(ForjaControlPreviews.rows(this,labels,i->ForjaControlPreviews.tinted(
+                buttonArt.load("02_cursores/modelo_"+(i+1)+"/cima.png"),goldColor())),(dialog,index)->{
+                dialog.dismiss();releaseKeys();
+                if(controlPrefs!=null){
+                    controlPrefs.edit().putInt("cursor.model",index+1).apply();
+                    returnLauncherEdit107("cursor.model",Integer.toString(index+1));
+                }
+                refreshSkins(inheritedSkins);
+            }).setNegativeButton("Cancelar",null).show();
+    }
+    private boolean preferredStick(){''')
+    src=replace(src,'        drawerItem("Modelo do joystick",android.R.drawable.ic_menu_directions,()->{closeDrawer();chooseStickModel();});','''        drawerItem("Modelo do joystick",android.R.drawable.ic_menu_directions,()->{closeDrawer();chooseStickModel();});
+        drawerItem("Modelo do direcional",android.R.drawable.ic_menu_directions,()->{closeDrawer();chooseCursorModel();});''')
+    return src
+
+
 def stage(out,rgss):
     java=out/"rpgm-java/com/mxlfall/forja"
     java.mkdir(parents=True,exist_ok=False)
@@ -442,6 +501,7 @@ def stage(out,rgss):
     shutil.copy2(HERE/"RpgRuntimePaths113.java",java/"RpgRuntimePaths113.java")
     src=toggle109("RpgModernActivity.java",(JAVA/"RpgModernActivity.java").read_text(encoding="utf-8"))
     src=modern_appearance(src)
+    src=modern_return_edits(src)
     src=replace(src,'String controlId=RenPyGames.digest(source);', 'String identity=getIntent().getStringExtra("forja_identity_uri");if(identity==null||identity.isEmpty())identity=source;\n            String controlId=RenPyGames.digest(identity);')
     src=replace(src,'    public final class SaveBridge {','''    public final class SaveBridge {
         @JavascriptInterface public String identity106(){return getIntent().getStringExtra("forja_content");}''')

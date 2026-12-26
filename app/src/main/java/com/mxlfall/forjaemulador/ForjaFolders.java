@@ -2509,20 +2509,30 @@ public final class ForjaFolders {
         return "Não foi possível preparar os arquivos da VN.";
     }
     void returnVnControlEdits107(String gameId,String raw){
-        if(closed||gameId==null||!gameId.startsWith("saf53:vn:")||gameId.length()>4096||raw==null||raw.length()>12000)return;
+        returnControlEdits107(gameId,raw,false);
+    }
+    void returnRpgControlEdits107(String gameId,String raw){
+        returnControlEdits107(gameId,raw,true);
+    }
+    private void returnControlEdits107(String gameId,String raw,boolean rpg){
+        String prefix=rpg?"saf53:rpgm:":"saf53:vn:";
+        if(closed||gameId==null||!gameId.startsWith(prefix)||gameId.length()>4096||raw==null||raw.length()>12000)return;
         try{
             JSONObject received=new JSONObject(raw);
-            JSONObject clean=vnControlDefaults104(received);
+            JSONObject clean=controlDefaults116(received,rpg);
             java.util.Iterator<String> keys=clean.keys();
             while(keys.hasNext()){
                 String key=keys.next();
-                if(!key.startsWith("layout.v1.")&&!key.equals("controls.color")&&!key.startsWith("keyboard.")&&!key.equals("joystick.model")&&!key.equals("cursor.model"))keys.remove();
+                if(key.equals("joystick")||key.equals("joystick.dual")||(!key.startsWith("layout.v1.")&&!key.equals("controls.color")&&!key.startsWith("keyboard.")&&!key.equals("joystick.model")&&!key.equals("cursor.model")))keys.remove();
             }
-            for(String scope:new String[]{"game","general"}){
+            if(!rpg)for(String scope:new String[]{"game","general"}){
                 String value=received.optString("performance."+scope,"");
                 if(!value.isEmpty()&&value.length()<=256)try{clean.put("performance."+scope,vnPerformance108(new JSONObject(value)));}catch(Exception ignored){}
             }
-            if(clean.length()>0)evaluate("window.ForjaVnControlEdits107 && window.ForjaVnControlEdits107("+JSONObject.quote(gameId)+","+clean.toString()+")");
+            if(clean.length()>0){
+                String handler=rpg?"ForjaRpgControlEdits107":"ForjaVnControlEdits107";
+                evaluate("window."+handler+" && window."+handler+"("+JSONObject.quote(gameId)+","+clean.toString()+")");
+            }
         }catch(Exception ignored){}
     }
     private static JSONObject vnPerformance108(JSONObject input)throws org.json.JSONException{
