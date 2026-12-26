@@ -173,6 +173,13 @@ public final class VnLaunchSourceTest {
             check(!PcGameValidator.startsGame(new File(root,"probe.rpy")),"bounded script read");
             File privateRoot=new File(root,"private");
             VnLaunchSource.Plan a=VnLaunchSource.plan(game,privateRoot,"one","auto");
+            String longIdentity="saf53:vn:content://test/"+"%20".repeat(1800);
+            check(longIdentity.length()>4096&&longIdentity.length()<8192,"Long identity fixture");
+            VnLaunchSource.Plan longPlan=VnLaunchSource.plan(game,privateRoot,longIdentity,"auto");
+            check(longPlan.identity.equals(longIdentity)&&longPlan.saves.getPath().length()<1024,"Long identity hashed into bounded data path");
+            check(VnLaunchSource.planAtHome(game,new File(root,"long-live"),longIdentity,"8").identity.equals(longIdentity),"Long identity accepted by direct runtime");
+            try{VnLaunchSource.plan(game,privateRoot,"x".repeat(8193),"auto");throw new AssertionError("Oversize identity");}catch(IOException expected){}
+
             VnLaunchSource.Plan b=VnLaunchSource.plan(game,privateRoot,"one","8");
             VnLaunchSource.Plan c=VnLaunchSource.plan(game,privateRoot,"two","auto");
             check(a.engine.equals("7")&&a.version.equals("7.8.7"),"auto legacy");

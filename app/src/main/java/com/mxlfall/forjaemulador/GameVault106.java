@@ -60,7 +60,7 @@ final class GameVault106 {
         this.displayName=safeDirName(displayName);
         boolean explicit=persistentId!=null&&!persistentId.isEmpty();
         this.persistentId=explicit?persistentId:id;
-        if(!sys.matches("[a-z0-9]{1,16}")||!id.startsWith("saf53:"+sys+":content://")||!sha.matches("[0-9a-f]{64}")||!validPersistent(this.persistentId,sys))throw new IOException();
+        if(!sys.matches("[a-z0-9]{1,16}")||!id.startsWith("saf53:"+sys+":content://")||id.length()>8192||!sha.matches("[0-9a-f]{64}")||!validPersistent(this.persistentId,sys))throw new IOException();
         boolean change=allowIdentityChange&&explicit;
         String requestedSha=hash;
         String defaultOwner=explicit&&persistentId.startsWith("saf53:"+sys+":")?persistentId:id;
@@ -224,8 +224,11 @@ final class GameVault106 {
         for(Map.Entry<String,File> root:roots.entrySet()){
             File base=root.getValue();
             watchParent109(base,directories);
-            key.append(root.getKey()).append('\n');
+            key.append(root.getKey()).append(':').append(base.exists()).append('\n');
             if(!base.exists())continue;
+            if("vn".equals(sys)&&"pc".equals(root.getKey()))
+                for(String engine:new String[]{"RenPy7","RenPy8"})
+                    key.append(engine).append(':').append(child(base,engine).exists()).append('\n');
             for(File file:new GameTree106(base,stop).items){
                 if(file.isDirectory()){if(directories!=null)directories.add(file);continue;}
                 if(capturable109(root.getKey(),rel109(base,file)))
@@ -316,7 +319,7 @@ final class GameVault106 {
             default:throw new IOException("Tipo de preferência incompatível");
         }
     }
-    private void checkPreferences108(JSONObject state,boolean register)throws Exception{
+    private void checkPreferences108(JSONObject state,boolean register,boolean preferCurrent)throws Exception{
         String prefix=sys+"."+sha+".";
         for(int i=-1;i<controls.size()*2;i++){
             JSONObject values=state.optJSONObject(String.valueOf(i));if(values==null)continue;
@@ -335,11 +338,12 @@ final class GameVault106 {
                 current.put(entry.getKey(),entry.getValue());
             }
             if(current.equals(expected))continue;
-            if(!current.isEmpty())throw restoreConflict108("preferences",String.valueOf(i),"Preferência local diverge do backup",register);
+            if(!current.isEmpty()&&!preferCurrent)throw restoreConflict108("preferences",String.valueOf(i),"Preferência local diverge do backup",register);
         }
     }
-    private void preferences(JSONObject state,boolean restore)throws Exception{
-        if(restore)checkPreferences108(state,true);
+    private void preferences(JSONObject state,boolean restore)throws Exception{preferences(state,restore,false);}
+    private void preferences(JSONObject state,boolean restore,boolean preferCurrent)throws Exception{
+        if(restore)checkPreferences108(state,true,preferCurrent);
         for(int i=-1;i<controls.size()*2;i++){
             String prefix=sys+"."+sha+".";
             String name=prefName109(i);
@@ -361,6 +365,14 @@ final class GameVault106 {
                 // against the committed on-disk map before editing any key.
                 SharedPreferences p=ctx.getSharedPreferences(name,real?Context.MODE_MULTI_PROCESS:Context.MODE_PRIVATE);
                 if(real&&!p.getAll().equals(disk))throw new IOException("Preferências locais ainda não sincronizadas");
+                // The active game's existing settings are authoritative during
+                // normal use. Never mix missing keys from an older generation into
+                // an already populated group. Explicit restoration remains strict.
+                if(preferCurrent){
+                    boolean populated=false;
+                    for(String k:p.getAll().keySet())if(i>=0||k.startsWith(prefix)){populated=true;break;}
+                    if(populated)continue;
+                }
                 SharedPreferences.Editor edit=p.edit();
                 for(Iterator<String> it=values.keys();it.hasNext();){
                     String k=it.next();
@@ -491,6 +503,35 @@ final class GameVault106 {
         }
         return scope;
     }
+    private Set<String> liveDirect123()throws Exception{
+        Set<String> live=new HashSet<>();
+        File marker=directMarker110();
+        if(!marker.exists())return live;
+        if(!sha.equals(read(marker).optString("sha256")))throw new IOException("Migração de saves divergente");
+        for(String scope:new String[]{"cart","pc"}){
+            File base=roots.get(scope);
+            if(base==null)continue;
+            if(scope.equals("pc")&&sys.equals("vn")){
+                if(base.exists()&&(!LocalGameDiscovery121.safe(base)||!base.isDirectory()))throw new IOException("Pasta de saves inválida");
+                for(String engine:new String[]{"RenPy7","RenPy8"}){
+                    File target=child(base,engine);
+                    if(directDirectory123(target))live.add("pc/"+engine);
+                }
+            }else if(directDirectory123(base))live.add(scope);
+        }
+        return live;
+    }
+    private boolean directDirectory123(File target)throws IOException{
+        if(!target.exists())return false;
+        if(!LocalGameDiscovery121.safe(target)||!target.isDirectory()||
+            !LocalGameDiscovery121.within(home,target))throw new IOException("Pasta de saves inválida");
+        return true;
+    }
+    private String directGeneration123(String scope,String prefix){
+        if(scope.equals("pc")&&sys.equals("vn"))
+            return prefix.equals("RenPy7/")||prefix.equals("RenPy8/")?"pc/"+prefix.substring(0,prefix.length()-1):"";
+        return scope;
+    }
     private boolean occupied108(String scope,File target)throws IOException{
         if(!target.exists())return false;
         if(!LocalGameDiscovery121.safe(target)||!target.isDirectory())throw new IOException("Destino privado inválido");
@@ -520,7 +561,14 @@ final class GameVault106 {
         }
         return expected;
     }
-    private boolean restoreScopeNeeded108(JSONArray list,String scope,File target,String prefix,boolean register)throws Exception{
+    private boolean restoreScopeNeeded108(JSONArray list,String scope,File target,String prefix,boolean register,Set<String> live)throws Exception{
+        if(live.contains(directGeneration123(scope,prefix))){
+            if(!directDirectory123(target))throw new IOException("Pasta de saves mudou durante a leitura");
+            // Validate the filesystem structure without comparing current
+            // saves against stale checkpoint hashes. Never overwrite a live tree.
+            new GameTree106(target,stop);
+            return false;
+        }
         if(!occupied108(scope,target))return true;
         Map<String,String> expected=expectedRestore108(list,scope,prefix,true);if(expected.isEmpty())return false;
         GameTree106 tree=new GameTree106(target,stop);Map<String,String> actual=new HashMap<>();
@@ -533,18 +581,18 @@ final class GameVault106 {
             throw restoreConflict108(scope,prefix,"Arquivo de destino diverge do backup",register);
         return false;
     }
-    private void preflightRestore108(JSONArray list,JSONObject settings,boolean register)throws Exception{
+    private void preflightRestore108(JSONArray list,JSONObject settings,boolean register,Set<String> live)throws Exception{
         for(Map.Entry<String,File> root:roots.entrySet()){
             String scope=root.getKey();File target=root.getValue();
             if(scope.equals("profiles"))continue; // global, reconciled independently
             if(sys.equals("vn")&&scope.equals("pc")&&occupied108(scope,target)){
-                for(String engine:new String[]{"RenPy7","RenPy8"})restoreScopeNeeded108(list,scope,child(target,engine),engine+"/",register);
-            }else restoreScopeNeeded108(list,scope,target,"",register);
+                for(String engine:new String[]{"RenPy7","RenPy8"})restoreScopeNeeded108(list,scope,child(target,engine),engine+"/",register,live);
+            }else restoreScopeNeeded108(list,scope,target,"",register,live);
         }
-        if(settings!=null)checkPreferences108(settings,register);
+        if(settings!=null)checkPreferences108(settings,register,!live.isEmpty());
     }
-    private void restoreScope108(JSONArray list,String scope,File target,String prefix)throws Exception{
-        if(!restoreScopeNeeded108(list,scope,target,prefix,true))return;
+    private void restoreScope108(JSONArray list,String scope,File target,String prefix,Set<String> live)throws Exception{
+        if(!restoreScopeNeeded108(list,scope,target,prefix,true,live))return;
         boolean found=false;
         for(int i=0;i<list.length();i++){
             JSONObject item=list.getJSONObject(i);
@@ -580,8 +628,8 @@ final class GameVault106 {
     }
     // Select one complete manifest, never combine files from different generations.
     // A malformed current index may be recovered from the last valid index.
-    private JSONObject restoreManifest108(boolean verifyAll)throws Exception{return restoreManifest108(verifyAll,false);}
-    private JSONObject restoreManifest108(boolean verifyAll,boolean checkDestination)throws Exception{
+    private JSONObject restoreManifest108(boolean verifyAll)throws Exception{return restoreManifest108(verifyAll,false,Collections.emptySet());}
+    private JSONObject restoreManifest108(boolean verifyAll,boolean checkDestination,Set<String> live)throws Exception{
         boolean present=false;RestoreConflict109 lastConflict=null;
         for(File manifest:new File[]{index,child(conf,"anterior.json"),child(conf,"recuperacao.json")}){
             check(stop);
@@ -600,6 +648,10 @@ final class GameVault106 {
                         throw new IOException("Índice de dados inválido");
                     VnLaunchSource.within(roots.get(scope),rel);
                     if(scope.equals("profiles"))continue; // legacy global backup, never required to restore a game
+                    // Launch/use may use established live saves even when their
+                    // historical backup is missing. Full backup verification
+                    // still requires the recorded blobs before replacing an index.
+                    if(live.contains(generation108(scope,rel)))continue;
                     File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");
                     if(!stored.isFile())throw new IOException("Arquivo de backup ausente");
                     // Verify blobs that will actually be restored before publishing
@@ -608,7 +660,7 @@ final class GameVault106 {
                     if((verifyAll||restoreRequired108(scope,rel))&&!hash.equals(sha(stored,stop)))
                         throw new IOException("Arquivo de backup danificado");
                 }
-                if(checkDestination){restoreGeneration108=GameTree106.key(doc.toString());preflightRestore108(list,doc.optJSONObject("controls"),false);}
+                if(checkDestination){restoreGeneration108=GameTree106.key(doc.toString());preflightRestore108(list,doc.optJSONObject("controls"),false,live);}
                 return doc;
             }catch(InterruptedIOException cancelled){throw cancelled;}
             catch(RestoreConflict109 conflict){check(stop);lastConflict=conflict;}
@@ -699,15 +751,17 @@ final class GameVault106 {
             return warning;
         }
     }
-    void restore()throws Exception{restore113(false);}
+    void restore()throws Exception{restore113(false,false);}
+    void restoreForUse123()throws Exception{restore113(false,true);}
     // First restore the engine's authoritative files. Secondary data is retried
     // independently on the next launch, without replacing its backup meanwhile.
-    Exception restoreForLaunch113()throws Exception{return restore113(true);}
-    private Exception restore113(boolean launching)throws Exception{
+    Exception restoreForLaunch113()throws Exception{return restore113(true,true);}
+    private Exception restore113(boolean launching,boolean normalUse)throws Exception{
         seedDirect110();
+        Set<String> live=normalUse?liveDirect123():Collections.emptySet();
         JSONObject doc;
         restoreGeneration108="";
-        try{doc=restoreManifest108(false,true);}catch(RestoreConflict109 conflict){if(launching)return conflict;throw conflict;}
+        try{doc=restoreManifest108(false,true,live);}catch(RestoreConflict109 conflict){if(launching)return conflict;throw conflict;}
         if(doc.length()==0){
             markDirect110();
             try{aliasControls();}catch(Exception e){if(!launching||e instanceof InterruptedIOException)throw e;return e;}
@@ -715,14 +769,14 @@ final class GameVault106 {
         }
         Exception deferred=null;
         JSONArray list=doc.getJSONArray("files");
-        try{preflightRestore108(list,doc.optJSONObject("controls"),true);}catch(RestoreConflict109 conflict){if(launching)return conflict;throw conflict;}
+        try{preflightRestore108(list,doc.optJSONObject("controls"),true,live);}catch(RestoreConflict109 conflict){if(launching)return conflict;throw conflict;}
         for(Map.Entry<String,File> root:roots.entrySet()){
             String scope=root.getKey();File target=root.getValue();
             if(scope.equals("profiles"))continue;
             try{
                 if(sys.equals("vn")&&scope.equals("pc")&&occupied108(scope,target)){
-                    for(String engine:new String[]{"RenPy7","RenPy8"})restoreScope108(list,scope,child(target,engine),engine+"/");
-                }else restoreScope108(list,scope,target,"");
+                    for(String engine:new String[]{"RenPy7","RenPy8"})restoreScope108(list,scope,child(target,engine),engine+"/",live);
+                }else restoreScope108(list,scope,target,"",live);
             }catch(Exception ex){
                 if(!launching||ex instanceof InterruptedIOException||scope.equals("pc")||scope.equals("cart"))throw ex;
                 deferred=ex;
@@ -732,7 +786,7 @@ final class GameVault106 {
         JSONObject settings=doc.optJSONObject("controls");
         markDirect110();
         try{
-            if(settings!=null)preferences(settings,true);
+            if(settings!=null)preferences(settings,true,!live.isEmpty());
             aliasControls();
         }catch(Exception ex){
             if(!launching||ex instanceof InterruptedIOException)throw ex;
@@ -820,7 +874,8 @@ final class GameVault106 {
             String k=it.next();controls.put(k,oldControls.get(k));
         }
         preferences(controls,false);
-        Set<String> populated=new HashSet<>();
+        Set<String> live=liveDirect123();
+        Set<String> populated=new HashSet<>(live);
         List<File> newBlobs=new ArrayList<>();
         for(Map.Entry<String,File> root:roots.entrySet()){
             if(root.getKey().equals("profiles")||!root.getValue().isDirectory())continue;
@@ -849,12 +904,12 @@ final class GameVault106 {
             String scope=item.getString("scope");
             if(!populated.contains(generation108(scope,item.getString("path")))&&roots.containsKey(scope))list.put(item);
         }
-        if(snapshot!=null&&(!snapshot.equals(snapshot109(null))||!stable.getAsBoolean())){
+        if(!live.equals(liveDirect123())||snapshot!=null&&(!snapshot.equals(snapshot109(null))||!stable.getAsBoolean())){
             // These blobs were created by this unpublished attempt alone.
             for(File blob:newBlobs)blob.delete();
             throw new IOException("Dados mudaram durante a cópia");
         }
-        if(list.length()==0&&controls.length()==0)return summary109(new JSONObject(),"empty");
+        if(list.length()==0&&controls.length()==0&&previous.length()==0)return summary109(new JSONObject(),"empty");
         JSONObject next=new JSONObject().put("sha256",sha).put("files",list).put("controls",controls);
         // If a nonempty scope lost individual files, retain one protected
         // pre-loss generation for recovery instead of discarding its blobs.

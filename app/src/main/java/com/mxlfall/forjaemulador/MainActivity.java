@@ -83,13 +83,13 @@ public class MainActivity extends Activity {
         if(state!=null&&state.getBoolean("rpg.running113",false)){
             rpgSession=state.getParcelable("rpg.session");
             String id=state.getString("rpg.game107");
-            if(id!=null&&id.startsWith("saf53:rpgm:")&&id.length()<=4096)rpgGameId107=id;
+            if(id!=null&&id.startsWith("saf53:rpgm:")&&id.length()<=8192)rpgGameId107=id;
             restartRpg=rpgSession!=null&&state.getBoolean("rpg.restart",false);
             rpgRunning113=true;String path=state.getString("rpg.workspace113");if(path!=null)rpgWorkspace113=new java.io.File(path);
         }
         if(state!=null&&state.getBoolean("vn.running109",false)){
             String id=state.getString("vn.game109"),path=state.getString("vn.workspace109");
-            if(id!=null&&id.startsWith("saf53:vn:")&&id.length()<=4096){
+            if(id!=null&&id.startsWith("saf53:vn:")&&id.length()<=8192){
                 vnRunning102=true;vnGameId107=id;
                 if(path!=null)vnWorkspace103=new java.io.File(path);
             }

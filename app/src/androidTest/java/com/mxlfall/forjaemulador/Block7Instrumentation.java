@@ -102,6 +102,8 @@ public final class Block7Instrumentation extends Instrumentation {
                 check(longVault.persistentId.equals(longId)&&longVault.home.isDirectory(),"Long URI does not block vault");
             }
             check(!GameVault106.validPersistent("forja-"+String.format("%0300d",0),"vn"),"Generated IDs remain bounded");
+            rejects(()->new GameVault106(context,console,"vn","saf53:vn:content://test/"+"x".repeat(8193),
+                GameTree106.key("oversize"),"Invalid","forja-bounded",true,()->false),"Explicit persistent ID must not bypass URI bound");
             check(!ScanRules.isHidden(".Forja")&&!ScanRules.isHidden(".FORJA")&&ScanRules.isHidden(".cache"),"General scan includes hidden Forja root only");
             for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
                 String id="saf53:"+sys+":content://test/"+UUID.randomUUID();
@@ -219,6 +221,118 @@ public final class Block7Instrumentation extends Instrumentation {
         }
     }
 
+    private static JSONObject indexedFile123(GameVault106 vault,String scope,String path)throws Exception{
+        JSONArray files=GameVault106.read(vault.index).optJSONArray("files");
+        if(files!=null)for(int i=0;i<files.length();i++){
+            JSONObject row=files.getJSONObject(i);
+            if(scope.equals(row.optString("scope"))&&path.equals(row.optString("path")))return row;
+        }
+        return new JSONObject();
+    }
+    private static void liveData123(Context context)throws Exception{
+        File area=Files.createTempDirectory(context.getCacheDir().toPath(),"direct-data").toFile().getCanonicalFile();
+        File root=GameTree106.directory(area,".Forja"),privateFiles=GameTree106.directory(area,"private");
+        String prefix="forja-direct-fixture-"+UUID.randomUUID()+"-";
+        Set<String> touched=new HashSet<>();
+        Context sandbox=new android.content.ContextWrapper(context){
+            @Override public File getFilesDir(){return privateFiles;}
+            @Override public android.content.SharedPreferences getSharedPreferences(String name,int mode){
+                String isolated=prefix+name;touched.add(isolated);return context.getSharedPreferences(isolated,mode);
+            }
+        };
+        try{
+            File brand=GameTree106.directory(root,"Test");
+            String longUri="content://fixture/"+"%20".repeat(1800);
+            for(String sys:new String[]{"vn","rpgm"}){
+                File translation=ForjaTranslations.directory(sandbox,sys,longUri);
+                check(translation.isDirectory()&&translation.getName().equals(ForjaTranslations.digest(sys+"\n"+longUri)),"Long URI translation identity "+sys);
+            }
+            for(String sys:new String[]{"nes","snes","n64","gb","gbc","gba","ps1","vn","rpgm"}){
+                File console=GameTree106.directory(brand,sys);
+                String id="saf53:"+sys+":content://fixture/direct/"+sys;
+                String hash=GameTree106.key(id);
+                GameVault106 v=new GameVault106(sandbox,console,root,sys,id,hash,"Active data",null,false,()->false);
+                // Complete initial migration so the active engine folders are
+                // established, as on a normal updated 1.1.9 installation.
+                v.restore();
+                boolean cart=ScanRules.isCartridgeSystem(sys);
+                String scope=cart?"cart":"pc";
+                String[] active="vn".equals(sys)?new String[]{"RenPy7","RenPy8"}:new String[]{""};
+                String prefName="forja-console-v1",setting=sys+"."+hash+".audio";
+                byte[] old={1,2,3},fresh={4,5,6},slot={7,8,9};
+                for(String engine:active){
+                    File base=v.roots.get(scope),at=engine.isEmpty()?base:new File(base,engine);
+                    check(at.isDirectory()||at.mkdirs(),"Create fixture native scope "+sys);
+                    File save=cart?new File(at,"cart.sram"):new File(GameTree106.directory(at,"Saves"),"1.save");
+                    GameTree106.atomic(save,old);
+                    if("vn".equals(sys)){
+                        File q=new File(GameTree106.directory(at,"Slots"),"forja-quick.save");
+                        GameTree106.atomic(q,slot);
+                    }
+                }
+                check(sandbox.getSharedPreferences(prefName,0).edit().putBoolean(setting,true).commit(),"Initial control setting");
+                v.backup();
+                for(String engine:active){
+                    File base=v.roots.get(scope),at=engine.isEmpty()?base:new File(base,engine);
+                    String relSave=cart?"cart.sram":"Saves/1.save";
+                    GameTree106.atomic(new File(at,relSave),fresh);
+                }
+                check(sandbox.getSharedPreferences(prefName,0).edit().putBoolean(setting,false).commit(),"Edited setting");
+                check(v.restoreForLaunch113()==null,"Live data changes must not block a launch "+sys);
+                check(!sandbox.getSharedPreferences(prefName,0).getBoolean(setting,true),"Stale setting not restored "+sys);
+                v.backup();
+                v=new GameVault106(sandbox,console,root,sys,id,hash,"Active data",null,false,()->false);
+                for(String engine:active){
+                    String rel=(engine.isEmpty()?"":engine+"/")+(cart?"cart.sram":"Saves/1.save");
+                    File save=new File(v.roots.get(scope),rel);
+                    check(Arrays.equals(fresh,Files.readAllBytes(save.toPath())),"External replacement preserved "+sys);
+                    check(profileDigest122(fresh).equals(indexedFile123(v,scope,rel).optString("hash")),"New direct save indexed "+sys);
+                    check(save.delete(),"Remove active save fixture");
+                    if("vn".equals(sys)){
+                        File q=new File(v.roots.get(scope),engine+"/Slots/forja-quick.save");
+                        check(Arrays.equals(slot,Files.readAllBytes(q.toPath())),"Other scope slot preserved");
+                        check(q.delete(),"Remove quick slot fixture");
+                    }
+                }
+                // Empty established scopes represent current data, not a
+                // request to restore a past generation.
+                v.restoreForUse123();v.backup();
+                for(String engine:active){
+                    String rel=(engine.isEmpty()?"":engine+"/")+(cart?"cart.sram":"Saves/1.save");
+                    check(!new File(v.roots.get(scope),rel).exists(),"Deleted save not resurrected "+sys);
+                    check(indexedFile123(v,scope,rel).length()==0,"Removed direct save no longer listed "+sys);
+                }
+                check(new File(v.conf,"recuperacao.json").isFile(),"Prior generation protected "+sys);
+                check(v.restoreConflicts109().getJSONArray("conflicts").length()==0,"Normal writes not called conflicts "+sys);
+            }
+            // Missing active folder is distinct from an existing empty one;
+            // an exact verified historical copy can recover a missing folder.
+            File console=GameTree106.directory(brand,"missing");
+            String id="saf53:gba:content://fixture/missing",hash=GameTree106.key(id);
+            GameVault106 v=new GameVault106(sandbox,console,root,"gba",id,hash,"Missing",null,false,()->false);
+            v.restore();
+            File dir=v.roots.get("cart");check(dir.mkdir(),"Active folder fixture");
+            File save=new File(dir,"cart.sram");byte[] bytes={8,6,4};
+            GameTree106.atomic(save,bytes);v.backup();
+            String digest=indexedFile123(v,"cart","cart.sram").getString("hash");
+            File blob=new File(v.home,"Saves/"+digest+".data");
+            // With the live folder still present the launch is allowed, but
+            // the corrupt historical generation is not silently re-published.
+            check(blob.delete(),"Missing backup fixture");
+            check(v.restoreForLaunch113()==null,"Missing historical blob must not force private play");
+            check(Arrays.equals(bytes,Files.readAllBytes(save.toPath())),"Live data preserved despite missing backup");
+            final GameVault106 missingBackup=v;
+            rejects(()->missingBackup.backup(),"Broken historical checkpoint cannot be declared verified");
+            GameTree106.atomic(blob,bytes);
+            check(save.delete()&&dir.delete(),"Remove whole live folder fixture");
+            v.restoreForUse123();
+            check(Arrays.equals(bytes,Files.readAllBytes(save.toPath())),"Missing native scope recovered from verified backup");
+        }finally{
+            for(String name:touched)context.deleteSharedPreferences(name);
+            ZipExtraction.remove(area);
+        }
+    }
+
     private static byte[] profileLibrary122(String title)throws Exception{
         String id="b864aa52-2b5c-44b3-886c-6b6a1e73a89a";
         return new JSONObject().put("version",1).put("profiles",new JSONObject().put(id,
@@ -288,12 +402,12 @@ public final class Block7Instrumentation extends Instrumentation {
             check(Arrays.equals(newer,Files.readAllBytes(library.toPath())),"Reinstall restored central profiles");
             // Editing an independent externally copied central snapshot is safe
             // while local is unchanged, but simultaneous divergent edits conflict.
-            GameTree106.write(backup,new JSONObject().put("format","forja-control-profiles-backup").put("version",1)
+            GameVault106.write(backup,new JSONObject().put("format","forja-control-profiles-backup").put("version",1)
                 .put("sha256",profileDigest122(other)).put("library",new String(other,StandardCharsets.UTF_8)));
             a.restore();
             check(Arrays.equals(other,Files.readAllBytes(library.toPath())),"Recognize external central profiles");
             GameTree106.atomic(library,newer);
-            GameTree106.write(backup,new JSONObject().put("format","forja-control-profiles-backup").put("version",1)
+            GameVault106.write(backup,new JSONObject().put("format","forja-control-profiles-backup").put("version",1)
                 .put("sha256",profileDigest122(old)).put("library",new String(old,StandardCharsets.UTF_8)));
             File save=new File(b.roots.get("cart"),"cart.sram");
             check(save.getParentFile().isDirectory()||save.getParentFile().mkdirs(),"Fixture save directory");
@@ -323,7 +437,7 @@ public final class Block7Instrumentation extends Instrumentation {
     private boolean storageOnly;
     private String reinstall112;
     private static void libraryData109(Context context,File root)throws Exception{
-        for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
+        for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1"}){
             File console=GameTree106.directory(root,"inventory-"+sys);
             String identity=GameTree106.key("inventory-"+sys);
             GameVault106 vault=new GameVault106(context,console,sys,"saf53:"+sys+":content://test/inventory",identity,()->false);
@@ -345,6 +459,25 @@ public final class Block7Instrumentation extends Instrumentation {
             check(cover.delete()&&state.delete(),"Remove test data "+sys);
             LibraryData109.Result removed=LibraryData109.inspect(vault.home,sys,identity,()->false);
             check(removed.candidates==0&&removed.covers==0,"Library data removed "+sys);
+            if("ps1".equals(sys)){
+                android.graphics.Bitmap bmp=android.graphics.Bitmap.createBitmap(80,64,android.graphics.Bitmap.Config.ARGB_8888);
+                byte[] jpg;
+                try{
+                    bmp.eraseColor(0xff1357ab);
+                    ByteArrayOutputStream out=new ByteArrayOutputStream();
+                    check(bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG,88,out),"JPEG fixture");
+                    jpg=out.toByteArray();
+                }finally{bmp.recycle();}
+                File looseJpg=new File(vault.covers,"Capa_3x4.JpG");
+                GameTree106.atomic(looseJpg,jpg);
+                check(!LocalGameCover.thumbnail(looseJpg).isEmpty(),"Mixed-case external JPEG decodes");
+                check(LibraryData109.inspect(vault.home,sys,identity,()->false).covers==1,"External JPEG counted");
+                LocalGameCover.saveShape112(vault.covers,"3x4",jpg);
+                byte[] png=Files.readAllBytes(new File(vault.covers,"3x4.png").toPath());
+                check(png.length>8&&png[0]==(byte)137&&png[1]==(byte)80,"JPEG saved as valid PNG");
+                check(Arrays.equals(jpg,Files.readAllBytes(looseJpg.toPath())),"Original external JPEG preserved");
+            }
+
         }
     }
     private static void pcImportTargets109(Context context,File root)throws Exception{
@@ -596,6 +729,7 @@ public final class Block7Instrumentation extends Instrumentation {
             storageRecovery121(context);
             restoreConflicts109(context);
             centralProfiles122(context);
+            liveData123(context);
             new com.mxlfall.forja.RetroAndroid(this).run();
             result.putString("forja_block7","PASS");
             result.putString("coverage","Launch cancellation, orientation, presplash, runtime isolation, button bitmaps, RPG metadata, local cover preview, library inventory in five platforms; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");

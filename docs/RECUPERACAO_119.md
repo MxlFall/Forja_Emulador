@@ -5,13 +5,13 @@ Atualização de escopo autorizada em 26/12/2026. Complementa o plano mestre his
 | Etapa | Critérios de aceite | Estado |
 | --- | --- | --- |
 | 1. Abertura e descoberta | Busca Forja, geral e manual; subpastas, segunda leitura, identidade, atualização da instalação e lançamento de todos os motores | CI anterior aprovada em 52012622453 e 52012622490; físico pendente |
-| 2. Dados externos | Saves, slots (rápido + 1–6), capas, tradução VN/RPGM, configurações e capturas reconhecidos após copiar, editar, remover, reinstalar, mover ou atualizar jogo; conflito explícito e preservação | Pendente |
-| 3. Controles | Biblioteca única em .Forja/- Dados/Controles, links por jogo/console, preservação dos controles individuais, migração de legados, sem novas cópias globais por jogo; testar conflitos e duas instalações | Implementação inicial neste lote; CI e aparelho pendentes; limpeza legada não autorizada sem migração comprovada |
+| 2. Dados externos | Saves, slots (rápido + 1–6), capas, tradução VN/RPGM, configurações e capturas reconhecidos após copiar, editar, remover, reinstalar, mover ou atualizar jogo; conflito explícito e preservação | Uso normal de saves ativos corrigido e teste Android preparado; capas, slots e traduções ainda em revisão |
+| 3. Controles | Biblioteca única em .Forja/- Dados/Controles, links por jogo/console, preservação dos controles individuais, migração de legados, sem novas cópias globais por jogo; testar conflitos e duas instalações | Implementação inicial; CI Android anterior falhou na compilação de testes e foi corrigida; nova CI e aparelho pendentes; limpeza legada não autorizada sem migração comprovada |
 | 4. UI e opções | Cada botão rastreado da interface até efeito no motor ou dado; cancelar, voltar, persistir, alternar e reabrir; recursos sem suporte não devem fingir funcionar | Pendente |
 | 5. Motores existentes | NES, SNES, N64, GB, GBC, GBA, PS1; Ren'Py 7/8; RPGM 2000/2003/XP/VX/VX Ace/MV/MZ: entrada, vídeo, áudio, saves, slots, pausa, reset e saída | Smoke anterior parcial; auditoria por função pendente |
 | 6. Desempenho N64/PS1 | Perfis existentes aplicados de verdade, comparar configurações e medir FPS, tempos de quadro, underruns, RAM e estabilidade; Moto E7 e Redmi 12C; preservar compatibilidade | Pendente; CI x86 não prova desempenho ARM |
 | 7. Limpeza e biblioteca grande | Identificar resíduos antes de remover; medir busca, scroll, miniaturas e cache com >1000 jogos; preservar dados e identidade visual | Pendente |
-| 8. Validação integrada | CI completa, testes físicos em atualização sobre 1.1.9 e instalação limpa, revisão de segurança/assinatura; candidato pessoal único, sem publicar release automaticamente | Pendente |
+| 8. Validação integrada | Vistoria P0/P1 e CI completa antes do APK candidato; testes físicos em atualização sobre 1.1.9 e instalação limpa antes da liberação, revisão de segurança/assinatura; candidato pessoal único, sem publicar release automaticamente | Vistoria inicial registrada em [VISTORIA_PRE_APK.md](VISTORIA_PRE_APK.md); pendente |
 
 Registrar cada defeito em REGRESSOES.md com reprodução, causa, alteração, teste e limitação. Não inferir funcionamento de um botão só por um callback executado, não mascarar falhas e não substituir provas físicas por testes virtuais.
 

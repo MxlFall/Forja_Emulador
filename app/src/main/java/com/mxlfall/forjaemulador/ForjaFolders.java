@@ -245,7 +245,7 @@ public final class ForjaFolders {
     // A profile-only warning must not block importing or restoring the
     // independently verified game data, including translations.
     private void restoreGameData122(GameVault106 vault)throws Exception{
-        try{vault.restore();}
+        try{vault.restoreForUse123();}
         catch(GameVault106.ProfileWarning122 warning){
             trace113(vault.sys,"Cópia central de perfis pendente",warning);
             backupEvent109(vault.id,vault.currentSha,backupError109());warn106();
@@ -2479,7 +2479,7 @@ public final class ForjaFolders {
     @JavascriptInterface public void cancelVn102(String request){if(rootFreeze109)return;cancelLaunch(vnPending102,request);}
     @JavascriptInterface public void launchVn102(String json,String request){if(rootFreeze109)return;
         if(closed||request==null||!request.matches("[0-9]{1,40}"))return;
-        if(json==null||json.length()>16000){
+        if(json==null||json.length()>64000){
             vnResult102(request,false,"A configuração da VN ultrapassa o limite. Reduza os comandos ou o tamanho do caminho.","");return;
         }
         if(!vnPending102.compareAndSet(null,request)){
@@ -2561,7 +2561,7 @@ public final class ForjaFolders {
     }
     private void returnControlEdits107(String gameId,String raw,boolean rpg){
         String prefix=rpg?"saf53:rpgm:":"saf53:vn:";
-        if(closed||gameId==null||!gameId.startsWith(prefix)||gameId.length()>4096||raw==null||raw.length()>12000)return;
+        if(closed||gameId==null||!gameId.startsWith(prefix)||gameId.length()>8192||raw==null||raw.length()>12000)return;
         try{
             JSONObject received=new JSONObject(raw);
             JSONObject clean=controlDefaults116(received,rpg);
@@ -2676,7 +2676,7 @@ public final class ForjaFolders {
     VnLaunchSource.Plan prepareVnLaunch(JSONObject data,java.util.function.BooleanSupplier cancelled) throws Exception {
         if(closed||activeExtraction.get()!=null||publicExport84.get()!=null)throw new java.io.IOException("Operação de arquivos em andamento");
         String id=data.getString("gameId"),source=data.getString("uri"),choice=data.optString("engine","auto");
-        if(!"vn".equals(data.getString("system"))||!id.equals("saf53:vn:"+source)||id.length()>4096)throw new SecurityException("Identidade VN inválida");
+        if(!"vn".equals(data.getString("system"))||!id.equals("saf53:vn:"+source)||id.length()>8192)throw new SecurityException("Identidade VN inválida");
         String ownerId=data.optString("owner106",id);
         if(!ownerId.startsWith("saf53:vn:content://")||ownerId.length()>8192)throw new SecurityException("Identidade VN inválida");
         File direct=activeVault108!=null&&id.equals(activeVault108.id)?activeVault108.roots.get("pc"):null;
@@ -2832,7 +2832,7 @@ public final class ForjaFolders {
     @JavascriptInterface public void cancelRpg113(String request){if(rootFreeze109)return;cancelLaunch(rpgPending113,request);}
     @JavascriptInterface public void launchRpg113(String json,String request){if(rootFreeze109)return;
         if(closed||request==null||!request.matches("[0-9]{1,40}"))return;
-        if(json==null||json.length()>16000){
+        if(json==null||json.length()>64000){
             rpgResult113(request,false,"A configuração do RPG Maker ultrapassa o limite. Reduza os comandos ou o tamanho do caminho.");return;
         }
         if(!rpgPending113.compareAndSet(null,request)){rpgResult113(request,false,"Já existe uma preparação RPG Maker em andamento.");return;}
@@ -2844,7 +2844,7 @@ public final class ForjaFolders {
                 if(activeExtraction.get()!=null||publicExport84.get()!=null||vnPending102.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Outra operação em andamento");
                 JSONObject data=new JSONObject(json);
                 String id=data.getString("gameId"),source=data.getString("uri"),name=data.getString("name");
-                if(!"rpgm".equals(data.getString("system"))||!id.equals("saf53:rpgm:"+source)||id.length()>4096||name.trim().isEmpty()||name.length()>256)throw new SecurityException("Identidade RPG Maker inválida");
+                if(!"rpgm".equals(data.getString("system"))||!id.equals("saf53:rpgm:"+source)||id.length()>8192||name.trim().isEmpty()||name.length()>256)throw new SecurityException("Identidade RPG Maker inválida");
                 java.util.function.BooleanSupplier cancelled=()->closed||request!=rpgPending113.get();
                 java.io.File game;String token=data.optString("root","");
                 if(!token.isEmpty()){
@@ -4217,14 +4217,14 @@ public final class ForjaFolders {
     private final java.util.concurrent.atomic.AtomicBoolean translationBusy117=new java.util.concurrent.atomic.AtomicBoolean();
     private void translationMessage117(String m){activity.runOnUiThread(()->{if(!closed&&!activity.isFinishing())new android.app.AlertDialog.Builder(activity).setTitle("Tradução").setMessage(m).setPositiveButton("Fechar",null).show();});}
     @JavascriptInterface public void translation117(String json,String action){if(rootFreeze109)return;
-        if(closed||json==null||json.length()>16000||!java.util.Arrays.asList("extract","export","missing","prompt","import","manage","toggle","offline").contains(action))return;
+        if(closed||json==null||json.length()>64000||!java.util.Arrays.asList("extract","export","missing","prompt","import","manage","toggle","offline").contains(action))return;
         if(!translationBusy117.compareAndSet(false,true)){
             activity.runOnUiThread(()->{if(!closed)android.widget.Toast.makeText(activity,"Aguarde a tradução em andamento.",android.widget.Toast.LENGTH_SHORT).show();});return;
         }
         worker.execute(()->{boolean pending=false;try{
             if(rootFreeze109||activeVault108!=null||retroPending.get()!=null||vnPending102.get()!=null||rpgPending113.get()!=null||((MainActivity)activity).vnSessionActive110())throw new java.io.IOException("Feche o jogo ou conclua a operação atual antes de editar a tradução.");
             JSONObject data=new JSONObject(json);String sys=data.getString("system"),uri=data.getString("uri"),id=data.getString("gameId");
-            if(!java.util.Arrays.asList("vn","rpgm").contains(sys)||!id.equals("saf53:"+sys+":"+uri)||id.length()>4096)throw new SecurityException("Identidade inválida");
+            if(!java.util.Arrays.asList("vn","rpgm").contains(sys)||!id.equals("saf53:"+sys+":"+uri)||id.length()>8192)throw new SecurityException("Identidade inválida");
             boolean rpg="rpgm".equals(sys);
             String identity=uri,persistent=data.optString("persistentId106","");
             if(!persistent.isEmpty()){

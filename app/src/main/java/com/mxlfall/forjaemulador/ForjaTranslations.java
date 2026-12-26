@@ -16,7 +16,7 @@ public final class ForjaTranslations {
     private static final Pattern TAGS=Pattern.compile("\\\\(?:[A-Za-z]+(?:\\[[^\\]\\r\\n]*\\])?|[.$|!><^{}\\\\])|\\[\\[|\\{\\{|\\[[^\\]\\r\\n]*\\]|\\{[^}\\r\\n]*\\}|%(?:\\([^)]+\\))?[#0+ .0-9]*[diouxXeEfFgGcrsa%]|%[0-9]+");
     private static final Pattern RPG_TAGS=Pattern.compile("\\\\(?:[A-Za-z]+(?:\\[[^\\]\\r\\n]*\\])?|[.$|!><^{}\\\\])|%(?:\\([^)]+\\))?[#0+ .0-9]*[diouxXeEfFgGcrsa%]|%[0-9]+");
     public static File directory(Context c,String system,String uri)throws IOException{
-        if(!Arrays.asList("vn","rpgm").contains(system)||uri==null||uri.length()>4096||!uri.startsWith("content://"))throw new IOException("Identidade inválida.");
+        if(!Arrays.asList("vn","rpgm").contains(system)||uri==null||uri.length()>8192||!uri.startsWith("content://"))throw new IOException("Identidade inválida.");
         try{return TranslationFiles.dir(TranslationFiles.dir(TranslationFiles.dir(c.getFilesDir(),"translation-data"),system),digest(system+"\n"+uri));}
         catch(IOException e){throw e;}catch(Exception e){throw new IOException(e);}
     }

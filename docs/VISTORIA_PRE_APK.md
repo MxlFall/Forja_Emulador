@@ -1,0 +1,35 @@
+# Vistoria técnica antes do próximo APK
+Escopo: recuperação da 1.1.9. Nenhum motor ou recurso inteiramente novo. Esta é a vistoria inicial, por inspeção e testes de regressão; não representa certificação de que todos os defeitos foram eliminados.
+
+## Prioridades e condição de passagem
+- P0: perda/corrupção de dados, falha de abertura ou descoberta generalizada, acesso indevido a arquivos, crash/ANR impeditivo.
+- P1: recurso existente inoperante, regressão relevante, conflito silencioso, incompatibilidade ou desempenho que torna o jogo impraticável.
+- P2: defeito secundário, visual ou de eficiência não impeditivo; registrar limites e impacto.
+- Antes de solicitar APK candidato assinado: fechar os P0/P1 encontrados que possam ser reproduzidos no código/CI; executar toda a matriz automatizada no mesmo commit, sem testes ocultados, ignorados ou falhas tratadas como sucesso; revisar as pendências dependentes de aparelho e explicitar os riscos restantes. Este é um critério operacional, não uma mudança na assinatura/workflows.
+- O APK candidato pessoal será necessário para a etapa física. Não declarar uma versão estável nem publicar release antes dos testes físicos em atualização sobre 1.1.9 e instalação limpa, com backup independente. Falhas P0/P1 físicas bloqueiam a liberação.
+
+## Evidência existente e achados
+| Área | Evidência / situação |
+| --- | --- |
+| Abertura retro | CI Android 52012622453: fixtures NES/SNES/N64/GB/GBC/GBA/PS1 abriram no Android virtual; regressão a executar novamente no commit final. |
+| VN/RPGM | CI 52012622490 e 52017633061 aprovadas; busca/abertura física e todas as variantes ainda precisam de validação. |
+| Controles | Biblioteca global centralizada; CI Android 52017633038 falhou compilando dois testes (chamada GameTree106.write inexistente). Corrigidas para GameVault106.write; teste ainda precisa rodar. Não apagar snapshots legados antes da migração comprovada. |
+| Dados ativos | Detectada comparação indevida de saves modificados com snapshots antigos; uso normal e restauração estrita separados. Teste Android novo, pendente. Se toda pasta de save sumir, backup verificado pode restaurá-la; exclusão de arquivo dentro de pasta ativa existente é preservada. |
+| Caminhos | Limite de identidade de 8192 e envelope de lançamento de 64000 alinhados no fluxo principal VN/RPGM e tradução. Revisar endpoints legados; testes físicos pendentes. |
+| Capas | Inventário de arquivos soltos inclui PS1 no teste; conversão JPEG->PNG e preservação do original em instrumentação pendente. Cache, identidade e reinstalação ainda a verificar. |
+| Traduções | Importação/reconhecimento de catálogos e patches copiados diretamente não comprovados; conflitos com traduções privadas ainda podem bloquear restauração de dados. Revisar formatos, correspondência ao jogo e comportamento no motor. |
+| Desempenho | Nenhuma medida física ARM suficiente nesta etapa; Android virtual não comprova desempenho N64/PS1. |
+| Botões e opções | Auditoria de ponta a ponta ainda pendente. |
+
+## Matriz obrigatória de revisão e regressão
+- [ ] Abertura: NES, SNES, N64, GB, GBC, GBA, PS1, Ren'Py 7/8 e RPG Maker 2000/2003/XP/VX/VX Ace/MV/MZ quando suportados pela implementação atual. Tela/áudio/entrada reais, pausa, saída, reinício, reabertura. Não adicionar motores.
+- [ ] Descoberta: automática, geral, manual, .Forja; repetição, cancelamento, grandes bibliotecas, cartão SD e armazenamento interno; permissão negada/reconcedida, jogos movidos/renomeados e caminhos longos. Não criar/mesclar/apagar a antiga Forja.
+- [ ] Dados: saves nativos, rápido e slots 1–6, capas, capturas, traduções e preferências. Copiar/editar/remover arquivos legítimos, pasta vazia, pasta ausente, corrupção de backup, conflito, falta de espaço e interrupção. Conferir versões verificadas e identidade; nunca sobrescrever edições silenciosamente.
+- [ ] Controles: editar, salvar, carregar, selecionar perfil entre jogos, toque e gamepad; comparar duas instalações, vínculo por jogo, perfil central e migração, sem novas cópias globais por jogo. Inventariar resíduos antes de qualquer limpeza.
+- [ ] UI e opções: mapear todos os botões/menus e callbacks até o efeito real no motor/dado; persistência/reabertura, cancelar/voltar, permissões e mensagens claras em falhas, comportamento quando opção não é suportada.
+- [ ] Robustez e segurança: arquivos compactados inválidos, caminhos relativos/traversal, links e limites de tamanho, arquivos inacessíveis/alterados, escrita atômica, cancelamento, falta de espaço e memória, origem de dependências/motores, permissões do manifesto, acesso indevido a pastas e rede, assinatura e identidade do pacote; nenhum segredo/arquivo de usuário nos logs/artefatos.
+- [ ] Desempenho N64/PS1: verificar aplicação real dos perfis existentes e medir FPS/tempo por quadro, estabilidade de áudio, RAM, travamentos/aquecimento em Moto E7 e Redmi 12C; comparar mesma cena/configuração e preservar compatibilidade, sem prometer FPS universal. Revisar também biblioteca grande e cache.
+- [ ] Integração: testes Java/JS e CI Android/VN completos, regressões de armazenamento/reinstalação, revisão de diffs e ausência de falhas conhecidas P0/P1; registrar commit e runs exatos. 
+- [ ] Física após candidato: atualizar sobre 1.1.9 sem desinstalar e, separadamente, instalação limpa descartável com backup; preservar dados reais. Repetir abertura, busca, dados, botões e desempenho, registrar resultados e corrigir falhas antes da liberação.
+
+Cada achado deve conter reprodução, gravidade, impacto, causa, correção, teste e estado em REGRESSOES.md. Nenhum item pendente equivale a aprovado.
