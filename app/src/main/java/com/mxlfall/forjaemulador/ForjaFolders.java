@@ -143,7 +143,7 @@ public final class ForjaFolders {
                     if(!root.equals(data.getString("rootPath")))continue;
                     GameVault106 v=vault106(data);
                     if(!LocalGameDiscovery121.within(dataRoot111(),v.home))throw new IOException("Pasta mudou");
-                    v.restore();
+                    restoreGameData122(v);
                     JSONObject status=backupLocation109(v,v.backup109(v.snapshot109(null)));
                     VaultPending109.finish(record);backupEvent109(v.id,v.currentSha,status);
                 }catch(Exception unavailable){warn106();}
@@ -241,6 +241,15 @@ public final class ForjaFolders {
             }
         }
         ForjaDiagnostics116.record(activity,system,line.toString());
+    }
+    // A profile-only warning must not block importing or restoring the
+    // independently verified game data, including translations.
+    private void restoreGameData122(GameVault106 vault)throws Exception{
+        try{vault.restore();}
+        catch(GameVault106.ProfileWarning122 warning){
+            trace113(vault.sys,"Cópia central de perfis pendente",warning);
+            backupEvent109(vault.id,vault.currentSha,backupError109());warn106();
+        }
     }
     private boolean deferredVault113;
     private void prepareVault108(JSONObject data)throws Exception{
@@ -357,7 +366,7 @@ public final class ForjaFolders {
                     ensurePcLaunchBinding109(data,()->closed);sha=data.optString("sha106");
                 }
                 GameVault106 vault=vault106(data);
-                vault.restore();
+                restoreGameData122(vault);
                 status=backupLocation109(vault,vault.backup109(vault.snapshot109(null)));
                 // The manual action also completes a pending interrupted session.
                 VaultPending109 pending=new VaultPending109(activity.getFilesDir());
@@ -513,7 +522,7 @@ public final class ForjaFolders {
                     !LocalGameDiscovery121.within(dataRoot111(),plan.vault.home))throw new IOException("Arquivo alterado ou indisponível.");
                 PcSaveImport109.check(stopped);
                 verifyPcIdentity108(plan.binding,stopped);
-                plan.vault.restore(); // Recover an existing empty private scope before checking for slot collisions.
+                restoreGameData122(plan.vault); // Recover an existing empty private scope before checking for slot collisions.
                 File dest=pcImportDirectory109(plan.dest);
                 if(PcSaveImport109.occupied(dest,plan.engine,slot))throw new IOException("O slot está ocupado. Nenhum dado foi substituído.");
                 staged=child(dest,".forja-import-"+UUID.randomUUID()+".partial");
@@ -581,7 +590,7 @@ public final class ForjaFolders {
                 JSONObject saved=new JSONObject();
                 if(!refresh){
                     try{
-                        v.restore();
+                        restoreGameData122(v);
                         // Reading or recovering an existing backup is not a new save.
                         // Only initialize the backup here if none exists.
                         if(!v.index.exists())v.backup();
@@ -4172,7 +4181,7 @@ public final class ForjaFolders {
                 GameVault106 candidate=vault106(data);
                 if(!folder.getCanonicalFile().equals(candidate.roots.get("text").getCanonicalFile()))throw new IOException("Catálogo divergente");
                 path=dataRoot111().getCanonicalPath();
-                if(restore)candidate.restore();
+                if(restore)restoreGameData122(candidate);
                 resolved=candidate;
             }catch(Exception unavailable){/* The existing private editor remains usable. */}
             vault=resolved;root=path;
