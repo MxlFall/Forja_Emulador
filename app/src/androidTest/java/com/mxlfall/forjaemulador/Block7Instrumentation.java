@@ -92,6 +92,16 @@ public final class Block7Instrumentation extends Instrumentation {
             rejects(()->new GameVault106(context,console,"vn",legacyCloneId,legacyHash,"Legacy clone","forja-legacy-clone",true,()->false),"Legacy content-only clone must not be claimed");
             GameVault106 legacyUpdated=new GameVault106(context,console,"vn",legacyId,GameTree106.key("legacy-updated"),"Legacy","forja-legacy",true,()->false);
             check(legacyUpdated.home.equals(legacy.home),"Legacy location must survive a content update");
+            for(String system:new String[]{"vn","rpgm","gba"}){
+                StringBuilder longPath=new StringBuilder();
+                for(int i=0;i<40;i++)longPath.append("long%20folder%2F");
+                String longId="saf53:"+system+":content://com.android.externalstorage.documents/document/primary%3ADocuments%2F.Forja%2F"+longPath+"game";
+                String hash=GameTree106.key(longId);
+                check(longId.length()>256&&GameVault106.validPersistent(longId,system),"Long legacy URI is a valid identity");
+                GameVault106 longVault=new GameVault106(context,console,system,longId,hash,"Long "+system,()->false);
+                check(longVault.persistentId.equals(longId)&&longVault.home.isDirectory(),"Long URI does not block vault");
+            }
+            check(!GameVault106.validPersistent("forja-"+String.format("%0300d",0),"vn"),"Generated IDs remain bounded");
             check(!ScanRules.isHidden(".Forja")&&!ScanRules.isHidden(".FORJA")&&ScanRules.isHidden(".cache"),"General scan includes hidden Forja root only");
             for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
                 String id="saf53:"+sys+":content://test/"+UUID.randomUUID();
@@ -115,6 +125,43 @@ public final class Block7Instrumentation extends Instrumentation {
         }
     }
 
+    private static void storageRecovery121(Context context)throws Exception{
+        File volume=Files.createTempDirectory(context.getCacheDir().toPath(),"storage-recovery").toFile().getCanonicalFile();
+        try{
+            File docs=GameTree106.directory(volume,"Documents");
+            File legacy=GameTree106.directory(docs,"Forja");
+            File old=GameTree106.directory(legacy,"Game");
+            File hidden=LocalGameDiscovery121.documentsLibrary111(volume,true);
+            check(LocalGameDiscovery121.defaultLibraries(volume).equals(Collections.singletonList(hidden)),"Only hidden managed root");
+            JSONObject row=new JSONObject().put("id","vn").put("brand","PC").put("folder","Visual Novel");
+            check(ForjaFolders.readPersistentBindingsAt121(hidden,row).isEmpty()&&!new File(hidden,"PC").exists(),"Missing save data is a read-only lookup");
+            File pc=GameTree106.directory(hidden,"PC");
+            File console=GameTree106.directory(pc,"Visual Novel");
+            File data=GameTree106.directory(console,GameTree106.DATA);
+            File home=GameTree106.directory(data,"Test");
+            File conf=GameTree106.directory(home,"Confs");
+            GameVault106.write(new File(conf,"identidade.json"),new JSONObject().put("system","vn").put("owner","saf53:vn:content://test/game").put("persistentId","forja-test"));
+            check(ForjaFolders.readPersistentBindingsAt121(hidden,row).size()==1,"Existing identity readable");
+            JSONObject bad=new JSONObject().put("id","rpgm").put("brand","PC").put("folder","RPG Maker");
+            GameTree106.atomic(new File(pc,"RPG Maker"),new byte[]{1});
+            rejects(()->ForjaFolders.readPersistentBindingsAt121(hidden,bad),"Occupied save folder is not overwritten");
+            check(new File(pc,"RPG Maker").isFile(),"Data folder conflict preserved");
+            String authority="com.android.externalstorage.documents";
+            android.net.Uri oldTree=android.provider.DocumentsContract.buildTreeDocumentUri(authority,"primary:Documents/Forja");
+            android.net.Uri oldDocument=android.provider.DocumentsContract.buildDocumentUriUsingTree(oldTree,"primary:Documents/Forja/Game");
+            Map<String,File> roots=Collections.singletonMap("primary",volume);
+            check(ForjaFolders.resolveLocal121(oldDocument,roots).equals(old),"Existing game reference can be read with independent filesystem permission");
+            android.net.Uri direct=android.provider.DocumentsContract.buildDocumentUri(authority,"primary:Documents/Forja/Game");
+            JSONObject bound=new JSONObject().put("owner","saf53:vn:"+oldDocument);
+            check(GameVault106.identityLocation106(bound,"saf53:vn:"+direct,""),"Reauthorization keeps the same PC document identity");
+            check(!GameVault106.identityLocation106(bound,"saf53:vn:"+android.provider.DocumentsContract.buildDocumentUri(authority,"primary:Documents/.Forja/Game"),""),"Different location does not claim a vault");
+            android.net.Uri outside=android.provider.DocumentsContract.buildDocumentUriUsingTree(oldTree,"primary:Documents/.Forja");
+            boolean denied=false;
+            try{ForjaFolders.resolveLocal121(outside,roots);}catch(SecurityException expected){denied=true;}
+            check(denied,"Tree URI cannot escape its document boundary");
+            check(legacy.isDirectory()&&old.isDirectory(),"Legacy source untouched");
+        }finally{ZipExtraction.remove(volume);}
+    }
     private static void restoreConflicts109(Context context)throws Exception{
         File root=Files.createTempDirectory(context.getCacheDir().toPath(),"restore-conflict").toFile().getCanonicalFile();
         String id="saf53:n64:content://test/restore-conflict";
@@ -445,6 +492,7 @@ public final class Block7Instrumentation extends Instrumentation {
             }finally{remove(root);}
             diagnostics(context);
             vault106(context);
+            storageRecovery121(context);
             restoreConflicts109(context);
             new com.mxlfall.forja.RetroAndroid(this).run();
             result.putString("forja_block7","PASS");

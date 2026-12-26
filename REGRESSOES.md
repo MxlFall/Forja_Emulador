@@ -1,5 +1,15 @@
 # Forja — Registro de defeitos e testes de regressão
 
+## 1.1.9 · Recuperação prioritária da abertura e da busca (candidata)
+
+Relato do proprietário (26/12/2026): jogos deixaram de abrir; VN/RPG Maker não aparecem na busca automática nem manual. Não considerar resolvido no aparelho até validar um novo APK.
+
+- **P0 — armazenamento:** a resolução de destino podia bloquear quando havia duas bibliotecas ou uma preferência antiga. Somente `Documents/.Forja` (ou uma `.Forja` autorizada no armazenamento interno/cartão SD) é gerenciada. A pasta visível antiga não é criada, renomeada, mesclada ou apagada. A busca geral/manual pode ler jogos soltos fora da biblioteca mediante permissão de arquivos; referências antigas a jogos continuam legíveis pelo acesso direto.
+- **P0 — descoberta:** a consulta de identidades de VN/RPGM ocorria antes de publicar o jogo e podia criar pastas ou abortar a busca. Agora a consulta é somente leitura, falhas de associação não ocultam jogos cujo conteúdo foi verificado e não geram IDs concorrentes. Busca geral prioriza a biblioteca; busca automática PC utiliza a mesma varredura e identificação da busca explícita (limites e cancelamento mantidos); seleção manual inclui a própria pasta do jogo.
+- **P0 — abertura:** a associação de saves indisponível não autoriza substituir conteúdo nem escolher outro vault. Com conteúdo válido, o caminho existente de confirmação de jogo com dados privados fica acessível; conflitos continuam impedindo gravação em dados compartilhados. URIs legadas longas são aceitas dentro do limite existente de 8192 caracteres; reautorizar o mesmo documento não deve alterar sua identidade física.
+- **Validação local:** testes Java de descoberta/preparação VN e RPG Maker e testes Node de busca cruzada, identidade, reconciliação e atualização passaram. Testes Android adicionais cobrem o destino oculto, a leitura sem criar pastas, a identidade reautorizada, a fronteira URI e as URIs longas. Compilação e instrumentação no CI ainda precisam ser confirmadas.
+- **Critério para liberar:** instalação limpa e atualização sobre 1.1.9 sem limpar dados; achar a mesma VN Ren’Py 7/8, RPGM MV/MZ e RPGM XP/VX/VX Ace por busca automática, pasta .Forja, geral e manual; abrir a partir da biblioteca; salvar, sair, reabrir e conferir arquivos e identidade. Testar ROMs suportadas, cartão SD, permissão negada/reconcedida, coexistência das duas pastas e segunda busca sem duplicatas. Não publicar versão final antes dos testes em aparelho.
+
 ## 1.1.8 · Identidade persistente e metadados genéricos — corrigidos
 
 - **F-15 (novo):** VN que funcionava na 1.1.6 abria na 1.1.7 mas criava nova pasta de dados com sufixo hash (ex: `Cum Detective-374d5e9c5805`) em vez de reutilizar a pasta antiga (`Cum Detective`). Causa: vaults legados sem `persistentId` não eram recapados quando o hash do conteúdo mudava após atualização de arquivos. Correção: migration de vaults legados por correspondência de localização em `persistentOwnerIdentity106`, `persistentOwner106` e `GameVault106`.

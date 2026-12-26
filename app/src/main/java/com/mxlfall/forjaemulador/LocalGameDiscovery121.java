@@ -66,56 +66,46 @@ final class LocalGameDiscovery121 {
     static boolean within(File root,File f){
         return f.equals(root)||f.getPath().startsWith(root.getPath()+File.separator);
     }
-    // Without a selected SAF tree, only probe the two known library locations.
-    // The caller has already verified read access to the mounted volume.
-    static boolean library109(String name){return ".Forja".equalsIgnoreCase(name)||"Forja".equalsIgnoreCase(name);}
-    static final class TwoLibraries extends IOException {
-        TwoLibraries(){super("Escolha a pasta de dados do Forja.");}
-    }
-    // Recognize a user-created visible library before the first initialization.
-    // A folder with just the word Forja in its name is not a managed destination.
-    static boolean managedVisible113(File visible){
-        if(visible==null)return false;
-        for(String child:new String[]{"- Dados","Nintendo","Sony","PC","Visual Novel","RPG Maker","- Capturas de Tela"})
-            if(PcGameValidator.directory(visible,child)!=null)return true;
-        return false;
-    }
+    // .Forja is the only managed library. A visible legacy directory is
+    // ordinary user storage: never select it as a data destination or merge it.
+    static boolean library109(String name){return ".Forja".equalsIgnoreCase(name);}
     static File documentsLibrary111(File volume,boolean create)throws IOException{
-        return documentsLibrary113(volume,create,"");
-    }
-    static File documentsLibrary113(File volume,boolean create,String chosen)throws IOException{
-        if(volume==null||!safe(volume)||!volume.isDirectory())throw new IOException("Volume indisponível");
+        File library=documentsLibraryIfPresent(volume);
+        if(library!=null)return library;
+        if(!create)throw new IOException("Pasta .Forja indisponível");
         File docs=PcGameValidator.directory(volume,"Documents");
-        if(docs==null&&create){
+        if(docs==null){
             docs=new File(volume,"Documents");
             if((!docs.mkdir()&&!docs.isDirectory())||!safe(docs))throw new IOException("Documentos indisponível");
         }
-        if(docs==null||!safe(docs))throw new IOException("Documentos indisponível");
-        File hidden=PcGameValidator.directory(docs,".Forja"),visible=PcGameValidator.directory(docs,"Forja");
-        if(!chosen.isEmpty()){
-            File selected=".Forja".equals(chosen)?hidden:"Forja".equals(chosen)?visible:null;
-            if(selected==null)throw new IOException("Biblioteca selecionada indisponível");
-            return selected;
-        }
-        if(managedVisible113(visible)){
-            if(hidden!=null)throw new TwoLibraries();
-            return visible;
-        }
-        if(hidden==null&&create){
-            hidden=new File(docs,".Forja");
-            if((!hidden.mkdir()&&!hidden.isDirectory())||!safe(hidden))throw new IOException("Não foi possível criar Documents/.Forja.");
-        }
-        if(hidden==null||!safe(hidden))throw new IOException("Pasta do Forja indisponível");
+        File hidden=new File(docs,".Forja");
+        if(!safe(hidden)||(!hidden.mkdir()&&!hidden.isDirectory())||!safe(hidden))
+            throw new IOException("Não foi possível criar Documents/.Forja.");
         return hidden;
+    }
+    // Read-only check used by discovery; do not create any save folders.
+    static File documentsLibraryIfPresent(File volume)throws IOException{
+        if(volume==null||!safe(volume)||!volume.isDirectory()||!volume.canRead())throw new IOException("Volume indisponível");
+        File docs=existingDirectory(volume,"Documents");
+        return docs==null?null:existingDirectory(docs,".Forja");
+    }
+    static File existingDirectory(File parent,String name)throws IOException{
+        if(parent==null)return null;
+        if(!safe(parent)||!parent.isDirectory()||!parent.canRead())throw new IOException("Pasta indisponível");
+        File[] entries=parent.listFiles();
+        if(entries==null)throw new IOException("Pasta indisponível");
+        File found=null;
+        for(File f:entries)if(name.equalsIgnoreCase(f.getName())){
+            if(found!=null||!safe(f)||!f.isDirectory()||!f.canRead())throw new IOException("Pasta inválida");
+            found=f;
+        }
+        return found;
     }
     static List<File> defaultLibraries(File volume){
         List<File> libraries=new ArrayList<>();
         for(File parent:new File[]{PcGameValidator.directory(volume,"Documents"),volume}){
             File library=PcGameValidator.directory(parent,".Forja");
-            File visible=PcGameValidator.directory(parent,"Forja");
-            // Read both when present. Never combine their saves or write during discovery.
             if(library!=null&&library.canRead())libraries.add(library);
-            if(managedVisible113(visible)&&visible.canRead())libraries.add(visible);
         }
         return libraries;
     }

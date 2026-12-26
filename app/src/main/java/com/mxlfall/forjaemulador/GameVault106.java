@@ -147,16 +147,35 @@ final class GameVault106 {
         roots.put("profiles",new File(files,"control-profiles"));
 
     }
-    private static boolean validPersistent(String value,String system){
-        return value!=null&&value.length()>=8&&value.length()<=256&&
-            (value.startsWith("saf53:"+system+":content://")||value.matches("forja-[A-Za-z0-9-]+"));
+    static boolean validPersistent(String value,String system){
+        return value!=null&&value.length()>=8&&
+            (value.length()<=8192&&value.startsWith("saf53:"+system+":content://")||
+             value.length()<=256&&value.matches("forja-[A-Za-z0-9-]+"));
     }
     static boolean identityHash106(String value){
         return value!=null&&value.matches("[0-9a-f]{64}");
     }
+    // An Android tree grant can change without the underlying document moving.
+    // Compare only the exact ExternalStorage document id for PC game URIs,
+    // never a similar name or an equal content hash.
+    private static boolean samePcDocument121(String left,String right){
+        if(left.equals(right))return true;
+        for(String system:new String[]{"vn","rpgm"}){
+            String prefix="saf53:"+system+":";
+            if(!left.startsWith(prefix)||!right.startsWith(prefix))continue;
+            try{
+                android.net.Uri a=android.net.Uri.parse(left.substring(prefix.length()));
+                android.net.Uri b=android.net.Uri.parse(right.substring(prefix.length()));
+                if("content".equals(a.getScheme())&&"content".equals(b.getScheme())&&
+                    "com.android.externalstorage.documents".equals(a.getAuthority())&&a.getAuthority().equals(b.getAuthority()))
+                    return android.provider.DocumentsContract.getDocumentId(a).equals(android.provider.DocumentsContract.getDocumentId(b));
+            }catch(RuntimeException invalid){return false;}
+        }
+        return false;
+    }
     static boolean identityLocation106(JSONObject binding,String id,String persistent){
         String owner=binding.optString("owner","");
-        if(id.equals(owner)||persistent!=null&&!persistent.isEmpty()&&persistent.equals(owner))return true;
+        if(samePcDocument121(id,owner)||persistent!=null&&!persistent.isEmpty()&&persistent.equals(owner))return true;
         JSONObject aliases=binding.optJSONObject("aliases");
         if(aliases==null)return false;
         String currentAlias=aliases.optString(key(id),"");
@@ -165,7 +184,7 @@ final class GameVault106 {
         if(persistent!=null&&!persistent.isEmpty()&&persistent.equals(persistentAlias))return true;
         for(Iterator<String> it=aliases.keys();it.hasNext();){
             String value=aliases.optString(it.next(),"");
-            if(id.equals(value)||persistent!=null&&!persistent.isEmpty()&&persistent.equals(value))return true;
+            if(samePcDocument121(id,value)||persistent!=null&&!persistent.isEmpty()&&persistent.equals(value))return true;
         }
         return false;
     }

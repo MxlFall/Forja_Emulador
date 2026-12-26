@@ -57,6 +57,26 @@ for(const mode of modes){
   ctx.window.ForjaNativeScanResult(requests.at(-1).request,{groups:[bad,auto,auto]});
   assert.equal(records.length,ids.length*2+1);
   assert.equal(records.at(-1).name,'Título gba 3');
+  // Validated PC games are still discovered when their separate save
+  // directory is unavailable; they must not receive competing identities.
+  for(const system of ['vn','rpgm']){
+    ctx.category=system;ctx.modal=null;ctx.prefs.automaticDiscovery57=true;
+    vm.runInContext('autoLast57.clear();autoGlobal57=0;autoCategory57()',ctx);
+    const group={...getGroup(system,3),bindingUnavailable121:true};
+    ctx.window.ForjaNativeScanResult(requests.at(-1).request,{groups:[group],partial:true});
+    const record=records.find(g=>g.sourceUri53===group.uri);
+    assert.ok(record,'Automatic discovery publishes '+system+' even with inaccessible save bindings');
+    assert.equal(record.sha106,group.sha106);
+    assert.ok(record.bindingUnavailable121);
+    assert.equal(record.persistentId106,'');
+    ctx.window.ForjaFolders.chooseGame121=request;
+    ctx.modal=null;
+    vm.runInContext("startNativeScan53('manual')",ctx);
+    const manual={...getGroup(system,4),bindingUnavailable121:true};
+    ctx.window.ForjaNativeScanResult(requests.at(-1).request,{groups:[manual],partial:true});
+    ctx.manualUri=manual.uri;
+    assert.equal(vm.runInContext('scanCandidates53.some(g=>g.sourceUri53===manualUri&&g.bindingUnavailable121&&!g.persistentId106)',ctx),true,'Manual result stays visible with unavailable binding');
+  }
   console.log(mode+' • VN/RPG Maker/NES/SNES/N64/GB/GBC/GBA/PS1: nova leitura, nove novas entradas, nomes personalizados e duplicatas corretos');
 }
 {

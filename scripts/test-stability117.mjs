@@ -93,6 +93,11 @@ vm.runInContext(between('function rpgPayload113(','// END RPG Maker native launc
 const rpg=payloadContext.rpgPayload113({id:'saf53:rpgm:content://game',system:'rpgm',sourceUri53:'content://game',persistentId106:persistent,name:'RPG'});
 assert.equal(rpg.persistentId106,persistent);
 assert.equal(rpg.system,'rpgm');
+const unavailable={id:'saf53:vn:content://test/unavailable',system:'vn',sourceUri53:'content://test/unavailable',bindingUnavailable121:true};
+assert.equal(payloadContext.vnPayload102(unavailable,'Ren’Py 8').persistentId106,'','A failed vault lookup must not generate a competing ID');
+const longUri='saf53:rpgm:content://com.android.externalstorage.documents/document/primary%3ADocuments%2F.Forja%2F'+'long%20folder%2F'.repeat(40)+'game';
+assert.equal(payloadContext.persistentValid106(longUri,'rpgm'),true,'Long legacy URI remains valid');
+assert.equal(payloadContext.persistentValid106('forja-'+'x'.repeat(300),'vn'),false,'Generated IDs stay bounded');
 const cartridgePayload=payloadContext.vnPayload102({id:'saf53:vn:content://cartridge',system:'vn',sourceUri53:'content://cartridge'},'',false);
 assert.equal(cartridgePayload.persistentId106,undefined);
 console.log('Payloads VN/RPG Maker preservam a identidade persistente OK');

@@ -55,7 +55,8 @@ public final class VnLaunchSourceTest {
         }
         java.util.Set<String> titles=new java.util.HashSet<>();
         for(LocalGameDiscovery121.Game g:found){
-            check(LocalGameDiscovery121.pcForSelection(g.entry,library).root.equals(g.root),"manual and automatic game identity");
+            check(LocalGameDiscovery121.pcForSelection(g.entry,library).root.equals(g.root),"manual file and automatic game identity");
+            check(LocalGameDiscovery121.pcForSelection(g.root,library).root.equals(g.root),"manual folder and automatic game identity");
             titles.add(g.system+":"+g.root.getName());
         }
         check(found.size()==5&&titles.equals(java.util.Set.of("vn:Meu Jogo","vn:Outro","vn:VN","vn:Outro jogo","rpgm:Jogo MV")),"managed discovery: "+titles);
@@ -84,18 +85,26 @@ public final class VnLaunchSourceTest {
         File volume109=Files.createTempDirectory(root.toPath(),"visible").toFile();
         File visible109=new File(volume109,"Documents/Forja");
         check(new File(visible109,"PC/Visual Novel").mkdirs(),"create visible");
-        check(LocalGameDiscovery121.defaultLibraries(volume109).equals(java.util.List.of(visible109)),"visible PC library before setup");
-        check(LocalGameDiscovery121.documentsLibrary111(volume109,true).equals(visible109),"reuse a visible user library");
-        check(new File(visible109,"- Dados").mkdir(),"managed visible");
-        check(LocalGameDiscovery121.defaultLibraries(volume109).equals(java.util.List.of(visible109)),"visible library");
-        check(LocalGameDiscovery121.pcFolders(visible109,"vn").size()==1,"visible VN");
-        check(new File(volume109,"Documents/.Forja").mkdir(),"create hidden");
+        put(visible109,"PC/Visual Novel/Antiga/game/script.rpy","label start:\n    return\n");
+        put(visible109,"PC/Visual Novel/Antiga/game/options.rpy","define config.name = 'Antiga'");
+        put(visible109,"PC/Visual Novel/Antiga/game/screens.rpy","screen test():\n    pass");
+        put(visible109,"- Dados/backup.txt","preservado");
+        check(LocalGameDiscovery121.defaultLibraries(volume109).isEmpty(),"visible library no longer managed");
+        check(LocalGameDiscovery121.documentsLibraryIfPresent(volume109)==null,"read-only lookup does not create hidden root");
+        check(!new File(volume109,"Documents/.Forja").exists(),"no write during discovery");
+        check(LocalGameDiscovery121.pcFolders(visible109,"vn").isEmpty(),"never auto scan visible legacy library");
+        check(LocalGameDiscovery121.pcForSelection(new File(visible109,"PC/Visual Novel/Antiga"),volume109)!=null,"manual standalone game still readable");
         File hidden113=new File(volume109,"Documents/.Forja");
-        check(LocalGameDiscovery121.defaultLibraries(volume109).equals(java.util.List.of(hidden113,visible109)),"read both without merging saves");
-        check(LocalGameDiscovery121.documentsLibrary113(volume109,true,"Forja").equals(visible109),"explicit visible root");
-        check(LocalGameDiscovery121.documentsLibrary113(volume109,true,".Forja").equals(hidden113),"explicit hidden root");
-        try{LocalGameDiscovery121.documentsLibrary111(volume109,true);throw new AssertionError("ambiguous direct write");}
+        check(LocalGameDiscovery121.documentsLibrary111(volume109,true).equals(hidden113),"create only hidden library");
+        check(LocalGameDiscovery121.defaultLibraries(volume109).equals(java.util.List.of(hidden113)),"only hidden root, even when both exist");
+        check(LocalGameDiscovery121.documentsLibrary111(volume109,true).equals(hidden113),"both roots no longer block writes");
+        check(LocalGameDiscovery121.existingDirectory(hidden113,"PC")==null&&!new File(hidden113,"PC").exists(),"data lookup does not create console");
+        check(Files.readString(new File(visible109,"- Dados/backup.txt").toPath()).equals("preservado"),"legacy data left intact");
+        File badVolume=Files.createTempDirectory(root.toPath(),"blocked").toFile();
+        put(badVolume,"Documents/.Forja","not a directory");
+        try{LocalGameDiscovery121.documentsLibrary111(badVolume,true);throw new AssertionError("occupied root");}
         catch(IOException expected){}
+        check(Files.readString(new File(badVolume,"Documents/.Forja").toPath()).equals("not a directory"),"root conflict remains intact");
         check(!LocalGameDiscovery121.mayContainPc(new File[]{new File(root,"cover.jpg"),new File(root,"Art")}),"skip unrelated folders");
         for(String marker:new String[]{"GaMe","WWW","INDEX.HTML","game.ini","RPG_RT.LDB","story.rpy","archive.rpa","story.RPYC"})
             check(LocalGameDiscovery121.mayContainPc(new File[]{new File(root,marker)}),"PC marker "+marker);
