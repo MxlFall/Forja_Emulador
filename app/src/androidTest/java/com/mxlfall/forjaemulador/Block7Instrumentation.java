@@ -229,6 +229,93 @@ public final class Block7Instrumentation extends Instrumentation {
         }
         return new JSONObject();
     }
+    private static void primaryRestore124(Context context)throws Exception{
+        File area=Files.createTempDirectory(context.getCacheDir().toPath(),"primary-restore").toFile().getCanonicalFile();
+        File root=GameTree106.directory(area,".Forja"),privateFiles=GameTree106.directory(area,"private");
+        String prefix="forja-primary-fixture-"+UUID.randomUUID()+"-";
+        Set<String> touched=new HashSet<>();
+        Context sandbox=new android.content.ContextWrapper(context){
+            @Override public File getFilesDir(){return privateFiles;}
+            @Override public android.content.SharedPreferences getSharedPreferences(String name,int mode){
+                String isolated=prefix+name;touched.add(isolated);return context.getSharedPreferences(isolated,mode);
+            }
+        };
+        try{
+            byte[] saved={1,7,3},local={8,2,9},textBytes={4,6,5};
+            for(String sys:new String[]{"vn","rpgm"}){
+                File console=GameTree106.directory(root,sys);
+                String id="saf53:"+sys+":content://fixture/primary/"+sys,hash=GameTree106.key(id);
+                GameVault106 vault=new GameVault106(sandbox,console,root,sys,id,hash,"Primary restore",null,false,()->false);
+                vault.restore();
+                String rel="vn".equals(sys)?"RenPy8/Saves/a.save":"Saves/Save01.rvdata2";
+                File pc=vault.roots.get("pc"),save=new File(pc,rel);
+                File text=vault.roots.get("text"),patch=new File(text,"patch.json");
+                check(save.getParentFile().mkdirs()||save.getParentFile().isDirectory(),"Save fixture folder");
+                check(text.mkdirs()||text.isDirectory(),"Translation fixture folder");
+                // Keep an older, fully valid generation to prove that a
+                // secondary failure cannot roll back a newer native save.
+                GameTree106.atomic(save,local);GameTree106.atomic(patch,local);
+                vault.backup();
+                GameTree106.atomic(save,saved);GameTree106.atomic(patch,textBytes);
+                vault.backup();
+                byte[] manifest=Files.readAllBytes(vault.index.toPath());
+                String digest=indexedFile123(vault,"text","patch.json").getString("hash");
+                File blob=new File(vault.home,"Traduções/"+digest+".data");
+
+                // A private edited translation must not prevent the lost
+                // native save folder from recovering, nor overwrite that edit.
+                ZipExtraction.remove(pc);GameTree106.atomic(patch,local);
+                check(vault.restoreForLaunch113()!=null,"Translation conflict reported "+sys);
+                check(Arrays.equals(saved,Files.readAllBytes(save.toPath())),"Native save recovered despite translation conflict "+sys);
+                check(Arrays.equals(local,Files.readAllBytes(patch.toPath())),"Private translation preserved "+sys);
+                check(Arrays.equals(manifest,Files.readAllBytes(vault.index.toPath())),"Unresolved backup untouched "+sys);
+
+                // Missing/corrupt secondary data also cannot veto restoration
+                // from the same generation's verified primary save bytes.
+                ZipExtraction.remove(pc);ZipExtraction.remove(text);
+                check(blob.delete(),"Missing translation blob fixture");
+                check(vault.restoreForLaunch113()!=null,"Missing translation reported "+sys);
+                check(Arrays.equals(saved,Files.readAllBytes(save.toPath())),"Native save recovered with missing translation blob "+sys);
+                check(!patch.exists(),"No incomplete translation published "+sys);
+                check(Arrays.equals(manifest,Files.readAllBytes(vault.index.toPath())),"Damaged backup not republished "+sys);
+                // Non-launch callers still cannot proceed to a new backup
+                // while secondary restoration was refused.
+                ZipExtraction.remove(pc);
+                rejects(()->vault.restoreForUse123(),"Non-launch operation refuses unresolved translation "+sys);
+                check(Arrays.equals(saved,Files.readAllBytes(save.toPath())),"Primary recovered before non-launch warning "+sys);
+                GameTree106.atomic(blob,textBytes);
+                check(vault.restoreForLaunch113()==null,"Valid translation recovers "+sys);
+                check(Arrays.equals(textBytes,Files.readAllBytes(patch.toPath())),"Translation restored "+sys);
+
+                // A malformed secondary preference must likewise not select
+                // the previous generation's older save.
+                JSONObject damaged=GameVault106.read(vault.index);
+                damaged.put("controls",new JSONObject().put("-1",new JSONObject().put(sys+"."+hash+".audio",new JSONArray().put("invalid").put(true))));
+                GameVault106.write(vault.index,damaged);
+                ZipExtraction.remove(pc);
+                check(vault.restoreForLaunch113()!=null,"Invalid preferences reported "+sys);
+                check(Arrays.equals(saved,Files.readAllBytes(save.toPath())),"Latest native save restored despite preferences "+sys);
+                GameTree106.atomic(vault.index,manifest);
+            }
+
+            File console=GameTree106.directory(root,"gba");
+            String id="saf53:gba:content://fixture/primary/conflict";
+            GameVault106 vault=new GameVault106(sandbox,console,root,"gba",id,GameTree106.key(id),"Primary conflict",null,false,()->false);
+            File save=new File(vault.roots.get("cart"),"cart.sram");
+            check(save.getParentFile().mkdirs(),"Uninitialized direct save fixture");
+            GameTree106.atomic(save,saved);vault.backup();
+            GameTree106.atomic(save,local);
+            // An occupied but not yet established direct scope is ambiguous.
+            // It must not be accepted as a mere supplementary warning.
+            rejects(()->vault.restoreForLaunch113(),"Primary conflict must block shared launch");
+            check(Arrays.equals(local,Files.readAllBytes(save.toPath())),"Primary conflict preserves local file");
+            check(!new File(vault.conf,"armazenamento-direto-110.json").exists(),"Conflict not marked migrated");
+        }finally{
+            for(String name:touched)context.deleteSharedPreferences(name);
+            ZipExtraction.remove(area);
+        }
+    }
+
     private static void liveData123(Context context)throws Exception{
         File area=Files.createTempDirectory(context.getCacheDir().toPath(),"direct-data").toFile().getCanonicalFile();
         File root=GameTree106.directory(area,".Forja"),privateFiles=GameTree106.directory(area,"private");
@@ -730,6 +817,7 @@ public final class Block7Instrumentation extends Instrumentation {
             restoreConflicts109(context);
             centralProfiles122(context);
             liveData123(context);
+            primaryRestore124(context);
             new com.mxlfall.forja.RetroAndroid(this).run();
             result.putString("forja_block7","PASS");
             result.putString("coverage","Launch cancellation, orientation, presplash, runtime isolation, button bitmaps, RPG metadata, local cover preview, library inventory in five platforms; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");

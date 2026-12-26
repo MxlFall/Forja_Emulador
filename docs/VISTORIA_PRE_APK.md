@@ -12,12 +12,13 @@ Escopo: recuperação da 1.1.9. Nenhum motor ou recurso inteiramente novo. Esta 
 | Área | Evidência / situação |
 | --- | --- |
 | Abertura retro | CI Android 52012622453: fixtures NES/SNES/N64/GB/GBC/GBA/PS1 abriram no Android virtual; regressão a executar novamente no commit final. |
-| VN/RPGM | CI 52012622490 e 52017633061 aprovadas; busca/abertura física e todas as variantes ainda precisam de validação. |
-| Controles | Biblioteca global centralizada; CI Android 52017633038 falhou compilando dois testes (chamada GameTree106.write inexistente). Corrigidas para GameVault106.write; teste ainda precisa rodar. Não apagar snapshots legados antes da migração comprovada. |
+| VN/RPGM | CI 52012622490, 52017633061 e 52019822216 aprovadas; busca/abertura física e todas as variantes ainda precisam de validação. |
+| Controles | Biblioteca global centralizada; CI Android 52017633038 falhou compilando dois testes (chamada GameTree106.write inexistente). Corrigidas para GameVault106.write; execução 52019822343 ainda em andamento na vistoria seguinte. Não apagar snapshots legados antes da migração comprovada. |
 | Dados ativos | Detectada comparação indevida de saves modificados com snapshots antigos; uso normal e restauração estrita separados. Teste Android novo, pendente. Se toda pasta de save sumir, backup verificado pode restaurá-la; exclusão de arquivo dentro de pasta ativa existente é preservada. |
+| Restauração primária | P0: a seleção do backup avaliava tradução/preferências antes dos saves; uma falha complementar podia selecionar geração antiga, bloquear a recuperação ou aceitar conflito primário como aviso. Separado no uso normal: verificar e recuperar saves da mesma geração primeiro; conflito de saves impede abertura compartilhada; tradução e preferências reportadas depois. Restauração estrita mantém a validação integral. Testes Android preparados, ainda não executados. |
 | Caminhos | Limite de identidade de 8192 e envelope de lançamento de 64000 alinhados no fluxo principal VN/RPGM e tradução. Revisar endpoints legados; testes físicos pendentes. |
 | Capas | Inventário de arquivos soltos inclui PS1 no teste; conversão JPEG->PNG e preservação do original em instrumentação pendente. Cache, identidade e reinstalação ainda a verificar. |
-| Traduções | Importação/reconhecimento de catálogos e patches copiados diretamente não comprovados; conflitos com traduções privadas ainda podem bloquear restauração de dados. Revisar formatos, correspondência ao jogo e comportamento no motor. |
+| Traduções | Importação/reconhecimento de catálogos e patches copiados diretamente não comprovados; Conflito ou blob de tradução ausente não deve mais bloquear a recuperação dos saves no uso normal; instrumentação nova pendente. Cópia histórica não é rodada se a tradução estiver pendente. Revisar formatos, correspondência ao jogo e comportamento no motor. |
 | Desempenho | Nenhuma medida física ARM suficiente nesta etapa; Android virtual não comprova desempenho N64/PS1. |
 | Botões e opções | Auditoria de ponta a ponta ainda pendente. |
 

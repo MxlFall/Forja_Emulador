@@ -581,15 +581,15 @@ final class GameVault106 {
             throw restoreConflict108(scope,prefix,"Arquivo de destino diverge do backup",register);
         return false;
     }
-    private void preflightRestore108(JSONArray list,JSONObject settings,boolean register,Set<String> live)throws Exception{
+    private void preflightRestore108(JSONArray list,JSONObject settings,boolean register,Set<String> live,boolean primaryOnly)throws Exception{
         for(Map.Entry<String,File> root:roots.entrySet()){
             String scope=root.getKey();File target=root.getValue();
-            if(scope.equals("profiles"))continue; // global, reconciled independently
+            if(scope.equals("profiles")||primaryOnly&&scope.equals("text"))continue; // secondary data handled after saves
             if(sys.equals("vn")&&scope.equals("pc")&&occupied108(scope,target)){
                 for(String engine:new String[]{"RenPy7","RenPy8"})restoreScopeNeeded108(list,scope,child(target,engine),engine+"/",register,live);
             }else restoreScopeNeeded108(list,scope,target,"",register,live);
         }
-        if(settings!=null)checkPreferences108(settings,register,!live.isEmpty());
+        if(!primaryOnly&&settings!=null)checkPreferences108(settings,register,false);
     }
     private void restoreScope108(JSONArray list,String scope,File target,String prefix,Set<String> live)throws Exception{
         if(!restoreScopeNeeded108(list,scope,target,prefix,true,live))return;
@@ -614,6 +614,7 @@ final class GameVault106 {
                 File dst=VnLaunchSource.within(stage,rel.substring(prefix.length()));
                 if(!dst.getParentFile().isDirectory()&&!dst.getParentFile().mkdirs())throw new IOException();
                 copyFile(stored,dst,stop,null,0,0);
+                if(!hash.equals(sha(dst,stop)))throw new IOException("Cópia mudou durante a restauração");
             }
             check(stop);
             if(occupied108(scope,target))throw new IOException("Destino privado mudou durante a restauração");
@@ -628,8 +629,8 @@ final class GameVault106 {
     }
     // Select one complete manifest, never combine files from different generations.
     // A malformed current index may be recovered from the last valid index.
-    private JSONObject restoreManifest108(boolean verifyAll)throws Exception{return restoreManifest108(verifyAll,false,Collections.emptySet());}
-    private JSONObject restoreManifest108(boolean verifyAll,boolean checkDestination,Set<String> live)throws Exception{
+    private JSONObject restoreManifest108(boolean verifyAll)throws Exception{return restoreManifest108(verifyAll,false,Collections.emptySet(),false);}
+    private JSONObject restoreManifest108(boolean verifyAll,boolean checkDestination,Set<String> live,boolean primaryOnly)throws Exception{
         boolean present=false;RestoreConflict109 lastConflict=null;
         for(File manifest:new File[]{index,child(conf,"anterior.json"),child(conf,"recuperacao.json")}){
             check(stop);
@@ -648,6 +649,10 @@ final class GameVault106 {
                         throw new IOException("Índice de dados inválido");
                     VnLaunchSource.within(roots.get(scope),rel);
                     if(scope.equals("profiles"))continue; // legacy global backup, never required to restore a game
+                    // For normal use select a coherent generation by its save
+                    // data. Missing/corrupt translation blobs are reported
+                    // separately after the authoritative save restoration.
+                    if(primaryOnly&&scope.equals("text"))continue;
                     // Launch/use may use established live saves even when their
                     // historical backup is missing. Full backup verification
                     // still requires the recorded blobs before replacing an index.
@@ -660,7 +665,7 @@ final class GameVault106 {
                     if((verifyAll||restoreRequired108(scope,rel))&&!hash.equals(sha(stored,stop)))
                         throw new IOException("Arquivo de backup danificado");
                 }
-                if(checkDestination){restoreGeneration108=GameTree106.key(doc.toString());preflightRestore108(list,doc.optJSONObject("controls"),false,live);}
+                if(checkDestination){restoreGeneration108=GameTree106.key(doc.toString());preflightRestore108(list,doc.optJSONObject("controls"),false,live,primaryOnly);}
                 return doc;
             }catch(InterruptedIOException cancelled){throw cancelled;}
             catch(RestoreConflict109 conflict){check(stop);lastConflict=conflict;}
@@ -761,7 +766,9 @@ final class GameVault106 {
         Set<String> live=normalUse?liveDirect123():Collections.emptySet();
         JSONObject doc;
         restoreGeneration108="";
-        try{doc=restoreManifest108(false,true,live);}catch(RestoreConflict109 conflict){if(launching)return conflict;throw conflict;}
+        // A conflicting primary save is never a secondary warning. The caller
+        // must refuse shared play or offer its explicit private-data alternative.
+        doc=restoreManifest108(false,true,live,normalUse);
         if(doc.length()==0){
             markDirect110();
             try{aliasControls();}catch(Exception e){if(!launching||e instanceof InterruptedIOException)throw e;return e;}
@@ -769,10 +776,10 @@ final class GameVault106 {
         }
         Exception deferred=null;
         JSONArray list=doc.getJSONArray("files");
-        try{preflightRestore108(list,doc.optJSONObject("controls"),true,live);}catch(RestoreConflict109 conflict){if(launching)return conflict;throw conflict;}
+        preflightRestore108(list,doc.optJSONObject("controls"),true,live,normalUse);
         for(Map.Entry<String,File> root:roots.entrySet()){
             String scope=root.getKey();File target=root.getValue();
-            if(scope.equals("profiles"))continue;
+            if(scope.equals("profiles")||normalUse&&scope.equals("text"))continue;
             try{
                 if(sys.equals("vn")&&scope.equals("pc")&&occupied108(scope,target)){
                     for(String engine:new String[]{"RenPy7","RenPy8"})restoreScope108(list,scope,child(target,engine),engine+"/",live);
@@ -785,13 +792,26 @@ final class GameVault106 {
         // Restore preferences only after file restoration has completed.
         JSONObject settings=doc.optJSONObject("controls");
         markDirect110();
+        // For ordinary launch/import never let translation damage or a
+        // preference conflict select an older save generation. Do not rotate
+        // unresolved backups; the caller keeps the secondary warning.
+        if(normalUse&&roots.containsKey("text"))try{
+            restoreScope108(list,"text",roots.get("text"),"",live);
+        }catch(Exception ex){
+            if(ex instanceof InterruptedIOException)throw ex;
+            deferred=ex;
+        }
         try{
-            if(settings!=null)preferences(settings,true,!live.isEmpty());
+            if(settings!=null)preferences(settings,true,normalUse);
             aliasControls();
         }catch(Exception ex){
             if(!launching||ex instanceof InterruptedIOException)throw ex;
-            deferred=ex;
+            if(deferred==null)deferred=ex;
+            else deferred.addSuppressed(ex);
         }
+        // In non-launch operations the caller may publish a checkpoint.
+        // Refuse that while a secondary restore remains unresolved.
+        if(deferred!=null&&!launching)throw deferred;
         Exception profileWarning=restoreProfiles122(doc,launching);
         return deferred==null?profileWarning:deferred;
     }
