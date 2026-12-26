@@ -273,10 +273,14 @@ def stage_java(java):
         if(universal&&!key.startsWith("performance."))return;
         try{
             launcherEdits107.put(key,value);
-            android.content.Intent result=new android.content.Intent();
-            result.putExtra("forja_control_edits107",launcherEdits107.toString());
-            activity.setResult(Activity.RESULT_OK,result);
+            returnPendingEdits107(Activity.RESULT_OK);
         }catch(org.json.JSONException ignored){}
+    }
+    public void returnPendingEdits107(int resultCode){
+        if(launcherEdits107.length()==0){activity.setResult(resultCode);return;}
+        android.content.Intent result=new android.content.Intent();
+        result.putExtra("forja_control_edits107",launcherEdits107.toString());
+        activity.setResult(resultCode,result);
     }
     private void returnLayoutEdits107(java.util.Map<String,String> before){
         if(before==null||universal)return;

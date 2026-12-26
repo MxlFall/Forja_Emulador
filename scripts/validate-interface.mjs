@@ -838,6 +838,31 @@ assert.equal(directionalPrefs107['game:g|Aparência dos controles|Modelo de dire
 assert.equal(vnEdits107('g',{'cursor.model':'9'},directionalPrefs107,{},{},{},{},[]),false);
 console.log('VN return control edits validated');
 
+{
+  const prefs={},configs={'layout:game:saf53:rpgm:content://game|rpgm':[['X',10,20],['Shift',30,40],['Page Up',50,60],['Z',70,80],['↑',90,10]]},styles={'game:saf53:rpgm:content://game|rpgm':{}};
+  const id='saf53:rpgm:content://game';
+  assert.equal(vnEdits107(id,{ 'controls.color':'gold','joystick.model':'4','cursor.model':'2','keyboard.mode':'manual','keyboard.size':'medium','layout.v1.menu.x':'0.25','layout.v1.dash.y':'0.75','layout.v1.pageup.size':'120','layout.v1.advance.opacity':'60','layout.v1.up.x':'0.4'},prefs,configs,styles,{},[],'rpgm'),true);
+  assert.equal(prefs['game:'+id+'|Aparência dos controles|Estilo de botões'],'Dourado');
+  assert.equal(prefs['game:'+id+'|Aparência dos controles|Modelo de joystick'],'4');
+  assert.equal(prefs['game:'+id+'|Aparência dos controles|Modelo de direcional'],'2');
+  assert.equal(prefs['game:'+id+'|Controles de PC|Modo do teclado'],'Teclado Forja manual');
+  assert.equal(configs['layout:game:'+id+'|rpgm'][0][1],25);
+  assert.equal(configs['layout:game:'+id+'|rpgm'][1][2],75);
+  assert.equal(styles['game:'+id+'|rpgm'][2].size,120);
+  assert.equal(styles['game:'+id+'|rpgm'][3].opacity,60);
+  assert.equal(configs['layout:game:'+id+'|rpgm'][4][1],40);
+  assert.equal(vnEdits107(id,{'cursor.model':'0'},prefs,configs,styles,{},[],'rpgm'),true);
+  assert.equal(prefs['game:'+id+'|Aparência dos controles|Modelo de direcional'],undefined);
+  const before=JSON.stringify(configs);
+  assert.equal(vnEdits107(id,{'controls.color':'azul','layout.v1.menu.x':'2','layout.v1.dash.size':'10','cursor.model':'9'},prefs,configs,styles,{},[],'rpgm'),false);
+  assert.equal(JSON.stringify(configs),before);
+  assert.equal(vnEdits107(id,{'joystick':'false','joystick.dual':'true'},prefs,configs,styles,{},[],'rpgm'),false);
+  const projected=vnDefaults104({id,system:'rpgm'},{['game:'+id+'|Aparência dos controles|Estilo de botões']:'Dourado',['game:'+id+'|Aparência dos controles|Modelo de direcional']:'3'},{}, {}, {}, 'rpgm');
+  assert.equal(projected['controls.color'],'gold');assert.equal(projected['cursor.model'],'3');
+  assert.ok(source.includes('window.ForjaRpgControlEdits107=function'));
+  console.log('RPG Maker return control edits, aliases, validation and dual-mode constraint validated');
+}
+
 const vnPerfStart108=source.indexOf('// BEGIN VN performance projection'),vnPerfEnd108=source.indexOf('// END VN performance projection',vnPerfStart108);
 assert.ok(vnPerfStart108>=0&&vnPerfEnd108>vnPerfStart108);
 const vnPerf108=vm.runInNewContext(source.slice(vnPerfStart108,vnPerfEnd108)+';vnPerformance108');
@@ -973,4 +998,35 @@ console.log('VN legacy runtime performance settings persistence validated');
   assert.equal(app.main.scrollTop,12900);
   env.category='gb';render.runInNewContext(env);assert.equal(app.main.scrollTop,0);
   console.log('1.1.6 • rolagem, toque longo, PS1, ambiguidades, ajuste e proteção de capas OK');
+}
+
+{
+  const start=source.indexOf('function validatePack13('),end=source.indexOf('function packStatusText13',start);
+  assert.ok(start>0&&end>start);
+  const validate=vm.runInNewContext(source.slice(start,end)+';validatePack13');
+  const keys=['a'.repeat(20),'b'.repeat(20),'c'.repeat(20)],image='data:image/webp;base64,AAAA';
+  const paths={'14_forja/forja.png':keys[0],'06_nintendo/a.png':keys[1],'01_joysticks/joystick_1_base.png':keys[2]};
+  const assets=Object.fromEntries(keys.map(key=>[key,image]));
+  const pack=validate({format:'forja-buttons-original',version:1,paths,assets});
+  assert.equal(Object.keys(pack.paths).length,3);
+  assert.throws(()=>validate({...pack,paths:{...paths,'bad.png':keys[0]}}),/Caminho inválido/);
+  assert.throws(()=>validate({...pack,assets:{...assets,[keys[0]]:'https://example.invalid/a.webp'}}),/Imagem inválida/);
+  const incomplete={...paths};delete incomplete['14_forja/forja.png'];
+  assert.throws(()=>validate({...pack,paths:incomplete}),/Pacote incompleto/);
+  console.log('Pacotes de botões: válido, imagem externa, caminho e integridadde rejeitados');
+}
+
+{
+  const start=source.indexOf('const nativePrefs44='),end=source.indexOf("keep44('Aparência',",start);
+  assert.ok(start>0&&end>start);
+  const context={settingsData:{Teste:[['Grupo',[['Funcional','game','','funcional'],['Planejado','game','','planejado'],['Oculto','game','','oculto']]]]}};
+  const classified=vm.runInNewContext(source.slice(start,end)+";keep44('Teste',['Funcional'],['Oculto']);({nativePrefs44,removedPrefs44,settingsData})",context);
+  assert.equal(classified.settingsData.Teste[0][1][0][0],'Funcional');
+  assert.equal(classified.nativePrefs44.Teste[0][1][0][0],'Planejado');
+  assert.equal(JSON.stringify(classified.removedPrefs44),JSON.stringify([['Teste','Oculto']]));
+  assert.ok(source.includes("keep44('Aparência dos controles',['Catálogo de botões'"));
+  assert.ok(source.includes("'Botões originais do Forja','Estilo de analógico','Espaçamento (%)','Ocultar círculo do analógico','Orientação do layout'"));
+  assert.ok(source.includes("prefs['global|Aparência|Colunas da biblioteca']"));
+  assert.ok(source.includes("prefValue4('Orientação do layout'"));
+  console.log('Opções funcionais, previstas e ocultas preservadas sem reativar fluxo incompleto');
 }

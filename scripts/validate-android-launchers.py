@@ -100,3 +100,12 @@ assert "takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION |
 assert "takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)" in folder_source
 assert "rootId(tree)" in folder_source and "insideExternalRoot(tree,root,document)" in folder_source
 print("Android: adaptive icon, permissões API 29/30+, SAF persistente e raiz .Forja delimitada.")
+
+assert "returnRpgControlEdits107" in activity_source
+assert "rpgGameId107" in activity_source and "rpg.game107" in activity_source
+assert "returnRpgControlEdits107" in folder_source
+assert "ForjaRpgControlEdits107" in folder_source and "saf53:rpgm:" in folder_source
+assert "if(!rpg)for(String scope" in folder_source
+return_section=folder_source.split("private void returnControlEdits107",1)[1].split("private static JSONObject vnPerformance108",1)[0]
+assert 'key.equals("joystick.dual")' in return_section
+print("Android: retorno RPG Maker validado por identidade, aparência/layout e sem desempenho VN ou dual-mode.")

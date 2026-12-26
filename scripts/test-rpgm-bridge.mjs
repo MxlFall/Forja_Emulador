@@ -71,6 +71,23 @@ run('window.ForjaRpgResult113('+JSON.stringify(launch[2])+',{launched:false,mess
 assert.equal(calls.at(-1)[1],'Teste de erro');assert.equal(run('game.playCount'),1);
 console.log('RPG Maker bridge: native request, mappings, performance, cancellation, stale result, archive refusal, history and VN delegation passed');
 
+{
+  const handlerStart=source.indexOf('  window.ForjaRpgControlEdits107=function');
+  const handlerEnd=source.indexOf('  const beforeVnStart102',handlerStart);
+  assert.ok(handlerStart>0&&handlerEnd>handlerStart);
+  const id='saf53:rpgm:content://game',calls=[],game={id,system:'rpgm'};
+  const context={window:{},games:[game,{...game,id:'demo',demo:true}],prefs:{},V4:{configs:{},controlStyles:{}},layouts:{},save(){calls.push('save')},render(){calls.push('render')},vnReturnEdits107(...args){calls.push(args);return true}};
+  vm.runInNewContext(source.slice(handlerStart,handlerEnd),context);
+  context.window.ForjaRpgControlEdits107('saf53:vn:content://game',{ });
+  context.window.ForjaRpgControlEdits107('demo',{ });
+  context.window.ForjaRpgControlEdits107(id,null);
+  assert.equal(calls.length,0);
+  context.window.ForjaRpgControlEdits107(id,{'controls.color':'gold'});
+  assert.equal(calls.length,3);assert.equal(calls[0][7],'rpgm');assert.equal(calls[0][0],id);
+  assert.ok(calls.includes('save')&&calls.includes('render'));
+  console.log('RPG Maker control-edit handler rejects stale identity and delegates only real RPG games');
+}
+
 // Both stock MV and MZ create a master gain and keep adjusting it during fades.
 for (const version of ['MV','MZ']) {
   const destination={}, tap={}, listeners=new Map(), video={muted:false}, music={muted:true};

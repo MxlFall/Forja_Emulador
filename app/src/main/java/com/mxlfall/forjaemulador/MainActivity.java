@@ -43,6 +43,7 @@ public class MainActivity extends Activity {
     private volatile boolean rpgRunning113;
     public static final int RESULT_RESTART_RPG=RESULT_FIRST_USER+17;
     private Intent rpgSession;
+    private String rpgGameId107;
     private boolean restartRpg;
     private ForjaFolders folders;
     private final Runnable reopenRpg=()->{
@@ -57,7 +58,7 @@ public class MainActivity extends Activity {
         }
     };
     private void finishRpgSession(){
-        rpgRunning113=false;rpgSession=null;restartRpg=false;
+        rpgRunning113=false;rpgSession=null;rpgGameId107=null;restartRpg=false;
         java.io.File workspace=rpgWorkspace113;rpgWorkspace113=null;
         if(folders!=null)folders.releaseVnWorkspace103(workspace);
         finishTranslationExtraction117();
@@ -81,6 +82,8 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         if(state!=null&&state.getBoolean("rpg.running113",false)){
             rpgSession=state.getParcelable("rpg.session");
+            String id=state.getString("rpg.game107");
+            if(id!=null&&id.startsWith("saf53:rpgm:")&&id.length()<=4096)rpgGameId107=id;
             restartRpg=rpgSession!=null&&state.getBoolean("rpg.restart",false);
             rpgRunning113=true;String path=state.getString("rpg.workspace113");if(path!=null)rpgWorkspace113=new java.io.File(path);
         }
@@ -364,8 +367,9 @@ public class MainActivity extends Activity {
         }
         ForjaDiagnostics116.begin(this,"rpgm",kind);
         rpgRunning113=true;rpgWorkspace113=workspace;rpgSession=extractOnly?null:new Intent(intent);
+        rpgGameId107=extractOnly||uri==null?null:"saf53:rpgm:"+uri;
         try{startActivityForResult(intent,RPG_REQUEST113);}
-        catch(RuntimeException ex){translationExtraction117=null;ForjaDiagnostics116.failure(this,"rpgm",ex);rpgRunning113=false;rpgWorkspace113=null;throw ex;}
+        catch(RuntimeException ex){translationExtraction117=null;ForjaDiagnostics116.failure(this,"rpgm",ex);rpgRunning113=false;rpgWorkspace113=null;rpgGameId107=null;throw ex;}
     }
     private void finishTranslationExtraction117(){
         java.io.File dir=translationExtraction117;boolean classic=translationClassic117;long started=translationStarted117;
@@ -380,6 +384,7 @@ public class MainActivity extends Activity {
         }
         if(request==RPG_REQUEST113){
             ForjaDiagnostics116.record(this,"rpgm","Retorno do motor: "+result);
+            if(folders!=null&&data!=null&&rpgGameId107!=null)folders.returnRpgControlEdits107(rpgGameId107,data.getStringExtra("forja_control_edits107"));
             // Keep the verified workspace leased until the final exit. Never
             // replay an intent supplied by the game or interrupt a running VM.
             if(result==RESULT_RESTART_RPG&&rpgSession!=null){
@@ -444,6 +449,7 @@ public class MainActivity extends Activity {
         state.putBoolean("vn.running109",vnRunning102);
         state.putBoolean("rpg.running113",rpgRunning113);
         if(rpgRunning113&&rpgSession!=null){state.putParcelable("rpg.session",rpgSession);state.putBoolean("rpg.restart",restartRpg);}
+        if(rpgRunning113&&rpgGameId107!=null)state.putString("rpg.game107",rpgGameId107);
         if(rpgRunning113&&rpgWorkspace113!=null)state.putString("rpg.workspace113",rpgWorkspace113.getPath());
         if(vnRunning102&&vnGameId107!=null){
             state.putString("vn.game109",vnGameId107);
