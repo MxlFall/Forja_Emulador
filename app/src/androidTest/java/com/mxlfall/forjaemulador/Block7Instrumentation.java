@@ -79,6 +79,18 @@ public final class Block7Instrumentation extends Instrumentation {
             String movedId="saf53:vn:content://test/moved";
             GameVault106 moved=new GameVault106(context,console,"vn",movedId,second,"Persistente",persistentId,true,()->false);
             check(moved.home.equals(original.home)&&moved.owner.equals(original.owner)&&moved.alias(vnId),"Persistent VN identity survives URI change");
+            String scanOldId="saf53:vn:content://test/scan-old",scanNewId="saf53:vn:content://test/scan-new",scanHash=GameTree106.key("scan-move"),scanPersistent="forja-scan-"+UUID.randomUUID();
+            GameVault106 scanOriginal=new GameVault106(context,console,"vn",scanOldId,scanHash,"Scan move",scanPersistent,true,()->false);
+            JSONObject scanBinding=GameVault106.read(new File(scanOriginal.conf,"identidade.json"));
+            JSONObject scanRow=new JSONObject().put("system","vn").put("brand","PC").put("console","Visual Novel");
+            check(scanPersistent.equals(scanOwner106(folders106(),scanRow,scanNewId,scanHash,java.util.Collections.singletonList(scanBinding))),"Full scan must preserve persistent identity after URI change");
+            String scanCloneId="saf53:vn:content://test/scan-clone",scanClonePersistent="forja-scan-clone-"+UUID.randomUUID();
+            JSONObject scanCloneBinding=new JSONObject(scanBinding.toString());
+            scanCloneBinding.put("owner",scanCloneId).put("persistentId",scanClonePersistent).put("aliases",new JSONObject().put(GameTree106.key(scanCloneId),scanCloneId));
+            check(scanPersistent.equals(scanOwner106(folders106(),scanRow,scanOldId,scanHash,java.util.Arrays.asList(scanBinding,scanCloneBinding))),"Full scan must keep same-content clones at their own locations");
+            boolean scanAmbiguous=false;
+            try{scanOwner106(folders106(),scanRow,scanNewId,scanHash,java.util.Arrays.asList(scanBinding,scanCloneBinding));}catch(java.lang.reflect.InvocationTargetException expected){scanAmbiguous=expected.getCause() instanceof java.io.IOException;}
+            check(scanAmbiguous,"Same-content persistent clones must remain ambiguous");
             rejects(()->new GameVault106(context,console,"vn",vnId,second,"Persistente","forja-outro",true,()->false),"Different persistent identity must not claim the same vault");
             String duplicateId="saf53:vn:content://test/duplicate";
             GameVault106 duplicate=new GameVault106(context,console,"vn",duplicateId,second,"Duplicate","forja-duplicate",true,()->false);
@@ -587,6 +599,18 @@ public final class Block7Instrumentation extends Instrumentation {
             String report=new String(Files.readAllBytes(new File(c.getFilesDir(),"diagnostic-"+system+".txt").toPath()),StandardCharsets.UTF_8);
             check(report.contains("fixture")&&report.contains("[oculto]")&&report.contains("[caminho]")&&!report.contains("fixture_secret")&&!report.contains("private_file"),"Diagnostic privacy: "+system);
         }
+    }
+    private static ForjaFolders folders106()throws Exception{
+        Class<?> type=Class.forName("sun.misc.Unsafe");
+        java.lang.reflect.Field field=type.getDeclaredField("theUnsafe");
+        field.setAccessible(true);
+        Object unsafe=field.get(null);
+        return (ForjaFolders)type.getMethod("allocateInstance",Class.class).invoke(unsafe,ForjaFolders.class);
+    }
+    private static String scanOwner106(ForjaFolders folders,JSONObject row,String id,String hash,java.util.List<JSONObject> bindings)throws Exception{
+        java.lang.reflect.Method method=ForjaFolders.class.getDeclaredMethod("persistentOwner106",JSONObject.class,String.class,String.class,String.class,java.util.List.class);
+        method.setAccessible(true);
+        return (String)method.invoke(folders,row,id,hash,"",bindings);
     }
     static void remove(File f){
         if(f.isDirectory()){File[] list=f.listFiles();if(list!=null)for(File child:list)remove(child);}

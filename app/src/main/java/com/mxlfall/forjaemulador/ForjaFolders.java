@@ -1679,8 +1679,8 @@ public final class ForjaFolders {
         String system=row.optString("system",row.optString("id",""));
         if(!Arrays.asList("vn","rpgm").contains(system)||!requested.isEmpty()&&!persistent117(requested,system))return "";
         if(bindings==null)bindings=readPersistentBindings106(row);
-        String found="";
-        int matches=0;
+        String found="",contentFound="";
+        int matches=0,contentMatches=0;
         for(JSONObject binding:bindings){
             String owner=binding.optString("owner",id);
             if(!owner.startsWith("saf53:"+system+":content://")||owner.length()>8192)continue;
@@ -1694,11 +1694,20 @@ public final class ForjaFolders {
             }
             boolean sameRequested=!requested.isEmpty()&&requested.equals(persistent);
             if(!requested.isEmpty()&&hasPersistent&&!sameRequested&&(sameContent||sameLocation))throw new IOException("Identidade ambígua");
-            boolean confirmed=requested.isEmpty()?sameLocation:sameRequested||!hasPersistent&&sameLocation;
+            if(requested.isEmpty()){
+                if(sameLocation){matches++;found=persistent;}
+                else if(hasPersistent&&sameContent){contentMatches++;contentFound=persistent;}
+                continue;
+            }
+            boolean confirmed=sameRequested||!hasPersistent&&sameLocation;
             if(!confirmed)continue;
             matches++;
             if(matches>1)throw new IOException("Identidade ambígua");
-            found=requested.isEmpty()?persistent:requested;
+            found=requested;
+        }
+        if(requested.isEmpty()){
+            if(matches>1||matches==0&&contentMatches>1)throw new IOException("Identidade ambígua");
+            if(matches==0)found=contentFound;
         }
         return found;
     }
