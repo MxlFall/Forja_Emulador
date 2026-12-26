@@ -84,6 +84,13 @@ public final class Block7Instrumentation extends Instrumentation {
             JSONObject scanBinding=GameVault106.read(new File(scanOriginal.conf,"identidade.json"));
             JSONObject scanRow=new JSONObject().put("system","vn").put("brand","PC").put("console","Visual Novel");
             check(scanPersistent.equals(scanOwner106(folders106(),scanRow,scanNewId,scanHash,java.util.Collections.singletonList(scanBinding))),"Full scan must preserve persistent identity after URI change");
+            String scanCloneId="saf53:vn:content://test/scan-clone",scanClonePersistent="forja-scan-clone-"+UUID.randomUUID();
+            JSONObject scanCloneBinding=new JSONObject(scanBinding.toString());
+            scanCloneBinding.put("owner",scanCloneId).put("persistentId",scanClonePersistent).put("aliases",new JSONObject().put(GameTree106.key(scanCloneId),scanCloneId));
+            check(scanPersistent.equals(scanOwner106(folders106(),scanRow,scanOldId,scanHash,java.util.Arrays.asList(scanBinding,scanCloneBinding))),"Full scan must keep same-content clones at their own locations");
+            boolean scanAmbiguous=false;
+            try{scanOwner106(folders106(),scanRow,scanNewId,scanHash,java.util.Arrays.asList(scanBinding,scanCloneBinding));}catch(java.lang.reflect.InvocationTargetException expected){scanAmbiguous=expected.getCause() instanceof java.io.IOException;}
+            check(scanAmbiguous,"Same-content persistent clones must remain ambiguous");
             rejects(()->new GameVault106(context,console,"vn",vnId,second,"Persistente","forja-outro",true,()->false),"Different persistent identity must not claim the same vault");
             String duplicateId="saf53:vn:content://test/duplicate";
             GameVault106 duplicate=new GameVault106(context,console,"vn",duplicateId,second,"Duplicate","forja-duplicate",true,()->false);
