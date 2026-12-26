@@ -56,6 +56,11 @@ final class GameVault106 {
         return console.getParentFile(); // isolated test vaults
     }
     GameVault106(Context c,File console,File libraryRoot,String system,String gameId,String hash,String displayName,String persistentId,boolean allowIdentityChange,BooleanSupplier cancel)throws Exception{
+        this(c,console,libraryRoot,system,gameId,hash,displayName,persistentId,allowIdentityChange,false,cancel);
+    }
+    // When a previously bound folder disappears or changes identity, only
+    // rebind to a verified existing vault; never silently start empty data.
+    GameVault106(Context c,File console,File libraryRoot,String system,String gameId,String hash,String displayName,String persistentId,boolean allowIdentityChange,boolean existingOnly,BooleanSupplier cancel)throws Exception{
         ctx=c;sys=system;id=gameId;sha=hash;currentSha=hash;stop=cancel;
         this.displayName=safeDirName(displayName);
         boolean explicit=persistentId!=null&&!persistentId.isEmpty();
@@ -94,6 +99,7 @@ final class GameVault106 {
             if(explicit&&sameSystem&&b.has("persistentId")&&!boundPersistent.equals(this.persistentId)&&(sameContent||sameLocation))throw new IOException("Identidade ambígua");
             if(explicit&&sameSystem&&!b.has("persistentId")&&sameContent&&!sameLocation)throw new IOException("Identidade ambígua");
             if(sameSystem&&(sameContent||change&&samePersistent||legacyVault&&explicit)){
+                if(!identityHash106(boundSha))throw new IOException("Hash da identidade existente ausente ou inválido");
                 if(match!=null&&!match.equals(f))throw new IOException("Identidade ambígua");
                 match=f;sha=boundSha;
                 if(!explicit)this.persistentId=boundPersistent;
@@ -101,6 +107,7 @@ final class GameVault106 {
             else if(explicit&&samePersistent&&!sameContent&&!change)throw new IOException("Conflito de versões");
             else if(f.equals(preferred))preferred=child(data,"Jogo-"+key(sys+"\n"+id+"\n"+requestedSha));
         }
+        if(existingOnly&&match==null)throw new IOException("Pasta de dados vinculada não localizada. Confira a .Forja.");
         File target=preferred;
         if(match==null&&!this.displayName.isEmpty()){
             File named=child(data,this.displayName);
@@ -126,8 +133,9 @@ final class GameVault106 {
         if(explicit&&b.has("persistentId")&&!boundPersistent.equals(this.persistentId)&&!sha.equals(b.optString("sha256")))throw new IOException("Conflito de versões");
         JSONObject aliases=b.optJSONObject("aliases");
         if(aliases==null)aliases=new JSONObject();
-        boolean changed=b.length()==0;
+        boolean changed=b.length()==0||!b.has("owner");
         if(!aliases.has(key(id))){aliases.put(key(id),id);changed=true;}
+        else if(!id.equals(aliases.optString(key(id))))throw new IOException("Alias de identidade inválido");
         if(explicit&&!this.persistentId.equals(boundPersistent))changed=true;
         if(changed){
             if(explicit||b.has("persistentId"))b.put("persistentId",this.persistentId);
@@ -155,7 +163,32 @@ final class GameVault106 {
         }
         roots.put("profiles",new File(files,"control-profiles"));
         centralProfiles=new CentralProfiles122(libraryRoot,roots.get("profiles"),stop);
-
+        verifyBinding125();
+    }
+    /** A cached path is not proof of ownership. Re-read the small identity
+     * record before access/publication, including during a live checkpoint. */
+    void verifyBinding125()throws IOException{
+        check(stop);
+        try{
+            if(!home.isDirectory()||!conf.isDirectory()||!LocalGameDiscovery121.safe(home)||!LocalGameDiscovery121.safe(conf)||
+                Files.isSymbolicLink(home.toPath())||Files.isSymbolicLink(conf.toPath()))throw new IOException("Pasta de dados mudou");
+            File binding=child(conf,"identidade.json");
+            if(!binding.isFile())throw new IOException("Identidade do jogo ausente");
+            JSONObject b=read(binding),linked=b.optJSONObject("aliases");
+            if(!sys.equals(b.optString("system"))||!sha.equals(b.optString("sha256"))||!owner.equals(b.optString("owner"))||
+                !persistentId.equals(b.optString("persistentId",owner))||linked==null||!id.equals(linked.optString(key(id))))
+                throw new IOException("Identidade da pasta de dados mudou");
+            // Aliases may have been added by a confirmed move or removed in
+            // another installation. Do not keep obsolete authorizations.
+            Set<String> verified=new HashSet<>();
+            for(Iterator<String> it=linked.keys();it.hasNext();){
+                String name=it.next(),value=linked.optString(name,"");
+                if(value.length()<=8192&&value.startsWith("saf53:"+sys+":content://")&&name.equals(key(value)))verified.add(value);
+            }
+            aliases.clear();aliases.addAll(verified);
+        }catch(InterruptedIOException cancelled){throw cancelled;}
+        catch(IOException invalid){throw invalid;}
+        catch(Exception invalid){throw new IOException("Identidade da pasta de dados ilegível",invalid);}
     }
     static boolean validPersistent(String value,String system){
         return value!=null&&value.length()>=8&&
@@ -220,6 +253,7 @@ final class GameVault106 {
      * Names, sizes and high-resolution attributes detect writes; verification
      * of the actual bytes is still performed by backup before publishing. */
     String snapshot109(Set<File> directories)throws Exception{
+        verifyBinding125();
         StringBuilder key=new StringBuilder();
         for(Map.Entry<String,File> root:roots.entrySet()){
             File base=root.getValue();
@@ -284,6 +318,7 @@ final class GameVault106 {
     }
     private RestoreConflict109 restoreConflict108(String scope,String path,String reason,boolean register)throws Exception{
         if(register){
+            verifyBinding125();
             JSONObject journal=restoreConflictJournal108();JSONArray rows=journal.getJSONArray("conflicts");
             boolean present=false;
             for(int i=0;i<rows.length();i++){
@@ -617,6 +652,7 @@ final class GameVault106 {
                 if(!hash.equals(sha(dst,stop)))throw new IOException("Cópia mudou durante a restauração");
             }
             check(stop);
+            verifyBinding125();
             if(occupied108(scope,target))throw new IOException("Destino privado mudou durante a restauração");
             if(stage.list()!=null&&stage.list().length>0){
                 if(scope.equals("profiles")){
@@ -705,7 +741,7 @@ final class GameVault106 {
                 if(!dst.getParentFile().isDirectory()&&!dst.getParentFile().mkdirs())throw new IOException("Pasta de migração indisponível");
                 copyFile(src,dst,stop,null,0,0);found=true;
             }
-            if(found){check(stop);publish(stage,to,false);}
+            if(found){verifyBinding125();publish(stage,to,false);}
             return found;
         }finally{if(stage.exists())ZipExtraction.remove(stage);}
     }
@@ -741,6 +777,7 @@ final class GameVault106 {
         }
     }
     private void markDirect110()throws Exception{
+        verifyBinding125();
         File marker=directMarker110();
         if(!marker.exists())write(marker,new JSONObject().put("sha256",sha));
     }
@@ -762,6 +799,7 @@ final class GameVault106 {
     // independently on the next launch, without replacing its backup meanwhile.
     Exception restoreForLaunch113()throws Exception{return restore113(true,true);}
     private Exception restore113(boolean launching,boolean normalUse)throws Exception{
+        verifyBinding125();
         seedDirect110();
         Set<String> live=normalUse?liveDirect123():Collections.emptySet();
         JSONObject doc;
@@ -813,6 +851,7 @@ final class GameVault106 {
         // Refuse that while a secondary restore remains unresolved.
         if(deferred!=null&&!launching)throw deferred;
         Exception profileWarning=restoreProfiles122(doc,launching);
+        verifyBinding125();
         return deferred==null?profileWarning:deferred;
     }
     /** Report the contents of the protected external copy separately from
@@ -842,6 +881,7 @@ final class GameVault106 {
     /** On a library refresh, check the current manifest and referenced file
      * locations, but do not reread every potentially large backup blob. */
     JSONObject indexSummary109()throws Exception{
+        verifyBinding125();
         if(!index.exists()){
             if(child(conf,"anterior.json").exists()||child(conf,"recuperacao.json").exists())
                 throw new IOException("Índice atual ausente; existe geração anterior");
@@ -866,6 +906,7 @@ final class GameVault106 {
     // older installations. Publish a readable control copy only after commit.
     private void mirrorControls112(JSONObject controls)throws Exception{
         if(controls.length()==0)return;
+        verifyBinding125();
         File target=child(directory(home,"Controles"),"forja-controles.json");
         JSONObject previous=read(target);
         if(target.exists()&&(!sha.equals(previous.optString("sha256"))||!sys.equals(previous.optString("system"))))return;
@@ -875,6 +916,7 @@ final class GameVault106 {
     JSONObject backup()throws Exception{return backup109(null);}
     JSONObject backup109(String snapshot)throws Exception{return backup109(snapshot,()->true);}
     JSONObject backup109(String snapshot,BooleanSupplier stable)throws Exception{
+        verifyBinding125();
         // Keep game backup publication independent of a global profile conflict.
         Exception profileFailure=null;
         try{centralProfiles.sync(null,home);}catch(InterruptedIOException cancelled){throw cancelled;}
@@ -910,6 +952,7 @@ final class GameVault106 {
                     try{
                         copyFile(src,stage,stop,null,0,0);
                         if(!hash.equals(sha(stage,stop)))throw new IOException("Dados em uso");
+                        verifyBinding125();
                         publish(stage,dst,false);newBlobs.add(dst);
                     }finally{stage.delete();}
                 }else if(!hash.equals(sha(dst,stop)))throw new IOException("Cópia externa danificada");
@@ -924,11 +967,15 @@ final class GameVault106 {
             String scope=item.getString("scope");
             if(!populated.contains(generation108(scope,item.getString("path")))&&roots.containsKey(scope))list.put(item);
         }
+        verifyBinding125();
         if(!live.equals(liveDirect123())||snapshot!=null&&(!snapshot.equals(snapshot109(null))||!stable.getAsBoolean())){
-            // These blobs were created by this unpublished attempt alone.
+            // Never delete through a path whose binding changed during this
+            // attempt. Leave any unreferenced blobs for later inspection.
+            verifyBinding125();
             for(File blob:newBlobs)blob.delete();
             throw new IOException("Dados mudaram durante a cópia");
         }
+        verifyBinding125();
         if(list.length()==0&&controls.length()==0&&previous.length()==0)return summary109(new JSONObject(),"empty");
         JSONObject next=new JSONObject().put("sha256",sha).put("files",list).put("controls",controls);
         // If a nonempty scope lost individual files, retain one protected
@@ -954,11 +1001,13 @@ final class GameVault106 {
         try{current=read(index);}catch(Exception invalid){safeCleanup=false;}
         try{old=read(prior);}catch(Exception invalid){safeCleanup=false;}
         if(!previous.toString().equals(current.toString()))safeCleanup=false;
+        verifyBinding125();
         if(safeCleanup&&previous.toString().equals(next.toString())){
             mirrorControls112(controls);
             return summary109(next,"verified");
         }
         if(previous.length()>0)write(prior,previous);
+        verifyBinding125();
         write(index,next);
         mirrorControls112(controls);
         // Only retire blobs owned by our now obsolete generation, after both
@@ -982,6 +1031,7 @@ final class GameVault106 {
                 String scope=entry.getString("scope"),path=entry.getString("path");
                 if(scope.equals("profiles")||!roots.containsKey(scope)||!allowed(scope,path))continue;
                 File file=child(directory(home,bucket(scope,path)),digest+".data");
+                verifyBinding125();
                 if(file.isFile()&&sha(file,stop).equals(digest))file.delete();
             }
         }

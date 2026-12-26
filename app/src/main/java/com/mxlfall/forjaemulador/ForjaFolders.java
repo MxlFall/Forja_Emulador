@@ -215,12 +215,20 @@ public final class ForjaFolders {
         boolean change=data.optBoolean("identityChange106",false)&&persistentConfirmed106(data);
         if(!change&&!known.isEmpty()&&!known.equals(hash))throw new IOException("A pasta mudou. Localize a versão correta.");
         GameVault106 v=linked106.get(id);
+        boolean sameConsole=v!=null&&v.home.getParentFile().getParentFile().equals(console);
+        boolean bindingChanged=false;
+        if(sameConsole)try{v.verifyBinding125();}
+        catch(java.io.InterruptedIOException cancelled){throw cancelled;}
+        catch(IOException changedBinding){bindingChanged=true;}
         boolean mismatch=!persistent.isEmpty()&&v!=null&&!v.persistentId.equals(persistent);
-        if(v==null||mismatch||!v.currentSha.equals(hash)&&!change||!v.home.getParentFile().getParentFile().equals(console)||!v.index.getParentFile().isDirectory()){
+        if(v==null||bindingChanged||mismatch||!v.currentSha.equals(hash)&&!change||!sameConsole){
             if(linked106.size()>=2000)linked106.clear();
-            v=new GameVault106(activity,console,libraryRoot,sys,id,hash,displayName,persistent,change,()->closed);
+            // A moved or replaced cached folder may be recovered by exact
+            // identity elsewhere in the console, never by creating a new one.
+            v=new GameVault106(activity,console,libraryRoot,sys,id,hash,displayName,persistent,change,bindingChanged,()->closed);
             linked106.put(id,v);
         }
+        v.verifyBinding125();
         v.currentSha=hash;
         data.put("owner106",v.owner).put("vaultSha106",v.sha).put("persistentId106",v.persistentId);
         return v;
@@ -265,6 +273,7 @@ public final class ForjaFolders {
             if(!LocalGameDiscovery121.within(root,v.home))throw new IOException("Pasta mudou");
             stage="Não foi possível restaurar os saves deste jogo. Os originais foram mantidos.";
             Exception deferred=v.restoreForLaunch113();
+            v.verifyBinding125();
             stage="Não foi possível registrar a identidade deste jogo.";
             if(!activity.getPreferences(0).edit().putString("game."+key(v.id),data.optString("sha106",v.currentSha)).commit())
                 throw new IOException("Identidade do jogo não persistida");
@@ -387,6 +396,7 @@ public final class ForjaFolders {
         return info;
     }
     private JSONObject readVaultCovers109(GameVault106 v)throws Exception{
+        v.verifyBinding125();
         JSONObject covers=new JSONObject();
         for(String ratio:new String[]{"capa","1x1","3x4","4x3"}){
             File[] candidates=v.covers.listFiles((dir,name)->name.matches("(?i)"+("capa".equals(ratio)?"":"(?:capa_)?")+ratio+"\\.(png|jpe?g|webp)"));
@@ -401,6 +411,7 @@ public final class ForjaFolders {
         File auto=child(v.covers,"forja-original.webp");
         String image=LocalGameCover.thumbnail(auto);
         if(!image.isEmpty())covers.put("original",image);
+        v.verifyBinding125();
         return covers;
     }
     // Cache only a bounded preview, separately from all editable aspect ratios.
@@ -429,6 +440,7 @@ public final class ForjaFolders {
                 JSONObject data=new JSONObject(json);
                 GameVault106 v=vault106(data);
                 LibraryData109.Result found=LibraryData109.inspect(v.home,v.sys,v.sha,()->closed||!request.equals(libraryDataRequest109));
+                v.verifyBinding125();
                 result.put("candidates",found.candidates).put("foreign",found.foreign)
                     .put("invalid",found.invalid).put("coverFiles",found.covers).put("partial",found.partial);
                 try{result.put("backup",backupLocation109(v,v.indexSummary109()));}
@@ -449,12 +461,6 @@ public final class ForjaFolders {
         activity.runOnUiThread(()->{
             if(!pcImportStopped109())new android.app.AlertDialog.Builder(activity).setTitle("Importar saves").setMessage(msg).setPositiveButton("Fechar",null).show();
         });
-    }
-    private File pcImportDirectory109(File target)throws IOException{
-        File root=activity.getFilesDir().getCanonicalFile();
-        if(!target.getAbsoluteFile().equals(target.getCanonicalFile())||!LocalGameDiscovery121.within(root,target))throw new IOException("Destino inválido.");
-        if(!target.isDirectory()&&!target.mkdirs())throw new IOException("Não foi possível preparar a pasta.");
-        return target;
     }
     @JavascriptInterface public boolean pcSaveImportBusy109(){return pcSaveBusy109.get();}
     @JavascriptInterface public void importPcSaves109(String json){if(rootFreeze109)return;
@@ -481,6 +487,7 @@ public final class ForjaFolders {
                     if(!PcSaveImport109.classic(engine)&&!PcSaveImport109.modern(engine))throw new IOException("Importação ainda indisponível para este motor.");
                     dest=VnLaunchSource.within(v.roots.get("pc"),PcSaveImport109.modern(engine)?"Slots/"+engine:"Saves");
                 }
+                dest=PcSaveImport109.destination125(v.roots.get("pc"),v.sys,engine,dest,false);
                 List<File> files=PcSaveImport109.list(v.home,engine,this::pcImportStopped109);
                 if(files.isEmpty()){pcImportMessage109("Coloque os saves do mesmo jogo em Saves ou Slots de:\n"+v.home.getAbsolutePath()+"\n\nNenhum arquivo candidato encontrado.");return;}
                 PcImport109 plan=new PcImport109(v,engine,dest,files,data);
@@ -523,7 +530,8 @@ public final class ForjaFolders {
                 PcSaveImport109.check(stopped);
                 verifyPcIdentity108(plan.binding,stopped);
                 restoreGameData122(plan.vault); // Recover an existing empty private scope before checking for slot collisions.
-                File dest=pcImportDirectory109(plan.dest);
+                plan.vault.verifyBinding125();
+                File dest=PcSaveImport109.destination125(plan.vault.roots.get("pc"),plan.vault.sys,plan.engine,plan.dest,true);
                 if(PcSaveImport109.occupied(dest,plan.engine,slot))throw new IOException("O slot está ocupado. Nenhum dado foi substituído.");
                 staged=child(dest,".forja-import-"+UUID.randomUUID()+".partial");
                 if(dest.getUsableSpace()<original.length()+16L*1024*1024)throw new IOException("Espaço insuficiente para importar.");
@@ -562,6 +570,8 @@ public final class ForjaFolders {
                     output=converted;
                 }
                 PcSaveImport109.check(stopped);
+                plan.vault.verifyBinding125();
+                PcSaveImport109.destination125(plan.vault.roots.get("pc"),plan.vault.sys,plan.engine,dest,false);
                 if(PcSaveImport109.occupied(dest,plan.engine,slot))throw new IOException("O slot ficou ocupado. Arquivo original preservado.");
                 GameTree106.publish(output,child(dest,PcSaveImport109.targetName(plan.engine,slot)),false);
                 published=true;
@@ -2964,6 +2974,7 @@ public final class ForjaFolders {
                 JSONObject data=new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
                 String sourceId=data.optString("gameId");
                 GameVault106 linked=linked106.get(id);
+                if(linked!=null)linked.verifyBinding125();
                 if(!sourceId.equals(id)&&((linked!=null&&linked.alias(sourceId))||previousRootIdentity109(id,sourceId))){
                     JSONObject c=data.getJSONObject("configuration");
                     if(!sourceId.equals(c.getString("gameId")))throw new IOException();

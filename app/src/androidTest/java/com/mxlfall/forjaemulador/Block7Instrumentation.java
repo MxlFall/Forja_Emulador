@@ -229,6 +229,90 @@ public final class Block7Instrumentation extends Instrumentation {
         }
         return new JSONObject();
     }
+    private static void cachedBinding125(Context context)throws Exception{
+        File area=Files.createTempDirectory(context.getCacheDir().toPath(),"cached-binding").toFile().getCanonicalFile();
+        File root=GameTree106.directory(area,".Forja"),privateFiles=GameTree106.directory(area,"private");
+        String prefix="forja-binding-fixture-"+UUID.randomUUID()+"-";
+        Set<String> touched=new HashSet<>();
+        Context sandbox=new android.content.ContextWrapper(context){
+            @Override public File getFilesDir(){return privateFiles;}
+            @Override public android.content.SharedPreferences getSharedPreferences(String name,int mode){
+                String isolated=prefix+name;touched.add(isolated);return context.getSharedPreferences(isolated,mode);
+            }
+        };
+        try{
+            for(String sys:new String[]{"gba","vn","rpgm"}){
+                File console=GameTree106.directory(root,sys);
+                String id="saf53:"+sys+":content://fixture/cache/"+sys,hash=GameTree106.key(id);
+                String persistent=sys.equals("gba")?null:"forja-fixture-"+sys;
+                byte[] saved={1,3,9},fresh={4,2,7};
+                GameVault106 old=new GameVault106(sandbox,console,root,sys,id,hash,"Cached",persistent,false,()->false);
+                old.restore();
+                String scope=sys.equals("gba")?"cart":"pc";
+                String rel=sys.equals("gba")?"cart.sram":sys.equals("vn")?"RenPy8/Saves/a.save":"Saves/Save01.rvdata2";
+                File save=new File(old.roots.get(scope),rel);
+                check(save.getParentFile().mkdirs()||save.getParentFile().isDirectory(),"Create cached save fixture");
+                GameTree106.atomic(save,saved);old.backup();
+                old.verifyBinding125();
+                File relocated=new File(old.home.getParentFile(),"Relocated");
+                check(old.home.renameTo(relocated),"Move verified vault");
+                rejects(()->old.verifyBinding125(),"Stale binding rejected after relocation "+sys);
+                rejects(()->old.backup(),"Stale checkpoint cannot recreate moved vault "+sys);
+                check(!old.home.exists(),"Old data folder not recreated "+sys);
+                GameVault106 recovered=new GameVault106(sandbox,console,root,sys,id,hash,"Cached",persistent,false,true,()->false);
+                check(relocated.equals(recovered.home),"Reopen exact existing binding "+sys);
+                File active=new File(recovered.roots.get(scope),rel);
+                check(Arrays.equals(saved,Files.readAllBytes(active.toPath())),"Relocated save remains intact "+sys);
+                File identity=new File(recovered.conf,"identidade.json");
+                byte[] original=Files.readAllBytes(identity.toPath()),manifest=Files.readAllBytes(recovered.index.toPath());
+                JSONObject foreign=GameVault106.read(identity).put("sha256",GameTree106.key("foreign-"+sys))
+                    .put("owner","saf53:"+sys+":content://fixture/other").put("persistentId","forja-other-"+sys)
+                    .put("aliases",new JSONObject());
+                GameVault106.write(identity,foreign);
+                rejects(()->recovered.verifyBinding125(),"Foreign binding rejected "+sys);
+                rejects(()->recovered.restoreForLaunch113(),"Foreign binding cannot restore saves "+sys);
+                rejects(()->recovered.snapshot109(null),"Foreign binding cannot make snapshot "+sys);
+                rejects(()->recovered.indexSummary109(),"Foreign binding cannot report another game's data "+sys);
+                rejects(()->recovered.backup(),"Foreign binding cannot publish backup "+sys);
+                rejects(()->new GameVault106(sandbox,console,root,sys,id,hash,"Cached",persistent,false,true,()->false),
+                    "Reopen must not create an empty vault "+sys);
+                check(Arrays.equals(saved,Files.readAllBytes(active.toPath())),"Wrong identity cannot alter active save "+sys);
+                check(Arrays.equals(manifest,Files.readAllBytes(recovered.index.toPath())),"Wrong identity cannot rotate manifest "+sys);
+                check(!old.home.exists(),"Wrong identity did not create duplicate folder "+sys);
+                GameTree106.atomic(identity,original);
+                recovered.verifyBinding125();
+                if(!sys.equals("gba")){
+                    String engine=sys.equals("vn")?"RenPy8":"VX Ace";
+                    File dest=new File(recovered.roots.get("pc"),sys.equals("vn")?"RenPy8/Slots":"Saves");
+                    check(PcSaveImport109.destination125(recovered.roots.get("pc"),sys,engine,dest,true).isDirectory(),
+                        "Import destination uses verified external vault "+sys);
+                    JSONObject missingHash=GameVault106.read(identity);missingHash.remove("sha256");
+                    GameVault106.write(identity,missingHash);
+                    rejects(()->new GameVault106(sandbox,console,root,sys,id,hash,"Cached",persistent,true,true,()->false),
+                        "Missing identity hash cannot bind an existing vault "+sys);
+                    GameTree106.atomic(identity,original);
+                }
+
+                // The binding may change after data has been read, just before
+                // the checkpoint is published. Preserve the original index.
+                GameTree106.atomic(active,fresh);
+                String stamp=recovered.snapshot109(null);
+                rejects(()->recovered.backup109(stamp,()->{
+                    try{GameVault106.write(identity,foreign);return true;}
+                    catch(Exception failure){throw new IllegalStateException(failure);}
+                }),"Binding changed during checkpoint must reject publication "+sys);
+                check(Arrays.equals(manifest,Files.readAllBytes(recovered.index.toPath())),"Interrupted publication left old index "+sys);
+                check(Arrays.equals(fresh,Files.readAllBytes(active.toPath())),"Interrupted publication preserved active save "+sys);
+                GameTree106.atomic(identity,original);
+                recovered.backup();
+                check(profileDigest122(fresh).equals(indexedFile123(recovered,scope,rel).getString("hash")),"Recovered identity can back up newest save "+sys);
+            }
+        }finally{
+            for(String name:touched)context.deleteSharedPreferences(name);
+            ZipExtraction.remove(area);
+        }
+    }
+
     private static void primaryRestore124(Context context)throws Exception{
         File area=Files.createTempDirectory(context.getCacheDir().toPath(),"primary-restore").toFile().getCanonicalFile();
         File root=GameTree106.directory(area,".Forja"),privateFiles=GameTree106.directory(area,"private");
@@ -818,6 +902,7 @@ public final class Block7Instrumentation extends Instrumentation {
             centralProfiles122(context);
             liveData123(context);
             primaryRestore124(context);
+            cachedBinding125(context);
             new com.mxlfall.forja.RetroAndroid(this).run();
             result.putString("forja_block7","PASS");
             result.putString("coverage","Launch cancellation, orientation, presplash, runtime isolation, button bitmaps, RPG metadata, local cover preview, library inventory in five platforms; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");

@@ -23,6 +23,28 @@ final class PcSaveImport109 {
     static boolean plain(File f)throws IOException{
         return f.isAbsolute()&&f.equals(f.getCanonicalFile())&&!Files.isSymbolicLink(f.toPath());
     }
+    /** Direct-save destinations are engine-specific and belong to the
+     * verified game's own external data root, not the obsolete private root. */
+    static File destination125(File gameData,String system,String engine,File planned,boolean create)throws IOException{
+        if(gameData==null||!plain(gameData)||gameData.exists()&&!gameData.isDirectory())throw new IOException("Pasta de dados inválida.");
+        String relative;
+        if("vn".equals(system)&&vn(engine))relative=engine+"/Slots";
+        else if("rpgm".equals(system)&&classic(engine))relative="Saves";
+        else if("rpgm".equals(system)&&modern(engine))relative="Slots/"+engine;
+        else throw new IOException("Motor incompatível.");
+        File expected=gameData;
+        for(String part:relative.split("/")){
+            expected=new File(expected,part);
+            if(!plain(expected)||expected.exists()&&!expected.isDirectory())throw new IOException("Destino de save inválido.");
+        }
+        if(!expected.equals(planned))throw new IOException("Destino não pertence ao motor deste jogo.");
+        if(create){
+            Files.createDirectories(expected.toPath());
+            if(!plain(expected)||!Files.isDirectory(expected.toPath(),LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("Não foi possível preparar a pasta.");
+        }
+        return expected;
+    }
     static boolean candidate(File f,String engine)throws IOException{
         String n=f.getName().toLowerCase(Locale.ROOT);
         if(n.startsWith(".")||n.endsWith(".data")||n.endsWith(".partial")||n.endsWith(".current")||n.endsWith(".pending")||

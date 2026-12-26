@@ -75,7 +75,29 @@ public final class PcSaveImport109Test {
             check(PcSaveImport109.occupied(root.toFile(),"RenPy8",3),"staged VN collision");
             check("666f726a612d36.save".equals(PcSaveImport109.targetName("MZ",6)),"modern private slot key");
             rejects(()->PcSaveImport109.targetName("MV",7));
-            System.out.println("PC save adapters: RenPy7/8, XP/VX/Ace, MV LZ-string, MZ zlib, Unicode, truncation, slot conflicts and cancellation OK");
+            // The real direct-save import caller must accept precisely the
+            // external per-game engine directory, not a generic private root.
+            File external=Files.createDirectories(root.resolve(".Forja/PC/- Dados dos Jogos/Teste/Saves")).toFile().getCanonicalFile();
+            File vnHome=new File(external,"RenPy"),rpgHome=new File(external,"RPG Maker");
+            for(String engine:new String[]{"RenPy7","RenPy8","XP","VX","VX Ace","MV","MZ"}){
+                boolean vn=PcSaveImport109.vn(engine);
+                File home=vn?vnHome:rpgHome;
+                String system=vn?"vn":"rpgm";
+                String relative=vn?engine+"/Slots":PcSaveImport109.classic(engine)?"Saves":"Slots/"+engine;
+                File target=new File(home,relative);
+                check(target.equals(PcSaveImport109.destination125(home,system,engine,target,false)),"Expected external destination "+engine);
+                check(target.equals(PcSaveImport109.destination125(home,system,engine,target,true))&&target.isDirectory(),"Create correct external directory "+engine);
+                rejects(()->PcSaveImport109.destination125(home,system,engine,new File(root.toFile(),"private/"+relative),true));
+                rejects(()->PcSaveImport109.destination125(home,system,engine,new File(home,"../Outro/"+relative),true));
+                rejects(()->PcSaveImport109.destination125(home,vn?"rpgm":"vn",engine,target,true));
+            }
+            File symbolic=new File(vnHome,"RenPy7/Slots");
+            Files.delete(symbolic.toPath());
+            Files.createSymbolicLink(symbolic.toPath(),root);
+            rejects(()->PcSaveImport109.destination125(vnHome,"vn","RenPy7",symbolic,true));
+            Files.delete(symbolic.toPath());
+            check(!Files.exists(root.resolve("private"))&&!Files.exists(root.resolve(".Forja/PC/- Dados dos Jogos/Teste/Saves/Outro")),"Refused paths not created");
+            System.out.println("PC save adapters: RenPy7/8, XP/VX/Ace, MV LZ-string, MZ zlib, Unicode, truncation, slot conflicts, direct destinations and cancellation OK");
         }finally{
             try(java.util.stream.Stream<Path> walk=Files.walk(root)){for(Path p:walk.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}
         }
