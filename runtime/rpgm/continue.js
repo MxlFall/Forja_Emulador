@@ -48,8 +48,9 @@
     window.ForjaContinueReady130 = function () { return checked; };
     window.ForjaContinue106 = function (restart) {
         if (restart) {
-            abandoned = true;
+            // Keep periodic checkpointing alive if preparation of restart fails.
             try { store.remove(key); } catch (e) { warn(); return false; }
+            abandoned = true;
         } else tick(true);
         return true;
     };

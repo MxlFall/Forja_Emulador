@@ -263,6 +263,30 @@ def modern_menu(src):
         });
     }
     private void requestSlots(String action,int id,String revision,String name){''')
+    # The WebView can complete a slot request after Activity teardown or after
+    # another launcher closes the slot drawer. Never apply that result to a new page.
+    src=replace(src,'    private void requestSlots(String action,int id,String revision,String name){','''    private long slotRequest131;
+    private boolean activeSlotRequest131(long request,WebView origin){
+        return slotsBusy&&request==slotRequest131&&origin==web&&web!=null&&!closing&&!isFinishing()&&!isDestroyed();
+    }
+    private void requestSlots(String action,int id,String revision,String name){''')
+    src=replace(src,'        if(web==null||slotsBusy)return;\n        releaseKeys();slotsBusy=true;','''        if(web==null||slotsBusy||closing||isFinishing()||isDestroyed())return;
+        final long request=++slotRequest131;final WebView origin=web;
+        releaseKeys();slotsBusy=true;''')
+    src=replace(src,'        web.evaluateJavascript(expression,value->{\n            if(!"true".equals(value))','        origin.evaluateJavascript(expression,value->{\n            if(!activeSlotRequest131(request,origin))return;\n            if(!"true".equals(value))')
+    src=replace(src,'            pollSlots(action,0);','            pollSlots(action,0,request,origin);')
+    src=replace(src,'    private void pollSlots(String action,int attempts){\n        if(web==null||closing){slotsBusy=false;return;}','''    private void pollSlots(String action,int attempts,long request,WebView origin){
+        if(!activeSlotRequest131(request,origin))return;
+        if(activityPaused){overlay.postDelayed(()->pollSlots(action,attempts,request,origin),200);return;}''')
+    src=replace(src,'        web.evaluateJavascript("window.ForjaNativeSlots?window.ForjaNativeSlots.poll():null",value->{\n            if(value==null||"null".equals(value)){overlay.postDelayed(()->pollSlots(action,attempts+1),200);return;}','''        origin.evaluateJavascript("window.ForjaNativeSlots?window.ForjaNativeSlots.poll():null",value->{
+            if(!activeSlotRequest131(request,origin))return;
+            if(value==null||"null".equals(value)){overlay.postDelayed(()->pollSlots(action,attempts+1,request,origin),200);return;}''')
+    src=replace(src,'                if(action.equals("load")){closeDrawer();return;}\n                if(slotsOpen)renderNativeSlots();','''                if(action.equals("load")){if(slotsOpen&&"slots".equals(drawerPage))closeDrawer();return;}
+                if(slotsOpen&&"slots".equals(drawerPage)&&drawerContainer.getVisibility()==View.VISIBLE)renderNativeSlots();''')
+    src=replace(src,'        if(closing)return;\n        quickLoadPending=false;\n        if(drawerContainer.getVisibility()!=View.VISIBLE)', '        if(closing||isFinishing()||isDestroyed())return;\n        quickLoadPending=false;\n        if(!"slots".equals(drawerPage)||drawerContainer.getVisibility()!=View.VISIBLE)')
+    src=replace(src,'        closeDrawer();if(web==null||web.getWidth()<1||web.getHeight()<1)return;','''        closeDrawer();if(web==null||web.getWidth()<1||web.getHeight()<1){
+            Toast.makeText(this,"Tela do jogo ainda indisponível para captura.",Toast.LENGTH_SHORT).show();return;
+        }''')
     src=replace(src,'    @Override public void onBackPressed(){','    @Override public void onBackPressed(){\n        getIntent().removeExtra("forja_entry130");')
     src=replace(src,'        LinearLayout card=column();card.setGravity(Gravity.CENTER_HORIZONTAL);card.setPadding(dp(2),dp(4),dp(2),dp(4));card.setBackgroundColor(0xff292929);','')
     src=panel_section(src,'        card.addView(image,new LinearLayout.LayoutParams(-1,ForjaVisual.slotThumbHeight', '    private void confirmNativeSlot(', """
@@ -298,6 +322,27 @@ def modern_menu(src):
     src=replace(src,'drawerItem("Excluir",()->confirmNativeSlot','drawerItem("Apagar",()->confirmNativeSlot')
     return src
 
+def classic_capture131(src):
+    src=panel_section(src,'                    File dest=new File(dir,isTest?', '                    Toast.makeText(activity,isTest?', '''                    if(isTest){
+                        File dest=new File(dir,"rgss"+generation+".png");
+                        try(FileOutputStream out=new FileOutputStream(dest)){
+                            if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encode");
+                        }
+                    }else com.mxlfall.forjaemulador.GameCapture112.write(dir,activity.getIntent().getStringExtra("forja_name"),bitmap);
+''')
+    src=replace(src,'if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Capture directory");','if(dir==null||!dir.isDirectory()||!dir.canWrite())throw new IOException("Capture directory");')
+    src=replace(src,'        if(s==null||s.getWidth()<1||s.getHeight()<1)return;','''        if(s==null||s.getWidth()<1||s.getHeight()<1){
+            Toast.makeText(activity,"Tela do jogo ainda indisponível para captura.",Toast.LENGTH_SHORT).show();return;
+        }''')
+    src=replace(src,'                }catch(IOException e){android.util.Log.e("ForjaRGSS","Capture failed",e);}','''                }catch(IOException|RuntimeException e){
+                    android.util.Log.e("ForjaRGSS","Capture failed",e);
+                    if(!activity.isFinishing()&&!activity.isDestroyed())Toast.makeText(activity,"Falha ao salvar a captura. Confira a autorização e o espaço.",Toast.LENGTH_LONG).show();
+                }''')
+    src=replace(src,'        }catch(Exception e){bitmap.recycle();android.util.Log.e("ForjaRGSS","PixelCopy failed",e);}','''        }catch(Exception e){bitmap.recycle();android.util.Log.e("ForjaRGSS","PixelCopy failed",e);
+            if(!activity.isFinishing()&&!activity.isDestroyed())Toast.makeText(activity,"Não foi possível capturar a tela.",Toast.LENGTH_LONG).show();
+        }''')
+    return src
+
 def stage_classic_java(out):
     java=out/"rpgm-java/com/mxlfall/forja"
     java.mkdir(parents=True,exist_ok=True)
@@ -330,7 +375,7 @@ def stage_classic_java(out):
         }
         JSONObject config=''')
     src=replace(src,'File captures=fixture?ForjaFolders.dir(c.getFilesDir(),"forja-smoke-captures"):ForjaFolders.captureRoot(ForjaFolders.root());',
-        'File captures=null;try{captures=ForjaFolders.capture((android.app.Activity)c);}catch(IOException ignored){}')
+        'File captures=null;try{captures=fixture?ForjaFolders.dir(c.getFilesDir(),"forja-smoke-captures"):ForjaFolders.capture((android.app.Activity)c);}catch(IOException ignored){}')
     src=replace(src,'.put("captures",captures.getAbsolutePath())','.put("captures",captures==null?"":captures.getAbsolutePath())')
     src=replace(src,'.put("controlVisible",controls.visibleInitially)','.put("controlVisible",i.getBooleanExtra("forja_show_controls",false))')
     if "ForjaRpgTranslations.install" not in src:raise RuntimeError("Missing RGSS translation adapter")
@@ -357,14 +402,7 @@ def stage_classic_java(out):
     (native/"MainActivity.java").write_text(src,encoding="utf-8")
     src=(LEGACY/"runtime/rpgm/ForjaRpgSharedControls.java").read_text(encoding="utf-8")
     src=classic_menu(src)
-    src=panel_section(src,'                    File dest=new File(dir,isTest?', '                    Toast.makeText(activity,isTest?', '''                    if(isTest){
-                        File dest=new File(dir,"rgss"+generation+".png");
-                        try(FileOutputStream out=new FileOutputStream(dest)){
-                            if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encode");
-                        }
-                    }else com.mxlfall.forjaemulador.GameCapture112.write(dir,activity.getIntent().getStringExtra("forja_name"),bitmap);
-''')
-    src=replace(src,'if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Capture directory");','if(dir==null||!dir.isDirectory()||!dir.canWrite())throw new IOException("Capture directory");')
+    src=classic_capture131(src)
     src=replace(src,'        drawerPage="game";closePanel();drawer.removeAllViews();','        drawerPage="game";closePanel();drawer.removeAllViews();\n        item("Copiar diagnóstico",android.R.drawable.ic_menu_info_details,()->{closeDrawer();com.mxlfall.forjaemulador.ForjaDiagnostics116.show(activity,"rpgm");});')
     (native/"ForjaRpgSharedControls.java").write_text(src,encoding="utf-8")
 

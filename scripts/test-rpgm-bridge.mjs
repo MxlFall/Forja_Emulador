@@ -120,3 +120,20 @@ for (const version of ['MV','MZ']) {
   assert.equal(node.edges.size,2);assert.ok(node.edges.has(output));
 }
 console.log('MV/MZ output gain, fades, late playback and previously muted media passed');
+
+// Incompatible plugin routing must not break the stock engine or claim mute.
+{
+  const destination={}, plugin={}, page={};
+  const engine={_context:{destination,createGain(){return {gain:{value:1},connect(){throw Error('gate output refused')}}}},
+    _createMasterGainNode(){const edges=new Set([destination,plugin]);return this._masterGainNode={edges,connect(to){edges.add(to)},disconnect(to){if(!edges.delete(to))throw Error('missing route')}};}};
+  const document={querySelectorAll:()=>[],addEventListener(){},removeEventListener(){}};
+  vm.runInNewContext(fs.readFileSync('runtime/rpgm/forja-game-audio.js','utf8'),{window:page,document});
+  assert.equal(page.ForjaGameAudio(true),false,'no engine cannot report a successful mute');
+  page.WebAudio=engine;
+  engine._createMasterGainNode();
+  assert.equal(page.ForjaGameAudio(true),false,'failed output gate must reject the mute');
+  assert.deepEqual([...engine._masterGainNode.edges],[plugin,destination],'restore original routes without a dead gate');
+  assert.doesNotThrow(()=>engine._createMasterGainNode(),'failure of optional hook must not break master creation');
+  assert.ok(engine._masterGainNode.edges.has(destination)&&engine._masterGainNode.edges.has(plugin));
+}
+console.log('MV/MZ audio: absent engine and failed output graph do not report mute or break playback');

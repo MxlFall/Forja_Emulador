@@ -55,6 +55,9 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     assert "ForjaRpgSaves.install(" in router and "RpgClassicPerformance.apply(" in router
     assert "ForjaTranslations." in router and "ForjaRpgTranslations.install" in router
     assert "dir==null||!dir.isDirectory()" in classic_controls
+    assert 'catch(IOException|RuntimeException e)' in classic_controls
+    assert 'Falha ao salvar a captura.' in classic_controls and 'Tela do jogo ainda indisponível para captura.' in classic_controls
+    assert 'fixture?ForjaFolders.dir(c.getFilesDir(),"forja-smoke-captures")' in router
     assert "ForjaFolders.capture((android.app.Activity)c)" in router
     assert "ForjaDiagnostics116.install" in classic and "Copiar diagnóstico" in classic_controls
     assert "RpgSettings116.classic" in (out/"rpgm-java/com/mxlfall/forja/RpgClassicPerformance.java").read_text(encoding="utf-8")
@@ -83,6 +86,11 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     assert 'initialEntry130(0)' in modern and 'window.ForjaContinueReady130()' in modern
     assert 'slotsOpen=true;slotsMode="load";drawerContainer.setVisibility(View.VISIBLE)' in modern
     assert 'window.ForjaContinue106(true):false' in modern and 'getIntent().removeExtra("forja_entry130")' in modern
+    assert 'request==slotRequest131&&origin==web' in modern
+    assert modern.count('if(!activeSlotRequest131(request,origin))return;')==3
+    assert 'if(activityPaused){overlay.postDelayed(()->pollSlots(action,attempts,request,origin),200);return;}' in modern
+    assert 'if(slotsOpen&&"slots".equals(drawerPage)&&drawerContainer.getVisibility()==View.VISIBLE)renderNativeSlots();' in modern
+    assert 'Tela do jogo ainda indisponível para captura.' in modern
     launcher=(ROOT/"app/src/main/java/com/mxlfall/forjaemulador/MainActivity.java").read_text(encoding="utf-8")
     assert 'rpgSession.removeExtra("forja_entry130")' in launcher
 
