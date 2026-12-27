@@ -24,6 +24,8 @@ def panel_section(src,begin,end,value):
     return src[:i]+value+src[src.index(end,i):]
 
 def classic_slots(src):
+    src=replace(src,'initialAction=action;model=new RpgClassicSlots','initialAction="load_slots".equals(action)?"":action;if("load_slots".equals(action))mode="load";model=new RpgClassicSlots')
+    src=replace(src,'&&!"quick_load".equals(action))','&&!"quick_load".equals(action)&&!"load_slots".equals(action))')
     src=panel_section(src,'        drawer.removeAllViews();note("Cópias de saves RGSS");','                ImageView preview=',"""
         drawer.removeAllViews();
         if(drawer.getParent() instanceof ScrollView)((ScrollView)drawer.getParent()).scrollTo(0,0);
@@ -104,13 +106,28 @@ def classic_menu(src):
             this::renderGameSettings,this::renderSettings,
             ()->{closeDrawer();com.mxlfall.forja.RpgClassicPerformance.editGeneral(activity);},this::toggleSound,
             ()->{closeDrawer();ForjaPanels.translation(activity);},()->{closeDrawer();showKeyboard(false);},
-            ()->{closeDrawer();ForjaPanels.restart(activity,()->{
-                if(!activity.checkpoint106(true))return;
-                editor.returnPendingEdits107(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);
-                MainActivity.nativeRequestQuit();
-            });},this::confirmQuit);
+            this::confirmRestart130,this::confirmQuit);
 """)
-    src=replace(src,'item("Confirmar",()->MainActivity.nativeRequestQuit());','item("Confirmar",()->{activity.checkpoint106(false);activity.getWindow().getDecorView().postDelayed(MainActivity::nativeRequestQuit,400);});')
+    src=replace(src,'        refreshVisibility();editor.refreshProfiles();\n    }','''        refreshVisibility();editor.refreshProfiles();
+        String entry=activity.getIntent().getStringExtra("forja_entry130");
+        activity.getIntent().removeExtra("forja_entry130");
+        if("slots".equals(entry)||"restart".equals(entry))overlay.post(()->{
+            if(suspended||activity.isFinishing()||activity.isDestroyed())return;
+            if("slots".equals(entry)){releaseAll();openSlotPanel("load_slots");}
+            else confirmRestart130();
+        });
+    }
+    private void confirmRestart130(){
+        releaseAll();closeDrawer();ForjaPanels.restart(activity,()->{
+            if(activity.isFinishing()||activity.isDestroyed())return;
+            if(!activity.checkpoint106(true)){
+                Toast.makeText(activity,"Não foi possível preparar o reinício.",Toast.LENGTH_LONG).show();return;
+            }
+            editor.returnPendingEdits107(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);
+            MainActivity.nativeRequestQuit();
+        });
+    }''')
+    src=replace(src,'item("Confirmar",()->MainActivity.nativeRequestQuit());' ,'item("Confirmar",()->{activity.checkpoint106(false);activity.getWindow().getDecorView().postDelayed(MainActivity::nativeRequestQuit,400);});')
     return src
 
 def modern_menu(src):
@@ -210,13 +227,43 @@ def modern_menu(src):
             this::editControlLayout,this::renderGameSettingsMenu,this::renderSettingsMenu,
             ()->{closeDrawer();RpgModernPerformance.editGeneral(this);},this::toggleSound,
             ()->{closeDrawer();ForjaPanels.translation(this);},()->{closeDrawer();showKeyboard();},
-            ()->{closeDrawer();ForjaPanels.restart(this,()->{
-                web.evaluateJavascript("window.ForjaContinue106?window.ForjaContinue106(true):true",ok->{
-                    if("true".equals(ok)){returnPendingEdits107(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);finish();}
-                });
-            });},this::quit);
+            this::confirmRestart130,this::quit);
     }
 """)
+    src=replace(src,'        web.loadUrl(files.entry());','        web.loadUrl(files.entry());\n            initialEntry130(0);')
+    src=replace(src,'    private void requestSlots(String action,int id,String revision,String name){','''    private void confirmRestart130(){
+        releaseKeys();closeDrawer();ForjaPanels.restart(this,()->{
+            if(web==null||closing||isFinishing())return;
+            web.evaluateJavascript("window.ForjaContinue106?window.ForjaContinue106(true):false",ok->{
+                if(closing||isFinishing())return;
+                if("true".equals(ok)){returnPendingEdits107(com.mxlfall.forjaemulador.MainActivity.RESULT_RESTART_RPG);finish();}
+                else Toast.makeText(this,"Não foi possível preparar o reinício; a sessão continua aberta.",Toast.LENGTH_LONG).show();
+            });
+        });
+    }
+    private void initialEntry130(int attempts){
+        if(web==null||closing||isFinishing()||isDestroyed())return;
+        String entry=getIntent().getStringExtra("forja_entry130");
+        if(!"slots".equals(entry)&&!"restart".equals(entry))return;
+        if(drawerContainer.getVisibility()==View.VISIBLE){getIntent().removeExtra("forja_entry130");return;}
+        if(attempts>=240){
+            getIntent().removeExtra("forja_entry130");
+            Toast.makeText(this,"Motor ainda indisponível. Use o menu Forja quando o jogo estiver pronto.",Toast.LENGTH_LONG).show();return;
+        }
+        web.evaluateJavascript("!!(window.ForjaNativeSlots&&window.ForjaContinueReady130&&window.ForjaContinueReady130()&&window.SceneManager&&window.$dataSystem&&!SceneManager.isSceneChanging()&&((window.Scene_Title&&SceneManager._scene instanceof Scene_Title)||(window.Scene_Map&&SceneManager._scene instanceof Scene_Map)))",ready->{
+            if(web==null||closing||isFinishing()||!entry.equals(getIntent().getStringExtra("forja_entry130")))return;
+            if(!"true".equals(ready)||activityPaused||!hasWindowFocus()){
+                overlay.postDelayed(()->initialEntry130(attempts+1),250);return;
+            }
+            getIntent().removeExtra("forja_entry130");
+            if(drawerContainer.getVisibility()==View.VISIBLE)return;
+            if("restart".equals(entry)){confirmRestart130();return;}
+            slotsOpen=true;slotsMode="load";drawerContainer.setVisibility(View.VISIBLE);refreshControlVisibility();
+            requestSlots("list",0,"-","");
+        });
+    }
+    private void requestSlots(String action,int id,String revision,String name){''')
+    src=replace(src,'    @Override public void onBackPressed(){','    @Override public void onBackPressed(){\n        getIntent().removeExtra("forja_entry130");')
     src=replace(src,'        LinearLayout card=column();card.setGravity(Gravity.CENTER_HORIZONTAL);card.setPadding(dp(2),dp(4),dp(2),dp(4));card.setBackgroundColor(0xff292929);','')
     src=panel_section(src,'        card.addView(image,new LinearLayout.LayoutParams(-1,ForjaVisual.slotThumbHeight', '    private void confirmNativeSlot(', """
         long time=slot.optLong("time",0);

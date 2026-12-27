@@ -22,9 +22,9 @@ for(const engine of ['MV','MZ']){
     vm.runInNewContext(source,env);
     return env;
   }
-  const a=launch();blocked=true;a.tick();assert.equal(data.size,2);
+  const a=launch();assert.equal(a.ForjaContinueReady130(),false);blocked=true;a.tick();assert.equal(a.ForjaContinueReady130(),true);assert.equal(data.size,2);
   blocked=false;a.tick();assert.equal(data.size,3);
-  const b=launch();b.SceneManager._scene=new b.Scene_Title();b.tick();assert.equal(loaded,54);
+  const b=launch();assert.equal(b.ForjaContinueReady130(),false);b.SceneManager._scene=new b.Scene_Title();b.tick();assert.equal(b.ForjaContinueReady130(),true);assert.equal(loaded,54);
   b.ForjaContinue106(true);b.tick();assert.equal(data.size,2);
   data.set('forja-continue-v1','broken');
   const c=launch();c.tick();c.tick();assert.equal(alerts,1);

@@ -4804,7 +4804,7 @@ if(window.ForjaFolders){
       render();
     }else{render();toast(result?.message||'Não foi possível abrir o motor VN.')}
   };
-  startGame=function(){
+  function launchVn130(entry){
     const g=selected;
     if(!g||g.system!=='vn'||g.demo)return beforeVnStart102();
     if(vnPending102)return;
@@ -4814,6 +4814,7 @@ if(window.ForjaFolders){
     try{available=window.ForjaFolders.vnRuntimeAvailable102()}catch(e){}
     if(!available){dlg10('Visual Novel',note10('O motor Ren’Py não está disponível nesta compilação.'));return}
     const controlPref=(name,fallback)=>prefs['game:'+g.id+'|Controles de PC|'+name]??prefs['console:vn|Controles de PC|'+name]??prefs['global|Controles de PC|'+name]??fallback;
+    data.entry130=entry==='slots'||entry==='restart'?entry:'continue';
     data.showControls=!controlPref('Sem controles ativos por padrão',true);
     data.keyboardMode=keyboardPreference117(prefs,['game:'+g.id,'console:vn','global']);
     data.controlDefaults={...vnControlDefaults104(g,prefs,V4.configs,V4.controlStyles,layouts),...vnMappings105(g,mappings,V4.combos,F11.universal)};
@@ -4827,8 +4828,11 @@ if(window.ForjaFolders){
     {Object.assign(data,{name:g.name,brand:'PC',console:'Visual Novel'});if(g.sha106)data.sha106=g.sha106}
     try{window.ForjaFolders.launchVn102(JSON.stringify(data),request)}
     catch(e){window.ForjaVnResult102(request,{launched:false,message:'Falha ao solicitar o motor VN.'})}
-  };
+  }
+  startGame=function(){return launchVn130('continue')};
   act=function(a){
+    if(selected?.system==='vn'&&!selected.demo&&(a==='loadSlot'||a==='restartPc130'))
+      return launchVn130(a==='loadSlot'?'slots':'restart');
     if(vnPending102&&(a==='dismiss'||a==='back'))cancelVn102();
     return beforeVnAct102(a);
   };
@@ -4858,7 +4862,7 @@ if(window.ForjaFolders){
       render();
     }else{render();toast(result?.message||'Não foi possível abrir o motor RPG Maker.')}
   };
-  startGame=function(){
+  function launchRpg130(entry){
     const g=selected;
     if(!g||g.system!=='rpgm'||g.demo)return oldStart113();
     if(rpgPending113)return;
@@ -4867,6 +4871,7 @@ if(window.ForjaFolders){
     let available=false;try{available=window.ForjaFolders.rpgRuntimeAvailable113()}catch(e){}
     if(!available){dlg10('RPG Maker',note10('Os motores RPG Maker não estão disponíveis nesta compilação.'));return}
     const pref=(name,fallback)=>prefs['game:'+g.id+'|Controles de PC|'+name]??prefs['console:rpgm|Controles de PC|'+name]??prefs['global|Controles de PC|'+name]??fallback;
+    data.entry130=entry==='slots'||entry==='restart'?entry:'continue';
     data.showControls=!pref('Sem controles ativos por padrão',true);
     data.controlDefaults={...vnControlDefaults104(g,prefs,V4.configs,V4.controlStyles,layouts,'rpgm'),...vnMappings105(g,mappings,V4.combos,F11.universal,'rpgm')};
     data.universal112=F11.universal?.active===true;
@@ -4878,8 +4883,11 @@ if(window.ForjaFolders){
     {Object.assign(data,{name:g.name,brand:'PC',console:'RPG Maker'});if(g.sha106)data.sha106=g.sha106}
     try{window.ForjaFolders.launchRpg113(JSON.stringify(data),request)}
     catch(e){window.ForjaRpgResult113(request,{launched:false,message:'Falha ao solicitar RPG Maker.'})}
-  };
+  }
+  startGame=function(){return launchRpg130('continue')};
   act=function(a){
+    if(selected?.system==='rpgm'&&!selected.demo&&(a==='loadSlot'||a==='restartPc130'))
+      return launchRpg130(a==='loadSlot'?'slots':'restart');
     if(rpgPending113&&(a==='dismiss'||a==='back')){
       const pending=rpgPending113;rpgPending113=null;
       try{window.ForjaFolders.cancelRpg113(pending.request)}catch(e){}
@@ -4890,7 +4898,7 @@ if(window.ForjaFolders){
 // END RPG Maker Android bridge
 // BEGIN cartridge launch
 function retroCartridge128(g){return !!(g&&!g.demo&&['nes','snes','n64','gb','gbc','gba','ps1'].includes(g.system))}
-function retroRestartAction128(g){return window.ForjaFolders&&retroCartridge128(g)?'restartRetro128':'play'}
+function retroRestartAction128(g){return window.ForjaFolders&&retroCartridge128(g)?'restartRetro128':window.ForjaFolders&&g&&!g.demo&&['vn','rpgm'].includes(g.system)?'restartPc130':'play'}
 function cartridge105(g,prefs,configs,styles,layouts,mappings,combos,universal){
   const system=g.system,base='saf53:'+system+':'+g.sourceUri53;
   if(!g.sourceUri53||g.id!==base&&(!g.archiveMember60||g.id!==base+'\n'+g.archiveMember60))

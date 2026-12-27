@@ -36,6 +36,11 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     binding=overlay[overlay.index('final String source="native-combo:'):overlay.index('public void clearGamepad()')]
     assert "comboInput.replace(" in binding and "comboInput.release(" in binding
     assert "performClick(" not in binding, "Release must not dispatch a second VN action"
+    assert "advance129.toggle()" in binding and "stopAdvance129()" in binding
+    edge=rapt.with_name("ForjaEdgeControls.java").read_text(encoding="utf-8")
+    assert 'initialEntry130();' in edge and 'opened=true;mode="load"' in edge
+    assert 'host.getIntent().removeExtra("forja_entry130")' in edge and 'closeAndSend("restart_game")' in edge
+
     art_hash=vn.stage_art(out)
     assert len(art_hash)==64
     (out/"AndroidManifest.xml").write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application><activity android:name="org.renpy.android.PythonSDLActivity" android:exported="false"/></application></manifest>',encoding="utf-8")
@@ -72,6 +77,15 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
         assert ".saveLayout(" in adapter and ".singleCommand(" in adapter
     assert all("RpgSettings116.applyOrientation(this)" in activity for activity in (modern,classic))
     assert "RpgSettings116.controls" in modern and "RpgSettings116.modern" in modern and "ForjaDiagnostics116.show" in modern
+    assert 'openSlotPanel("load_slots")' in classic_controls and 'this::confirmRestart130' in classic_controls
+    classic_slots=(java/"RpgClassicSlotsPanel.java").read_text(encoding="utf-8")
+    assert 'if("load_slots".equals(action))mode="load"' in classic_slots
+    assert 'initialEntry130(0)' in modern and 'window.ForjaContinueReady130()' in modern
+    assert 'slotsOpen=true;slotsMode="load";drawerContainer.setVisibility(View.VISIBLE)' in modern
+    assert 'window.ForjaContinue106(true):false' in modern and 'getIntent().removeExtra("forja_entry130")' in modern
+    launcher=(ROOT/"app/src/main/java/com/mxlfall/forjaemulador/MainActivity.java").read_text(encoding="utf-8")
+    assert 'rpgSession.removeExtra("forja_entry130")' in launcher
+
     # Freeze original playback code, not just the original asset blobs.
     # Each bounded section includes native/WebView handoff, watchdog and user decision.
     original=(HERE/"legacy-source/app/src/main/java/com/mxlfall/forja/RpgModernActivity.java").read_text(encoding="utf-8")

@@ -253,7 +253,7 @@ def stage_java(java):
             # The held binding already dispatched DOWN and UP. A click here
             # also ran the original VN action (e.g. a second OK or Menu).
             src=replace(src,'                if(action!=android.view.MotionEvent.ACTION_CANCEL)v.performClick();',
-                '                if(action!=android.view.MotionEvent.ACTION_CANCEL&&commandEngine!=ForjaProfileRules.CommandEngine.RENPY&&!"advance".equals(id))v.performClick();')
+                '                if(action!=android.view.MotionEvent.ACTION_CANCEL)v.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED);')
 
             src=src.replace("public void onStartTrackingTouch(SeekBar s){}","public void onStartTrackingTouch(SeekBar s){layout.sliderStart();}")
             src=replace(src,"        ForjaVisual.editorCollapse(heading,sliders,actions,this,toolbar);",'''        layout.tools(sliders,()->profiles.saveLayout(()->finish(true)),
@@ -446,6 +446,21 @@ def stage_java(java):
             item("Ativar teclado",true,()->{closeKeyboard();opened=false;updateVisibility();controlEditor.showKeyboardSettings();});''')
     edge=replace(edge,'            item("Ativar teclado",true,','''            item("Mostrar/ocultar FPS e tempo de quadro",true,()->closeAndSend("fps_toggle"));
             item("Ativar teclado",true,''')
+    edge=replace(edge,'                        ready=true;interfaceHidden=state.optBoolean("interfaceHidden");updateSize(getWidth(),getHeight());updateVisibility();',
+        '                        ready=true;interfaceHidden=state.optBoolean("interfaceHidden");updateSize(getWidth(),getHeight());updateVisibility();\n                        initialEntry130();')
+    edge=replace(edge,'    private void pollAutomaticKeyboard(){','''    private void initialEntry130(){
+        if(!ready||interfaceHidden||host.isFinishing()||host.isDestroyed())return;
+        String entry=host.getIntent().getStringExtra("forja_entry130");
+        if(entry==null)return;
+        host.getIntent().removeExtra("forja_entry130");
+        if("slots".equals(entry)){
+            releaseInput();opened=true;mode="load";menuPage="";slotPanelBusy=false;
+            send("slots");renderMenu();updateVisibility();
+        }else if("restart".equals(entry)){
+            releaseInput();closeAndSend("restart_game");
+        }
+    }
+    private void pollAutomaticKeyboard(){''')
     edge=replace(edge,'            postDelayed(this,400);','            postDelayed(this,opened&&!mode.isEmpty()?100:400);')
     edge=replace(edge,'slotPanelBusy=false;send(cmd);send("slots");renderMenu();','slotPanelBusy=false;send(cmd);renderMenu();removeCallbacks(tick);postDelayed(tick,80);')
     edge=replace(edge,'            boolean exact=false;','            if(bitmap==null)bitmap=controlEditor.buttonImage(path);\n            boolean exact=isForge&&bitmap!=null;')

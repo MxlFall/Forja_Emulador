@@ -2545,7 +2545,7 @@ public final class ForjaFolders {
                 activity.runOnUiThread(()->{
                     if(!vnPending102.compareAndSet(request,null)||closed){releaseVnWorkspace103(plan.workspace);return;}
                     try{
-                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir,data.optString("name"),data.optString("gameId"),performance,generalPerformance,universal,data.optBoolean("portrait",false));
+                        ((MainActivity)activity).openVn102(plan,showControls,keyboardMode,controlDefaults,captureDir,data.optString("name"),data.optString("gameId"),performance,generalPerformance,universal,data.optBoolean("portrait",false),data.optString("entry130","continue"));
                         if(!importMessage.isEmpty())ForjaDiagnostics116.record(activity,"vn",importMessage);
                         vnResult102(request,true,"",plan.engine);
                     }catch(Exception ex){releaseVnWorkspace103(plan.workspace);ForjaDiagnostics116.record(activity,"vn","Falha ao abrir o motor: "+ex.getClass().getSimpleName());vnResult102(request,false,"Não foi possível abrir o motor VN. Consulte o diagnóstico.","");}
@@ -2894,7 +2894,7 @@ public final class ForjaFolders {
                 activity.runOnUiThread(()->{
                     if(!rpgPending113.compareAndSet(request,null)||closed){releaseVnWorkspace103(cleanup);return;}
                     try{
-                        ((MainActivity)activity).openRpg113(selected,cleanup,kind,source,name,capture,controls,show,universal,performance,data.optBoolean("portrait",false));
+                        ((MainActivity)activity).openRpg113(selected,cleanup,kind,source,name,capture,controls,show,universal,performance,data.optBoolean("portrait",false),data.optString("entry130","continue"));
                         rpgResult113(request,true,"");
                     }catch(Exception ex){releaseVnWorkspace103(cleanup);ForjaDiagnostics116.failure(activity,"rpgm",ex);rpgResult113(request,false,"Não foi possível abrir o RPG Maker. Consulte o diagnóstico.");}
                 });

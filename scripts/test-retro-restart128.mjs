@@ -67,10 +67,13 @@ for(let i=0;i<7;i++){
   finish();
 }
 run('selected={system:"vn"}');
-assert.equal(run('retroRestartAction128(selected)'),'play');
+assert.equal(run('retroRestartAction128(selected)'),'restartPc130');
 run('selected={system:"rpgm"}');
-assert.equal(run('retroRestartAction128(selected)'),'play');
+assert.equal(run('retroRestartAction128(selected)'),'restartPc130');
 run('selected={system:"n64",demo:true}');
 assert.equal(run('retroRestartAction128(selected)'),'play');
 assert.equal((source.match(/item\('Reiniciar','restart','[^']*',retroRestartAction128\(selected\)\)/g)||[]).length,3);
 console.log('Retro library restart/continue/slots: all seven systems, confirmation, cancellation, stale identity and duplicate launch protection OK');
+
+// Same library session regression suite: exercise the VN and RPGM routes in addition to retro.
+await import("./test-pc-session130.mjs");

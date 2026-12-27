@@ -45,6 +45,7 @@
             last = Date.now();
         } catch (error) { next = Date.now() + 120000; warn(); }
     }
+    window.ForjaContinueReady130 = function () { return checked; };
     window.ForjaContinue106 = function (restart) {
         if (restart) {
             abandoned = true;
