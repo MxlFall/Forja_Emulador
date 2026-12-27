@@ -387,8 +387,8 @@ function home(){let content=tab==='Início'?brandGrid():tab==='Consoles'?catGrid
 function categoryScreen(){let s=systems.find(x=>x.id===category);return '<main>'+listGames(games.filter(g=>g.system===category))+'<div class="pill"><button data-act="back" aria-label="Voltar">'+I('back')+'</button><span>'+esc(s?.name)+'</span><button data-act="consoleconfig" aria-label="Configurações do console">'+I('settings')+'</button></div></main>'}
 function defaultCore(s){let x=prefs['core.default.'+s.id];return s.cores.includes(x)?x:s.cores[0]}
 function coreList(){let brands={};systems.filter(s=>s.cores.length).forEach(s=>{(brands[s.brand]??=[]).push(s)});return '<main><div class="notice core-notice">'+I('check')+' Todos os núcleos do catálogo estão disponíveis por padrão. Nesta base visual não há motores executáveis nem downloads.</div>'+Object.entries(brands).map(([brand,arr])=>'<button class="core-brand" data-act="expand:'+esc(brand)+'">'+I(expanded[brand]===false?'chev':'down')+'<b>'+esc(brandName(brand))+'</b><span>'+arr.reduce((n,s)=>n+s.cores.length,0)+'</span></button>'+(expanded[brand]===false?'':arr.map(s=>{let cores=s.cores.filter(c=>(c+' '+s.name).toLowerCase().includes(search.toLowerCase()));return cores.length?'<div class="core-console-title">'+esc(s.name)+'</div>'+cores.map(c=>'<div class="core-row"><button class="gear" data-act="core:'+esc(s.id)+'|'+esc(c)+'">'+I('game')+'</button><button style="text-align:left;flex:1;padding:5px 0" data-act="core:'+esc(s.id)+'|'+esc(c)+'">'+esc(c)+'<small>Disponível'+(defaultCore(s)===c?' · Padrão':'')+'</small></button><span class="core-available" aria-label="Disponível">'+I('check')+'</span></div>').join(''):''}).join(''))).join('')+'</main>'}
-function gameOptions(){let g=selected;return '<main class="prefs">'+group('Opções do jogo',(g?.system==='ps1'&&window.ForjaFolders?.choosePsBios115?item('BIOS do PlayStation','chip','Automática, HLE ou OpenBIOS','choosePsBios115'):'')+item('Continuar','play','Retomar a última sessão','resumeSelected38')+item('Reiniciar','restart','Iniciar visualização do jogo','play')+item('Carregar estado','download','Escolher estado salvo','loadSlot')+item('Vínculo multiplayer','game','Associar jogadores aos controles','mapping:Multiplayer')+item('Configurações do jogo','settings','Configurações avançadas do jogo','page:Configurações do jogo')+item(g?.favorite?'Remover dos favoritos':'Adicionar aos favoritos','star','','favorite')+item('Remover da lista','trash','','removegame'))+group('Seleção de jogos',item(g?.name||'Escolher um jogo','folder','Arquivo selecionado','add')+item('Importar um jogo','download','Selecionar arquivos do dispositivo','add')+item('Jogos recentes','history','','recent'))+group('Configurações da plataforma',item('Controles','game','Configurações de controle','page:Controles')+item('Configurações do console','settings','Configurações avançadas','consoleconfig')+item('Cartões de memória','save','','page:Cartões de memória')+item('Motor multimídia','screen','Configurações de áudio e vídeo','page:Motor multimídia'))+'</main>'}
-function corePage(){return '<main class="prefs">'+group('Opções do jogo',(g?.system==='ps1'&&window.ForjaFolders?.choosePsBios115?item('BIOS do PlayStation','chip','Automática, HLE ou OpenBIOS','choosePsBios115'):'')+item('Continuar','play','Retomar jogo','play')+item('Reiniciar','restart','Iniciar jogo','play')+item('Vínculo multiplayer','game','','mapping:Multiplayer')+item('Configurações do jogo','settings','','page:Configurações do jogo'))+group('Seleção de jogos',item('Escolher um jogo','folder','','add')+item('Importar um jogo','download','Selecionar arquivo no dispositivo','add')+item('Jogos recentes','history','','recent')+item('Filtrar nomes de arquivos','filter','','toggle:Filtrar nomes de arquivos'))+group('Núcleo',item('Controles','game','Configurações do núcleo atual','page:Controles')+item('Configurações do núcleo','chip','Configurações avançadas','page:Configurações do núcleo')+item('Cartões de memória','save','','page:Cartões de memória')+item('Menu do sistema','settings','','play')+item('Motor multimídia','screen','Áudio e vídeo','page:Motor multimídia'))+'</main>'}
+function gameOptions(){let g=selected;return '<main class="prefs">'+group('Opções do jogo',(g?.system==='ps1'&&window.ForjaFolders?.choosePsBios115?item('BIOS do PlayStation','chip','Automática, HLE ou OpenBIOS','choosePsBios115'):'')+item('Continuar','play','Retomar a última sessão','resumeSelected38')+item('Reiniciar','restart','Iniciar novamente',retroRestartAction128(selected))+item('Carregar estado','download','Escolher estado salvo','loadSlot')+item('Vínculo multiplayer','game','Associar jogadores aos controles','mapping:Multiplayer')+item('Configurações do jogo','settings','Configurações avançadas do jogo','page:Configurações do jogo')+item(g?.favorite?'Remover dos favoritos':'Adicionar aos favoritos','star','','favorite')+item('Remover da lista','trash','','removegame'))+group('Seleção de jogos',item(g?.name||'Escolher um jogo','folder','Arquivo selecionado','add')+item('Importar um jogo','download','Selecionar arquivos do dispositivo','add')+item('Jogos recentes','history','','recent'))+group('Configurações da plataforma',item('Controles','game','Configurações de controle','page:Controles')+item('Configurações do console','settings','Configurações avançadas','consoleconfig')+item('Cartões de memória','save','','page:Cartões de memória')+item('Motor multimídia','screen','Configurações de áudio e vídeo','page:Motor multimídia'))+'</main>'}
+function corePage(){let g=selected;return '<main class="prefs">'+group('Opções do jogo',(g?.system==='ps1'&&window.ForjaFolders?.choosePsBios115?item('BIOS do PlayStation','chip','Automática, HLE ou OpenBIOS','choosePsBios115'):'')+item('Continuar','play','Retomar jogo','play')+item('Reiniciar','restart','Iniciar jogo',retroRestartAction128(selected))+item('Vínculo multiplayer','game','','mapping:Multiplayer')+item('Configurações do jogo','settings','','page:Configurações do jogo'))+group('Seleção de jogos',item('Escolher um jogo','folder','','add')+item('Importar um jogo','download','Selecionar arquivo no dispositivo','add')+item('Jogos recentes','history','','recent')+item('Filtrar nomes de arquivos','filter','','toggle:Filtrar nomes de arquivos'))+group('Núcleo',item('Controles','game','Configurações do núcleo atual','page:Controles')+item('Configurações do núcleo','chip','Configurações avançadas','page:Configurações do núcleo')+item('Cartões de memória','save','','page:Cartões de memória')+item('Menu do sistema','settings','','play')+item('Motor multimídia','screen','Áudio e vídeo','page:Motor multimídia'))+'</main>'}
 function prefKey(t){return (['Configurações','Vídeo','Áudio','Gerenciar arquivos','Gerenciar dados de jogos','Gerenciar núcleos','Galeria de jogos'].includes(page)?'global':selectedCore||selected?.system||category||'global')+'|'+page+'|'+t}
 function settings(){let sections=settingsData[page];if(!sections)return '<main class="prefs"><div class="about">'+I('info')+'<h2>'+esc(page)+'</h2><p>Forja · gerenciador de jogos e emuladores.</p></div></main>';return '<main class="prefs">'+sections.map(([g,rows])=>group(g,rows.map(([t,i,sub,type,val,min,max])=>{let k=prefKey(t),v=typeof prefValue4==='function'?prefValue4(t,val):prefs[k]??val;if(type==='range')return '<div class="range"><label>'+esc(t)+'<span id="val-'+esc(t.replace(/[^a-z0-9]/gi,''))+'">'+esc(v)+'</span></label><input data-pref="'+esc(k)+'" type="range" min="'+min+'" max="'+max+'" value="'+v+'"></div>';if(type==='toggle')return item(t,i,sub,'togglepref:'+k+'|'+(!!v),'<span class="toggle '+(v?'on':'')+'"></span>');if(type==='choice')return item(t,i,(typeof prefValue4==='function'?prefValue4(t,val[0]):prefs[k]||val[0])+(sub?' · '+sub:''),'choice:'+t,I('chev'));if(type==='text')return item(t,i,prefs[k]||sub,'text:'+t,I('chev'));return item(t,i,sub,type==='page'?'page:'+(val||t):type==='mapping'?'mapping:'+t:type,I('chev'))}).join(''))).join('')+'</main>'}
 let mappingTitle='Jogador 1';
@@ -422,7 +422,7 @@ case'more':html='<div class="menu">'+(['home','manufacturer','category','library
 case'add':html=dialog('Adicionar jogos',window.ForjaFolders?fileActions121():item('Selecionar arquivos','folder','','pick')+item('Escanear pasta','folderopen','','pickfolder'));break;
 case'choice':html=dialog(m.title,m.options.map(v=>item(v,'check','','choose:'+v)).join(''));break;
 case'text':html=dialog(m.title,'<input id="dialogInput" class="field" value="'+esc(m.value||'')+'" placeholder="Digite aqui">','<button data-act="dismiss">Cancelar</button><button data-act="textconfirm">OK</button>');break;
-case'game':html=dialog(selected?.name||'Jogo',item('Continuar','play','','resumeSelected38')+item('Reiniciar','restart','','play')+item('Carregar estado','download','','loadSlot')+item('Opções do jogo','game','','gameOptions')+item('Configurações do jogo','settings','','page:Configurações do jogo')+item(selected?.favorite?'Remover dos favoritos':'Adicionar aos favoritos','star','','favorite')+item('Detalhes','info','','details')+item('Remover da lista','trash','','removegame'));break;
+case'game':html=dialog(selected?.name||'Jogo',item('Continuar','play','','resumeSelected38')+item('Reiniciar','restart','',retroRestartAction128(selected))+item('Carregar estado','download','','loadSlot')+item('Opções do jogo','game','','gameOptions')+item('Configurações do jogo','settings','','page:Configurações do jogo')+item(selected?.favorite?'Remover dos favoritos':'Adicionar aos favoritos','star','','favorite')+item('Detalhes','info','','details')+item('Remover da lista','trash','','removegame'));break;
 case'gamemenu':html=dialog('Menu do jogo','<div class="gamepopup">'+[['rotate','Bloquear rotação','gamechoice:Rotação'],['game','D-pad','gamechoice:D-pad'],['audio','Áudio','gamechoice:Áudio'],['save','Salvar estado','saveSlot'],['download','Carregar estado','loadSlot'],['flash','Velocidade','gamechoice:Velocidade'],['eye','Ocultar controles','hideoverlay'],['game','Controles','page:Controles'],['settings','Núcleo','page:Configurações do núcleo'],['screen','Motor multimídia','page:Motor multimídia'],['settings','Config. gerais','settings'],['close','Sair','exitgame']].map(([i,t,a])=>'<button data-act="'+a+'">'+I(i)+esc(t)+'</button>').join('')+'</div>');break;
 case'confirm':html=dialog(m.title,'<p>'+esc(m.message)+'</p>','<button data-act="dismiss">Cancelar</button><button data-act="'+esc(m.action)+'">OK</button>');break;
 case'bind':html=dialog('Mapear '+m.button,'<p>Pressione uma tecla física ou informe um botão.</p><input id="bindInput" class="field" placeholder="Ex.: KeyA / Button 0">','<button data-act="dismiss">Cancelar</button><button data-act="bindconfirm">OK</button>');break;
@@ -4889,6 +4889,8 @@ if(window.ForjaFolders){
 }
 // END RPG Maker Android bridge
 // BEGIN cartridge launch
+function retroCartridge128(g){return !!(g&&!g.demo&&['nes','snes','n64','gb','gbc','gba','ps1'].includes(g.system))}
+function retroRestartAction128(g){return window.ForjaFolders&&retroCartridge128(g)?'restartRetro128':'play'}
 function cartridge105(g,prefs,configs,styles,layouts,mappings,combos,universal){
   const system=g.system,base='saf53:'+system+':'+g.sourceUri53;
   if(!g.sourceUri53||g.id!==base&&(!g.archiveMember60||g.id!==base+'\n'+g.archiveMember60))
@@ -4902,7 +4904,7 @@ function cartridge105(g,prefs,configs,styles,layouts,mappings,combos,universal){
 if(window.ForjaFolders){
   let pending=null,serial=0;
   const previous=startGame,previousAct=act;
-  const cartridge=g=>g&&!g.demo&&(g.system==='nes'||g.system==='snes'||g.system==='n64'||g.system==='gb'||g.system==='gbc'||g.system==='gba'||g.system==='ps1');
+  const cartridge=retroCartridge128;
   window.ForjaRetroResult105=function(request,ok,message,title){
     if(!pending||pending.request!==request)return;
     const g=games.find(x=>x.id===pending.id);
@@ -4917,7 +4919,7 @@ if(window.ForjaFolders){
     }
     render();if(!ok)toast(message);
   };
-  function launch(g,slots){
+  function launch(g,slots,restart128=false){
     if(pending)return;
     if(g.system==='n64'&&window.ForjaFolders.n64Available106&&!window.ForjaFolders.n64Available106()){
       dlg10('Nintendo 64',note10('Este aparelho precisa do núcleo N64 para sua arquitetura e OpenGL ES 3.0.'));return;
@@ -4926,7 +4928,7 @@ if(window.ForjaFolders){
     if(data.error){dlg10(g.system.toUpperCase(),note10(data.error),data.extract?'<button data-act="dismiss">Cancelar</button><button data-act="nativeExtract61">Extrair compactado</button>':undefined);return}
     const request=String(Date.now())+String(++serial);
     pending={request,id:g.id};modal={type:'gameLoading',request};render();
-    try{window.ForjaFolders.launchRetro105(JSON.stringify({...data,sha106:g.sha106||undefined,name:g.name,slots,brand:g.system==='ps1'?'Sony':'Nintendo',console:safeName21(systems.find(s=>s.id===g.system).name)}),request)}
+    try{window.ForjaFolders.launchRetro105(JSON.stringify({...data,sha106:g.sha106||undefined,name:g.name,slots,restart128:restart128&&!slots,brand:g.system==='ps1'?'Sony':'Nintendo',console:safeName21(systems.find(s=>s.id===g.system).name)}),request)}
     catch(e){window.ForjaRetroResult105(request,false,'Motor indisponível nesta instalação.')}
   }
   startGame=function(){
@@ -4938,6 +4940,20 @@ if(window.ForjaFolders){
   };
   act=function(a){
     if(a==='choosePsBios115'&&selected?.system==='ps1')return window.ForjaFolders.choosePsBios115(selected.id);
+    if(a==='restartRetro128'){
+      if(!pending&&cartridge(selected)){
+        const action='restartRetroYes128:'+selected.id;
+        show('confirm',{title:'Reiniciar '+selected.name+'?',message:'A partida será iniciada novamente. A continuidade anterior será arquivada; os saves nativos e slots serão mantidos.',action});
+      }
+      return;
+    }
+    if(a.startsWith('restartRetroYes128:')){
+      // A confirmation belongs to the actual selected game. A stale callback
+      // or a direct invocation without its dialog cannot trigger a restart.
+      if(!pending&&cartridge(selected)&&modal?.type==='confirm'&&modal.action===a&&
+        a==='restartRetroYes128:'+selected.id&&games.some(g=>g.id===selected.id))return launch(selected,false,true);
+      return;
+    }
     if(cartridge(selected)&&a==='loadSlot')return launch(selected,true);
     if(pending&&(a==='back'||a==='dismiss')){
       window.ForjaFolders.cancelRetro105(pending.request);pending=null;

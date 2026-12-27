@@ -192,12 +192,23 @@ public final class RetroAndroid {
         waitUntil(()->session.frames>45&&session.playing,"Frame "+sys);
         require(sys.equals(game.system)&&session.track!=null,"Engine/PCM");
     }
-    private void openSlots127(String sys)throws Exception{
-        Instrumentation.ActivityMonitor monitor=test.addMonitor(RetroActivity.class.getName(),null,false);
+    // Use the DOM-bound buttons, not the private act() inside the launcher closure.
+    private void libraryMenu128(String sys)throws Exception{
         action("tab:Todos");
         String lookup="Array.from(document.querySelectorAll('.game-open38')).find(x=>x.dataset.act.indexOf('continue38:saf53:"+sys+":')===0)";
-        waitUntil(()->"true".equals(js("!!"+lookup)),"Library slot entry "+sys);
-        js("(()=>{const id=("+lookup+").dataset.act.slice('continue38:'.length);act('game:'+id);act('loadSlot');return true})()");
+        waitUntil(()->"true".equals(js("!!"+lookup)),"Library entry "+sys);
+        js("("+lookup+").closest('.game-row38').querySelector('.game-more38').click()");
+        waitUntil(()->"true".equals(js("!!document.querySelector('.dialog [data-act=loadSlot]')")),"Game options "+sys);
+    }
+    private void libraryButton128(String action,boolean prefix)throws Exception{
+        String lookup="Array.from(document.querySelectorAll('.dialog [data-act]')).find(x=>"+
+            (prefix?"x.dataset.act.startsWith("+org.json.JSONObject.quote(action)+")":"x.dataset.act==="+org.json.JSONObject.quote(action))+")";
+        waitUntil(()->"true".equals(js("!!("+lookup+")")),"Library button "+action);
+        js("("+lookup+").click()");
+    }
+    private void openSlots127(String sys)throws Exception{
+        Instrumentation.ActivityMonitor monitor=test.addMonitor(RetroActivity.class.getName(),null,false);
+        libraryMenu128(sys);libraryButton128("loadSlot",false);
         game=(RetroActivity)test.waitForMonitorWithTimeout(monitor,15000);
         test.removeMonitor(monitor);
         require(game!=null,"Open slot picker from library");
@@ -205,6 +216,17 @@ public final class RetroAndroid {
         session=(RetroSession)field(game,"session");
         waitUntil(()->ui(()->find(game.getWindow().getDecorView(),"Opções do slot 7")!=null),"Paused slot picker");
         require(!session.playing,"Slot picker must not start a new game");
+    }
+    private void openRestart128(String sys)throws Exception{
+        Instrumentation.ActivityMonitor monitor=test.addMonitor(RetroActivity.class.getName(),null,false);
+        libraryMenu128(sys);libraryButton128("restartRetro128",false);
+        libraryButton128("restartRetroYes128:",true);
+        game=(RetroActivity)test.waitForMonitorWithTimeout(monitor,15000);
+        test.removeMonitor(monitor);
+        require(game!=null&&game.getIntent().getBooleanExtra("restart128",false),"Explicit restart intent");
+        waitUntil(()->ui(()->field(game,"session")!=null),"Restart Activity");
+        session=(RetroSession)field(game,"session");
+        waitUntil(()->session.frames>45&&session.playing,"Restart core running "+sys);
     }
     private void closeGame()throws Exception{
         ui(()->{Method m=RetroActivity.class.getDeclaredMethod("leave");m.setAccessible(true);m.invoke(game);return true;});
@@ -606,7 +628,22 @@ public final class RetroAndroid {
         closeGame();open("ps1");
         require(worker(()->RetroNative.probe(false))==2,"OpenBIOS resume after cancelling slot picker");
         android.util.Log.i("ForjaRetro","PASS cancelling library slot picker preserves PS1 continuation");
+        File quick=worker(()->session.saves.current(7).state);
+        byte[] quickBytes=Files.readAllBytes(quick.toPath());
+        String biosSuffix=session.saves.format.substring(session.saves.format.indexOf("/bios-")+6);
+        File continuation=new File(session.saves.root,"continue-"+biosSuffix+".state");
         closeGame();
+        byte[] continueBytes=Files.readAllBytes(continuation.toPath());
+        libraryMenu128("ps1");libraryButton128("restartRetro128",false);libraryButton128("dismiss",false);
+        require(Arrays.equals(continueBytes,Files.readAllBytes(continuation.toPath())),"Cancel restart preserves checkpoint");
+        openRestart128("ps1");
+        waitUntil(()->worker(()->RetroNative.probe(false)==1),"Restart boots first disc, not prior disc 2");
+        require(worker(()->RetroNative.get(0)[12345])==87,"Restart preserves memory card");
+        require(Arrays.equals(quickBytes,Files.readAllBytes(worker(()->session.saves.current(7).state).toPath())),"Restart preserves quick slot bytes");
+        File previous=new File(session.saves.root,"previous.state");
+        require(Arrays.equals(continueBytes,Files.readAllBytes(previous.toPath())),"Previous continuity archived exactly");
+        closeGame();
+        android.util.Log.i("ForjaRetro","PASS explicit library restart, cancellation, disc, card and quick slot");
         require(prefs.edit().remove(key).commit(),"Restore automatic BIOS");
         android.util.Log.i("ForjaRetro","PASS OpenBIOS boot, shared card, disc 2 and resume");
         android.util.Log.i("ForjaRetro","PASS PS1 M3U, CUE, BIN, memory cards, slot and resume");

@@ -125,6 +125,7 @@ jobs:
           ruby -c runtime/rpgm/continue.rb
           python3 scripts/test-rpgm-launch.py
           node scripts/test-rpgm-bridge.mjs
+          node scripts/test-retro-restart128.mjs
           javac -encoding UTF-8 -d /tmp/forja-zip-tests runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/RenPyEngineChoice.java runtime/vn/legacy-source/tests/RenPyEngineChoiceTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forja.RenPyEngineChoiceTest
           javac -encoding UTF-8 -d /tmp/forja-zip-tests runtime/rpgm/legacy-source/app/src/main/java/com/mxlfall/forja/RpgControlSettings.java runtime/rpgm/legacy-source/tests/RpgControlSettingsTest.java

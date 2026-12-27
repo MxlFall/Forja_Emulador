@@ -135,8 +135,15 @@ final class RetroSession {
                 ForjaDiagnostics116.record(host,system,report);
                 for(int i=0;i<(n64?360:system.equals("ps1")?180:12)&&frame==null;i++)advance(false);
                 if(frame==null)throw new IOException("Sem vídeo");
+                // Only the confirmed library restart bypasses restoration.
+                // Do not archive the previous checkpoint until the new core
+                // has initialized and rendered successfully. The in-game
+                // restart uses the same existing abandon/previous mechanism.
+                boolean restart128=host.getIntent().getBooleanExtra("restart128",false)&&
+                    !host.getIntent().getBooleanExtra("slots",false);
+                if(restart128){saves.abandon();skipUntilPlaying=true;}
                 ready=true;checkpointFrame=frames;
-                try{
+                if(!restart128)try{
                     // The library slot picker is a paused view of the continued session,
                     // not a restart: cancelling must not discard the last progress.
                     if(saves.resume())advance(false);

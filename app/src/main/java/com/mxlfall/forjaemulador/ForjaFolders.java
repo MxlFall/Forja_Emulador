@@ -2822,6 +2822,7 @@ public final class ForjaFolders {
                     .putExtra("forja_universal112",data.optBoolean("universal"))
                     .putExtra("forja_control_defaults",data.optString("controls","{}"))
                     .putExtra("preset",data.optInt("preset",1)).putExtra("slots",data.optBoolean("slots"))
+                    .putExtra("restart128",data.optBoolean("restart128")&&!data.optBoolean("slots"))
                     .putExtra("ready",new android.os.ResultReceiver(new android.os.Handler(android.os.Looper.getMainLooper())){
                         @Override protected void onReceiveResult(int code,android.os.Bundle extras){
                             retroResult(request,code==1,"Falha ao iniciar "+system.toUpperCase(java.util.Locale.ROOT)+". Consulte o diagnóstico.",cart.title);
