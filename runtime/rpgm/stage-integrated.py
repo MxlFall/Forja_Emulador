@@ -65,6 +65,12 @@ def classic_slots(src):
 
 def classic_menu(src):
     src=toggle109("ForjaRpgSharedControls.java",src)
+    src=replace(src,'            if("controls_show".equals(id)){', '''            if("advance".equals(id)){
+                boolean mapped=editor.isAction("advance","advance"),active=mapped&&editor.advanceActive129();
+                view.setSelected(active);view.setContentDescription(mapped?(active?"Parar avanço rápido":"Avanço rápido"):"Avançar • comando personalizado");
+                if(bitmap==null&&active)bitmap=editor.buttonImage("13_vn_rpgm/parar_de_pular_dialogos.png");
+            }else if("controls_show".equals(id)){''')
+    src=replace(src,'addControl("advance","Tecla Z",key("Tecla Z","advance.png",KeyEvent.KEYCODE_Z)','addControl("advance","Avançar",key("Avançar","advance.png",KeyEvent.KEYCODE_Z)')
     src=replace(src,'String identity=a.getIntent().getStringExtra("forja_rgss_uri");', 'String identity=a.getIntent().getStringExtra("forja_identity_uri");\n        if(identity==null||identity.isEmpty())identity=a.getIntent().getStringExtra("forja_rgss_uri");')
     src=replace(src,'            case "quit":drawerScroll',"""            case "sound":toggleSound();break;
             case "translate":ForjaPanels.translation(activity);break;
@@ -525,9 +531,23 @@ def stage(out,rgss):
     src=replace(src,"            if(bitmap==null){\n                File current=VirtualButtons.current(this);\n                if(current!=null){File f=new File(current,entry);if(f.isFile()&&f.getAbsoluteFile().equals(f.getCanonicalFile()))bitmap=android.graphics.BitmapFactory.decodeFile(f.getPath());}\n            }\n",'')
     if 'VirtualButtons.' in src:raise RuntimeError('Unexpected legacy button loader reference')
     src=replace(src,'        setGameControls(false);\n','        setGameControls(getIntent().getBooleanExtra("forja_show_controls",false));\n') if src.count('        setGameControls(false);\n')==1 else replace(src,'        setGameControls(false);','        setGameControls(getIntent().getBooleanExtra("forja_show_controls",false));')
-    src=replace(src,'}else inputState.replace(prefix+id,commandsFor(controlId));','''}else if("advance".equals(value)){
-                        touchTimed.start(prefix,new int[][]{commandsFor(controlId)},new int[]{65},new int[]{0});
+    src=replace(src,'        registerSkin(controlId,b);\n        keyViews.put(controlId,b);baseCommands.put(controlId,key);','        keyViews.put(controlId,b);baseCommands.put(controlId,key);\n        registerSkin(controlId,b);')
+    src=replace(src,'    private final java.util.Map<View,java.util.Set<Integer>> touchPointers=', '''    private final ForjaAdvance129 advance129=new ForjaAdvance129(inputState,90,new ForjaInputState.TimedCombos.Scheduler(){
+        public void post(Runnable task,int ms){if(!touchComboClock.postDelayed(task,ms))throw new IllegalStateException("Advance scheduler unavailable");}
+        public void remove(Runnable task){touchComboClock.removeCallbacks(task);}
+    },()->gamepadInGame()&&gameControlsShown&&hasWindowFocus()&&!slotsBusy,()->applySkin("advance",skinPreference("advance")));
+    private final java.util.Map<View,java.util.Set<Integer>> touchPointers=''')
+    src=replace(src,'}else inputState.replace(prefix+id,commandsFor(controlId));','''}else if("advance".equals(controlId)&&"advance".equals(value)){
+                        if(pointers.size()==1)advance129.toggle();
                     }else inputState.replace(prefix+id,commandsFor(controlId));''')
+    src=replace(src,'                touchTimed.cancel(prefix);pointers.clear();inputState.releasePrefix(prefix);pulse(v,false);','                if("advance".equals(controlId))advance129.stop();touchTimed.cancel(prefix);pointers.clear();inputState.releasePrefix(prefix);pulse(v,false);')
+    src=replace(src,'public void onViewDetachedFromWindow(View v){touchTimed.cancel(prefix);','public void onViewDetachedFromWindow(View v){if("advance".equals(controlId))advance129.stop();touchTimed.cancel(prefix);')
+    src=replace(src,'    private void releaseKeys(){','    private void releaseKeys(){\n        advance129.stop();')
+    src=replace(src,'            if("controls_show".equals(id))stateArt=', '            if("advance".equals(id)&&"advance".equals(buttonDefinition(id))&&advance129.active())stateArt=buttonArt.load("13_vn_rpgm/parar_de_pular_dialogos.png");\n            else if("controls_show".equals(id))stateArt=')
+    src=replace(src,'        if("controls_show".equals(id)){b.setSelected(gameControlsShown);', '''        if("advance".equals(id)){
+            boolean mapped="advance".equals(buttonDefinition(id)),active=mapped&&advance129.active();
+            b.setSelected(active);b.setContentDescription(mapped?(active?"Parar avanço rápido":"Avanço rápido"):"Avançar • comando personalizado");
+        }else if("controls_show".equals(id)){b.setSelected(gameControlsShown);''')
     src=modern_menu(src)
     src=replace(src,'        super.onDestroy();','        RenPyGames.closeLease();\n        super.onDestroy();')
     shutil.copy2(HERE.parent/"translation/RpgModernTranslations.java",java/"RpgModernTranslations.java")

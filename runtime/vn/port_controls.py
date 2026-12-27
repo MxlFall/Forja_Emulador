@@ -24,8 +24,6 @@ def replace(s,old,new):
 
 def controls(generation):
     src=toggle109("forja_controls.rpy",(LEGACY/"runtime/forja_controls.rpy").read_text(encoding="utf-8"))
-    src=replace(src,'return Skip()()', 'return QueueEvent("dismiss")()')
-    src=replace(src,'"Avançar", Skip(),','"Avançar", QueueEvent("dismiss"),')
     capture_start=src.index('        def _forja_capture():')
     capture_end=src.index('        # Same supported values as RenPyConfig.',capture_start)
     src=src[:capture_start]+(HERE/'capture112.rpy.inc').read_text(encoding='utf-8')+'\n'+src[capture_end:]
@@ -47,6 +45,7 @@ def controls(generation):
     # Use the existing runtime settings screen and its atomic JSON writer.
     src=replace(src,'fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG", "{}"))','fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG" if scope == "general" else "FORJA_CONFIG", "{}"))')
     src=replace(src,'                if command == "advance":','                if command == "restart_game":\n                    return Confirm("Reiniciar o jogo? O progresso não salvo será perdido.", yes=Function(_forja_restart))()\n                if command == "advance":')
+    src=replace(src,'                if command == "advance":\n                    return Skip()()', '                if command == "stop_advance":\n                    if Skip().get_selected():\n                        return Skip()()\n                    return\n                if command == "advance":\n                    return Skip()()')
     # Only expose settings actually applied by this integrated runtime.
     src=replace(src,'for title, key in [("Economizar memória", "lowMemory"), ("Reduzir transições", "reduceTransitions"), ("Mostrar controles ao iniciar", "gamepad")]:',
                 'for title, key in [("Reduzir transições e mostrar texto imediato", "reduceTransitions")]:')
@@ -182,6 +181,7 @@ def stage_java(java):
     if diagnostics.exists(): raise RuntimeError("Duplicate shared diagnostics")
     shutil.copy2(HERE/"shared-java/com/mxlfall/forjaemulador/ForjaDiagnostics116.java",diagnostics)
     shutil.copy2(HERE/"ForjaPanels.java",target/"ForjaPanels.java")
+    shutil.copy2(HERE/"ForjaAdvance129.java",target/"ForjaAdvance129.java")
     for name in SHARED:
         dest=target/(name+".java")
         if dest.exists(): raise RuntimeError("Duplicate control class "+name)
@@ -228,13 +228,32 @@ def stage_java(java):
     }
     void show(){""")
         if name=="ForjaEngineOverlay":
-            # RGSS reads button levels once per frame. A short pulse cannot latch.
-            src=replace(src,'}else comboInput.replace(source,ForjaProfileRules.gameCommandCodes(commandEngine,binding,comboKeys));','''}else if(commandEngine==ForjaProfileRules.CommandEngine.RGSS&&"advance".equals(binding)&&touchTimed!=null){
-                    touchTimed.start(source,new int[][]{ForjaProfileRules.gameCommandCodes(commandEngine,binding,comboKeys)},new int[]{65},new int[]{0});
+            # Only the dedicated, non-remapped advance button toggles repeated
+            # Z. Normal Z/combos and other engines retain their ownership.
+            src=replace(src,'    private ForjaInputState comboInput;', '''    private ForjaInputState comboInput;
+    private ForjaAdvance129 advance129;
+    public boolean advanceActive129(){return advance129!=null&&advance129.active();}
+    private void stopAdvance129(){if(advance129!=null)advance129.stop();}''')
+            src=replace(src,'        touchTimed=new ForjaInputState.TimedCombos(input,new ForjaInputState.TimedCombos.Scheduler(){','''        ForjaInputState.TimedCombos.Scheduler scheduler=new ForjaInputState.TimedCombos.Scheduler(){
+            public void post(Runnable task,int ms){if(!clock.postDelayed(task,ms))throw new IllegalStateException("Advance scheduler unavailable");}
+            public void remove(Runnable task){clock.removeCallbacks(task);}
+        };
+        if(commandEngine==ForjaProfileRules.CommandEngine.RGSS)
+            advance129=new ForjaAdvance129(input,android.view.KeyEvent.KEYCODE_Z,scheduler,
+                ()->visible&&!editing()&&activity.hasWindowFocus()&&!activity.isFinishing(),()->refreshSkin("advance"));
+        touchTimed=new ForjaInputState.TimedCombos(input,new ForjaInputState.TimedCombos.Scheduler(){''')
+            src=replace(src,'}else comboInput.replace(source,ForjaProfileRules.gameCommandCodes(commandEngine,binding,comboKeys));','''}else if("advance".equals(id)&&"advance".equals(binding)&&advance129!=null){
+                    advance129.toggle();
                 }else comboInput.replace(source,ForjaProfileRules.gameCommandCodes(commandEngine,binding,comboKeys));''')
+            src=replace(src,'    private void refreshExtras(){','    private void refreshExtras(){stopAdvance129();')
+            src=replace(src,'public void clearGamepad(){','public void clearGamepad(){stopAdvance129();')
+            src=replace(src,'        visible=show;','        visible=show;if(!show)stopAdvance129();')
+            src=replace(src,'if(action==android.view.MotionEvent.ACTION_CANCEL&&touchTimed!=null)touchTimed.cancel(source);','if(action==android.view.MotionEvent.ACTION_CANCEL){if(touchTimed!=null)touchTimed.cancel(source);if("advance".equals(id))stopAdvance129();}')
+            src=replace(src,'public void onViewDetachedFromWindow(View v){if(touchTimed!=null)touchTimed.cancel(source);','public void onViewDetachedFromWindow(View v){if("advance".equals(id))stopAdvance129();if(touchTimed!=null)touchTimed.cancel(source);')
             # The held binding already dispatched DOWN and UP. A click here
             # also ran the original VN action (e.g. a second OK or Menu).
-            src=replace(src,'                if(action!=android.view.MotionEvent.ACTION_CANCEL)v.performClick();','')
+            src=replace(src,'                if(action!=android.view.MotionEvent.ACTION_CANCEL)v.performClick();',
+                '                if(action!=android.view.MotionEvent.ACTION_CANCEL&&commandEngine!=ForjaProfileRules.CommandEngine.RENPY&&!"advance".equals(id))v.performClick();')
 
             src=src.replace("public void onStartTrackingTouch(SeekBar s){}","public void onStartTrackingTouch(SeekBar s){layout.sliderStart();}")
             src=replace(src,"        ForjaVisual.editorCollapse(heading,sliders,actions,this,toolbar);",'''        layout.tools(sliders,()->profiles.saveLayout(()->finish(true)),
@@ -346,8 +365,6 @@ def stage_java(java):
     java.with_name("ForjaCompactKeyboard.java").write_text(replace(keyboard,"package com.mxlfall.forja;","package org.renpy.android;"),encoding="utf-8")
     edge=toggle109("ForjaEdgeControls.java",(LEGACY/"runtime/android/ForjaEdgeControls.java").read_text(encoding="utf-8"))
     edge=replace(edge,'String identity=host.getIntent().getStringExtra("forja_source_uri");', 'String identity=host.getIntent().getStringExtra("forja_identity_uri");\n        if(identity==null||identity.isEmpty())identity=host.getIntent().getStringExtra("forja_source_uri");')
-    edge=replace(edge,'boolean active=controlEditor.isAction("advance","advance")&&skipping;', 'boolean active=false;')
-    edge=replace(edge,'active?"Parar avanço rápido":"Avanço rápido"', '"Avançar"')
     edge=replace(edge,'import com.mxlfall.forja.ForjaVisual;', 'import com.mxlfall.forja.ForjaVisual;\nimport com.mxlfall.forja.ForjaPanels;')
     edge=replace(edge,'            image=bitmap;', '            image=bitmap;if(bitmap!=null)setTag(bitmap);')
     edge=replace(edge,'            case "quit":closeAndSend("quit");break;',"""            case "sound":closeAndSend(state.optBoolean("muted")?"unmute":"mute");break;
@@ -447,7 +464,7 @@ def stage_java(java):
                 case KeyEvent.KEYCODE_DPAD_DOWN: send("down");break;
             }
         });''','''        ForjaInputState navigation=new ForjaInputState(heldInput::key);''')
-    edge=replace(edge,'public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}}','public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}heldInput.releaseAll();}')
+    edge=replace(edge,'public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}}','public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}heldInput.releaseAll();send("stop_advance");}')
     edge=replace(edge,'super.onWindowFocusChanged(focused);if(!focused)releaseInput();','super.onWindowFocusChanged(focused);if(!focused){collectPerformance112();releaseInput();send("checkpoint");}')
     shutil.copy2(HERE/"ForjaHeldInput106.java",java.with_name("ForjaHeldInput106.java"))
     edge=replace(edge,'''        controlEditor.enableDiscreteBindings(command->{

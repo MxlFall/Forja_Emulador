@@ -23,6 +23,8 @@ on:
       - 'runtime/vn/control_toggle109.py'
       - 'runtime/vn/control-toggle109.patch'
       - 'runtime/vn/ForjaPanels.java'
+      - 'runtime/vn/ForjaAdvance129.java'
+      - 'runtime/vn/held-input.rpy.inc'
       - 'runtime/vn/layout-editor.java.inc'
       - 'runtime/vn/licenses/**'
       - '.github/workflows/android-validation.yml'
@@ -49,6 +51,8 @@ on:
       - 'runtime/vn/control_toggle109.py'
       - 'runtime/vn/control-toggle109.patch'
       - 'runtime/vn/ForjaPanels.java'
+      - 'runtime/vn/ForjaAdvance129.java'
+      - 'runtime/vn/held-input.rpy.inc'
       - 'runtime/vn/layout-editor.java.inc'
       - 'runtime/vn/licenses/**'
       - '.github/workflows/android-validation.yml'
@@ -98,6 +102,8 @@ jobs:
           python3 runtime/vn/control_toggle109.py runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java /tmp/forja-toggle-tests/source/ForjaProfileRules.java
           javac -encoding UTF-8 -d /tmp/forja-toggle-tests /tmp/forja-toggle-tests/source/ForjaProfileRules.java scripts/ControlToggle109Test.java
           java -cp /tmp/forja-toggle-tests com.mxlfall.forja.ControlToggle109Test
+          javac -encoding UTF-8 -d /tmp/forja-toggle-tests runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaInputState.java runtime/vn/ForjaAdvance129.java scripts/ForjaAdvance129Test.java
+          java -cp /tmp/forja-toggle-tests com.mxlfall.forja.ForjaAdvance129Test
           python3 scripts/test-vn-metadata109.py
           python3 scripts/test-vn-import109.py
           python3 scripts/validate-android-launchers.py

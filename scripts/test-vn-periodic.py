@@ -56,13 +56,19 @@ for engine in ("7", "8"):
         events.clear()
         poll()
         send(2, [54, 66], [[1, 54, True], [2, 66, True]])
-        assert events == [(1, 32, 0), (0, 32, 0), (1, 66, 0)]
+        assert events == [(1, 66, 0)] and skipping[0]
         send(4, [], [[3, 66, False], [4, 54, False]])
-        assert events == [(1, 32, 0), (0, 32, 0), (1, 66, 0), (0, 66, 0)]
+        assert events == [(1, 66, 0), (0, 66, 0)] and skipping[0]
+        send(6, [], [[5, 54, True], [6, 54, False]])
+        assert not skipping[0] and len(events) == 2
+        # Two taps before the same poll cancel each other.
+        send(10, [], [[7,54,True],[8,54,False],[9,54,True],[10,54,False]])
+        assert not skipping[0]
         events.clear()
-        send(300, [19], [[299, 52, True], [300, 52, False]])
-        send(301, [], [[301, 19, False]])
-        assert events == [(1, 19, 0), (0, 19, 0)]
+        send(300, [19,54], [[299, 52, True], [300, 52, False]])
+        assert not skipping[0]  # never replay a lost advance tap
+        send(302, [], [[301, 19, False],[302,54,False]])
+        assert events == [(1, 19, 0), (0, 19, 0)] and not skipping[0]
 
         # Both pinned engines transfer control instead of returning from FileLoad.
         class RestartContext(Exception):
@@ -86,17 +92,24 @@ for engine in ("7", "8"):
                                         notify=notifications.append))
         exec(textwrap.dedent(src[end:src.index("init python:", end)]), ns)
         command = Path(folder, "slot.cmd")
-        advances = []
-        ns["QueueEvent"] = lambda name: lambda: advances.append(name)
-        for expected in (1, 2, 3):
+        for expected in (True, False, True):
             command.write_text("advance")
             ns["_forja_poll_bridge"]()
             ns["_forja_poll_toggle_state"]()
-            assert advances == ["dismiss"] * expected
+            assert json.loads(toggle.read_text()) == {"skipping": expected}
+        for _ in range(2):
+            command.write_text("stop_advance")
+            ns["_forja_poll_bridge"]()
+            ns["_forja_poll_toggle_state"]()
             assert json.loads(toggle.read_text()) == {"skipping": False}
+        command.write_text("advance")
+        ns["_forja_poll_bridge"]()
+        ns["_forja_poll_toggle_state"]()
+        assert json.loads(toggle.read_text()) == {"skipping": True}
         skipping[0] = False  # Ren'Py itself may stop on an unread line/choice.
         ns["_forja_poll_toggle_state"]()
         assert json.loads(toggle.read_text()) == {"skipping": False}
+        print("PASS RenPy", engine, "fast advance toggle, explicit stop, native stop feedback")
         command.write_text("load:1:stale")
         ns["_forja_poll_bridge"]()
         assert len(notifications) == 1 and "slot mudou" in notifications[0]

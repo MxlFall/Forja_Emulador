@@ -30,7 +30,7 @@
                     if int(e[0]) != serial:
                         contiguous = False
                 contiguous = contiguous and serial == latest
-                def emit(code, down):
+                def emit(code, down, semantic=True):
                     if down:
                         if code in _state["held"]:
                             return
@@ -39,11 +39,11 @@
                         if code not in _state["held"]:
                             return
                         _state["held"].discard(code)
-                    # Advance is one complete dismiss, even if physical UP is delayed.
+                    # A real rising edge toggles the Ren'Py native skip.
+                    # A recovered held level must never replay a lost tap.
                     if code == 54:
-                        if down:
-                            for kind in (pygame.KEYDOWN, pygame.KEYUP):
-                                pygame.event.post(pygame.event.Event(kind, key=keys[code], unicode=u"", mod=0, repeat=False, scancode=0))
+                        if down and semantic:
+                            Skip()()
                         return
                     mods = 0
                     pygame.event.post(pygame.event.Event(pygame.KEYDOWN if down else pygame.KEYUP,
@@ -53,9 +53,9 @@
                         emit(int(e[1]),e[2])
                 # Resync on journal overflow or missed updates; never replay old taps.
                 for code in sorted(_state["held"]-desired):
-                    emit(code,False)
+                    emit(code,False,False)
                 for code in sorted(desired-_state["held"]):
-                    emit(code,True)
+                    emit(code,True,False)
                 _state["last"] = latest
                 _state["stamp"] = stamp
             except Exception:
