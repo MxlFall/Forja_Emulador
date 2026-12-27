@@ -30,6 +30,27 @@ final class StorageMaintenance89 {
         return cache?(name.matches("forja-(extract|index)-[0-9]+\\.(zip|rar|7z)")||name.matches("forja-cover-[0-9]+\\.img")||name.matches("forja-backup-[0-9]+\\.tmp")):
           (name.matches(TOKEN+"\\.partial")||name.matches(TOKEN+"\\.json\\.partial")||name.matches("forja-extract-[0-9]+\\.(zip|rar|7z)"));
     }
+    // A directory's timestamp alone does not prove that nested writes stopped.
+    // Collect a bounded, postorder snapshot; never follow links or delete new children.
+    private static List<File> staleTree(File root,long now,BooleanSupplier stop)throws IOException{
+        List<File> nodes=new ArrayList<>();
+        ArrayDeque<File> pending=new ArrayDeque<>();pending.add(root);
+        while(!pending.isEmpty()){
+            if(stop.getAsBoolean()||nodes.size()>=ZipExtraction.MAX_ENTRIES*4)throw new IOException("Limite de limpeza");
+            File f=pending.removeFirst();
+            if(Files.isSymbolicLink(f.toPath())||!f.getCanonicalFile().equals(f.getAbsoluteFile())||
+                f.lastModified()<=0||f.lastModified()>=now-DAY)return null;
+            nodes.add(f);
+            if(f.isDirectory()){
+                File[] children=f.listFiles();if(children==null)throw new IOException("Pasta indisponível");
+                for(File child:children){
+                    if(pending.size()+nodes.size()>=ZipExtraction.MAX_ENTRIES*4)throw new IOException("Limite de limpeza");
+                    pending.add(child);
+                }
+            }else if(!f.isFile())return null;
+        }
+        Collections.reverse(nodes);return nodes;
+    }
     static Result run(File parent,boolean cache,long now,boolean remove,BooleanSupplier stop)throws IOException{
         Result r=new Result();
         if(!parent.exists())return r;
@@ -44,24 +65,37 @@ final class StorageMaintenance89 {
             long modified=f.lastModified();
             if(modified<=0||modified>=now-DAY)continue;
             if(ui&&!staleInterface(f,now))continue;
+            boolean partialDir=!cache&&f.getName().matches(TOKEN+"\\.partial");
+            // Archive/cache/manifest names are files, not arbitrary directory trees.
+            if((!ui&&!partialDir&&!f.isFile())||(partialDir&&!f.isDirectory()))continue;
             try{
-                long size=f.isDirectory()?ZipExtraction.measure(f,stop).bytes:f.isFile()?f.length():-1;
-                if(size<0||size>Long.MAX_VALUE-r.bytes)throw new IOException("Tamanho inválido");
+                List<File> nodes=staleTree(f,now,stop);
+                if(nodes==null)continue;
+                long size=0;
+                for(File node:nodes)if(node.isFile())size=Math.addExact(size,node.length());
+                if(size>Long.MAX_VALUE-r.bytes)throw new IOException("Tamanho inválido");
                 r.bytes+=size;r.count++;
-                if(remove&&!stop.getAsBoolean()){
-                    if(ui){
-                        // Never recursively remove an unexpected save or subfolder.
-                        File[] entries=f.listFiles();
-                        if(entries==null||!staleInterface(f,now))continue;
-                        for(File entry:entries){
-                            if(stop.getAsBoolean()||!UI_FILE.matcher(entry.getName()).matches())break;
-                            Files.deleteIfExists(entry.toPath());
+                if(remove&&stop.getAsBoolean()){r.partial=true;break;}
+                if(remove){
+                    if(ui&&!staleInterface(f,now)){r.partial=true;continue;}
+                    // Recheck before each deletion. Nonempty/new directories cannot
+                    // be removed by File.delete(); never recurse into a changed tree.
+                    boolean complete=true;
+                    long deleted=0;
+                    for(File node:nodes){
+                        if(stop.getAsBoolean()||Files.isSymbolicLink(node.toPath())||
+                            !node.getCanonicalFile().equals(node.getAbsoluteFile())||
+                            (!node.isDirectory()&&(!node.isFile()||node.lastModified()<=0||node.lastModified()>=now-DAY))){
+                            complete=false;break;
                         }
-                        if(!f.delete()){r.partial=true;continue;}
-                    }else ZipExtraction.remove(f);
-                    r.removed++;r.removedBytes+=size;
+                        long length=node.isFile()?node.length():0;
+                        if(!node.delete()){complete=false;break;}
+                        deleted=Math.addExact(deleted,length);
+                    }
+                    r.removedBytes=Math.addExact(r.removedBytes,deleted);
+                    if(complete)r.removed++;else r.partial=true;
                 }
-            }catch(Exception ex){r.errors++;}
+            }catch(Exception ex){r.errors++;r.partial=true;}
         }
         return r;
     }

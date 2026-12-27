@@ -180,9 +180,16 @@ public final class ArchiveIntegration88 {
         Files.createDirectories(completed.toPath());Files.createDirectories(pending.toPath());
         Files.write(new File(completed,"game.bin").toPath(),payload);
         Files.write(new File(pending,"game.bin").toPath(),payload);
-        check(completed.setLastModified(now-2*StorageMaintenance89.DAY)&&pending.setLastModified(now-2*StorageMaintenance89.DAY),"Set copy dates");
+        check(completed.setLastModified(oldTime)&&pending.setLastModified(oldTime)&&new File(pending,"game.bin").setLastModified(oldTime),"Set copy dates");
+        File writing=new File(copies,"game-12345678-1234-1234-1234-123456789abd.partial");
+        File misleading=new File(cache,"forja-index-789.zip");
+        Files.createDirectories(writing.toPath());Files.createDirectories(misleading.toPath());
+        Files.write(new File(writing,"new.bin").toPath(),payload);
+        Files.write(new File(misleading,"keep").toPath(),payload);
+        check(writing.setLastModified(oldTime)&&misleading.setLastModified(oldTime)&&new File(misleading,"keep").setLastModified(oldTime),"Set misleading age");
+        check(StorageMaintenance89.run(cache,true,now,true,()->false).removed==0&&new File(misleading,"keep").isFile(),"Preserve unexpected directory under archive name");
         StorageMaintenance89.Result cleanCopies=StorageMaintenance89.run(copies,false,now,true,()->false);
-        check(cleanCopies.removed==1&&completed.exists()&&!pending.exists(),"Preserve finalized copies");
+        check(cleanCopies.removed==1&&completed.exists()&&!pending.exists()&&new File(writing,"new.bin").isFile(),"Preserve finalized copies and recent children");
         // The bridge stage accepts a backup larger than the former 8 MiB cap, in bounded blocks.
         byte[] prefix="{\"format\":\"forja-backup\",\"version\":2,\"padding\":\"".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         int backupLength=9*1024*1024;

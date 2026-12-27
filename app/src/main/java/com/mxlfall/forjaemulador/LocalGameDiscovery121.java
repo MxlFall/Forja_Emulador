@@ -221,18 +221,69 @@ final class LocalGameDiscovery121 {
         }
         return "";
     }
+    /** Per-directory index for automatic scans only. Built at most once for
+     * BIN/PS1 candidates, rather than listing and parsing every disk per ROM. */
+    static final class DiscIndex135 {
+        final File parent;
+        final File[] entries;
+        final java.util.function.BooleanSupplier stopped;
+        private Set<String> cueTracks,playlistDiscs,localNames;
+        DiscIndex135(File parent,File[] entries,java.util.function.BooleanSupplier stopped){
+            this.parent=parent;this.entries=entries;this.stopped=stopped;
+        }
+        private void check()throws InterruptedIOException{
+            if(stopped.getAsBoolean())throw new InterruptedIOException("Busca interrompida");
+        }
+        boolean contains(File file,boolean cue)throws InterruptedIOException{
+            check();
+            if(!parent.equals(file.getParentFile()))return false;
+            Set<String> names=cue?cueTracks:playlistDiscs;
+            if(names==null){
+                // Only retain names that exist in this listing. Arbitrarily long
+                // playlists cannot fill the cache with nonexistent paths.
+                if(localNames==null){
+                    Set<String> listed=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                    for(File entry:entries){check();listed.add(entry.getName());}
+                    localNames=listed;
+                }
+                names=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                for(File entry:entries){
+                    check();
+                    if(!extension(entry).equals(cue?"cue":"m3u")||!safe(entry)||!entry.isFile()||
+                        entry.length()>(cue?262144:65536))continue;
+                    try{
+                        if(cue){
+                            Matcher m=CUE.matcher(new String(java.nio.file.Files.readAllBytes(entry.toPath()),StandardCharsets.UTF_8));
+                            while(m.find()){check();String name=m.group(1)!=null?m.group(1):m.group(2);if(localNames.contains(name))names.add(name);}
+                        }else for(String line:java.nio.file.Files.readAllLines(entry.toPath(),StandardCharsets.UTF_8)){
+                            check();String name=line.replace("\ufeff","").trim();if(localNames.contains(name))names.add(name);
+                        }
+                    }catch(InterruptedIOException cancelled){throw cancelled;}
+                    catch(IOException ignored){}
+                }
+                if(cue)cueTracks=names;else playlistDiscs=names;
+            }
+            return names.contains(file.getName());
+        }
+    }
     static Game rom(File chosen,Map<String,Set<String>> extensions,Map<String,String> folders,String preferred,boolean manual){
+        try{return rom(chosen,extensions,folders,preferred,manual,null);}
+        catch(InterruptedIOException impossible){return null;}
+    }
+    static Game rom(File chosen,Map<String,Set<String>> extensions,Map<String,String> folders,String preferred,boolean manual,DiscIndex135 index)throws InterruptedIOException{
         if(!safe(chosen)||!chosen.isFile()||chosen.length()==0)return null;
         String ext=extension(chosen);
         if(Arrays.asList("zip","rar","7z","tar","gz").contains(ext))return null;
         if(ext.equals("bin")){
-            File cue=cueFor(chosen);
+            if(!manual&&index!=null&&index.contains(chosen,true))return null;
+            File cue=!manual&&index!=null?null:cueFor(chosen);
             if(cue!=null){if(!manual)return null;chosen=cue;}
         }
         String system=classify(chosen,extensions,folders,preferred);
         if(system.isEmpty())return null;
         if(!manual&&system.equals("ps1")&&!ext.equals("m3u")){
-            for(File f:children(chosen.getParentFile()))if(extension(f).equals("m3u")&&f.length()<=65536){
+            if(index!=null){if(index.contains(chosen,false))return null;}
+            else for(File f:children(chosen.getParentFile()))if(extension(f).equals("m3u")&&safe(f)&&f.isFile()&&f.length()<=65536){
                 try{
                     for(String line:java.nio.file.Files.readAllLines(f.toPath(),StandardCharsets.UTF_8))
                         if(line.replace("\ufeff","").trim().equalsIgnoreCase(chosen.getName()))return null;

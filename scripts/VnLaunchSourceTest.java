@@ -164,6 +164,31 @@ public final class VnLaunchSourceTest {
             ext.put("n64",java.util.Collections.singleton("z64"));
             check(LocalGameDiscovery121.rom(new File(disc,"Game.bin"),ext,java.util.Collections.emptyMap(),"",true).entry.equals(new File(disc,"Game.cue")),"BIN selection resolves CUE");
             check(LocalGameDiscovery121.rom(new File(disc,"Game.bin"),ext,java.util.Collections.emptyMap(),"",false)==null,"no duplicate track");
+            ext.get("ps1").add("m3u");
+            put(disc,"Game.m3u","\ufeffGAME.CUE\n");
+            put(disc,"Other.cue","FILE \"other.bin\" BINARY\n");
+            File otherFolder=new File(root,"outside-disc");
+            put(otherFolder,"untrusted.m3u","Other.cue");
+            Files.createSymbolicLink(new File(disc,"link.m3u").toPath(),new File(otherFolder,"untrusted.m3u").toPath());
+            java.util.Map<String,String> noHints=java.util.Collections.emptyMap();
+            LocalGameDiscovery121.DiscIndex135 indexed=new LocalGameDiscovery121.DiscIndex135(disc,disc.listFiles(),()->false);
+            for(File entry:disc.listFiles()){
+                LocalGameDiscovery121.Game ordinary=LocalGameDiscovery121.rom(entry,ext,noHints,"",false);
+                LocalGameDiscovery121.Game fast=LocalGameDiscovery121.rom(entry,ext,noHints,"",false,indexed);
+                check((ordinary==null&&fast==null)||(ordinary!=null&&fast!=null&&ordinary.entry.equals(fast.entry)),"Index preserves normal discovery "+entry);
+            }
+            check(LocalGameDiscovery121.rom(new File(disc,"Game.cue"),ext,noHints,"",false,indexed)==null,"Suppress playlist member");
+            check(LocalGameDiscovery121.rom(new File(disc,"Other.cue"),ext,noHints,"",false,indexed)!=null,"Do not read symlink playlist");
+            File many=new File(root,"large-discs");
+            for(int i=0;i<1200;i++)put(many,"track-"+i+".bin","fixture");
+            put(many,"collection.cue","FILE \"track-999.bin\" BINARY\n");
+            long before=System.nanoTime();
+            LocalGameDiscovery121.DiscIndex135 large=new LocalGameDiscovery121.DiscIndex135(many,many.listFiles(),()->false);
+            int matches=0;
+            for(File entry:many.listFiles())if(large.contains(entry,true))matches++;
+            check(matches==1,"Large folder index retains exact CUE membership");
+            System.out.println("1200 tracks indexed in "+((System.nanoTime()-before)/1000000)+" ms (host only)");
+            try{new LocalGameDiscovery121.DiscIndex135(many,many.listFiles(),()->true).contains(new File(many,"track-0.bin"),true);throw new AssertionError("Cancelled index");}catch(InterruptedIOException expected){}
             put(root,"game.z64","fixture ROM");
             check(LocalGameDiscovery121.rom(new File(root,"game.z64"),ext,java.util.Collections.emptyMap(),"",true).system.equals("n64"),"single ROM detection");
             check(VnLaunchSource.archiveDirectory(root,"wrapped/game/script.rpy").equals(game),"wrapped archive");

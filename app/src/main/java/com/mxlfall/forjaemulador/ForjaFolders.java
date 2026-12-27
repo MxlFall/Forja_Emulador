@@ -1906,6 +1906,7 @@ public final class ForjaFolders {
                 if(pc!=null){add(pc);return;}
             }
             java.util.Arrays.sort(entries,java.util.Comparator.comparing(java.io.File::getName,String.CASE_INSENSITIVE_ORDER));
+            LocalGameDiscovery121.DiscIndex135 discIndex=new LocalGameDiscovery121.DiscIndex135(folder,entries,()->stopped106());
             for(java.io.File entry:entries){
                 if(stopped106()||groups.length()>=gameLimit||detected.size()>=gameLimit){partial=true;return;}
                 if(ScanRules.ignored(entry))continue;
@@ -1925,7 +1926,7 @@ public final class ForjaFolders {
                        !console.getName().equalsIgnoreCase(row.optString("folder"))){skippedArchives++;continue;}
                     if(archives112.size()>=64){skippedArchives++;continue;}
                     archives112.put(entry,system);
-                }else try{add(LocalGameDiscovery121.rom(entry,ext,folders,"",false));}
+                }else try{add(LocalGameDiscovery121.rom(entry,ext,folders,"",false,discIndex));}
                 catch(Cartridge105.Invalid invalid){invalidRoms++;}
                 catch(java.io.InterruptedIOException cancelled){throw cancelled;}
                 catch(Exception inaccessible){partial=true;}
