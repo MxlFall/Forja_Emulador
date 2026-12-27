@@ -116,6 +116,54 @@ public final class VnLaunchSourceTest {
         check(found.isEmpty(),"cancelled scan");
         check(LocalGameDiscovery121.discoverPc(console,"vn",0,1,()->false,found)==0&&found.size()<=1,"bounded scan");
     }
+    static void sharedDataDestination139(File base)throws Exception{
+        File primary=new File(base,"primary"),sd=new File(base,"card");
+        check(primary.mkdirs()&&sd.mkdirs(),"storage volumes");
+        java.util.Map<String,File> volumes=new java.util.LinkedHashMap<>();
+        volumes.put("primary",primary);volumes.put("1234-5678",sd);
+        put(primary,"Forja/keep.txt","legacy");
+        check(LocalGameDiscovery121.dataLibrary139(volumes,"",false)==null,"read-only probe creates no library");
+        check(!new File(primary,"Documents").exists(),"visible Forja untouched");
+        File freshVolume=new File(base,"fresh");check(freshVolume.mkdir(),"fresh storage volume");
+        File freshRoot=LocalGameDiscovery121.dataLibrary139(java.util.Map.of("primary",freshVolume),"",true);
+        check(freshRoot.equals(new File(freshVolume,"Documents/.Forja"))&&freshRoot.isDirectory(),"fresh install creates hidden root");
+        LocalGameDiscovery121.verifyWritable139(freshRoot);
+        File direct=new File(primary,".Forja");check(direct.mkdir(),"existing direct library");
+        put(direct,"PC/Visual Novel/example/keep.txt","game");
+        check(LocalGameDiscovery121.dataLibrary139(volumes,"",true).equals(direct),"direct hidden root reused, not Documents");
+        check(!new File(primary,"Documents/.Forja").exists(),"no duplicate Documents library");
+        String selected=LocalGameDiscovery121.libraryId139(volumes,direct);
+        check(selected.equals("primary:.Forja"),"volume-qualified selection");
+        File card=new File(sd,"documents/.forja");
+        check(card.mkdirs(),"second hidden root");
+        check(LocalGameDiscovery121.dataLibrary139(volumes,selected,true).equals(direct),"existing selection wins even with SD");
+        try{LocalGameDiscovery121.dataLibrary139(volumes,"",true);throw new AssertionError("must ask before selecting from multiple roots");}
+        catch(LocalGameDiscovery121.LibraryChoice139 conflict){check(conflict.roots.containsAll(java.util.List.of(direct,card)),"both eligible choices presented");}
+        String sdId=LocalGameDiscovery121.libraryId139(volumes,card);
+        check(LocalGameDiscovery121.dataLibrary139(volumes,sdId,false).equals(card),"selected SD root");
+        try{LocalGameDiscovery121.dataLibrary139(java.util.Map.of("primary",primary),sdId,true);throw new AssertionError("unmounted root must not switch");}
+        catch(IOException expected){}
+        check(!new File(primary,"Documents/.Forja").exists(),"no duplicate root on SD removal");
+        java.util.Map<String,File> onlyCard=java.util.Map.of("1234-5678",sd);
+        check(LocalGameDiscovery121.dataLibrary139(onlyCard,"",true).equals(card),"only card library reused");
+        File shots=new File(card,"- Capturas de Tela");check(shots.mkdir(),"capture folder");
+        for(String variant:new String[]{"RenPy7","RenPy8","RGSS1","RGSS2","RGSS3","MV","MZ","nes","snes","n64","gb","gbc","gba","ps1"}){
+            File scope=new File(card,"test/"+variant+"/Saves");
+            check(scope.mkdirs(),"isolated engine test");
+            File save=new File(scope,"save.bin");
+            Files.writeString(save.toPath(),"before-"+variant);
+            LocalGameDiscovery121.verifyWritable139(scope);
+            check(Files.readString(save.toPath()).equals("before-"+variant)&&scope.list().length==1,"probe preserves live data "+variant);
+        }
+        LocalGameDiscovery121.verifyWritable139(shots);
+        check(shots.list().length==0,"probe leaves no capture artifacts");
+        try{LocalGameDiscovery121.verifyWritable139(new File(direct,"missing"));throw new AssertionError("missing directory accepted");}
+        catch(IOException expected){}
+        File alias=new File(card,"alias");Files.createSymbolicLink(alias.toPath(),shots.toPath());
+        try{LocalGameDiscovery121.verifyWritable139(alias);throw new AssertionError("symbolic link accepted");}catch(IOException expected){}
+        check(Files.readString(new File(primary,"Forja/keep.txt").toPath()).equals("legacy"),"visible legacy data preserved");
+        System.out.println("PASS managed storage destination (internal/SD/ambiguous/unmounted) and non-destructive write probes across 14 engine variants");
+    }
     static void readableDataPlan(File root)throws Exception{
         File game=new File(root,"readable-game");
         put(game,"script.rpy","label start:\n    return\n");
@@ -157,6 +205,7 @@ public final class VnLaunchSourceTest {
             check(imported!=null&&imported.root.equals(wrapper)&&imported.entry.equals(new File(game,"script.rpy")),"manual executable imports wrapper");
             check(LocalGameDiscovery121.pcForSelection(new File(game,"script.rpy"),root).root.equals(wrapper),"manual script retains wrapper");
             managedLibrary(root,wrapper);
+            sharedDataDestination139(new File(root,"root-policy139"));
             File disc=new File(root,"ps1");put(disc,"Game.bin","track");
             put(disc,"Game.cue","FILE \"Game.bin\" BINARY\n TRACK 01 MODE2/2352\n");
             java.util.Map<String,java.util.Set<String>> ext=new java.util.HashMap<>();

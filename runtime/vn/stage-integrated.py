@@ -36,7 +36,10 @@ ENV = r'''
             File logs = new File(save.getParentFile(),"logs").getCanonicalFile();
             if (!slots.getParentFile().equals(save.getParentFile()) || !logs.getParentFile().equals(save.getParentFile()))
                 throw new java.io.IOException("Invalid VN data path");
-            for (File f : new File[]{save,slots,logs}) if (!f.isDirectory() && !f.mkdirs()) throw new java.io.IOException("VN data unavailable");
+            for (File f : new File[]{save,slots,logs}) {
+                if ((!f.isDirectory() && !f.mkdirs()) || !f.canRead() || !f.canWrite())
+                    throw new java.io.IOException("VN data unavailable");
+            }
             String sessionId=getIntent().getStringExtra("forja_workspace_id109");
             if(sessionId!=null){
                 if(!sessionId.matches("vn-session-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")||

@@ -24,6 +24,7 @@ on:
       - 'runtime/vn/control-toggle109.patch'
       - 'runtime/vn/ForjaPanels.java'
       - 'runtime/vn/ForjaAdvance129.java'
+      - 'runtime/vn/ForjaVnAdvance.java'
       - 'runtime/vn/held-input.rpy.inc'
       - 'runtime/vn/layout-editor.java.inc'
       - 'runtime/vn/licenses/**'
@@ -52,6 +53,7 @@ on:
       - 'runtime/vn/control-toggle109.patch'
       - 'runtime/vn/ForjaPanels.java'
       - 'runtime/vn/ForjaAdvance129.java'
+      - 'runtime/vn/ForjaVnAdvance.java'
       - 'runtime/vn/held-input.rpy.inc'
       - 'runtime/vn/layout-editor.java.inc'
       - 'runtime/vn/licenses/**'
@@ -105,6 +107,8 @@ jobs:
           java -cp /tmp/forja-toggle-tests com.mxlfall.forja.ControlToggle109Test
           javac -encoding UTF-8 -d /tmp/forja-toggle-tests runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaInputState.java runtime/vn/ForjaAdvance129.java scripts/ForjaAdvance129Test.java
           java -cp /tmp/forja-toggle-tests com.mxlfall.forja.ForjaAdvance129Test
+          javac -encoding UTF-8 -d /tmp/forja-toggle-tests runtime/vn/ForjaVnAdvance.java scripts/ForjaVnAdvanceTest.java
+          java -cp /tmp/forja-toggle-tests org.renpy.android.ForjaVnAdvanceTest
           python3 scripts/test-vn-metadata109.py
           python3 scripts/test-vn-import109.py
           python3 scripts/validate-android-launchers.py

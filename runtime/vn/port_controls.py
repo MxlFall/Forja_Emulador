@@ -34,6 +34,12 @@ def controls(generation):
         src=replace(src,'_forja_json.dump(dict(draft), stream, ensure_ascii=False)','stream.write(_forja_json.dumps(dict(draft), ensure_ascii=False).decode("utf-8") if isinstance(_forja_json.dumps(dict(draft), ensure_ascii=False), bytes) else _forja_json.dumps(dict(draft), ensure_ascii=False))')
         src=replace(src,"_forja_os.replace(temp, path)","_forja_os.rename(temp, path)")
     src=replace(src,'        def _forja_poll_bridge(_initialized=[False]):',(HERE/"held-input.rpy.inc").read_text(encoding="utf-8")+'        def _forja_poll_bridge(_initialized=[False]):')
+    # Acknowledge the latest explicit request even when the native skip state
+    # did not change (e.g. two quick taps or a stop at a choice).
+    src=replace(src,'                if skipping == _previous[0]:','                if (skipping, receipt) == _previous[0]:')
+    src=replace(src,'                skipping = bool(Skip().get_selected())','                receipt = _forja_poll_advance()\n                skipping = bool(Skip().get_selected())')
+    src=replace(src,'_forja_json.dump({"skipping": skipping}, stream)','_forja_json.dump({"skipping": skipping, "receipt": receipt}, stream)')
+    src=replace(src,'                _previous[0] = skipping','                _previous[0] = (skipping, receipt)')
     # Cap only the automatic profile. Keep lower game-defined budgets and
     # custom cache policies (image_cache_size counts screens, not MiB).
     src=replace(src,'        if _forja_fps in (15, 20, 30, 60):','''        if _forja_cfg.get("limitedRam", False):
@@ -239,6 +245,8 @@ def stage_java(java):
             # Z. Normal Z/combos and other engines retain their ownership.
             src=replace(src,'    private ForjaInputState comboInput;', '''    private ForjaInputState comboInput;
     private ForjaAdvance129 advance129;
+    private Runnable vnAdvance;
+    public void enableVnAdvance(Runnable action){if(commandEngine==ForjaProfileRules.CommandEngine.RENPY)vnAdvance=action;}
     public boolean advanceActive129(){return advance129!=null&&advance129.active();}
     private void stopAdvance129(){if(advance129!=null)advance129.stop();}''')
             src=replace(src,'        touchTimed=new ForjaInputState.TimedCombos(input,new ForjaInputState.TimedCombos.Scheduler(){','''        ForjaInputState.TimedCombos.Scheduler scheduler=new ForjaInputState.TimedCombos.Scheduler(){
@@ -249,7 +257,9 @@ def stage_java(java):
             advance129=new ForjaAdvance129(input,android.view.KeyEvent.KEYCODE_Z,scheduler,
                 ()->visible&&!editing()&&activity.hasWindowFocus()&&!activity.isFinishing(),()->refreshSkin("advance"));
         touchTimed=new ForjaInputState.TimedCombos(input,new ForjaInputState.TimedCombos.Scheduler(){''')
-            src=replace(src,'}else comboInput.replace(source,ForjaProfileRules.gameCommandCodes(commandEngine,binding,comboKeys));','''}else if("advance".equals(id)&&"advance".equals(binding)&&advance129!=null){
+            src=replace(src,'}else comboInput.replace(source,ForjaProfileRules.gameCommandCodes(commandEngine,binding,comboKeys));','''}else if("advance".equals(id)&&"advance".equals(binding)&&vnAdvance!=null){
+                    vnAdvance.run();
+                }else if("advance".equals(id)&&"advance".equals(binding)&&advance129!=null){
                     advance129.toggle();
                 }else comboInput.replace(source,ForjaProfileRules.gameCommandCodes(commandEngine,binding,comboKeys));''')
             src=replace(src,'    private void refreshExtras(){','    private void refreshExtras(){stopAdvance129();')
@@ -472,7 +482,7 @@ def stage_java(java):
     edge=replace(edge,'slotPanelBusy=false;send(cmd);send("slots");renderMenu();','slotPanelBusy=false;send(cmd);renderMenu();removeCallbacks(tick);postDelayed(tick,80);')
     edge=replace(edge,'            boolean exact=false;','            if(bitmap==null)bitmap=controlEditor.buttonImage(path);\n            boolean exact=isForge&&bitmap!=null;')
     edge=replace(edge,'    private final File bridge, artwork;','    private final File bridge, artwork;\n    private final ForjaHeldInput106 heldInput;')
-    edge=replace(edge,'super(activity);host=activity;bridge=commands;','super(activity);host=activity;bridge=commands;heldInput=new ForjaHeldInput106(bridge);')
+    edge=replace(edge,'super(activity);host=activity;bridge=commands;','super(activity);host=activity;bridge=commands;heldInput=new ForjaHeldInput106(bridge);vnAdvance=new ForjaVnAdvance(bridge);')
     edge=replace(edge,'''        ForjaInputState navigation=new ForjaInputState((code,down)->{
             if(!down)return;
             switch(code){
@@ -486,9 +496,43 @@ def stage_java(java):
                 case KeyEvent.KEYCODE_DPAD_DOWN: send("down");break;
             }
         });''','''        ForjaInputState navigation=new ForjaInputState(heldInput::key);''')
-    edge=replace(edge,'public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}}','public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}heldInput.releaseAll();send("stop_advance");}')
+    edge=replace(edge,'public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}}','public void releaseInput(){if(controlEditor!=null){controlEditor.resetJoystick();controlEditor.clearGamepad();}heldInput.releaseAll();requestAdvance(false);}')
     edge=replace(edge,'super.onWindowFocusChanged(focused);if(!focused)releaseInput();','super.onWindowFocusChanged(focused);if(!focused){collectPerformance112();releaseInput();send("checkpoint");}')
     shutil.copy2(HERE/"ForjaHeldInput106.java",java.with_name("ForjaHeldInput106.java"))
+    shutil.copy2(HERE/"ForjaVnAdvance.java",java.with_name("ForjaVnAdvance.java"))
+    edge=replace(edge,'    private boolean skipping;','    private final ForjaVnAdvance vnAdvance;')
+    edge=replace(edge,'lastState=-1,lastToggleState=-1','lastState=-1')
+    edge=replace(edge,'&&skipping;','&&vnAdvance.active();')
+    edge=replace(edge,'            pollToggleState();\n','')
+    edge=panel_section(edge,'    private void pollToggleState(){','    private long quickUntil;',"""    private final Runnable advanceTick=new Runnable(){
+        @Override public void run(){
+            if(!isAttachedToWindow())return;
+            pollToggleState();
+            postDelayed(this,vnAdvance.active()||vnAdvance.awaitingReceipt()?50:200);
+        }
+    };
+    private void requestAdvance(boolean desired){
+        if(!ready)return;
+        try{
+            vnAdvance.request(desired);
+            controlEditor.refreshSkin("advance");
+            removeCallbacks(advanceTick);
+            if(isAttachedToWindow())post(advanceTick);
+        }catch(IOException e){Toast.makeText(host,"Controle indisponível",Toast.LENGTH_SHORT).show();}
+    }
+    private void pollToggleState(){
+        File file=new File(bridge,"toggle-state.json");
+        try(BufferedReader reader=new BufferedReader(new FileReader(file))){
+            String line=reader.readLine();
+            if(line==null||line.length()>1024)return;
+            JSONObject receipt=new JSONObject(line);
+            if(vnAdvance.observe(receipt.optString("receipt",""),receipt.getBoolean("skipping")))
+                controlEditor.refreshSkin("advance");
+        }catch(Exception ignored){}
+    }
+""")
+    edge=replace(edge,'controlEditor.refreshProfiles();post(tick);','controlEditor.refreshProfiles();post(tick);post(advanceTick);')
+    edge=replace(edge,'removeCallbacks(tick);releaseInput();super.onDetachedFromWindow();','removeCallbacks(tick);removeCallbacks(advanceTick);releaseInput();removeCallbacks(advanceTick);super.onDetachedFromWindow();')
     edge=replace(edge,'''        controlEditor.enableDiscreteBindings(command->{
             if(!quickAvailable()||!visible)return;
             if("confirm".equals(command))send("ok");
@@ -496,6 +540,7 @@ def stage_java(java):
             else send(command);
         });''','''        controlEditor.enableHeldCombos(navigation,new int[]{KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_ESCAPE,KeyEvent.KEYCODE_Z,KeyEvent.KEYCODE_X,
             KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_RIGHT,KeyEvent.KEYCODE_DPAD_DOWN});''')
+    edge=replace(edge,'        controlEditor.enableHeldCombos(navigation,','        controlEditor.enableVnAdvance(()->{if(quickAvailable()&&visible)requestAdvance(!vnAdvance.active());});\n        controlEditor.enableHeldCombos(navigation,')
     # Recover edits from the old settings tool in the same Activity result as
     # control edits. Only session-private bounded files are accepted.
     edge=replace(edge,'        if("game_settings".equals(menuPage)){','        if("game_settings".equals(menuPage)){\n            item("Copiar diagnóstico",android.R.drawable.ic_menu_info_details,true,()->{opened=false;updateVisibility();com.mxlfall.forjaemulador.ForjaDiagnostics116.show(host,"vn");});')
@@ -533,7 +578,7 @@ def stage_java(java):
     private final java.util.Map<String,String> performanceSent112=new java.util.HashMap<>();
     private final java.util.Map<String,Long> performanceStamp112=new java.util.HashMap<>();
     private void send(String command){''')
-    edge=replace(edge,'@Override protected void onDetachedFromWindow(){removeCallbacks(tick);releaseInput();super.onDetachedFromWindow();}','@Override protected void onDetachedFromWindow(){collectPerformance112();removeCallbacks(tick);releaseInput();super.onDetachedFromWindow();}')
+    edge=replace(edge,'@Override protected void onDetachedFromWindow(){removeCallbacks(tick);removeCallbacks(advanceTick);releaseInput();removeCallbacks(advanceTick);super.onDetachedFromWindow();}','@Override protected void onDetachedFromWindow(){collectPerformance112();removeCallbacks(tick);removeCallbacks(advanceTick);releaseInput();removeCallbacks(advanceTick);super.onDetachedFromWindow();}')
     # Keep the capture control connected to the authorized destination.
     edge=replace(edge,'camera=new IconButton("Captura de tela","02_funcoes/captura_de_tela.png",true,"capture");','camera=new IconButton("Captura de tela","02_funcoes/captura_de_tela.png",true,"capture");')
     java.with_name("ForjaEdgeControls.java").write_text(edge,encoding="utf-8")

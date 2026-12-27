@@ -105,7 +105,7 @@ public final class Block7Instrumentation extends Instrumentation {
             rejects(()->new GameVault106(context,console,"vn","saf53:vn:content://test/"+"x".repeat(8193),
                 GameTree106.key("oversize"),"Invalid","forja-bounded",true,()->false),"Explicit persistent ID must not bypass URI bound");
             check(!ScanRules.isHidden(".Forja")&&!ScanRules.isHidden(".FORJA")&&ScanRules.isHidden(".cache"),"General scan includes hidden Forja root only");
-            for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba"}){
+            for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1"}){
                 String id="saf53:"+sys+":content://test/"+UUID.randomUUID();
                 String hash=GameTree106.key(id);
                 GameVault106 v=new GameVault106(context,console,sys,id,hash,"Fixture "+sys,()->false);
@@ -501,6 +501,16 @@ public final class Block7Instrumentation extends Instrumentation {
                 v.restore();
                 boolean cart=ScanRules.isCartridgeSystem(sys);
                 String scope=cart?"cart":"pc";
+                File nativeRoot=v.prepareEngineStorage139();
+                check(nativeRoot.equals(v.roots.get(scope))&&nativeRoot.isDirectory()&&LocalGameDiscovery121.within(root,nativeRoot),"Verified native save root "+sys);
+                // Exercise the common native PNG writer inside the chosen root.
+                File captures=GameTree106.directory(root,"- Capturas de Tela");
+                LocalGameDiscovery121.verifyWritable139(captures);
+                android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(2,2,android.graphics.Bitmap.Config.ARGB_8888);
+                try{
+                    File shot=GameCapture112.write(captures,sys,bitmap);
+                    check(shot.isFile()&&shot.length()>0&&LocalGameDiscovery121.within(root,shot),"Capture in selected library "+sys);
+                }finally{bitmap.recycle();}
                 String[] active="vn".equals(sys)?new String[]{"RenPy7","RenPy8"}:new String[]{""};
                 String prefName="forja-console-v1",setting=sys+"."+hash+".audio";
                 byte[] old={1,2,3},fresh={4,5,6},slot={7,8,9};
@@ -509,10 +519,9 @@ public final class Block7Instrumentation extends Instrumentation {
                     check(at.isDirectory()||at.mkdirs(),"Create fixture native scope "+sys);
                     File save=cart?new File(at,"cart.sram"):new File(GameTree106.directory(at,"Saves"),"1.save");
                     GameTree106.atomic(save,old);
-                    if("vn".equals(sys)){
-                        File q=new File(GameTree106.directory(at,"Slots"),"forja-quick.save");
-                        GameTree106.atomic(q,slot);
-                    }
+                    // Synthetic slot bytes exercise vault routing, not engine state decoding.
+                    File q=cart?new File(at,"slot-1.current"):new File(GameTree106.directory(at,"Slots"),"forja-quick.save");
+                    GameTree106.atomic(q,slot);
                 }
                 check(sandbox.getSharedPreferences(prefName,0).edit().putBoolean(setting,true).commit(),"Initial control setting");
                 v.backup();
@@ -532,11 +541,10 @@ public final class Block7Instrumentation extends Instrumentation {
                     check(Arrays.equals(fresh,Files.readAllBytes(save.toPath())),"External replacement preserved "+sys);
                     check(profileDigest122(fresh).equals(indexedFile123(v,scope,rel).optString("hash")),"New direct save indexed "+sys);
                     check(save.delete(),"Remove active save fixture");
-                    if("vn".equals(sys)){
-                        File q=new File(v.roots.get(scope),engine+"/Slots/forja-quick.save");
-                        check(Arrays.equals(slot,Files.readAllBytes(q.toPath())),"Other scope slot preserved");
-                        check(q.delete(),"Remove quick slot fixture");
-                    }
+                    String slotRel=(engine.isEmpty()?"":engine+"/")+(cart?"slot-1.current":"Slots/forja-quick.save");
+                    File q=new File(v.roots.get(scope),slotRel);
+                    check(Arrays.equals(slot,Files.readAllBytes(q.toPath())),"Other scope slot preserved "+sys);
+                    check(q.delete(),"Remove slot fixture");
                 }
                 // Empty established scopes represent current data, not a
                 // request to restore a past generation.
