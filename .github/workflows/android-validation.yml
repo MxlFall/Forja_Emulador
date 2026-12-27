@@ -115,6 +115,8 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.PcSaveImport109Test
           javac -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/PortableState109.java scripts/PortableState109Test.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forja.PortableState109Test
+          javac -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/RetroSlotIndex127.java scripts/RetroSlotIndex127Test.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forja.RetroSlotIndex127Test
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/RenPyOriginalSaves.java scripts/RenPyOriginalSavesTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.RenPyOriginalSavesTest
           javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{Cartridge105,GameTree106}.java scripts/GameTree106Test.java

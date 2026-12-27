@@ -211,9 +211,11 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             if(result!=RESULT_OK||uri==null||!"content".equals(uri.getScheme())){slots(false);return;}
             if(code==IMPORT109)import109(uri,null);
             else operation(()->{
-                File file=session.saves.current(exportSlot109).state;
-                session.saves.inspect109(file);
+                RetroSaves.Pair selected=session.saves.current(exportSlot109);
+                if(selected==null)throw new IOException("Slot vazio");
+                File file=selected.state;session.saves.inspect109(file);
                 try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                    if(out==null)throw new IOException("Destino indisponível");
                     java.nio.file.Files.copy(file.toPath(),out);
                 }
             },"Estado exportado",()->slots(false));
@@ -598,13 +600,14 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         pauseMenu();slotPage=true;int generation=slotGeneration;
         session.worker.post(()->{
             Bitmap[] images=new Bitmap[8];long[] dates=new long[8];
+            boolean[] occupied=new boolean[8],damaged=new boolean[8];
             for(int n=1;n<=7;n++){
                 try{
                     RetroSaves.Pair pair=session.saves.current(n);
                     if(pair==null)continue;
-                    dates[n]=pair.state.lastModified();
-                    images[n]=BitmapFactory.decodeFile(pair.image.getPath());
-                }catch(IOException e){notice("Índice de slot ilegível.");}
+                    occupied[n]=true;dates[n]=pair.state.lastModified();
+                    images[n]=session.saves.preview127(pair);
+                }catch(IOException|SecurityException e){damaged[n]=true;}
             }
             runOnUiThread(()->{
                 if(ending||slotGeneration!=generation){
@@ -612,12 +615,13 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
                     return;
                 }
                 display(ForjaPanels.slots(this,saving,()->slots(true),()->slots(false),this::menu,this::imported109,(id,write)->{
-                    boolean used=dates[id]>0;
+                    boolean used=occupied[id],invalid=damaged[id];
                     ImageView image=new ImageView(this);
                     if(images[id]!=null)image.setImageBitmap(images[id]);else slotThumb(image);
                     LinearLayout card=ForjaPanels.card(image,id,prefs.getString(label(id),""),
-                        DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(dates[id])),used);
-                    boolean enabled=write||used;
+                        invalid?"Índice inválido · preservado":dates[id]>0?
+                            DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(dates[id])):"Sem data",used||invalid);
+                    boolean enabled=!invalid&&(write||used);
                     card.setEnabled(enabled);card.setAlpha(enabled?1f:.55f);
                     if(enabled)card.setOnClickListener(v->{
                         if(!write)load(id,true);

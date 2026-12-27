@@ -192,6 +192,20 @@ public final class RetroAndroid {
         waitUntil(()->session.frames>45&&session.playing,"Frame "+sys);
         require(sys.equals(game.system)&&session.track!=null,"Engine/PCM");
     }
+    private void openSlots127(String sys)throws Exception{
+        Instrumentation.ActivityMonitor monitor=test.addMonitor(RetroActivity.class.getName(),null,false);
+        action("tab:Todos");
+        String lookup="Array.from(document.querySelectorAll('.game-open38')).find(x=>x.dataset.act.indexOf('continue38:saf53:"+sys+":')===0)";
+        waitUntil(()->"true".equals(js("!!"+lookup)),"Library slot entry "+sys);
+        js("(()=>{const id=("+lookup+").dataset.act.slice('continue38:'.length);act('game:'+id);act('loadSlot');return true})()");
+        game=(RetroActivity)test.waitForMonitorWithTimeout(monitor,15000);
+        test.removeMonitor(monitor);
+        require(game!=null,"Open slot picker from library");
+        waitUntil(()->ui(()->field(game,"session")!=null),"Slot Activity");
+        session=(RetroSession)field(game,"session");
+        waitUntil(()->ui(()->find(game.getWindow().getDecorView(),"Opções do slot 7")!=null),"Paused slot picker");
+        require(!session.playing,"Slot picker must not start a new game");
+    }
     private void closeGame()throws Exception{
         ui(()->{Method m=RetroActivity.class.getDeclaredMethod("leave");m.setAccessible(true);m.invoke(game);return true;});
         waitUntil(()->ui(()->game.isDestroyed()&&web.hasWindowFocus()),"Return");
@@ -444,6 +458,16 @@ public final class RetroAndroid {
                 try(FileOutputStream out=new FileOutputStream(arbitrary,true)){out.write(0);}
                 try{slots.inspect109(arbitrary);throw new AssertionError("Trailing bytes");}catch(IOException expected){}
             }finally{arbitrary.delete();}
+            // A thumbnail is optional; a damaged pointer is not an empty slot.
+            RetroSaves.Pair keep=slots.current(1);
+            require(keep.image.delete(),"Remove only thumbnail");
+            require(slots.current(1)!=null&&slots.preview127(keep)==null,"Recognize state without preview");
+            slots.load(1);require(Arrays.equals(saved,RetroNative.get(0)),"Load state without thumbnail");
+            File broken=new File(slots.root,"slot-2.current");
+            require(!broken.exists(),"Unused fixture slot");
+            Files.write(broken.toPath(),new byte[]{0,1,120},StandardOpenOption.CREATE_NEW);
+            try{slots.save(2,session.frame);throw new AssertionError("Damaged index overwritten");}catch(IOException expected){}
+            require(Arrays.equals(Files.readAllBytes(broken.toPath()),new byte[]{0,1,120}),"Broken index retained");
             RetroNative.reset();session.refreshFrame();session.capture();
             return true;
         });
@@ -455,9 +479,18 @@ public final class RetroAndroid {
         ui(()->{
             ViewGroup cell=(ViewGroup)key("Opções do slot 1").getParent();
             require(cell.getChildAt(0).getContentDescription().toString().startsWith("Slot 1 • Teste,"),"Slot title");
+            require(cell.getChildAt(0).isEnabled(),"State without preview is selectable");
+            ViewGroup invalid=(ViewGroup)key("Opções do slot 2").getParent();
+            require(!invalid.getChildAt(0).isEnabled()&&!invalid.getChildAt(1).isEnabled()&&
+                invalid.getChildAt(0).getContentDescription().toString().contains("Índice inválido"),"Invalid index visible and non-destructive");
             game.onBackPressed();return true;
         });
-        worker(()->{session.saves.delete(1);require(session.saves.current(1)==null,"Delete");return true;});
+        worker(()->{
+            require(new File(session.saves.root,"slot-2.current").delete(),"Remove only test fixture");
+            session.saves.delete(1);require(session.saves.current(1)==null,"Delete state without preview");
+            return true;
+        });
+        android.util.Log.i("ForjaRetro","PASS "+sys+" optional thumbnail and damaged slot index preservation");
         session.speed=50;
         click("Continuar");
         Thread.sleep(1500);
@@ -568,8 +601,11 @@ public final class RetroAndroid {
         Thread.sleep(2500);
         worker(()->{RetroNative.reset();return true;});
         waitUntil(()->worker(()->RetroNative.probe(false)==2),"OpenBIOS disc 2");
+        closeGame();openSlots127("ps1");
+        require(worker(()->RetroNative.probe(false))==2,"Library slots retain continuation (disc 2)");
         closeGame();open("ps1");
-        require(worker(()->RetroNative.probe(false))==2,"OpenBIOS resume");
+        require(worker(()->RetroNative.probe(false))==2,"OpenBIOS resume after cancelling slot picker");
+        android.util.Log.i("ForjaRetro","PASS cancelling library slot picker preserves PS1 continuation");
         closeGame();
         require(prefs.edit().remove(key).commit(),"Restore automatic BIOS");
         android.util.Log.i("ForjaRetro","PASS OpenBIOS boot, shared card, disc 2 and resume");

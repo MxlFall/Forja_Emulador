@@ -22,7 +22,8 @@ Escopo: recuperação da 1.1.9. Nenhum motor ou recurso inteiramente novo. Esta 
 | Capas | Inventário de arquivos soltos inclui PS1 no teste; conversão JPEG->PNG e preservação do original aprovados na instrumentação 52022386522. Corrigida a precedência da miniatura externa sobre cache nativo; teste JS aprovado, validar troca/reinstalação no Android. |
 | Traduções | Recuperação de catálogo/patch JSON e marker de ativação copiados no cofre implementada, sem sobrescrever divergências ou reativar edições posteriores. Testes Android novos pendentes; correspondência ao jogo depende do vínculo e catálogo, validar uso real no motor. Conflito histórico continua bloqueando rotação do backup, cópia solta divergente só produz aviso. |
 | Desempenho | Nenhuma medida física ARM suficiente nesta etapa; Android virtual não comprova desempenho N64/PS1. |
-| Botões e opções | Auditoria de ponta a ponta ainda pendente. |
+| Slots retro | P1: estado não reconhecido se faltava miniatura; índice inválido exibido vazio. P0: cancelar Carregar estado pela biblioteca podia perder continuidade. Correções e teste host aprovados; Android NES/SNES/PS1 pendente. Não afirma integridade completa pela lista. |
+| Botões e opções | Identificado que Reiniciar pela biblioteca converge com Continuar nos cartuchos; correção pendente, demais opções em auditoria. |
 
 ## Matriz obrigatória de revisão e regressão
 - [ ] Abertura: NES, SNES, N64, GB, GBC, GBA, PS1, Ren'Py 7/8 e RPG Maker 2000/2003/XP/VX/VX Ace/MV/MZ quando suportados pela implementação atual. Tela/áudio/entrada reais, pausa, saída, reinício, reabertura. Não adicionar motores.

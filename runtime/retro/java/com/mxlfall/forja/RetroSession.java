@@ -135,9 +135,11 @@ final class RetroSession {
                 ForjaDiagnostics116.record(host,system,report);
                 for(int i=0;i<(n64?360:system.equals("ps1")?180:12)&&frame==null;i++)advance(false);
                 if(frame==null)throw new IOException("Sem vídeo");
-                ready=true;
+                ready=true;checkpointFrame=frames;
                 try{
-                    if(!host.getIntent().getBooleanExtra("slots",false)&&saves.resume())advance(false);
+                    // The library slot picker is a paused view of the continued session,
+                    // not a restart: cancelling must not discard the last progress.
+                    if(saves.resume())advance(false);
                 }catch(IOException incompatible){
                     host.runOnUiThread(host::resumeFailed);return;
                 }

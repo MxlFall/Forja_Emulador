@@ -67,17 +67,23 @@ final class RetroSaves {
     }
     private File pointer(int slot){return new File(root,"slot-"+slot+".current");}
     Pair current(int slot)throws IOException{
-        File p=pointer(slot);
-        if(!p.exists())return null;
-        try(DataInputStream in=new DataInputStream(new FileInputStream(p))){
-            String base=in.readUTF();
-            if(!base.matches("slot-"+slot+"-[a-f0-9-]{36}")||in.read()!=-1)throw new IOException("Índice inválido");
-            Pair pair=new Pair(root,base);
-            if(!pair.state.isFile()||!pair.image.isFile()||pair.state.length()==0||pair.image.length()==0)
-                throw new IOException("Slot incompleto");
-            return pair;
-        }
+        String base=RetroSlotIndex127.resolve(root,slot);
+        return base==null?null:new Pair(root,base);
     }
+    // An image may be missing or damaged without invalidating the state.
+    Bitmap preview127(Pair pair){
+        try{
+            byte[] bytes=RetroSlotIndex127.preview(root,pair.image);
+            if(bytes==null)return null;
+            android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
+            bounds.inJustDecodeBounds=true;
+            android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length,bounds);
+            if(bounds.outWidth<=0||bounds.outHeight<=0||bounds.outWidth>1024||bounds.outHeight>1024||
+                (long)bounds.outWidth*bounds.outHeight>262144)return null;
+            return android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length);
+        }catch(IOException|RuntimeException invalid){return null;}
+    }
+
     private void writeState(File dest)throws Exception{
         if(!format.contains("mupen64plus-libretro-nx")){write(dest,format,RetroNative.get(2));return;}
         try{
@@ -130,14 +136,14 @@ final class RetroSaves {
     }
     // Publish the original bytes with a neutral thumbnail. No game is loaded for a copy.
     void copyImported109(File file,int slot,byte[] thumbnail)throws Exception{
-        if(slot<1||slot>6||thumbnail.length==0||pointer(slot).exists())throw new IOException("Slot indisponível");
+        if(slot<1||slot>6||thumbnail.length==0||current(slot)!=null)throw new IOException("Slot indisponível");
         String base="slot-"+slot+"-"+UUID.randomUUID();
         Pair pair=new Pair(root,base);
         try{
             atomic(pair.state,out->Files.copy(file.toPath(),out));
             inspect109(pair.state);
             atomic(pair.image,out->out.write(thumbnail));
-            if(pointer(slot).exists())throw new IOException("Slot ocupado");
+            if(current(slot)!=null)throw new IOException("Slot ocupado");
             atomic(pointer(slot),out->out.writeUTF(base));
         }catch(Exception failure){pair.remove();throw failure;}
     }
