@@ -250,14 +250,22 @@ public final class ForjaFolders {
         }
         ForjaDiagnostics116.record(activity,system,line.toString());
     }
-    // A profile-only warning must not block importing or restoring the
-    // independently verified game data, including translations.
+    // A profile or unindexed loose-translation warning must not block
+    // independently verified game data.
     private void restoreGameData122(GameVault106 vault)throws Exception{
         try{vault.restoreForUse123();}
-        catch(GameVault106.ProfileWarning122 warning){
-            trace113(vault.sys,"Cópia central de perfis pendente",warning);
+        catch(GameVault106.ProfileWarning122|GameVault106.LooseTextWarning126 warning){
+            trace113(vault.sys,warning instanceof GameVault106.LooseTextWarning126?"Cópia solta de tradução preservada":"Cópia central de perfis pendente",warning);
+            if(warning instanceof GameVault106.LooseTextWarning126)warnLooseText126();
             backupEvent109(vault.id,vault.currentSha,backupError109());warn106();
         }
+    }
+    private void warnLooseText126(){
+        if(warned106)return;
+        activity.runOnUiThread(()->{
+            if(!closed&&!activity.isFinishing())android.widget.Toast.makeText(activity,
+                "Tradução copiada inválida ou divergente. Os arquivos foram preservados.",android.widget.Toast.LENGTH_LONG).show();
+        });
     }
     private boolean deferredVault113;
     private void prepareVault108(JSONObject data)throws Exception{
@@ -280,11 +288,12 @@ public final class ForjaFolders {
             activeVault108=v;
             if(deferred!=null){
                 trace113(sys,"Restauração complementar pendente",deferred);
+                if(deferred instanceof GameVault106.LooseTextWarning126)warnLooseText126();
                 backupEvent109(id,sha,backupError109());warn106();
                 // Global profile conflicts must not suppress independent game
                 // checkpoints. Other deferred restores still prevent replacing
                 // their unresolved per-game backups.
-                if(!(deferred instanceof GameVault106.ProfileWarning122)){
+                if(!(deferred instanceof GameVault106.ProfileWarning122)&&!(deferred instanceof GameVault106.LooseTextWarning126)){
                     deferredVault113=true;return;
                 }
             }

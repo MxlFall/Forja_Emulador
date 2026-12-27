@@ -123,6 +123,11 @@ public final class ForjaTranslations {
     static Catalog readCatalog(File dir,boolean includeFiles)throws Exception{
         prepareClassicCatalog(dir);
         File f=file(dir,"catalog.json");
+        return readCatalogJson126(f,includeFiles);
+    }
+    // Read only the supplied JSON, without regenerating or modifying a
+    // classic-engine catalog. Used for validating copied text files.
+    static Catalog readCatalogJson126(File f,boolean includeFiles)throws Exception{
         if(!f.isFile())throw new IOException("Extraia os textos do jogo antes de exportar.");
         JSONArray rows=new JSONObject(TranslationFiles.read(f,MAX_TOTAL)).getJSONArray("entries");
         if(rows.length()>MAX_ROWS)throw new IOException("Catálogo excede a capacidade deste pacote.");

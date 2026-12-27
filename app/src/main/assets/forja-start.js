@@ -1671,7 +1671,10 @@ function customCover38(g,shape){
   if(external?.[shape])return external[shape];
   return record?.external108===true&&externalRecord38(g)?'':local;
 }
-function coverSrc38(g,shape){return customCover38(g,shape)||customCover38(g,'capa')||(coverValid(g.cover)?g.cover:nativeOriginal38.get(originalKey38(g))||externalRecord38(g)?.original||'')}
+// A decoded game-source preview is only a cache. A verified cover from
+// the game's external Capas folder takes precedence after refresh.
+function originalPreview126(g){return externalRecord38(g)?.original||nativeOriginal38.get(originalKey38(g))||''}
+function coverSrc38(g,shape){return customCover38(g,shape)||customCover38(g,'capa')||(coverValid(g.cover)?g.cover:originalPreview126(g))}
 function bestCover38(g){return coverSrc38(g,shape38())}
 function frameKey116(g,shape){return 'cover.frame.'+(g.sha106||g.id)+'|'+shape}
 function frameStyle116(v){
@@ -2891,8 +2894,8 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(libraryDirtyCovers109.has(g.id)){sync106(g,true);continue;}
       if(coverValid(g.cover))continue;
       const key=originalKey38(g);
-      const restored=external106.get(g.id)?.original;
-      if(restored||nativeOriginal38.has(key)){showPreview(node,nativeOriginal38.get(key)||restored);continue}
+      const restored=originalPreview126(g);
+      if(restored||nativeOriginal38.has(key)){showPreview(node,restored);continue}
       const request=String(++nativeSerial51);
       if(console109(g)){requestArt109(g,node,'visible');return}
       pendingCover={key,id:g.id,request,node};
@@ -2917,7 +2920,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       if(mode==='single')toast(url?'Capa encontrada.':error?'Falha ao consultar o catálogo.':'Sem capa correspondente. Confira o título ou escolha uma imagem.');
       if(mode==='batch'&&batch109)batch109[url?'ok':error?'failed':'miss']++;
       if(nativeOriginal38.size>24)nativeOriginal38.delete(nativeOriginal38.keys().next().value);
-      showPreview(node,url);
+      showPreview(node,originalPreview126(g));
       if(editGame10===id&&document.querySelector('.cover-edit38'))updateCoverEditor38(g);
     }
     nextCover();

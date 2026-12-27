@@ -229,6 +229,79 @@ public final class Block7Instrumentation extends Instrumentation {
         }
         return new JSONObject();
     }
+    private static void looseTranslation126(Context context)throws Exception{
+        File area=Files.createTempDirectory(context.getCacheDir().toPath(),"loose-translation").toFile().getCanonicalFile();
+        File root=GameTree106.directory(area,".Forja"),privateFiles=GameTree106.directory(area,"private");
+        String prefix="forja-text-fixture-"+UUID.randomUUID()+"-";
+        Set<String> touched=new HashSet<>();
+        Context sandbox=new android.content.ContextWrapper(context){
+            @Override public File getFilesDir(){return privateFiles;}
+            @Override public android.content.SharedPreferences getSharedPreferences(String name,int mode){
+                String isolated=prefix+name;touched.add(isolated);return context.getSharedPreferences(isolated,mode);
+            }
+        };
+        try{
+            for(String sys:new String[]{"vn","rpgm"}){
+                boolean rpg=sys.equals("rpgm");
+                File console=GameTree106.directory(root,sys);
+                String uri="content://fixture/loose/"+sys,id="saf53:"+sys+":"+uri,hash=GameTree106.key(id);
+                GameVault106 v=new GameVault106(sandbox,console,root,sys,id,hash,"Copied",null,false,()->false);
+                String token=rpg?"\\V[1]":"[hero]",source="Hello "+token,initial="Olá "+token,edited="Oi "+token;
+                JSONObject cat=new JSONObject().put("entries",new JSONArray().put(new JSONObject()
+                    .put("id",ForjaTranslations.digest(source)).put("source",source)));
+                JSONObject patch=new JSONObject().put(source,initial);
+                File external=new File(v.home,"Traduções"),rawCat=new File(external,"catalog.json"),rawPatch=new File(external,"patch.json");
+                GameVault106.write(rawCat,cat);GameVault106.write(rawPatch,patch);
+                GameTree106.atomic(new File(external,"enabled"),"pt-BR".getBytes(StandardCharsets.UTF_8));
+                byte[] catBytes=Files.readAllBytes(rawCat.toPath()),patchBytes=Files.readAllBytes(rawPatch.toPath());
+                check(v.restoreForLaunch113()==null,"Recognize copied translation "+sys);
+                File local=v.roots.get("text");
+                check(local.equals(ForjaTranslations.directory(sandbox,sys,uri)),"Runtime translation identity "+sys);
+                check(source.equals(ForjaTranslations.catalog(local).get(ForjaTranslations.digest(source))),"Copied catalog recognized "+sys);
+                check(initial.equals(ForjaTranslations.patch(local).getString(source))&&ForjaTranslations.enabled(local),"Copied patch and activation recognized "+sys);
+                check(Arrays.equals(catBytes,Files.readAllBytes(rawCat.toPath()))&&Arrays.equals(patchBytes,Files.readAllBytes(rawPatch.toPath())),"External originals preserved "+sys);
+                String savePath=rpg?"Saves/Save01.rvdata2":"RenPy8/Saves/a.save";
+                File save=new File(v.roots.get("pc"),savePath);
+                check(save.getParentFile().mkdirs()||save.getParentFile().isDirectory(),"Native save fixture parent");
+                GameTree106.atomic(save,new byte[]{1,2,3});v.backup();
+
+                // An unchanged copied file is not an authoritative live
+                // mirror; it must not undo later private edits or disabling.
+                GameVault106.write(new File(local,"patch.json"),new JSONObject().put(source,edited));
+                ForjaTranslations.enable(local,false);v.backup();
+                check(v.restoreForLaunch113()==null,"Unchanged copied source does not conflict with legitimate edit "+sys);
+                check(edited.equals(ForjaTranslations.patch(local).getString(source))&&!ForjaTranslations.enabled(local),"Edited patch and disabled state preserved "+sys);
+                ZipExtraction.remove(local);
+                check(v.restoreForLaunch113()==null,"Reinstall restores latest verified translation "+sys);
+                check(edited.equals(ForjaTranslations.patch(local).getString(source))&&!ForjaTranslations.enabled(local),"Historical loose copy did not undo newer backup "+sys);
+
+                // A changed raw file is not silently merged over a current
+                // translation; a verified save checkpoint remains independent.
+                GameVault106.write(rawPatch,new JSONObject().put(source,"Outro "+token));
+                check(v.restoreForLaunch113() instanceof GameVault106.LooseTextWarning126,"Divergent copied translation reported "+sys);
+                check(edited.equals(ForjaTranslations.patch(local).getString(source)),"Current patch preserved on conflict "+sys);
+                check(("Outro "+token).equals(GameVault106.read(rawPatch).getString(source)),"Changed raw patch preserved "+sys);
+                byte[] fresh={9,8,7};GameTree106.atomic(save,fresh);v.backup();
+                check(profileDigest122(fresh).equals(indexedFile123(v,"pc",savePath).getString("hash")),"Save backup independent of loose conflict "+sys);
+
+                String badId="saf53:"+sys+":content://fixture/invalid/"+sys;
+                GameVault106 bad=new GameVault106(sandbox,console,root,sys,badId,GameTree106.key(badId),"Invalid",null,false,()->false);
+                File badExternal=new File(bad.home,"Traduções"),badPatch=new File(badExternal,"patch.json");
+                GameVault106.write(new File(badExternal,"catalog.json"),cat);
+                GameVault106.write(badPatch,new JSONObject().put(source,"No required tag"));
+                check(bad.restoreForLaunch113() instanceof GameVault106.LooseTextWarning126,"Invalid tokens refused "+sys);
+                check(!new File(bad.roots.get("text"),"catalog.json").exists()&&!new File(bad.roots.get("text"),"patch.json").exists(),"Invalid candidate not partially installed "+sys);
+                check("No required tag".equals(GameVault106.read(badPatch).getString(source)),"Rejected raw input preserved "+sys);
+                GameVault106.write(badPatch,new JSONObject().put("Other game","Outro jogo"));
+                check(bad.restoreForLaunch113() instanceof GameVault106.LooseTextWarning126,"Foreign catalog text refused "+sys);
+                check(!new File(bad.roots.get("text"),"patch.json").exists(),"No foreign patch installed "+sys);
+            }
+        }finally{
+            for(String name:touched)context.deleteSharedPreferences(name);
+            ZipExtraction.remove(area);
+        }
+    }
+
     private static void cachedBinding125(Context context)throws Exception{
         File area=Files.createTempDirectory(context.getCacheDir().toPath(),"cached-binding").toFile().getCanonicalFile();
         File root=GameTree106.directory(area,".Forja"),privateFiles=GameTree106.directory(area,"private");
@@ -903,6 +976,7 @@ public final class Block7Instrumentation extends Instrumentation {
             liveData123(context);
             primaryRestore124(context);
             cachedBinding125(context);
+            looseTranslation126(context);
             new com.mxlfall.forja.RetroAndroid(this).run();
             result.putString("forja_block7","PASS");
             result.putString("coverage","Launch cancellation, orientation, presplash, runtime isolation, button bitmaps, RPG metadata, local cover preview, library inventory in five platforms; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");

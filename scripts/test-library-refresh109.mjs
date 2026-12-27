@@ -71,3 +71,18 @@ assert.equal(vn.backup109.status,'unavailable');
 ctx.window.ForjaBackupConfirmed109('123',vn.id,vn.sha106,summary);
 assert.equal(ctx.modal.title,'Cópia externa');assert.equal(vn.backup109.status,'verified');
 console.log('External copy: verified, indexed, missing, wrong identity, quick filename and request ordering OK');
+
+// A refreshed external original must win over a previously decoded cache;
+// explicit local/shape choices still retain their existing priority.
+const previewGame={id:'cover-fixture',cover:'',external:{original:'external-new'},custom:{}};
+const previewCtx=vm.createContext({g:previewGame,nativeOriginal38:new Map([['cover-fixture','native-stale']]),
+  externalRecord38:g=>g.external,originalKey38:g=>g.id,customCover38:(g,shape)=>g.custom[shape]||'',coverValid:value=>!!value});
+vm.runInContext(source.slice(source.indexOf('function originalPreview126('),source.indexOf('function bestCover38(')),previewCtx);
+const rendered=()=>vm.runInContext("coverSrc38(g,'1x1')",previewCtx);
+assert.equal(rendered(),'external-new');
+previewGame.external.original='external-replaced';assert.equal(rendered(),'external-replaced');
+previewGame.custom['1x1']='user-shape';assert.equal(rendered(),'user-shape');
+delete previewGame.custom['1x1'];previewGame.cover='user-explicit';assert.equal(rendered(),'user-explicit');
+previewGame.cover='';delete previewGame.external.original;assert.equal(rendered(),'native-stale');
+assert.equal(vm.runInContext('originalPreview126(g)',previewCtx),'native-stale');
+console.log('External cover replacement takes precedence over stale native preview; explicit user choices and native fallback preserved');

@@ -784,6 +784,23 @@ final class GameVault106 {
     static final class ProfileWarning122 extends IOException{
         ProfileWarning122(Throwable cause){super("Cópia central de perfis pendente; dados do jogo preservados",cause);}
     }
+    // An unindexed loose copy cannot invalidate a verified private
+    // translation or suspend unrelated save checkpoints.
+    static final class LooseTextWarning126 extends IOException{
+        LooseTextWarning126(Throwable cause){super("Tradução copiada não reconhecida; arquivos mantidos",cause);}
+    }
+    private Exception restoreLooseText126()throws Exception{
+        if(!roots.containsKey("text"))return null;
+        try{new LooseTranslation126(this).recover();return null;}
+        catch(InterruptedIOException cancelled){throw cancelled;}
+        catch(Exception failure){return new LooseTextWarning126(failure);}
+    }
+    private Exception reportLooseText126(Exception loose,Exception profile,boolean launching)throws Exception{
+        if(loose==null)return profile;
+        if(profile!=null)loose.addSuppressed(profile);
+        if(!launching)throw loose;
+        return loose;
+    }
     private Exception restoreProfiles122(JSONObject doc,boolean launching)throws Exception{
         try{centralProfiles.sync(doc,home);aliasProfiles();return null;}
         catch(InterruptedIOException cancelled){throw cancelled;}
@@ -810,9 +827,12 @@ final class GameVault106 {
         if(doc.length()==0){
             markDirect110();
             try{aliasControls();}catch(Exception e){if(!launching||e instanceof InterruptedIOException)throw e;return e;}
-            return restoreProfiles122(doc,launching);
+            Exception loose=normalUse?restoreLooseText126():null;
+            Exception profile=restoreProfiles122(doc,launching);
+            verifyBinding125();
+            return reportLooseText126(loose,profile,launching);
         }
-        Exception deferred=null;
+        Exception deferred=null,loose=null;
         JSONArray list=doc.getJSONArray("files");
         preflightRestore108(list,doc.optJSONObject("controls"),true,live,normalUse);
         for(Map.Entry<String,File> root:roots.entrySet()){
@@ -835,6 +855,7 @@ final class GameVault106 {
         // unresolved backups; the caller keeps the secondary warning.
         if(normalUse&&roots.containsKey("text"))try{
             restoreScope108(list,"text",roots.get("text"),"",live);
+            loose=restoreLooseText126();
         }catch(Exception ex){
             if(ex instanceof InterruptedIOException)throw ex;
             deferred=ex;
@@ -852,7 +873,7 @@ final class GameVault106 {
         if(deferred!=null&&!launching)throw deferred;
         Exception profileWarning=restoreProfiles122(doc,launching);
         verifyBinding125();
-        return deferred==null?profileWarning:deferred;
+        return deferred==null?reportLooseText126(loose,profileWarning,launching):deferred;
     }
     /** Report the contents of the protected external copy separately from
      * the loose files that the user may choose to import. */
