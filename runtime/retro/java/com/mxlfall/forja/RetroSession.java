@@ -39,6 +39,8 @@ final class RetroSession {
     private int fingers,physical;
     volatile int sensitivity108=100,deadZone108=0;
     void clearAxes108(){fingers=physical=stick=rightStick=left2=right2=buttons2=axes2=0;}
+    void clearPhysical132(){physical=rightStick=0;stick=fingers;}
+    void clearSecond132(){left2=right2=buttons2=axes2=0;}
     void axes(boolean touch,float x,float y){
         int packed=(Math.round(x*32767)<<16)|(Math.round(y*32767)&65535);
         if(touch)fingers=packed;else physical=packed;

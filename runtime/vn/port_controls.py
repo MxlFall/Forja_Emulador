@@ -217,6 +217,13 @@ def stage_java(java):
             src=replace(src,"        editing=false;pointer=-1;","        selection.clear();undo.clear();redo.clear();origins.clear();dragging=false;grid=false;java.util.Arrays.fill(values,null);\n        editing=false;pointer=-1;")
             src=replace(src,"void showGameplay(boolean show){gameplayVisible=show;", "void showGameplay(boolean show){if(show==gameplayVisible)return;gameplayVisible=show;")
             src=replace(src,"void showLaunchers(boolean show){launchersVisible=show;", "void showLaunchers(boolean show){if(show==launchersVisible)return;launchersVisible=show;")
+        if name=="ForjaGamepad":
+            # A canceled Android key-up releases ownership, but must never
+            # dispatch its mapped launcher or finish a deliberate sequence.
+            src=replace(src,'        String id=prefix(event.getDeviceId())+"key:"+key;','''        String id=prefix(event.getDeviceId())+"key:"+key;
+        if(event.getAction()==KeyEvent.ACTION_UP&&event.isCanceled()){
+            timed.cancel(id);state.release(id);pendingLaunchers.remove(id);return true;
+        }''')
         if name=="ForjaProfileMenu":
             src=replace(src,'    void show(){',"""    void saveLayout(Runnable finish){
         if(busy||!alive())return;

@@ -175,6 +175,30 @@ public final class RetroAndroid {
         MotionEvent e=MotionEvent.obtain(now,now,action,v.getWidth()/2f,v.getHeight()/2f,0);
         try{require(v.dispatchTouchEvent(e),"Touch "+name);}finally{e.recycle();}
     }
+    private void pointer132(View v,long down,int action,int[] ids,float[] xs,float[] ys){
+        MotionEvent.PointerProperties[] properties=new MotionEvent.PointerProperties[ids.length];
+        MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[ids.length];
+        for(int i=0;i<ids.length;i++){
+            properties[i]=new MotionEvent.PointerProperties();properties[i].id=ids[i];properties[i].toolType=MotionEvent.TOOL_TYPE_FINGER;
+            coords[i]=new MotionEvent.PointerCoords();coords[i].x=xs[i];coords[i].y=ys[i];coords[i].pressure=1;coords[i].size=1;
+        }
+        MotionEvent event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,ids.length,properties,coords,0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
+        try{require(v.dispatchTouchEvent(event),"Multi-pointer touch");}finally{event.recycle();}
+    }
+    private void directionOwner132(View up,View right){
+        long down=SystemClock.uptimeMillis();float ux=up.getWidth()/2f,uy=up.getHeight()/2f;
+        float rx=right.getLeft()-up.getLeft()+right.getWidth()/2f,ry=right.getTop()-up.getTop()+right.getHeight()/2f;
+        pointer132(up,down,MotionEvent.ACTION_DOWN,new int[]{4},new float[]{ux},new float[]{uy});
+        require(session.buttons==16,"Primary direction");
+        pointer132(up,down,MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),new int[]{4,7},new float[]{ux,rx},new float[]{uy,ry});
+        pointer132(up,down,MotionEvent.ACTION_MOVE,new int[]{4,7},new float[]{ux,rx},new float[]{uy,ry});
+        require(session.buttons==16,"Second finger must not steer primary direction");
+        pointer132(up,down,MotionEvent.ACTION_POINTER_UP,new int[]{4,7},new float[]{ux,rx},new float[]{uy,ry});
+        require(session.buttons==0,"Primary pointer-up releases direction before remaining finger");
+        pointer132(up,down,MotionEvent.ACTION_MOVE,new int[]{7},new float[]{rx},new float[]{ry});
+        require(session.buttons==0,"Remaining finger cannot inherit direction");
+        pointer132(up,down,MotionEvent.ACTION_UP,new int[]{7},new float[]{rx},new float[]{ry});
+    }
     private <T> T worker(Callable<T> task)throws Exception{
         FutureTask<T> result=new FutureTask<>(task);session.worker.post(result);return result.get(30,TimeUnit.SECONDS);
     }
@@ -402,6 +426,8 @@ public final class RetroAndroid {
             require(up.getScaleX()==1f&&right.getScaleY()==1f,"Child hit bounds unchanged");
             touch("Cima",MotionEvent.ACTION_CANCEL);
             require(active109.isEmpty()&&session.buttons==0,"Cancel releases pulse and direction");
+            directionOwner132(up,right);
+            require(active109.isEmpty()&&session.buttons==0,"Pointer loss clears input and pulse");
             for(int device:InputDevice.getDeviceIds()){
                 InputDevice d=InputDevice.getDevice(device);
                 if(d==null||d.isVirtual())continue;
@@ -409,6 +435,16 @@ public final class RetroAndroid {
                     KeyEvent event=new KeyEvent(now,now,action,KeyEvent.KEYCODE_BUTTON_A,0,0,device,0,0,InputDevice.SOURCE_GAMEPAD);
                     require(game.dispatchKeyEvent(event)&&session.buttons==(action==0?256:0),"Gamepad A");
                 }
+                // Isolated profile: canceled key-up must not click its mapped launcher.
+                int[] calls={0};View launcher=new View(game);launcher.setOnClickListener(v->calls[0]++);
+                ForjaGamepad mapped=new ForjaGamepad(game,new ForjaInputState((mask,down)->{}),"forja-test132",RetroInputMap133.codes(sys),ForjaProfileRules.consoleEngine(sys));
+                mapped.setLauncherActions(launcher,null);
+                mapped.useProfile(Collections.singletonMap("pad.v1."+ForjaGamepad.setting(d,KeyEvent.KEYCODE_BUTTON_A),"forja.menu"),true);
+                KeyEvent press=new KeyEvent(now,now,KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_BUTTON_A,0,0,device,0,0,InputDevice.SOURCE_GAMEPAD);
+                KeyEvent canceled=new KeyEvent(now,now,KeyEvent.ACTION_UP,KeyEvent.KEYCODE_BUTTON_A,0,0,device,0,KeyEvent.FLAG_CANCELED,InputDevice.SOURCE_GAMEPAD);
+                KeyEvent release=new KeyEvent(now,now,KeyEvent.ACTION_UP,KeyEvent.KEYCODE_BUTTON_A,0,0,device,0,0,InputDevice.SOURCE_GAMEPAD);
+                require(mapped.key(press)&&mapped.key(canceled)&&calls[0]==0,"Canceled physical shortcut");
+                require(mapped.key(press)&&mapped.key(release)&&calls[0]==1,"Confirmed physical shortcut only once");mapped.stop();
                 break;
             }
             touch("A",0);touch("Direita",0);touch("Cima",0);return true;
@@ -418,6 +454,7 @@ public final class RetroAndroid {
         byte[] held=worker(()->RetroNative.get(0));
         require((held[snes?1:0]&255)==(snes?9:137),"Cartridge input");
         click("Abrir menu Forja");Thread.sleep(200);
+        require(ui(()->find(game.getWindow().getDecorView(),"Tradução")==null&&find(game.getWindow().getDecorView(),"Teclado")==null),"Unsupported PC actions absent from console menu");
         long paused=session.frames;Thread.sleep(180);
         require(paused==session.frames&&!session.playing&&session.buttons==0,"Pause");
         click("Ocultar controle");
@@ -590,7 +627,15 @@ public final class RetroAndroid {
         ui(()->{
             touch("×",0);require(session.buttons==1,"PS1 cross");touch("×",1);
             touch("R2",0);require(session.buttons==8192,"PS1 R2");touch("R2",1);
-            require(session.buttons==0,"PS1 releases");return true;
+            require(session.buttons==0,"PS1 releases");
+            RetroPadRouter132 ports=(RetroPadRouter132)field(game,"pads132");
+            android.hardware.input.InputManager.InputDeviceListener watcher=(android.hardware.input.InputManager.InputDeviceListener)field(game,"padWatcher132");
+            require(ports.route(4242,true,true,true)==RetroPadRouter132.TWO,"Synthetic second port");
+            touch("×",0);session.buttons2=256;session.axes2=128;session.left2=123;session.right2=456;
+            watcher.onInputDeviceRemoved(4242);
+            require(session.buttons2==0&&session.axes2==0&&session.left2==0&&session.right2==0&&ports.second()==-1,"Removed PS1 pad clears only port 2");
+            require(session.buttons==1,"Port 1 touch remains held after port 2 disconnect");
+            touch("×",1);return true;
         });
         worker(()->{
             byte[] card=RetroNative.get(0);

@@ -103,7 +103,8 @@ public final class ForjaPanels {
             LinearLayout row=new LinearLayout(c);
             parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
             for(int i=0;i<4;i++,n++){
-                if(callbacks[n]==null&&labels[n].isEmpty()){
+                // Unsupported actions occupy their grid position without a fake control.
+                if(callbacks[n]==null){
                     row.addView(new Space(c),weight(c,small?49:64));
                     continue;
                 }
@@ -120,8 +121,7 @@ public final class ForjaPanels {
                 cell.getChildAt(0).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 Runnable callback=callbacks[n];
-                if(callback==null){cell.setAlpha(.38f);cell.setEnabled(false);cell.setFocusable(false);}
-                else cell.setOnClickListener(v->callback.run());
+                cell.setOnClickListener(v->callback.run());
                 row.addView(cell,weight(c,small?49:64));
             }
         }

@@ -35,14 +35,25 @@ def patch(name,src,replace):
         # stays with the original view, including release outside the cross.
         src=replace(src,'        final String source="native-combo:"+id+":";', '''        final String source="native-combo:"+id+":";
         if(ForjaProfileRules.cartridge(commandEngine)&&java.util.Arrays.asList("left","up","right","down").contains(id)){
+            final int[] owner132={-1};
+            Runnable release132=()->{layout.direction109(source,null);comboInput.release(source);owner132[0]=-1;};
             view.setOnTouchListener((v,e)->{
-                int action=e.getActionMasked();
-                if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL){
-                    if(action==android.view.MotionEvent.ACTION_CANCEL&&touchTimed!=null)touchTimed.cancel(source);
-                    layout.direction109(source,null);comboInput.release(source);return true;
+                int action=e.getActionMasked(),index=e.getActionIndex();
+                if(action==android.view.MotionEvent.ACTION_CANCEL){
+                    if(touchTimed!=null)touchTimed.cancel(source);release132.run();return true;
                 }
-                if(editing()||!visible||!activity.hasWindowFocus())return true;
-                float x=v.getLeft()+e.getX(),y=v.getTop()+e.getY();
+                if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_POINTER_UP){
+                    if(e.getPointerId(index)==owner132[0]){release132.run();}
+                    return true;
+                }
+                if(editing()||!visible||!activity.hasWindowFocus()){
+                    if(touchTimed!=null)touchTimed.cancel(source);release132.run();return true;
+                }
+                if(action==android.view.MotionEvent.ACTION_DOWN)owner132[0]=e.getPointerId(index);
+                else if(action!=android.view.MotionEvent.ACTION_MOVE)return true;
+                int pointer=e.findPointerIndex(owner132[0]);
+                if(pointer<0){if(touchTimed!=null)touchTimed.cancel(source);release132.run();return true;}
+                float x=v.getLeft()+e.getX(pointer),y=v.getTop()+e.getY(pointer);
                 String binding=snapshotDefinition(id);
                 if(ForjaProfileRules.timedComboValue(binding)){
                     if(action==android.view.MotionEvent.ACTION_DOWN){
@@ -65,6 +76,10 @@ def patch(name,src,replace):
                 comboInput.replace(source,ForjaProfileRules.gameCommandCodes(commandEngine,android.text.TextUtils.join(",",parts),comboKeys));
                 return true;
             });
+            view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                public void onViewAttachedToWindow(View v){}
+                public void onViewDetachedFromWindow(View v){if(touchTimed!=null)touchTimed.cancel(source);release132.run();}
+            });
             return;
         }''')
     if name=="ForjaControlPreviews":
@@ -82,10 +97,22 @@ def patch(name,src,replace):
             return new int[0];
         }''')
         src=replace(src,'    void clear(){timed.cancelAll();','''    java.util.function.BiConsumer<Float,Float> analog;
-    void clear(){if(analog!=null)analog.accept(0f,0f);timed.cancelAll();''')
-        src=replace(src,'    private void forget(int id){','    private void forget(int id){if(analog!=null)analog.accept(0f,0f);')
+    private int analogOwner132=-1;
+    private void analogRelease132(int id){
+        if(analog!=null&&analogOwner132==id){analogOwner132=-1;analog.accept(0f,0f);}
+    }
+    void clear(){analogOwner132=-1;if(analog!=null)analog.accept(0f,0f);timed.cancelAll();''')
+        src=replace(src,'    private void forget(int id){','    private void forget(int id){analogRelease132(id);')
+        src=replace(src,'        if(!gameplay){\n            direction(p+"stick-x",0,COMMANDS[4],COMMANDS[6]);','''        if(!gameplay){
+            analogRelease132(event.getDeviceId());
+            if(engine==ForjaProfileRules.CommandEngine.N64){
+                direction(p+"c-x",0,COMMANDS[12],COMMANDS[13]);
+                direction(p+"c-y",0,COMMANDS[10],COMMANDS[11]);
+            }
+            direction(p+"stick-x",0,COMMANDS[4],COMMANDS[6]);''')
         src=replace(src,'        direction(p+"stick-x",stick[0],COMMANDS[4],COMMANDS[6]);direction(p+"stick-y",stick[1],COMMANDS[5],COMMANDS[7]);','''        if(analog!=null){
-            analog.accept(stick[0],stick[1]);
+            if(stick[0]!=0f||stick[1]!=0f){analogOwner132=event.getDeviceId();analog.accept(stick[0],stick[1]);}
+            else analogRelease132(event.getDeviceId());
             if(engine==ForjaProfileRules.CommandEngine.N64){
             direction(p+"c-x",axis(event,MotionEvent.AXIS_Z),COMMANDS[12],COMMANDS[13]);
             direction(p+"c-y",axis(event,MotionEvent.AXIS_RZ),COMMANDS[10],COMMANDS[11]);

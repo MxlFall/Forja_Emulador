@@ -3,6 +3,7 @@ package com.mxlfall.forja;
 import android.app.*;
 import android.content.*;
 import android.graphics.*;
+import android.hardware.input.InputManager;
 import android.media.*;
 import android.os.*;
 import android.view.*;
@@ -33,8 +34,6 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private ResultReceiver completion;
     private boolean disk,n64,ps1;
     private static final int BIOS_REQUEST=105;
-    // IDs mirror the Libretro joypad constants, encoded as positive bit masks.
-    private static final int[] KEYS={256,1,8,4,64,16,128,32,512,2,1024,2048};
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
         system=getIntent().getStringExtra("system");
@@ -60,6 +59,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             }).build();
         disk=getIntent().getStringExtra("rom").endsWith(".fds");
         buildControls();
+        if(ps1||disk)watchPads132();
         shade=modalShade(this);root.addView(shade);
         panel=ForjaPanels.scroll(this);panel.setBackground(surface(this,BAR,6,0xff766340));
         panel.setVisibility(View.GONE);root.addView(panel);
@@ -256,19 +256,17 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         boolean snes=system.equals("snes");
         ForjaProfileRules.CommandEngine engine=ForjaProfileRules.consoleEngine(system);
         String[] ids=ForjaProfileRules.commandIds(engine),labels=ForjaProfileRules.commandLabels(engine);
-        int[] codes=n64?new int[]{1,2,8,4096,64,16,128,32,4,8192,512,256,1024,2048}:Arrays.copyOf(KEYS,ids.length);
+        int[] codes=RetroInputMap133.codes(system);
         int[][] xy={{12,54},{54,12},{124,10},{124,10},{10,54},{52,96},{94,54},{52,12},{54,96},{96,54},{16,154},{16,154}};
         if(n64)xy=new int[][]{{12,16},{60,16},{125,10},{82,158},{10,54},{52,96},{94,54},{52,12},
             {16,158},{150,158},{58,158},{58,70},{100,114},{16,114}};
         if(ps1){
-            codes=new int[]{1,256,8,4,64,16,128,32,2,512,1024,2048,4096,8192,16384,32768};
             xy=new int[][]{{54,12},{12,54},{148,10},{148,10},{10,54},{52,96},{94,54},{52,12},
                 {96,54},{54,96},{12,156},{12,156},{72,156},{72,156},{142,110},{142,110}};
         }
         View[] arrows=new View[4];
         for(int i=0;i<ids.length;i++){
             int index=ForjaProfileRules.cartIndex(engine,i);
-            if(!ps1&&!n64)codes[i]=KEYS[index];
             int x=xy[index][0],y=xy[index][1];
             if(!ps1&&!snes&&!n64&&i==0)y=30;
             if(!ps1&&!snes&&!n64&&i==1){x=66;y=30;}
@@ -392,18 +390,41 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     @Override protected void onPause(){
         resumed=false;sync();session.worker.post(session::checkpoint);manager.abandonAudioFocusRequest(focusRequest);super.onPause();
     }
-    private int padOne=-1,padTwo=-1;
+    private final RetroPadRouter132 pads132=new RetroPadRouter132();
     private boolean analogPs;
-    private boolean secondPad(InputEvent event){
-        int id=event.getDeviceId();
-        if(id<0)return false;
-        if(padOne>=0&&InputDevice.getDevice(padOne)==null){padOne=-1;session.clearAxes108();}
-        if(padTwo>=0&&InputDevice.getDevice(padTwo)==null){padTwo=-1;session.clearAxes108();}
-        if(padTwo==id)return true;
-        if(padOne==id)return false;
-        if(padOne<0&&setting("psPlayers",0)==0){padOne=id;return false;}
-        if(padTwo<0){padTwo=id;notice("Controle conectado ao jogador 2");}
-        return padTwo==id;
+    private InputManager padManager132;
+    private final InputManager.InputDeviceListener padWatcher132=new InputManager.InputDeviceListener(){
+        @Override public void onInputDeviceAdded(int id){}
+        @Override public void onInputDeviceRemoved(int id){releaseDirectPad132(id);releasePort132(pads132.forget(id));}
+        @Override public void onInputDeviceChanged(int id){
+            releaseDirectPad132(id);
+            InputDevice device=InputDevice.getDevice(id);
+            if(device==null||!ForjaGamepad.controller(device,device.getSources()))releasePort132(pads132.forget(id));
+            else releasePort132(pads132.owner(id));
+        }
+    };
+    private void watchPads132(){
+        padManager132=(InputManager)getSystemService(INPUT_SERVICE);
+        if(padManager132!=null)padManager132.registerInputDeviceListener(padWatcher132,new Handler(Looper.getMainLooper()));
+    }
+    private void releaseDirectPad132(int id){if(disk&&input!=null)input.releasePrefix("fds-pad:"+id+":");}
+    private void releasePort132(int port){
+        if(ending||session==null)return;
+        if(port==RetroPadRouter132.ONE)session.clearPhysical132();
+        else if(port==RetroPadRouter132.TWO)session.clearSecond132();
+    }
+    private int padPort132(InputEvent event,boolean claim){
+        int first=pads132.first(),second=pads132.second();
+        if(first>=0&&InputDevice.getDevice(first)==null)releasePort132(pads132.forget(first));
+        if(second>=0&&InputDevice.getDevice(second)==null)releasePort132(pads132.forget(second));
+        int port=pads132.route(event.getDeviceId(),ForjaGamepad.controller(event.getDevice(),event.getSource()),setting("psPlayers",0)==1,claim);
+        if(port==RetroPadRouter132.TWO&&second!=pads132.second())notice("Controle conectado ao jogador 2");
+        return port;
+    }
+    private static float psAxis132(MotionEvent event,int axis,boolean trigger){
+        InputDevice device=event.getDevice();
+        InputDevice.MotionRange range=device==null?null:device.getMotionRange(axis,event.getSource());
+        return range==null?0f:RetroPadRouter132.axis(event.getAxisValue(axis),range.getMin(),range.getMax(),range.getFlat(),trigger);
     }
     private static int psKey(int code){
         switch(code){
@@ -434,7 +455,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         for(int i=0;i<2;i++){
             int level=(motors>>(8*i))&255;
             if(level==0)continue;
-            InputDevice pad=InputDevice.getDevice(i==0?padOne:padTwo);
+            InputDevice pad=InputDevice.getDevice(i==0?pads132.first():pads132.second());
             Vibrator v=pad==null?null:pad.getVibrator();
             if(i==0&&(v==null||!v.hasVibrator()))v=(Vibrator)getSystemService(VIBRATOR_SERVICE);
             try{if(v!=null&&v.hasVibrator())v.vibrate(VibrationEffect.createOneShot(85,level));}
@@ -465,15 +486,20 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             }).setNegativeButton("Voltar",(d,n)->back.run()).setOnCancelListener(d->back.run()).show();
     }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
-        if(ps1&&ready&&session.playing&&!inMenu&&!editing&&psKey(event.getKeyCode())!=0&&secondPad(event)){
-            int mask=psKey(event.getKeyCode());
-            if(event.getAction()==KeyEvent.ACTION_DOWN)session.buttons2|=mask;
-            else if(event.getAction()==KeyEvent.ACTION_UP)session.buttons2&=~mask;
-            return true;
+        if(ps1&&ready&&session.playing&&!inMenu&&!editing&&ForjaGamepad.controller(event.getDevice(),event.getSource())&&
+            (psKey(event.getKeyCode())!=0||KeyEvent.isGamepadButton(event.getKeyCode()))){
+            int port=padPort132(event,event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0&&!event.isCanceled());
+            if(port==RetroPadRouter132.NONE)return true;
+            if(port==RetroPadRouter132.TWO){
+                int mask=psKey(event.getKeyCode());
+                if(event.getAction()==KeyEvent.ACTION_DOWN&&!event.isCanceled())session.buttons2|=mask;
+                else if(event.getAction()==KeyEvent.ACTION_UP||event.isCanceled())session.buttons2&=~mask;
+                return true;
+            }
         }
-        if(disk&&session.playing&&(event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_L1||event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_R1)){
-            String id="fds-pad:"+event.getKeyCode();
-            if(event.getAction()==KeyEvent.ACTION_DOWN)input.replace(id,event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_L1?1024:2048);
+        if(disk&&session.playing&&ForjaGamepad.controller(event.getDevice(),event.getSource())&&(event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_L1||event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_R1)){
+            String id="fds-pad:"+event.getDeviceId()+":"+event.getKeyCode();
+            if(event.getAction()==KeyEvent.ACTION_DOWN&&!event.isCanceled())input.replace(id,event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_L1?1024:2048);
             else input.release(id);
             return true;
         }
@@ -481,14 +507,18 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         return super.dispatchKeyEvent(event);
     }
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event){
-        if(ps1&&ready&&session.playing&&!inMenu&&!editing&&event.isFromSource(InputDevice.SOURCE_JOYSTICK)){
-            int right=psAxes(event.getAxisValue(MotionEvent.AXIS_Z),event.getAxisValue(MotionEvent.AXIS_RZ));
-            if(secondPad(event)){
-                float x=event.getAxisValue(MotionEvent.AXIS_HAT_X),y=event.getAxisValue(MotionEvent.AXIS_HAT_Y);
-                if(!analogPs){if(x==0)x=event.getX();if(y==0)y=event.getY();}
+        if(ps1&&ready&&session.playing&&!inMenu&&!editing&&event.getActionMasked()==MotionEvent.ACTION_MOVE&&
+            event.isFromSource(InputDevice.SOURCE_JOYSTICK)&&ForjaGamepad.controller(event.getDevice(),event.getSource())){
+            int port=padPort132(event,true);
+            if(port==RetroPadRouter132.NONE)return true;
+            float lx=psAxis132(event,MotionEvent.AXIS_X,false),ly=psAxis132(event,MotionEvent.AXIS_Y,false);
+            int right=psAxes(psAxis132(event,MotionEvent.AXIS_Z,false),psAxis132(event,MotionEvent.AXIS_RZ,false));
+            if(port==RetroPadRouter132.TWO){
+                float x=psAxis132(event,MotionEvent.AXIS_HAT_X,false),y=psAxis132(event,MotionEvent.AXIS_HAT_Y,false);
+                if(!analogPs){if(x==0)x=lx;if(y==0)y=ly;}
                 session.axes2=(x<-.5?64:x>.5?128:0)|(y<-.5?16:y>.5?32:0)|
-                    (event.getAxisValue(MotionEvent.AXIS_LTRIGGER)>.5?4096:0)|(event.getAxisValue(MotionEvent.AXIS_RTRIGGER)>.5?8192:0);
-                session.left2=psAxes(event.getX(),event.getY());session.right2=right;
+                    (psAxis132(event,MotionEvent.AXIS_LTRIGGER,true)>.5?4096:0)|(psAxis132(event,MotionEvent.AXIS_RTRIGGER,true)>.5?8192:0);
+                session.left2=psAxes(lx,ly);session.right2=right;
                 return true;
             }
             session.rightStick=right;
@@ -505,7 +535,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         else menu();
     }
     @Override protected void onDestroy(){
-        ending=true;releaseImport109();session.close();super.onDestroy();
+        ending=true;if(padManager132!=null){padManager132.unregisterInputDeviceListener(padWatcher132);padManager132=null;}releaseImport109();session.close();super.onDestroy();
     }
     private void leave(){
         if(ending)return;
@@ -758,7 +788,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             else edit.putInt(scope+"."+key,values==null?i:values[i]);
             if(key.equals("preset")){edit.remove(scope+".filter");if(ps1)edit.remove(scope+".psVideo");}
             edit.apply();apply();
-            if(key.equals("psPlayers")){padOne=padTwo=-1;session.clearAxes108();}
+            if(key.equals("psPlayers")){pads132.reset();session.clearAxes108();}
             if(key.equals("psAnalog")||key.equals("psVideo")||key.equals("region")||key.equals("crop")||key.equals("palette")||key.equals("ram4")||key.equals("resolution"))notice("Ajuste aplicado na próxima abertura.");
             back.run();
         }).setOnCancelListener(d->back.run()).show();

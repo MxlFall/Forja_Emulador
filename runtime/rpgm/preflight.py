@@ -5,6 +5,7 @@ import importlib.util
 import json
 import re
 import sys
+import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
@@ -20,6 +21,7 @@ def load(name,path):
 vn=load("vn_port",ROOT/"runtime/vn/port_controls.py")
 rpg=load("rpg_port",HERE/"stage-integrated.py")
 ns="{http://schemas.android.com/apk/res/android}"
+subprocess.run([sys.executable,"-B",str(ROOT/"scripts/test-retro-control-contract133.py")],check=True)
 with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     out=Path(tmp)
     # Exercise the actual RAPT Java staging before costly SDK preparation.
@@ -37,6 +39,14 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     assert "comboInput.replace(" in binding and "comboInput.release(" in binding
     assert "performClick(" not in binding, "Release must not dispatch a second VN action"
     assert "advance129.toggle()" in binding and "stopAdvance129()" in binding
+    assert 'e.findPointerIndex(owner132[0])' in binding and 'e.getPointerId(index)==owner132[0]' in binding
+    assert 'release132.run();' in binding and 'public void onViewDetachedFromWindow(View v)' in binding
+    native_menu=(shared/"ForjaPanels.java").read_text(encoding="utf-8")
+    assert 'if(callbacks[n]==null){' in native_menu and 'row.addView(new Space(c)' in native_menu
+    physical=(shared/"ForjaGamepad.java").read_text(encoding="utf-8")
+    cancel=physical[physical.index('if(event.getAction()==KeyEvent.ACTION_UP&&event.isCanceled())'):physical.index('        if(!gameplay)timed.cancelAll();')]
+    assert 'timed.cancel(id);state.release(id);pendingLaunchers.remove(id);return true;' in cancel
+    assert 'analogOwner132==id' in physical and 'analogRelease132(event.getDeviceId())' in physical
     edge=rapt.with_name("ForjaEdgeControls.java").read_text(encoding="utf-8")
     assert 'initialEntry130();' in edge and 'opened=true;mode="load"' in edge
     assert 'host.getIntent().removeExtra("forja_entry130")' in edge and 'closeAndSend("restart_game")' in edge
