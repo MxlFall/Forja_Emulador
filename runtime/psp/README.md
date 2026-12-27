@@ -41,3 +41,24 @@ assets ou binários do APK de referência. Não distribuir publicamente.
   controles PSP (analógico), Memory Stick persistente, slots, continuidade,
   capturas, menus/saída, atualização e regressões no motor real. O teste
   de parsing e o build standalone não provam execução do emulador.
+
+## Registro de validação — 27/12/2026
+- Ensaio `52162244989`: concluído com sucesso nas três arquiteturas Android
+  arm64-v8a, armeabi-v7a e x86_64 (build de FFmpeg e PPSSPP, verificação ELF).
+  O ensaio não produz um APK nem executa jogos no Android.
+- Em `forja/psp-110-integracao`: `PspStorage140` valida raiz e cria um
+  Memory Stick exclusivo por jogo, slots separados e prova de gravação;
+  `PspLaunch140` prepara a imagem com identidade SHA-256 e vínculo em cache
+  privado, sem copiar a ROM; o contrato de perfis PSP usa 12 comandos e
+  analógico, sem expor L2/R2/L3/R3 do PS1. Esses componentes não estão
+  conectados ao lançamento, ao catálogo ou ao vault Android ainda.
+- Executar `bash scripts/test-psp-preflight140.sh` para repetir os testes em
+  Java e a projeção dos perfis nativos (requer as fontes VN originais fixadas
+  para o teste do editor de controles). O vínculo evita cópia desnecessária
+  mas não impede a modificação concorrente da mídia por outro aplicativo:
+  a origem não deve ser modificada durante o jogo.
+- Antes de habilitar PSP, integrar `PspStorage140` ao vault e `PspLaunch140`
+  à descoberta/lifecycle do núcleo; provar diretórios GET_SYSTEM_DIRECTORY e
+  GET_SAVE_DIRECTORY, contexto GL destruído antes de retro_unload_game,
+  tamanho e retomada da serialização, segurança de estados e carga de
+  dados. Não usar o caminho PS1 para PBP PSP nem importar estados arbitrários.
