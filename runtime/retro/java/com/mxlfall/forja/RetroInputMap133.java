@@ -10,6 +10,7 @@ final class RetroInputMap133 {
             case "gba":return new int[]{256,1,8,4,64,16,128,32,1024,2048};
             case "snes":return new int[]{256,1,8,4,64,16,128,32,512,2,1024,2048};
             case "n64":return new int[]{1,2,8,4096,64,16,128,32,4,8192,512,256,1024,2048};
+            case "psp":return new int[]{1,256,8,4,64,16,128,32,2,512,1024,2048};
             case "ps1":return new int[]{1,256,8,4,64,16,128,32,2,512,1024,2048,4096,8192,16384,32768};
             default:throw new IllegalArgumentException("Console sem mapeamento");
         }
