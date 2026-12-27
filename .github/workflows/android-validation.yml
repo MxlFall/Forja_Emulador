@@ -101,6 +101,7 @@ jobs:
           python3 scripts/test-legacy-source-locks109.py
           python3 scripts/test-vn-periodic.py
           python3 scripts/test-upgrade138.py
+          python3 scripts/test-instrumentation141.py
           mkdir -p /tmp/forja-toggle-tests
           python3 runtime/vn/control_toggle109.py runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java /tmp/forja-toggle-tests/source/ForjaProfileRules.java
           javac -encoding UTF-8 -d /tmp/forja-toggle-tests /tmp/forja-toggle-tests/source/ForjaProfileRules.java scripts/ControlToggle109Test.java
@@ -372,10 +373,15 @@ jobs:
         env:
           FORJA_DEBUG_APK: app/build/outputs/apk/debug/${{ steps.build-info.outputs.universal_name }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          phase=compilar-instrumentacao
+          trap 'status=$?; printf "::error title=Validação Android::Falha na fase %s (linha %s, código %s)\n" "$phase" "$LINENO" "$status"' ERR
           gradle --no-daemon :app:assembleDebugAndroidTest
+          phase=compilar-base-112
           bash scripts/upgrade113.sh build
+          phase=compilar-base-119
           bash scripts/upgrade113.sh build 119
+          phase=preparar-emulador
           sdk="$ANDROID_HOME"
           test -x "$sdk/platform-tools/adb"
           test -x "$sdk/emulator/emulator"
@@ -401,15 +407,21 @@ jobs:
             sleep 3
           done
           "$adb" shell input keyevent 82
+          phase=atualizacao-112
           bash scripts/upgrade113.sh install
+          phase=atualizacao-119
           bash scripts/upgrade113.sh install 119
+          phase=medir-startup
           bash scripts/measure-startup.sh | tee "$RUNNER_TEMP/forja-startup.txt"
           "$adb" shell pm grant com.mxlfall.forjaemulador android.permission.READ_EXTERNAL_STORAGE
           "$adb" shell pm grant com.mxlfall.forjaemulador android.permission.WRITE_EXTERNAL_STORAGE
           "$adb" logcat -c
+          phase=instrumentacao-block7
           timeout 420 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
+          python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/forja-block7.txt" forja_block7 block7
           "$adb" logcat -d -s ForjaRetro:I AndroidRuntime:E chromium:E | tail -n 70
           # Run the actual launcher in a normal app process, outside instrumentation.
+          phase=capturas-paineis
           pkg=com.mxlfall.forjaemulador
           for panel in menu slots; do
             "$adb" exec-out run-as "$pkg" cat "files/forja-panel-$panel.png" > "$RUNNER_TEMP/forja-panel-$panel.png"
@@ -420,6 +432,7 @@ jobs:
           "$adb" shell settings put system user_rotation 0
           "$adb" shell settings put system accelerometer_rotation 0
           test "$("$adb" shell settings get system accelerometer_rotation | tr -d '\r')" = 0
+          phase=smoke-motores
           "$adb" shell am start -W -n "$pkg/.RuntimeSmokeActivity"
           deadline=$((SECONDS+280))
           result=""
@@ -442,11 +455,13 @@ jobs:
           "$adb" logcat -d -v threadtime > "$RUNNER_TEMP/forja-runtime-logcat.txt" || true
           grep -E 'ForjaRetro|ForjaVN|ForjaModern|Python|python|AndroidRuntime|com.mxlfall.forjaemulador|SDL|Fatal signal' "$RUNNER_TEMP/forja-runtime-logcat.txt" | tail -n 500 || true
           [[ "$result" == PASS* ]]
+          phase=capturas-renpy
           test -s "$RUNNER_TEMP/forja-vn-7.png"
           test -s "$RUNNER_TEMP/forja-vn-8.png"
           tr -d '\r' < "$RUNNER_TEMP/forja-block7.txt" > "$RUNNER_TEMP/forja-block7-normalized.txt"
           grep -Fxq 'INSTRUMENTATION_RESULT: forja_block7=PASS' "$RUNNER_TEMP/forja-block7-normalized.txt"
           grep -Fxq 'INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/forja-block7-normalized.txt"
+          phase=reinstalacao
           bash scripts/test-reinstall112.sh
       - name: Medir o APK ARM e confirmar os mesmos motores nas duas arquiteturas
         run: |
