@@ -1,0 +1,59 @@
+name: Prova de compilação PSP (sem APK)
+on:
+  push:
+    branches: ['forja/psp-110-prova-fonte']
+    paths:
+      - 'runtime/psp/**'
+      - 'app/src/main/java/com/mxlfall/forjaemulador/PspImage140.java'
+      - 'scripts/PspImage140Test.java'
+      - '.github/workflows/psp-source-proof140.yml'
+permissions:
+  contents: read
+concurrency:
+  group: psp-proof-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        abi: [armeabi-v7a, arm64-v8a, x86_64]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Validar reconhecimento de imagens PSP sem conteúdo comercial
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/psp-header-tests"
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/psp-header-tests" app/src/main/java/com/mxlfall/forjaemulador/PspImage140.java scripts/PspImage140Test.java
+          java -cp "$RUNNER_TEMP/psp-header-tests" com.mxlfall.forjaemulador.PspImage140Test
+          python3 -m py_compile runtime/psp/build-proof140.py
+      - name: Preparar NDK e CMake fixados
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$manager" ]]; then manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"; fi
+          test -x "$manager"
+          "$manager" --sdk_root="$sdk" "ndk;27.2.12479018" "cmake;3.22.1"
+          printf '%s\n' "$sdk/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+          printf 'FORJA_NDK=%s\n' "$sdk/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Construir FFmpeg e PPSSPP Libretro de fontes fixadas, conferir ELF
+        shell: bash
+        env:
+          FORJA_PSP_ABI: ${{ matrix.abi }}
+        run: |
+          set -euo pipefail
+          cmake --version
+          ninja --version
+          python3 runtime/psp/build-proof140.py --abi "$FORJA_PSP_ABI" --ndk "$FORJA_NDK" --work "$RUNNER_TEMP/forja-psp-$FORJA_PSP_ABI" --jobs 2
+      # No signing secrets, APK, binary artifact upload, or publishing.
