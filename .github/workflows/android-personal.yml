@@ -74,20 +74,51 @@ jobs:
           node scripts/test-stability117.mjs
           node scripts/test-identity-remap109.mjs
           node scripts/test-duplicate-reconcile109.mjs
+          node scripts/test-scan-cross-engine.mjs
+          node scripts/test-library-refresh109.mjs
+          node scripts/test-root-library109.mjs
+          mkdir -p /tmp/forja-root109
+          javac -encoding UTF-8 -d /tmp/forja-root109 app/src/main/java/com/mxlfall/forjaemulador/{RootMigration109,RootMigrationJournal109,RootMigrationData109,RootMigrationPreferences109,RootMigrationFile109}.java scripts/RootMigration109Test.java
+          java -cp /tmp/forja-root109 com.mxlfall.forjaemulador.RootMigration109Test
+          python3 scripts/test-legacy-source-locks109.py
+          python3 scripts/test-vn-periodic.py
+          python3 scripts/test-upgrade138.py
+          mkdir -p /tmp/forja-toggle-tests
+          python3 runtime/vn/control_toggle109.py runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java /tmp/forja-toggle-tests/source/ForjaProfileRules.java
+          javac -encoding UTF-8 -d /tmp/forja-toggle-tests /tmp/forja-toggle-tests/source/ForjaProfileRules.java scripts/ControlToggle109Test.java
+          java -cp /tmp/forja-toggle-tests com.mxlfall.forja.ControlToggle109Test
+          javac -encoding UTF-8 -d /tmp/forja-toggle-tests runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaInputState.java runtime/vn/ForjaAdvance129.java scripts/ForjaAdvance129Test.java
+          java -cp /tmp/forja-toggle-tests com.mxlfall.forja.ForjaAdvance129Test
+          python3 scripts/test-vn-metadata109.py
+          python3 scripts/test-vn-import109.py
           python3 scripts/validate-android-launchers.py
           python3 scripts/recover-original-assets.py --check
           python3 scripts/recover-original-assets.py --self-test
           mkdir -p /tmp/forja-zip-tests
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/ZipExtraction.java scripts/ZipExtractionTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.ZipExtractionTest
+          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/StorageMaintenance89.java scripts/StorageMaintenance134Test.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.StorageMaintenance134Test
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/GamepadMotion.java scripts/GamepadMotionTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
           javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/LocalGameDiscovery121.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
+          javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{LibraryData109,PcSaveImport109}.java scripts/LibraryData109Test.java scripts/PcSaveImport109Test.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.LibraryData109Test
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.PcSaveImport109Test
+          javac -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/PortableState109.java scripts/PortableState109Test.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forja.PortableState109Test
+          javac -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/RetroSlotIndex127.java scripts/RetroSlotIndex127Test.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forja.RetroSlotIndex127Test
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/RenPyOriginalSaves.java scripts/RenPyOriginalSavesTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.RenPyOriginalSavesTest
+          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{Cartridge105,GameTree106}.java scripts/GameTree106Test.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GameTree106Test
+          node scripts/continue106.mjs
+          ruby -c runtime/rpgm/continue.rb
           python3 scripts/test-rpgm-launch.py
           node scripts/test-rpgm-bridge.mjs
+          node scripts/test-retro-restart128.mjs
           javac -encoding UTF-8 -d /tmp/forja-zip-tests runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/RenPyEngineChoice.java runtime/vn/legacy-source/tests/RenPyEngineChoiceTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forja.RenPyEngineChoiceTest
           javac -encoding UTF-8 -d /tmp/forja-zip-tests runtime/rpgm/legacy-source/app/src/main/java/com/mxlfall/forja/RpgControlSettings.java runtime/rpgm/legacy-source/tests/RpgControlSettingsTest.java
@@ -268,6 +299,7 @@ jobs:
           trap 'rm -f "$KEYSTORE_PATH"' EXIT
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
           unset KEYSTORE_B64
+          java scripts/VerifySigning.java "$KEYSTORE_PATH"
           python3 scripts/recover-original-assets.py --check
           verify_args=()
           if [[ "$FORJA_ARM_ONLY" == "true" ]]; then

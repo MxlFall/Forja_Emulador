@@ -17,10 +17,16 @@ final class Reinstall112 {
         if(!value)throw new AssertionError(message);
     }
     static void run(Context context,boolean before,boolean upgrade)throws Exception{
+        run(context,before,upgrade,upgrade?"112":"113");
+    }
+    static void verifyUpgrade119(Context context)throws Exception{
+        run(context,false,true,"119");
+    }
+    private static void run(Context context,boolean before,boolean upgrade,String generation)throws Exception{
         File storage=Environment.getExternalStorageDirectory().getCanonicalFile();
         File library=LocalGameDiscovery121.documentsLibrary111(storage,true);
         File console=directory(directory(library,"PC"),"Visual Novel");
-        String generation=upgrade?"112":"113",uri="content://test/reinstall"+generation;
+        String uri="content://test/reinstall"+generation;
         String id="saf53:vn:"+uri,sha=key(id),title="Teste Persistência "+generation;
         GameVault106 vault=new GameVault106(context,console,"vn",id,sha,before?title:"Nome corrigido",()->false);
         require(vault.home.getName().equals(title),"Title change must preserve the original data path");

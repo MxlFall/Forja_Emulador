@@ -98,6 +98,7 @@ jobs:
           java -cp /tmp/forja-root109 com.mxlfall.forjaemulador.RootMigration109Test
           python3 scripts/test-legacy-source-locks109.py
           python3 scripts/test-vn-periodic.py
+          python3 scripts/test-upgrade138.py
           mkdir -p /tmp/forja-toggle-tests
           python3 runtime/vn/control_toggle109.py runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java /tmp/forja-toggle-tests/source/ForjaProfileRules.java
           javac -encoding UTF-8 -d /tmp/forja-toggle-tests /tmp/forja-toggle-tests/source/ForjaProfileRules.java scripts/ControlToggle109Test.java
@@ -362,7 +363,7 @@ jobs:
           python3 scripts/audit-dependencies.py --self-test
           python3 scripts/audit-dependencies.py
       - name: Testes Android do bloco 7 (tradução, isolamento e diagnóstico)
-        timeout-minutes: 25
+        timeout-minutes: 35
         shell: bash
         env:
           FORJA_DEBUG_APK: app/build/outputs/apk/debug/${{ steps.build-info.outputs.universal_name }}
@@ -370,6 +371,7 @@ jobs:
           set -euo pipefail
           gradle --no-daemon :app:assembleDebugAndroidTest
           bash scripts/upgrade113.sh build
+          bash scripts/upgrade113.sh build 119
           sdk="$ANDROID_HOME"
           test -x "$sdk/platform-tools/adb"
           test -x "$sdk/emulator/emulator"
@@ -396,6 +398,7 @@ jobs:
           done
           "$adb" shell input keyevent 82
           bash scripts/upgrade113.sh install
+          bash scripts/upgrade113.sh install 119
           bash scripts/measure-startup.sh | tee "$RUNNER_TEMP/forja-startup.txt"
           "$adb" shell pm grant com.mxlfall.forjaemulador android.permission.READ_EXTERNAL_STORAGE
           "$adb" shell pm grant com.mxlfall.forjaemulador android.permission.WRITE_EXTERNAL_STORAGE

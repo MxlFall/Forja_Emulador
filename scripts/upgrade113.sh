@@ -1,18 +1,36 @@
 #!/usr/bin/env bash
-# Exercise the actual 1.1.2 launcher, app and test sources against the same
-# verified native engines as the current build. No signing secrets in the validation job.
+# Exercise the actual 1.1.2 and 1.1.9 application sources against the same
+# verified native engines as the current build. No signing secrets in CI.
 set -euo pipefail
 [[ "$GITHUB_ACTIONS" == true ]]
-previous=276c2d0593da5f76bee6728dd396ac7989dd38e8
-old="$RUNNER_TEMP/forja-upgrade-112"
+baseline="${2:-112}"
+case "$baseline" in
+  112) previous=276c2d0593da5f76bee6728dd396ac7989dd38e8; previous_version=1.1.2 ;;
+  119) previous=6aed192e7005b1f346dc1c9699e4c3cc7cac781e; previous_version=1.1.9 ;;
+  *) echo "Baseline de atualização inválida"; exit 1 ;;
+esac
+old="$RUNNER_TEMP/forja-upgrade-$baseline"
 pkg=com.mxlfall.forjaemulador
 if [[ "$1" == build ]]; then
     mkdir "$old"
     git fetch --no-tags --depth=1 origin "$previous"
     git archive "$previous" | tar -xf - -C "$old"
+    if [[ "$baseline" == 119 ]]; then
+        # Use a distinct synthetic data identity. Only the archived TEST
+        # source is edited, never the previous application's production code.
+        python3 - "$old/app/src/androidTest/java/com/mxlfall/forjaemulador/Reinstall112.java" <<'PYFIXTURE'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1])
+src=p.read_text()
+old='String generation=upgrade?"112":"113",uri="content://test/reinstall"+generation;'
+assert src.count(old)==1, "Unexpected pinned 1.1.9 fixture"
+p.write_text(src.replace(old, 'String generation="119",uri="content://test/reinstall"+generation;'))
+PYFIXTURE
+    fi
     mkdir -p "$old/app/build/generated"
     cp -a app/build/generated/rar5Jni "$old/app/build/generated/"
-    export FORJA_VN_GENERATED_OLD="$RUNNER_TEMP/generated-112"
+    export FORJA_VN_GENERATED_OLD="$RUNNER_TEMP/generated-$baseline"
     mkdir "$FORJA_VN_GENERATED_OLD"
     for part in "$FORJA_VN_GENERATED"/*; do
         [[ "$(basename "$part")" == webview74 ]] || cp -al "$part" "$FORJA_VN_GENERATED_OLD/"
@@ -32,22 +50,43 @@ verify_version(){
     grep -F "versionName=$1" "$RUNNER_TEMP/version-$1.txt"
 }
 verify_data(){
-    local log="$RUNNER_TEMP/forja-upgrade-$1.txt"
+    local log="$RUNNER_TEMP/forja-upgrade-$baseline-$1.txt"
     timeout 90 "$adb" shell am instrument -w -r -e reinstall112 "$1" "$pkg.test/$pkg.Block7Instrumentation" | tr -d '\r' | tee "$log"
     grep -Fxq 'INSTRUMENTATION_RESULT: forja_reinstall=PASS' "$log"
     grep -Fxq 'INSTRUMENTATION_CODE: -1' "$log"
 }
-"$adb" install -t "$old/app/build/outputs/apk/debug/app-debug.apk"
+current_apk="${FORJA_DEBUG_APK:-app/build/outputs/apk/debug/app-debug.apk}"
+current=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2}' app/build.gradle)
+[[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+if [[ "$baseline" == 119 ]]; then
+    # The historical 1.1.2 test ran first and must have passed. Reset only
+    # these two packages in the CI emulator, not the shared data library.
+    verify_version "$current"
+    "$adb" uninstall "$pkg.test"
+    "$adb" uninstall "$pkg"
+    old_apk="$old/app/build/outputs/apk/debug/Forja-v1.1.9-debug-UNIVERSAL.apk"
+else
+    old_apk="$old/app/build/outputs/apk/debug/app-debug.apk"
+fi
+"$adb" install -t "$old_apk"
 "$adb" install -t "$old/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
-verify_version 1.1.2
+verify_version "$previous_version"
 "$adb" shell pm grant "$pkg" android.permission.READ_EXTERNAL_STORAGE
 "$adb" shell pm grant "$pkg" android.permission.WRITE_EXTERNAL_STORAGE
 verify_data seed
-current_apk="${FORJA_DEBUG_APK:-app/build/outputs/apk/debug/app-debug.apk}"
+if [[ "$baseline" == 119 ]]; then
+    # Historical visible folder must be preserved when .Forja is selected.
+    # Marker is created only in the disposable emulator, after old seeding.
+    "$adb" shell 'mkdir -p /sdcard/Documents/Forja && test ! -e /sdcard/Documents/Forja/forja-upgrade-119-marker.txt && printf forja-legacy-119 > /sdcard/Documents/Forja/forja-upgrade-119-marker.txt'
+fi
 "$adb" install -r -t "$current_apk"
 "$adb" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-current=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2}' app/build.gradle)
-[[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 verify_version "$current"
-verify_data upgrade
-echo "PASS 1.1.2 to $current Android upgrade with private and external data intact"
+if [[ "$baseline" == 119 ]]; then
+    verify_data upgrade119
+    [[ "$("$adb" shell cat /sdcard/Documents/Forja/forja-upgrade-119-marker.txt | tr -d '\r')" == forja-legacy-119 ]]
+    echo "PASS legacy Forja marker preserved"
+else
+    verify_data upgrade
+fi
+echo "PASS $previous_version to $current Android upgrade with private and external data intact"
