@@ -37,7 +37,7 @@ def controls(generation):
     # Acknowledge the latest explicit request even when the native skip state
     # did not change (e.g. two quick taps or a stop at a choice).
     src=replace(src,'                if skipping == _previous[0]:','                if (skipping, receipt) == _previous[0]:')
-    src=replace(src,'                skipping = bool(Skip().get_selected())','                receipt = _forja_poll_advance()\n                skipping = bool(Skip().get_selected())')
+    src=replace(src,'                skipping = bool(Skip().get_selected())','                receipt = _forja_poll_advance()\n                skipping = bool(config.skipping)')
     src=replace(src,'_forja_json.dump({"skipping": skipping}, stream)','_forja_json.dump({"skipping": skipping, "receipt": receipt}, stream)')
     src=replace(src,'                _previous[0] = skipping','                _previous[0] = (skipping, receipt)')
     # Cap only the automatic profile. Keep lower game-defined budgets and
@@ -51,7 +51,7 @@ def controls(generation):
     # Use the existing runtime settings screen and its atomic JSON writer.
     src=replace(src,'fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG", "{}"))','fallback = _forja_json.loads(_forja_os.environ.get("FORJA_GENERAL_CONFIG" if scope == "general" else "FORJA_CONFIG", "{}"))')
     src=replace(src,'                if command == "advance":','                if command == "restart_game":\n                    return Confirm("Reiniciar o jogo? O progresso não salvo será perdido.", yes=Function(_forja_restart))()\n                if command == "advance":')
-    src=replace(src,'                if command == "advance":\n                    return Skip()()', '                if command == "stop_advance":\n                    if Skip().get_selected():\n                        return Skip()()\n                    return\n                if command == "advance":\n                    return Skip()()')
+    src=replace(src,'                if command == "advance":\n                    return Skip()()', '                if command == "stop_advance":\n                    _forja_stop_skip()\n                    return\n                if command == "advance":\n                    if config.skipping:\n                        _forja_stop_skip()\n                        return\n                    return Skip()()')
     # Only expose settings actually applied by this integrated runtime.
     src=replace(src,'for title, key in [("Economizar memória", "lowMemory"), ("Reduzir transições", "reduceTransitions"), ("Mostrar controles ao iniciar", "gamepad")]:',
                 'for title, key in [("Reduzir transições e mostrar texto imediato", "reduceTransitions")]:')

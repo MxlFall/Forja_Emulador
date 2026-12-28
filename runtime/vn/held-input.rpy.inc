@@ -43,7 +43,10 @@
                     # A recovered held level must never replay a lost tap.
                     if code == 54:
                         if down and semantic:
-                            Skip()()
+                            if config.skipping:
+                                _forja_stop_skip()
+                            else:
+                                Skip()()
                         return
                     mods = 0
                     pygame.event.post(pygame.event.Event(pygame.KEYDOWN if down else pygame.KEYUP,
@@ -60,6 +63,14 @@
                 _state["stamp"] = stamp
             except Exception:
                 pass
+
+        def _forja_stop_skip():
+            # Both pinned Ren'Py versions gate Skip() on get_sensitive(),
+            # including when stopping. A choice/unseen line or a temporary
+            # config.allow_skipping=False must not prevent cancelling skip.
+            if config.skipping:
+                config.skipping = None
+                renpy.restart_interaction()
 
         # Dedicated touch skip uses an explicit desired state rather than a
         # queued toggle. A later stop replaces an unprocessed start atomically.
@@ -79,10 +90,13 @@
                     return _state["receipt"]
                 if token != _state["receipt"]:
                     desired = raw[33] == "1"
-                    if bool(Skip().get_selected()) != desired:
-                        Skip()()
+                    if desired:
+                        if not config.skipping:
+                            Skip()()
+                    else:
+                        _forja_stop_skip()
                     # Don't acknowledge a stop that the engine has not applied.
-                    if not desired and Skip().get_selected():
+                    if not desired and config.skipping:
                         return _state["receipt"]
                     _state["receipt"] = token
                 _state["stamp"] = stamp
