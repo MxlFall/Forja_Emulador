@@ -375,9 +375,16 @@ final class GameVault106 {
             default:throw new IOException("Tipo de preferência incompatível");
         }
     }
+    private boolean activeControl147(int i)throws IOException{
+        if(i<0)return false;
+        File dir=child(child(home,"Controles"),"Ativos");
+        File file=child(dir,i%2==0?"touch.json":"pad.json");
+        return file.isFile()||child(dir,file.getName()+".bak").isFile();
+    }
     private void checkPreferences108(JSONObject state,boolean register,boolean preferCurrent)throws Exception{
         String prefix=sys+"."+sha+".";
         for(int i=-1;i<controls.size()*2;i++){
+            if(activeControl147(i))continue;
             JSONObject values=state.optJSONObject(String.valueOf(i));if(values==null)continue;
             Map<String,Object> expected=new HashMap<>();
             for(Iterator<String> it=values.keys();it.hasNext();){
@@ -405,6 +412,7 @@ final class GameVault106 {
             String name=prefName109(i);
             String index=String.valueOf(i);
             if(restore){
+                if(activeControl147(i))continue;
                 JSONObject values=state.optJSONObject(index);
                 if(values==null)continue;
                 boolean real=realPreferenceFiles109();

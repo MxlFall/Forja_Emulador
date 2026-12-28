@@ -32,13 +32,15 @@ final class Reinstall112 {
         require(vault.home.getName().equals(title),"Title change must preserve the original data path");
         File privateMarker=new File(context.getFilesDir(),"reinstall"+generation);
         File text=new File(vault.roots.get("text"),"catalog.json");
+        File legacyText=new File(context.getFilesDir(),"translation-data/vn/"+key("vn\n"+uri)+"/catalog.json");
         String pref="forja-touch-v1-"+key(uri);
         if(upgrade){
-            require(privateMarker.isFile()&&text.isFile(),"The upgrade cleared private data");
+            require(privateMarker.isFile()&&(legacyText.isFile()||text.isFile()),"Upgrade must preserve the old translation source before migration");
             require(context.getSharedPreferences(pref,0).getInt("size",0)==81,"Lost upgrade preferences");
             require(new File(vault.home,"Slots").isDirectory()&&vault.index.isFile(),"Lost external data");
         }else if(!before){
-            require(!privateMarker.exists()&&!text.exists(),"Expected an installation without private data");
+            require(!privateMarker.exists()&&!legacyText.exists(),"Expected an installation without private data");
+            require(text.isFile(),"External active translation survives uninstall");
             require(!context.getSharedPreferences(pref,0).contains("size"),"Expected cleared preferences");
         }
         vault.restore();
@@ -78,7 +80,10 @@ final class Reinstall112 {
         require(Arrays.equals(saveBytes,Files.readAllBytes(save.toPath())),"Native save");
         require(Arrays.equals(slotBytes,Files.readAllBytes(slot.toPath())),"Quick slot");
         require(Arrays.equals(translation,Files.readAllBytes(text.toPath())),"Translation");
-        require(context.getSharedPreferences(pref,0).getInt("size",0)==81,"Restored controls");
+        if(before||upgrade)require(context.getSharedPreferences(pref,0).getInt("size",0)==81,"Preserved legacy controls");
+        else require(!context.getSharedPreferences(pref,0).contains("size"),"No private touch profile recreated after reinstall");
+        require(ExternalControlPrefs147.openAt(context,vault.controlsDir147(),pref).getInt("size",0)==81,"Active external controls migrated");
+        require(new File(vault.controlsDir147(),"touch.json").isFile(),"External controls active file");
         require(context.getSharedPreferences("forja-console-v1",0).getBoolean("vn."+sha+".audio",false),"Restored settings");
         JSONObject mirror=GameVault106.read(new File(vault.home,"Controles/forja-controles.json"));
         require(sha.equals(mirror.getString("sha256"))&&mirror.getJSONObject("preferences").has("0"),"External controls");

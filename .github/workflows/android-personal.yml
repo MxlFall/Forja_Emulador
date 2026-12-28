@@ -243,7 +243,7 @@ jobs:
           print('PASS: certificado permanente idêntico ao APK anterior assinado e distribuído')
           PY
       - name: Preparar Android virtual 10 com recuperação de download
-        if: github.ref == 'refs/heads/forja/psp-110-app'
+        if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
         timeout-minutes: 18
         shell: bash
         run: |
@@ -402,14 +402,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Compilar base 1.1.10 para teste direto de atualização sem segredos
-        if: github.ref == 'refs/heads/forja/psp-110-app'
+      - name: Compilar APK base anterior para teste direto de atualização sem segredos
+        if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
         timeout-minutes: 15
         shell: bash
         run: |
           set -euo pipefail
           old="$RUNNER_TEMP/forja-upgrade-110"
-          previous=5d081202f2c85413406a799c9fc4cc2ef2c2308e
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous=0d965fb4894c6571414cd57cd5b3ff7636073511; previous_version=1.1.11; else previous=5d081202f2c85413406a799c9fc4cc2ef2c2308e; previous_version=1.1.10; fi
           mkdir "$old"
           git fetch --no-tags --depth=1 origin "$previous"
           git archive "$previous" | tar -xf - -C "$old"
@@ -434,7 +434,7 @@ jobs:
           "$RUNNER_TEMP/forja-brand-venv/bin/python" scripts/render-approved-icons.py
           python3 scripts/webview74.py "$FORJA_VN_GENERATED"
           gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
-          test -s app/build/outputs/apk/debug/Forja-v1.1.10-debug-UNIVERSAL.apk
+          test -s "app/build/outputs/apk/debug/Forja-v${previous_version}-debug-UNIVERSAL.apk"
       - name: Preparar núcleo PSP oficial e ponte para APK pessoal
         if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
         timeout-minutes: 100
@@ -446,8 +446,8 @@ jobs:
         run: |
           gradle --no-daemon :app:validateArchiveReaders :app:lintDebug :app:collectDependencyNotices
           python3 scripts/audit-dependencies.py --personal
-      - name: Validar atualização direta 1.1.10 para 1.1.11 antes de assinar
-        if: github.ref == 'refs/heads/forja/psp-110-app'
+      - name: Validar atualização direta do APK anterior antes de assinar
+        if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
         timeout-minutes: 25
         shell: bash
         run: |
@@ -481,11 +481,12 @@ jobs:
           pkg=com.mxlfall.forjaemulador
           [[ "$("$adb" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
           old="$RUNNER_TEMP/forja-upgrade-110"
-          "$adb" install -t "$old/app/build/outputs/apk/debug/Forja-v1.1.10-debug-UNIVERSAL.apk"
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous_version=1.1.11; previous_code=22; current_version=1.1.12; current_code=23; else previous_version=1.1.10; previous_code=21; current_version=1.1.11; current_code=22; fi
+          "$adb" install -t "$old/app/build/outputs/apk/debug/Forja-v${previous_version}-debug-UNIVERSAL.apk"
           "$adb" install -t "$old/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
           "$adb" shell dumpsys package "$pkg" > "$RUNNER_TEMP/version-110.txt"
-          grep -F 'versionName=1.1.10' "$RUNNER_TEMP/version-110.txt"
-          grep -E 'versionCode=21 ' "$RUNNER_TEMP/version-110.txt"
+          grep -F "versionName=$previous_version" "$RUNNER_TEMP/version-110.txt"
+          grep -E "versionCode=$previous_code " "$RUNNER_TEMP/version-110.txt"
           "$adb" shell pm grant "$pkg" android.permission.READ_EXTERNAL_STORAGE
           "$adb" shell pm grant "$pkg" android.permission.WRITE_EXTERNAL_STORAGE
           verify_data() {
@@ -494,13 +495,13 @@ jobs:
             python3 scripts/check-instrumentation141.py "$log" forja_reinstall "112-$1"
           }
           verify_data seed
-          "$adb" install -r -t app/build/outputs/apk/debug/Forja-v1.1.11-debug-UNIVERSAL.apk
+          "$adb" install -r -t "app/build/outputs/apk/debug/Forja-v${current_version}-debug-UNIVERSAL.apk"
           "$adb" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           "$adb" shell dumpsys package "$pkg" > "$RUNNER_TEMP/version-111.txt"
-          grep -F 'versionName=1.1.11' "$RUNNER_TEMP/version-111.txt"
-          grep -E 'versionCode=22 ' "$RUNNER_TEMP/version-111.txt"
+          grep -F "versionName=$current_version" "$RUNNER_TEMP/version-111.txt"
+          grep -E "versionCode=$current_code " "$RUNNER_TEMP/version-111.txt"
           verify_data upgrade
-          echo "PASS 1.1.10 to 1.1.11 Android upgrade with private and external data intact"
+          echo "PASS $previous_version to $current_version Android upgrade with private legacy and active external data intact"
       - name: Identificar versão e arquitetura do APK pessoal
         id: build-info
         env:
