@@ -2,7 +2,7 @@ name: Gerar APK pessoal do Forja
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'forja/psp-110-app']
     paths:
       - 'app/**'
       - '*.gradle'
@@ -27,6 +27,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: forja-personal
@@ -35,7 +36,7 @@ concurrency:
 jobs:
   personal:
     if: >-
-      github.ref == 'refs/heads/main' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/forja/psp-110-app') &&
       (github.event_name == 'push' ||
        (github.event_name == 'workflow_dispatch' && inputs.personal_use == true))
     runs-on: ubuntu-24.04
@@ -45,6 +46,27 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Confirmar aprovação do código exato antes da assinatura
+        if: github.ref == 'refs/heads/forja/psp-110-app'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          approved=667112011a68fe6a0f828d45e3d28097923153e3
+          test "$(git rev-parse HEAD^)" = "$approved"
+          test "$(git diff --name-only "$approved" HEAD)" = .github/workflows/android-personal.yml
+          git diff --exit-code "$approved" HEAD -- . ':(exclude).github/workflows/android-personal.yml'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52238463871" > "$RUNNER_TEMP/forja-approved-run.json"
+          python3 - "$RUNNER_TEMP/forja-approved-run.json" "$approved" <<'PY'
+          import json, sys
+          run=json.load(open(sys.argv[1]))
+          assert run['status']=='completed' and run['conclusion']=='success'
+          assert run['head_sha']==sys.argv[2] and run['head_branch']=='forja/psp-110-app'
+          assert run['path'].split('@')[0]=='.github/workflows/android-validation.yml'
+          print('PASS: fonte aprovada na validação completa #52238463871, sem alterações no aplicativo')
+          PY
       - name: Conferir disponibilidade da senha exclusiva do ZIP
         if: github.event.repository.private != true
         env:
@@ -56,6 +78,14 @@ jobs:
             echo "::error::Configure FORJA_TEST_PASSWORD no ambiente forja-release: senha aleatória exclusiva de 24 a 128 letras e números."
             exit 1
           fi
+      - name: Recuperar APK anterior protegido para conferência do certificado
+        if: github.ref == 'refs/heads/forja/psp-110-app'
+        uses: actions/download-artifact@v4
+        with:
+          name: Forja-v1.1.10-pessoal-protegido-ARM64
+          run-id: 52132555528
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/forja-previous-protected
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -101,7 +131,7 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.StorageMaintenance134Test
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/GamepadMotion.java scripts/GamepadMotionTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
-          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/LocalGameDiscovery121.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
+          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/LocalGameDiscovery121.java app/src/main/java/com/mxlfall/forjaemulador/PspImage140.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{LibraryData109,PcSaveImport109}.java scripts/LibraryData109Test.java scripts/PcSaveImport109Test.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.LibraryData109Test
@@ -145,6 +175,85 @@ jobs:
           fi
           test -f "$sdk/platforms/android-35/android.jar"
           test -x "$sdk/build-tools/35.0.0/aapt2"
+      - name: Comparar certificado com o APK pessoal 1.1.10 real
+        if: github.ref == 'refs/heads/forja/psp-110-app'
+        env:
+          FORJA_TEST_PASSWORD: ${{ secrets.FORJA_TEST_PASSWORD }}
+          FORJA_CERT_SHA256: ${{ vars.FORJA_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          tmp="$(mktemp -d "$RUNNER_TEMP/forja-previous-XXXXXXXX")"
+          trap 'rm -rf "$tmp" "$RUNNER_TEMP/forja-previous-protected"' EXIT
+          seven="$(command -v 7z || command -v 7zz)"
+          "$seven" x -p"$FORJA_TEST_PASSWORD" -o"$tmp" "$RUNNER_TEMP/forja-previous-protected/Forja-v1.1.10-pessoal-ARM64.zip" >/dev/null
+          (cd "$tmp" && sha256sum -c SHA256SUMS.txt)
+          apk="$tmp/Forja-v1.1.10-pessoal-ARM64.apk"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/aapt" dump badging "$apk" > "$tmp/badging.txt"
+          grep -F "package: name='com.mxlfall.forjaemulador' versionCode='21' versionName='1.1.10'" "$tmp/badging.txt"
+          "$tools/apksigner" verify --min-sdk-version 29 --print-certs "$apk" > "$tmp/cert.txt"
+          python3 - "$tmp/cert.txt" <<'PY'
+          import os, re, sys
+          certs=re.findall(r'Signer #[0-9]+ certificate SHA-256 digest:\s*([0-9a-fA-F]{64})',open(sys.argv[1]).read())
+          assert len(certs)==1 and certs[0].lower()==os.environ['FORJA_CERT_SHA256'].lower()
+          print('PASS: certificado permanente idêntico ao APK 1.1.10 assinado e distribuído')
+          PY
+      - name: Preparar Android virtual 10 com recuperação de download
+        if: github.ref == 'refs/heads/forja/psp-110-app'
+        timeout-minutes: 18
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$manager" ]]; then manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"; fi
+          test -x "$manager"
+          test -e /dev/kvm
+          ready() {
+            case "$1" in
+              platform-tools) [[ -x "$sdk/platform-tools/adb" ]] && "$sdk/platform-tools/adb" version >/dev/null 2>&1 ;;
+              emulator) [[ -x "$sdk/emulator/emulator" && -s "$sdk/emulator/package.xml" ]] ;;
+              'system-images;android-29;google_apis;x86_64')
+                local image="$sdk/system-images/android-29/google_apis/x86_64"
+                [[ -s "$image/package.xml" && -s "$image/system.img" && -s "$image/ramdisk.img" ]] ;;
+              *) return 1 ;;
+            esac
+          }
+          install_package() {
+            local package="$1" attempt
+            if ready "$package"; then echo "SDK já disponível: $package"; return 0; fi
+            for attempt in 1 2 3; do
+              echo "Preparando $package (tentativa $attempt/3)"
+              if timeout 300 "$manager" --sdk_root="$sdk" "$package" && ready "$package"; then return 0; fi
+              if (( attempt < 3 )); then sleep "$((attempt * 5))"; fi
+            done
+            echo "::error::Falha ao instalar ou verificar pacote SDK: $package após três tentativas."
+            return 1
+          }
+          install_package platform-tools
+          install_package emulator
+          install_package 'system-images;android-29;google_apis;x86_64'
+          # sdkmanager can finish successfully even when the version-only query exits nonzero.
+          # Record its actual output, and use the AVD listing and actual boot as functional checks.
+          if ! "$sdk/emulator/emulator" -version; then
+            echo "::warning::Consulta de versão do emulador retornou código não-zero; validar o AVD."
+            ldd "$sdk/emulator/emulator" || true
+          fi
+          avdmanager="$(dirname "$manager")/avdmanager"
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          # Both Java avdmanager and emulator must use the same explicit location.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/forja-android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$avdmanager" create avd --force --name forja29 --package "system-images;android-29;google_apis;x86_64" --path "$ANDROID_AVD_HOME/forja29.avd"
+          test -s "$ANDROID_AVD_HOME/forja29.ini"
+          test -s "$ANDROID_AVD_HOME/forja29.avd/config.ini"
+          "$sdk/emulator/emulator" -list-avds | grep -Fx forja29
       - name: Reutilizar bibliotecas nativas verificadas
         id: rar5-cache
         uses: actions/cache@v4
@@ -252,10 +361,105 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Compilar base 1.1.10 para teste direto de atualização sem segredos
+        if: github.ref == 'refs/heads/forja/psp-110-app'
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          old="$RUNNER_TEMP/forja-upgrade-110"
+          previous=5d081202f2c85413406a799c9fc4cc2ef2c2308e
+          mkdir "$old"
+          git fetch --no-tags --depth=1 origin "$previous"
+          git archive "$previous" | tar -xf - -C "$old"
+          # Patch only the synthetic test fixture, never historical production code.
+          python3 - "$old/app/src/androidTest/java/com/mxlfall/forjaemulador/Reinstall112.java" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1]); src=p.read_text()
+          old='upgrade?"112":"113"'
+          assert src.count(old)==1
+          p.write_text(src.replace(old,'"112"'))
+          PY
+          mkdir -p "$old/app/build/generated"
+          cp -a app/build/generated/rar5Jni "$old/app/build/generated/"
+          export FORJA_VN_GENERATED_OLD="$RUNNER_TEMP/generated-110"
+          mkdir "$FORJA_VN_GENERATED_OLD"
+          for part in "$FORJA_VN_GENERATED"/*; do
+            [[ "$(basename "$part")" == webview74 ]] || cp -al "$part" "$FORJA_VN_GENERATED_OLD/"
+          done
+          cd "$old"
+          export FORJA_VN_GENERATED="$FORJA_VN_GENERATED_OLD"
+          "$RUNNER_TEMP/forja-brand-venv/bin/python" scripts/render-approved-icons.py
+          python3 scripts/webview74.py "$FORJA_VN_GENERATED"
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          test -s app/build/outputs/apk/debug/Forja-v1.1.10-debug-UNIVERSAL.apk
+      - name: Preparar núcleo PSP oficial e ponte para APK pessoal
+        if: github.ref == 'refs/heads/forja/psp-110-app'
+        timeout-minutes: 100
+        run: |
+          set -euo pipefail
+          python3 runtime/psp/stage-app146.py --ndk "$ANDROID_HOME/ndk/27.2.12479018" --work "$RUNNER_TEMP/forja-psp-build" --output "$RUNNER_TEMP/forja-psp-generated" --vn "$FORJA_VN_GENERATED" --jobs 4
+          echo "FORJA_PSP_GENERATED=$RUNNER_TEMP/forja-psp-generated" >> "$GITHUB_ENV"
       - name: Testar base antes de usar segredos
         run: |
           gradle --no-daemon :app:validateArchiveReaders :app:lintDebug :app:collectDependencyNotices
           python3 scripts/audit-dependencies.py --personal
+      - name: Validar atualização direta 1.1.10 para 1.1.11 antes de assinar
+        if: github.ref == 'refs/heads/forja/psp-110-app'
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          sdk="$ANDROID_HOME"
+          test -x "$sdk/platform-tools/adb"
+          test -x "$sdk/emulator/emulator"
+          test -s "$sdk/system-images/android-29/google_apis/x86_64/system.img"
+          # Reuse the AVD created and checked before the expensive native build.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/forja-android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME
+          test -s "$ANDROID_AVD_HOME/forja29.ini"
+          test -s "$ANDROID_AVD_HOME/forja29.avd/config.ini"
+          "$sdk/emulator/emulator" -list-avds | grep -Fx forja29
+          adb="$sdk/platform-tools/adb"
+          "$adb" start-server
+          "$sdk/emulator/emulator" -avd forja29 -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics -memory 2048 >"$RUNNER_TEMP/forja-emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true; tail -n 80 "$RUNNER_TEMP/forja-emulator.log"' EXIT
+          export ANDROID_SERIAL=emulator-5554
+          deadline=$((SECONDS+360))
+          while true; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then echo "::error::Android virtual encerrou antes do boot; verificar log."; exit 1; fi
+            if (( SECONDS >= deadline )); then echo "::error::Android virtual não terminou o boot."; exit 1; fi
+            if [[ "$(timeout 8 "$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then break; fi
+            sleep 3
+          done
+          "$adb" shell input keyevent 82
+          pkg=com.mxlfall.forjaemulador
+          [[ "$("$adb" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+          old="$RUNNER_TEMP/forja-upgrade-110"
+          "$adb" install -t "$old/app/build/outputs/apk/debug/Forja-v1.1.10-debug-UNIVERSAL.apk"
+          "$adb" install -t "$old/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          "$adb" shell dumpsys package "$pkg" > "$RUNNER_TEMP/version-110.txt"
+          grep -F 'versionName=1.1.10' "$RUNNER_TEMP/version-110.txt"
+          grep -E 'versionCode=21 ' "$RUNNER_TEMP/version-110.txt"
+          "$adb" shell pm grant "$pkg" android.permission.READ_EXTERNAL_STORAGE
+          "$adb" shell pm grant "$pkg" android.permission.WRITE_EXTERNAL_STORAGE
+          verify_data() {
+            local log="$RUNNER_TEMP/forja-upgrade-110-$1.txt"
+            timeout 90 "$adb" shell am instrument -w -r -e reinstall112 "$1" "$pkg.test/$pkg.Block7Instrumentation" | tr -d '\r' | tee "$log"
+            python3 scripts/check-instrumentation141.py "$log" forja_reinstall "110-$1"
+          }
+          verify_data seed
+          "$adb" install -r -t app/build/outputs/apk/debug/Forja-v1.1.11-debug-UNIVERSAL.apk
+          "$adb" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          "$adb" shell dumpsys package "$pkg" > "$RUNNER_TEMP/version-111.txt"
+          grep -F 'versionName=1.1.11' "$RUNNER_TEMP/version-111.txt"
+          grep -E 'versionCode=22 ' "$RUNNER_TEMP/version-111.txt"
+          verify_data upgrade
+          echo "PASS 1.1.10 to 1.1.11 Android upgrade with private and external data intact"
       - name: Identificar versão e arquitetura do APK pessoal
         id: build-info
         env:
@@ -310,6 +514,29 @@ jobs:
           mkdir -p "$RUNNER_TEMP/forja-release"
           cp "app/build/outputs/apk/personal/$APK_NAME" "$RUNNER_TEMP/forja-release/$APK_NAME"
           python3 scripts/verify-apk.py --personal --require-runtimes "${verify_args[@]}" "$RUNNER_TEMP/forja-release/$APK_NAME"
+          if [[ "$GITHUB_REF" == refs/heads/forja/psp-110-app ]]; then
+            python3 - "$RUNNER_TEMP/forja-release/$APK_NAME" <<'PY'
+          import os, sys, zipfile, struct
+          from pathlib import Path
+          stage=Path(os.environ['FORJA_PSP_GENERATED'])
+          expected={'arm64-v8a':183,'armeabi-v7a':40}
+          if os.environ['FORJA_ARM_ONLY']!='true': expected['x86_64']=62
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              names=set(z.namelist())
+              for rel in ('psp-payload146.json','psp/system/PPSSPP/compat.ini','licenses/psp/LICENSE.TXT','licenses/psp/sources.json'):
+                  assert z.read('assets/'+rel)==(stage/'assets'/rel).read_bytes(), rel
+              for lib, symbol in [('libforja_psp.so',b'retro_run'),('libforja_psp_bridge.so',b'Java_com_mxlfall_forjaemulador_PspNative145_')]:
+                  assert {n.split('/')[1] for n in names if n.startswith('lib/') and n.endswith('/'+lib)}==set(expected),lib
+                  for abi,machine in expected.items():
+                      data=z.read('lib/'+abi+'/'+lib)
+                      assert data[:4]==b'\x7fELF' and struct.unpack_from('<H',data,18)[0]==machine and symbol in data,(lib,abi)
+              assert not any(n.startswith('assets/psp146/') for n in names)
+              assert any(b'Lcom/mxlfall/forjaemulador/PspActivity146;' in z.read(n) for n in names if n.startswith('classes') and n.endswith('.dex'))
+          print('PASS: pacote pessoal inclui Activity e núcleo PSP com licenças oficiais para todas as arquiteturas solicitadas')
+          PY
+            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$RUNNER_TEMP/forja-release/$APK_NAME" AndroidManifest.xml > "$RUNNER_TEMP/forja-personal-manifest.txt"
+            grep -F 'com.mxlfall.forjaemulador.PspActivity146' "$RUNNER_TEMP/forja-personal-manifest.txt"
+          fi
           python3 - "$RUNNER_TEMP/forja-release/$APK_NAME" <<'PY'
           import sys, zipfile, os, collections
           totals=collections.defaultdict(lambda:[0,0])
@@ -385,12 +612,12 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf "$RUNNER_TEMP/forja-release" "$RUNNER_TEMP/forja-encrypted"
+          rm -rf "$RUNNER_TEMP/forja-release" "$RUNNER_TEMP/forja-encrypted" "$RUNNER_TEMP/forja-previous-protected"
           rm -rf app/build/outputs/apk/personal
   retention:
     if: >-
       success() &&
-      github.ref == 'refs/heads/main' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/forja/psp-110-app') &&
       (github.event_name == 'push' ||
        (github.event_name == 'workflow_dispatch' && inputs.personal_use == true))
     needs: personal
