@@ -37,3 +37,19 @@ Candidato geral validado: 7fc408f6d0ccddaa50cc8274ea533560ce38d406.
   não VALIDADO FISICAMENTE. A integração final precisa reexecutar os testes
   sobre o commit consolidado. A atualização instalada no aparelho ainda não
   foi disponibilizada/testada. PSP é acréscimo separado, não parte deste PASS.
+
+## Extensão de armazenamento PSP — lote 144
+- GameVault106 registra um escopo `psp` independente em
+  `<dados do jogo>/Saves/PSP`; depois da restauração e prova de escrita,
+  cria MemoryStick/PSP/SAVEDATA e Slots. Não usa SRAM/Retro do PS1,
+  nem restaura automaticamente experiências PSP obsoletas.
+- A lista autorizada do vault permite apenas saves dentro de SAVEDATA
+  e o conjunto definido de arquivos de slot. Configuração/arquivos de
+  sistema, texturas, temporários e caminhos inválidos ficam fora.
+- A instrumentação Android inclui fixture com save normal e envelope
+  de slot, backup, exclusão de todo o escopo descartável e restauração;
+  exclusão do save vivo sem ressurreição, preservação do slot, ausência
+  de config de sistema no backup e segundo jogo isolado.
+- Host: PspStorage140Test e PspSlot142Test aprovados pela JVM; parse Java
+  do vault e instrumentação aprovados. A prova Android do cofre PSP
+  requer CI real; Jogar PSP continua indisponível até validação do núcleo.

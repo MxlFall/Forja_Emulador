@@ -160,6 +160,11 @@ final class GameVault106 {
             legacyPrivate.put("cart",new File(files,"cartridges/"+sys+"/"+sha));
             roots.put("cart",child(directory(home,"Saves"),"Retro"));
             controls.add(UUID.nameUUIDFromBytes((sys+"\n"+id).getBytes(UTF_8)).toString());
+        }else if("psp".equals(sys)){
+            // PSP is not a cartridge SRAM file and must never use Retro.
+            // No automatic migration of data from abandoned PSP experiments.
+            roots.put("psp",child(directory(home,"Saves"),PspStorage140.ROOT));
+            controls.add(UUID.nameUUIDFromBytes((sys+"\n"+id).getBytes(UTF_8)).toString());
         }
         roots.put("profiles",new File(files,"control-profiles"));
         centralProfiles=new CentralProfiles122(libraryRoot,roots.get("profiles"),stop);
@@ -169,10 +174,11 @@ final class GameVault106 {
     // prevent the conservative migration of existing private saves.
     File prepareEngineStorage139()throws IOException{
         verifyBinding125();
-        File target=roots.get(ScanRules.isCartridgeSystem(sys)?"cart":"pc");
+        File target=roots.get("psp".equals(sys)?"psp":ScanRules.isCartridgeSystem(sys)?"cart":"pc");
         if(target==null)throw new IOException("Motor de saves indisponível");
         File checked=directory(target.getParentFile(),target.getName());
         LocalGameDiscovery121.verifyWritable139(checked);
+        if("psp".equals(sys))PspStorage140.prepare(checked);
         verifyBinding125();
         return checked;
     }
@@ -469,6 +475,7 @@ final class GameVault106 {
     }
     static boolean allowed(String scope,String rel){
         if(scope.equals("profiles"))return rel.equals("library.json");
+        if(scope.equals("psp"))return PspStorage140.backupPath(rel);
         if(scope.equals("cart"))return rel.equals("pcsx-card2.mcd")||rel.matches("cart\\.(sram|rtc)|continue(-[0-9a-f]{64})?\\.state|slot-[1-7](\\.current|-[0-9a-f-]{36}\\.(state|png))");
         return !rel.endsWith("checkpoint.flag")&&!rel.endsWith(".partial")&&!rel.endsWith(".lock")&&!rel.endsWith(".tmp")&&!rel.startsWith(".");
     }
@@ -524,7 +531,7 @@ final class GameVault106 {
         }
     }
     private void aliasControls()throws Exception{
-        if(!ScanRules.isCartridgeSystem(sys)||aliases.size()<2||controls.isEmpty())return;
+        if((!ScanRules.isCartridgeSystem(sys)&&!"psp".equals(sys))||aliases.size()<2||controls.isEmpty())return;
         String target=controls.get(0);
         Set<String> origins=new HashSet<>();
         for(String alias:aliases){
@@ -854,7 +861,7 @@ final class GameVault106 {
                     for(String engine:new String[]{"RenPy7","RenPy8"})restoreScope108(list,scope,child(target,engine),engine+"/",live);
                 }else restoreScope108(list,scope,target,"",live);
             }catch(Exception ex){
-                if(!launching||ex instanceof InterruptedIOException||scope.equals("pc")||scope.equals("cart"))throw ex;
+                if(!launching||ex instanceof InterruptedIOException||scope.equals("pc")||scope.equals("cart")||scope.equals("psp"))throw ex;
                 deferred=ex;
             }
         }

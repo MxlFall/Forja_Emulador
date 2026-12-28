@@ -557,6 +557,54 @@ public final class Block7Instrumentation extends Instrumentation {
                 check(new File(v.conf,"recuperacao.json").isFile(),"Prior generation protected "+sys);
                 check(v.restoreConflicts109().getJSONArray("conflicts").length()==0,"Normal writes not called conflicts "+sys);
             }
+            // A PSP Memory Stick is a tree of normal saves, not Retro SRAM.
+            File pspConsole=GameTree106.directory(brand,"psp");
+            String pspId="saf53:psp:content://fixture/direct/psp",pspHash=GameTree106.key(pspId);
+            GameVault106 pspVault=new GameVault106(sandbox,pspConsole,root,"psp",pspId,pspHash,"PSP fixture",null,false,()->false);
+            pspVault.restore();
+            File pspRoot=pspVault.prepareEngineStorage139();
+            check(pspRoot.equals(pspVault.roots.get("psp"))&&!pspVault.roots.containsKey("cart")&&
+                LocalGameDiscovery121.within(root,pspRoot),"PSP native root under selected library, not Retro");
+            PspStorage140 pspStorage=PspStorage140.prepare(pspRoot);
+            String pspRel="MemoryStick/PSP/SAVEDATA/FORJA0144/game.bin";
+            File pspSave=new File(GameTree106.directory(pspStorage.savedata,"FORJA0144"),"game.bin");
+            byte[] pspOld={4,4,1},pspNew={4,4,2};
+            GameTree106.atomic(pspSave,pspOld);
+            PspSlot142 codec=new PspSlot142(GameTree106.key("core fixture"),pspHash);
+            codec.write(pspStorage.slots,"continue.state",java.nio.ByteBuffer.wrap(new byte[]{7,8,9}));
+            File pspSystem=GameTree106.directory(new File(pspStorage.memoryStick,"PSP"),"SYSTEM");
+            GameTree106.atomic(new File(pspSystem,"config.ini"),new byte[]{4});
+            JSONObject pspSummary=pspVault.backup();
+            check("verified".equals(pspSummary.getString("status"))&&
+                indexedFile123(pspVault,"psp",pspRel).length()>0&&
+                indexedFile123(pspVault,"psp","Slots/continue.state").length()>0&&
+                indexedFile123(pspVault,"psp","MemoryStick/PSP/SYSTEM/config.ini").length()==0,
+                "Only PSP normal saves and slots indexed, not system files");
+
+            // Recovery of an entirely missing live scope uses the verified backup.
+            ZipExtraction.remove(pspRoot);
+            check(!pspRoot.exists(),"Disposable PSP scope removed");
+            pspVault.restoreForUse123();
+            pspStorage=PspStorage140.prepare(pspVault.prepareEngineStorage139());
+            check(Arrays.equals(pspOld,Files.readAllBytes(pspSave.toPath()))&&
+                codec.verify(pspStorage.slots,"continue.state")==3&&
+                !new File(pspSystem,"config.ini").exists(),"PSP saves/slots restored, system data excluded");
+
+            // Existing progress beats the previous snapshot; deletions must
+            // not be silently restored while the live directory still exists.
+            GameTree106.atomic(pspSave,pspNew);
+            check(pspVault.restoreForLaunch113()==null&&Arrays.equals(pspNew,Files.readAllBytes(pspSave.toPath())),
+                "Existing PSP normal save preserved");
+            pspVault.backup();
+            check(pspSave.delete(),"Remove disposable PSP save");
+            pspVault.restoreForUse123();pspVault.backup();
+            check(!pspSave.exists()&&indexedFile123(pspVault,"psp",pspRel).length()==0&&
+                codec.verify(pspStorage.slots,"continue.state")==3,"PSP deletion preserved, slot unaffected");
+            GameVault106 secondPsp=new GameVault106(sandbox,pspConsole,root,"psp",pspId,GameTree106.key("another PSP"),"PSP fixture",null,false,()->false);
+            secondPsp.restore();
+            PspStorage140 secondStick=PspStorage140.prepare(secondPsp.prepareEngineStorage139());
+            check(!secondPsp.home.equals(pspVault.home)&&!secondStick.memoryStick.equals(pspStorage.memoryStick)&&
+                !new File(secondStick.slots,"continue.state").exists(),"Different PSP game has isolated Memory Stick and slots");
             // Missing active folder is distinct from an existing empty one;
             // an exact verified historical copy can recover a missing folder.
             File console=GameTree106.directory(brand,"missing");
