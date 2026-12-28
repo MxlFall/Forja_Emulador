@@ -424,11 +424,12 @@ jobs:
             "$adb" install -t "$FORJA_DEBUG_APK"
             "$adb" install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             "$adb" logcat -c
-            timeout 180 "$adb" shell am instrument -w -r -e pspOnly true "$pkg.test/$pkg.Block7Instrumentation" | tee "$RUNNER_TEMP/forja-psp-only.txt"
-            if ! python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/forja-psp-only.txt" forja_block7 psp-only; then
-              "$adb" logcat -d -s ForjaPsp146:E AndroidRuntime:E libc:E | tail -n 120 || true
+            if ! timeout 300 "$adb" shell am instrument -w -r -e pspOnly true "$pkg.test/$pkg.Block7Instrumentation" | tee "$RUNNER_TEMP/forja-psp-only.txt" ||
+               ! python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/forja-psp-only.txt" forja_block7 psp-only; then
+              "$adb" logcat -d -s ForjaPsp146:E AndroidRuntime:E libc:E System.out:I | tail -n 160 || true
               exit 1
             fi
+            "$adb" logcat -d -s System.out:I | grep -E "PSP previous fixed device|PSP testing registered|PASS PSP Activity" || true
             "$adb" uninstall "$pkg.test"
             "$adb" uninstall "$pkg"
           fi
@@ -442,9 +443,9 @@ jobs:
           "$adb" shell pm grant com.mxlfall.forjaemulador android.permission.WRITE_EXTERNAL_STORAGE
           "$adb" logcat -c
           phase=instrumentacao-block7
-          timeout 420 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
-          if ! python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/forja-block7.txt" forja_block7 block7; then
-            "$adb" logcat -d -s ForjaPsp146:E AndroidRuntime:E libc:E | tail -n 120 || true
+          if ! timeout 540 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt" ||
+             ! python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/forja-block7.txt" forja_block7 block7; then
+            "$adb" logcat -d -s ForjaPsp146:E AndroidRuntime:E libc:E System.out:I | tail -n 160 || true
             exit 1
           fi
           "$adb" logcat -d -s ForjaRetro:I AndroidRuntime:E chromium:E | tail -n 70

@@ -937,11 +937,72 @@ public final class Block7Instrumentation extends Instrumentation {
         pspOnly=arguments!=null&&"true".equals(arguments.getString("pspOnly"));
         start();
     }
+    private long[] pspCounters146(Activity active)throws Exception{
+        java.lang.reflect.Method method=active.getClass().getDeclaredMethod("inputCounters146");
+        method.setAccessible(true);
+        return (long[])method.invoke(active);
+    }
+    private String pspDiagnostic146(Activity active)throws Exception{
+        java.lang.reflect.Method method=active.getClass().getDeclaredMethod("inputDiagnostic146");
+        method.setAccessible(true);
+        java.util.concurrent.atomic.AtomicReference<String> diagnostic=new java.util.concurrent.atomic.AtomicReference<>("diagnostic unavailable");
+        runOnMainSync(()->{
+            try{diagnostic.set((String)method.invoke(active));}
+            catch(ReflectiveOperationException error){diagnostic.set("diagnostic "+error.getClass().getSimpleName());}
+        });
+        return diagnostic.get();
+    }
+    private void pspCheck146(boolean condition,String reason,Activity active)throws Exception{
+        if(!condition){System.out.println("PSP diagnostic "+pspDiagnostic146(active));check(false,reason);}
+    }
+    private static android.view.View pspCross146(android.view.View view){
+        if("×".contentEquals(view.getContentDescription()==null?"":view.getContentDescription())&&view.isShown())return view;
+        if(view instanceof android.view.ViewGroup){
+            android.view.ViewGroup group=(android.view.ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                android.view.View match=pspCross146(group.getChildAt(i));
+                if(match!=null)return match;
+            }
+        }
+        return null;
+    }
+    private static int pspDevice146(){
+        // Match the existing console instrumentation: use a registered,
+        // non-virtual Android input device, never an invented device ID.
+        int fallback=-1;
+        for(int id:android.view.InputDevice.getDeviceIds()){
+            android.view.InputDevice device=android.view.InputDevice.getDevice(id);
+            if(device==null||device.isVirtual())continue;
+            if(device.supportsSource(android.view.InputDevice.SOURCE_GAMEPAD))return id;
+            if(fallback<0)fallback=id;
+        }
+        return fallback;
+    }
+    private boolean pspPad146(Activity active,int device,int action,long downTime){
+        java.util.concurrent.atomic.AtomicBoolean consumed=new java.util.concurrent.atomic.AtomicBoolean();
+        runOnMainSync(()->consumed.set(active.dispatchKeyEvent(new android.view.KeyEvent(
+            downTime,android.os.SystemClock.uptimeMillis(),action,android.view.KeyEvent.KEYCODE_BUTTON_A,0,0,device,0,0,android.view.InputDevice.SOURCE_GAMEPAD))));
+        return consumed.get();
+    }
+    private void pspTouch146(int action,long downTime,int[] location){
+        android.view.MotionEvent event=android.view.MotionEvent.obtain(downTime,android.os.SystemClock.uptimeMillis(),action,location[0],location[1],0);
+        try{event.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);sendPointerSync(event);}finally{event.recycle();}
+    }
+    private static boolean pspMarker146(File file,String expected)throws IOException{
+        return file.isFile()&&Arrays.equals(Files.readAllBytes(file.toPath()),expected.getBytes(StandardCharsets.UTF_8));
+    }
     private void pspApp146(Context context)throws Exception{
         // Only the PSP validation branch stages this original guest.
         if(!Arrays.asList(getContext().getAssets().list("psp146")).contains("EBOOT.PBP")){
             check(!pspOnly,"PSP fixture missing");return;
         }
+        // Two separate guests exercise both input paths independently, each
+        // with an empty Memory Stick and a real guest-generated save.
+        pspSession146(context,true);
+        pspSession146(context,false);
+    }
+    private void pspSession146(Context context,boolean physical)throws Exception{
+        String mode=physical?"gamepad":"touch";
         File root=Files.createTempDirectory(context.getCacheDir().toPath(),"psp-app-proof").toFile().getCanonicalFile();
         Activity launched=null;PspTicket146 ticket=null;PspLaunch140 lease=null;
         try{
@@ -955,45 +1016,69 @@ public final class Block7Instrumentation extends Instrumentation {
             File save=new File(storage.savedata,"FORJA0141");check(save.mkdir(),"PSP guest directory");
             ticket=PspTicket146.issue(lease,storage,root);
             android.content.Intent intent=new android.content.Intent().setClassName(context,"com.mxlfall.forjaemulador.PspActivity146")
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("id","saf53:psp:content://fixture/psp").putExtra("pspTicket146",ticket.token);
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("id","saf53:psp:content://fixture/psp-"+mode).putExtra("pspTicket146",ticket.token);
             java.util.concurrent.CountDownLatch ready=new java.util.concurrent.CountDownLatch(1);java.util.concurrent.atomic.AtomicInteger status=new java.util.concurrent.atomic.AtomicInteger();
             java.util.concurrent.atomic.AtomicReference<String> bootDiagnostic=new java.util.concurrent.atomic.AtomicReference<>("no callback");
             intent.putExtra("ready",new android.os.ResultReceiver(new android.os.Handler(android.os.Looper.getMainLooper())){
                 @Override protected void onReceiveResult(int code,Bundle b){status.set(code);bootDiagnostic.set(b==null?"callback":b.getString("pspBoot","callback"));ready.countDown();}
             });
             launched=startActivitySync(intent);Activity active=launched;
-            check(ready.await(90,java.util.concurrent.TimeUnit.SECONDS)&&status.get()==1,"Real PSP Activity boot "+bootDiagnostic.get());
-            java.util.concurrent.atomic.AtomicReference<String> inputState=new java.util.concurrent.atomic.AtomicReference<>("");
-            long playbackDeadline=android.os.SystemClock.elapsedRealtime()+10000;
-            do{
-                runOnMainSync(()->inputState.set(((PspActivity146)active).inputDiagnostic146()));
-                if(inputState.get().contains("playing=true"))break;
-                android.os.SystemClock.sleep(100);
-            }while(android.os.SystemClock.elapsedRealtime()<playbackDeadline);
-            check(inputState.get().contains("playing=true"),"PSP not accepting gamepad input: "+inputState.get());
-            File marker=new File(save,"probe.bin");long end=android.os.SystemClock.elapsedRealtime()+25000;
-            while(!marker.isFile()&&android.os.SystemClock.elapsedRealtime()<end){
-                runOnMainSync(()->{
-                    long t=android.os.SystemClock.uptimeMillis();
-                    active.dispatchKeyEvent(new android.view.KeyEvent(t,t,android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_BUTTON_A,0,0,0,0,0,android.view.InputDevice.SOURCE_GAMEPAD));
-                });android.os.SystemClock.sleep(100);
-                runOnMainSync(()->{
-                    long t=android.os.SystemClock.uptimeMillis();
-                    active.dispatchKeyEvent(new android.view.KeyEvent(t,t,android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_BUTTON_A,0,0,0,0,0,android.view.InputDevice.SOURCE_GAMEPAD));
-                });android.os.SystemClock.sleep(100);
+            check(ready.await(90,java.util.concurrent.TimeUnit.SECONDS)&&status.get()==1,"Real PSP Activity boot "+mode+" "+bootDiagnostic.get());
+            long playbackDeadline=android.os.SystemClock.elapsedRealtime()+15000;
+            long[] counters=pspCounters146(active);
+            while((counters[0]!=1||counters[2]==0)&&android.os.SystemClock.elapsedRealtime()<playbackDeadline){
+                android.os.SystemClock.sleep(100);counters=pspCounters146(active);
             }
-            File bootMarker=new File(save,"boot.bin");
-            check(bootMarker.isFile()&&Arrays.equals(Files.readAllBytes(bootMarker.toPath()),"FORJA-BOOT-143\n".getBytes(StandardCharsets.UTF_8)),
-                "PSP guest did not write boot marker to Memory Stick; probeExists="+marker.isFile());
-            check(marker.isFile(),"PSP Cross input did not trigger guest save (boot marker present); "+inputState.get());
-            check(Arrays.equals(Files.readAllBytes(marker.toPath()),"FORJA-PSP-141\n".getBytes(StandardCharsets.UTF_8)),
-                "PSP guest save content mismatch");
+            pspCheck146(counters[0]==1&&counters[2]>0,"PSP gameplay loop did not advance "+mode,active);
+            File bootMarker=new File(save,"boot.bin"),marker=new File(save,"probe.bin");
+            check(pspMarker146(bootMarker,"FORJA-BOOT-143\n"),"PSP guest boot marker missing "+mode);
+            check(!marker.exists(),"PSP guest save existed before Cross input "+mode);
+            int device=-1;int[] point=new int[2];
+            if(physical){
+                android.view.InputDevice original=android.view.InputDevice.getDevice(0);
+                System.out.println("PSP previous fixed device 0 valid="+(original!=null&&!original.isVirtual()));
+                device=pspDevice146();
+                check(device>=0,"No registered nonvirtual input device for PSP gamepad proof");
+                System.out.println("PSP testing registered input device id="+device);
+                long virtualDown=android.os.SystemClock.uptimeMillis();
+                pspPad146(active,android.view.KeyCharacterMap.VIRTUAL_KEYBOARD,android.view.KeyEvent.ACTION_DOWN,virtualDown);
+                check(pspCounters146(active)[1]==0,"Virtual controller incorrectly accepted by PSP");
+                pspPad146(active,android.view.KeyCharacterMap.VIRTUAL_KEYBOARD,android.view.KeyEvent.ACTION_UP,virtualDown);
+            }else{
+                java.util.concurrent.atomic.AtomicBoolean located=new java.util.concurrent.atomic.AtomicBoolean();
+                runOnMainSync(()->{
+                    android.view.View cross=pspCross146(active.getWindow().getDecorView());
+                    if(cross!=null&&cross.getWidth()>0&&cross.getHeight()>0){
+                        cross.getLocationOnScreen(point);point[0]+=cross.getWidth()/2;point[1]+=cross.getHeight()/2;located.set(true);
+                    }
+                });
+                check(located.get(),"PSP on-screen Cross control missing");
+            }
+            long down=android.os.SystemClock.uptimeMillis();boolean released=false;
+            try{
+                if(physical)check(pspPad146(active,device,android.view.KeyEvent.ACTION_DOWN,down),"PSP real-device event not consumed");
+                else pspTouch146(android.view.MotionEvent.ACTION_DOWN,down,point);
+                long[] pressed=pspCounters146(active);
+                pspCheck146((pressed[1]&1)==1,"PSP Cross input did not reach Java bridge "+mode,active);
+                long end=android.os.SystemClock.elapsedRealtime()+25000;
+                while(!pspMarker146(marker,"FORJA-PSP-141\n")&&android.os.SystemClock.elapsedRealtime()<end)android.os.SystemClock.sleep(100);
+                pspCheck146(pspMarker146(marker,"FORJA-PSP-141\n"),"PSP Cross input did not trigger guest save "+mode,active);
+                long nextFrameDeadline=android.os.SystemClock.elapsedRealtime()+2000;
+                while(pspCounters146(active)[2]<=pressed[2]&&android.os.SystemClock.elapsedRealtime()<nextFrameDeadline)android.os.SystemClock.sleep(50);
+                pspCheck146(pspCounters146(active)[2]>pressed[2],"PSP gameplay loop stalled during Cross input "+mode,active);
+            }finally{
+                if(physical)released=pspPad146(active,device,android.view.KeyEvent.ACTION_UP,down);
+                else{pspTouch146(android.view.MotionEvent.ACTION_UP,down,point);released=true;}
+            }
+            pspCheck146(released,"PSP gamepad release not consumed",active);
+            pspCheck146(pspCounters146(active)[1]==0,"PSP Cross release left a stuck input "+mode,active);
             runOnMainSync(active::finish);long until=android.os.SystemClock.elapsedRealtime()+30000;
             while(PspTicket146.active()&&android.os.SystemClock.elapsedRealtime()<until)android.os.SystemClock.sleep(100);
-            check(!PspTicket146.active()&&marker.isFile(),"PSP Activity close with save preserved");
-            System.out.println("PASS PSP Activity launch, gamepad, memory stick and close");
+            check(!PspTicket146.active()&&pspMarker146(marker,"FORJA-PSP-141\n"),"PSP Activity close with save preserved "+mode);
+            System.out.println("PASS PSP Activity launch, "+mode+", real Memory Stick save and close");
         }finally{
             if(launched!=null){Activity active=launched;runOnMainSync(active::finish);}
+            else if(ticket!=null)ticket.close();
             if(!PspTicket146.active()){if(lease!=null)lease.close();remove(root);}
         }
     }

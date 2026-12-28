@@ -40,7 +40,8 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private PspStates146 states;
     private String gameHash;
     private File system;
-    private long next,frames,checkpoint;
+    private long next,checkpoint;
+    private volatile long frames;
     private boolean opened,allowContinue=true,muted;
     private final int[] codes={1,256,8,4,64,16,128,32,2,512,1024,2048};
     private final String[] ids={"a","b","start","select","left","up","right","down","x","y","l","r"};
@@ -160,7 +161,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private final Runnable loop=new Runnable(){public void run(){
         if(!playing||ending||!opened)return;
         try{advance(true);frames++;long interval=(long)(1_000_000_000d/av[0]);long now=System.nanoTime();next=Math.max(now-interval,next+interval);worker.postDelayed(this,Math.max(0,(next-now)/1_000_000));}
-        catch(Throwable e){runOnUiThread(()->failure("Falha durante a execução PSP."));closeWorker();}
+        catch(Throwable e){android.util.Log.e("ForjaPsp146","PSP runtime loop failed",e);runOnUiThread(()->failure("Falha durante a execução PSP."));closeWorker();}
     }};
     private void sync(){
         if(worker==null||ending)return;
@@ -175,8 +176,10 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     @Override public void surfaceCreated(SurfaceHolder h){surface=true;sync();}
     @Override public void surfaceChanged(SurfaceHolder h,int format,int w,int height){if(worker!=null)worker.post(this::draw);}
     @Override public void surfaceDestroyed(SurfaceHolder h){surface=false;sync();}
-    // Package-private runtime evidence for the Android PSP instrumentation.
-    // Read on the UI thread; frame count is maintained by the worker.
+    // Package-private, read-only evidence. No test hook can change input or
+    // bypass controller authentication. Counters are safe on the test thread.
+    long[] inputCounters146(){return new long[]{playing?1:0,buttons,frames};}
+    // Read the UI lifecycle fields on the UI thread.
     String inputDiagnostic146(){
         return "ready="+ready+" resumed="+resumed+" windowFocus="+windowFocus+
             " surface="+surface+" audioFocus="+focusGranted+" playing="+playing+
