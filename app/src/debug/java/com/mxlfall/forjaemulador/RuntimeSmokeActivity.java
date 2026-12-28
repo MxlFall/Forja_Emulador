@@ -11,7 +11,7 @@ import java.nio.file.Files;
 /** Debug-only normal-process exercise of the same launch methods as the library. */
 public final class RuntimeSmokeActivity extends MainActivity {
     private final Handler handler=new Handler(Looper.getMainLooper());
-    private File root,report,marker,logs,privateSave,originalSave,fixtureRpgData,fixtureVnSave;
+    private File root,report,marker,logs,externalSave,originalSave,fixtureVault,fixtureRpgData,fixtureVnSave;
     private int phase=0,initialOrientation;
     private long deadline;
     private boolean done;
@@ -45,7 +45,8 @@ public final class RuntimeSmokeActivity extends MainActivity {
             }else if(phase==1||phase==3){
                 String expected=phase==1?"7.":"8.";
                 if(read(marker).contains(expected)){
-                    if(fixtureVnSave==null||!fixtureVnSave.isDirectory())throw new AssertionError("VN data path not created");
+                    verifyFixtureVault();
+                    if(fixtureVnSave==null||!fixtureVnSave.isDirectory())throw new AssertionError("VN external data path not created");
                     if(phase==1){
                         int version=getResources().getIdentifier("forja7_private_version","string",getPackageName());
                         if(version==0||!getString(version).equals(read(new File(getFilesDir(),"vn-runtime/7.8.7/private/forja7_private.version"))))
@@ -54,15 +55,20 @@ public final class RuntimeSmokeActivity extends MainActivity {
                     phase++;deadline=now+30000;
                 }
             }else if(phase==5&&read(marker).contains("runtime-fixture-js-executed-MV-landscape")){
+                verifyFixtureVault();
+                if(fixtureRpgData==null||!new File(fixtureRpgData,"Saves/MV").isDirectory())
+                    throw new AssertionError("MV did not use the direct data path");
                 finishActivity(RPG_REQUEST113);
                 phase=6;deadline=now+30000;
             }else if(phase==7&&read(marker).contains("runtime-fixture-js-executed-MZ-landscape")){
+                verifyFixtureVault();
                 if(fixtureRpgData==null||!new File(fixtureRpgData,"Saves/MZ").isDirectory())
                     throw new AssertionError("MZ did not use the direct data path");
                 finishActivity(RPG_REQUEST113);
                 phase=8;deadline=now+30000;
             }else if(phase>=9&&read(marker).equals("PASS RGSS "+(phase/2-3))){
-                if(!privateSave.isFile()||privateSave.length()==0||originalSave.exists())
+                verifyFixtureVault();
+                if(!externalSave.isFile()||externalSave.length()==0||originalSave.exists())
                     throw new AssertionError("RGSS save outside the expected game data folder");
                 finishActivity(RPG_REQUEST113);
                 phase++;deadline=now+30000;
@@ -73,10 +79,6 @@ public final class RuntimeSmokeActivity extends MainActivity {
             handler.postDelayed(tick,300);
         }catch(Throwable e){fail(e);}
     }
-    @Override File rpgData110(String uri){
-        File direct=super.rpgData110(uri);
-        return phase==7||phase==6?direct:fixtureRpgData;
-    }
     private ForjaFolders bridge113()throws Exception{
         java.lang.reflect.Field field=MainActivity.class.getDeclaredField("folders");
         field.setAccessible(true);
@@ -86,6 +88,10 @@ public final class RuntimeSmokeActivity extends MainActivity {
         return new File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS),".Forja");
     }
     private org.json.JSONObject launch113(File game,String system,String console,String title)throws Exception{
+        // All seven engines must exercise a genuinely new external vault.
+        // Do not seed it or bypass the production library's launch preparation.
+        fixtureVault=new File(library113(),"PC/"+console+"/- Dados dos Jogos/"+title);
+        if(fixtureVault.exists())throw new AssertionError("First-launch game vault already exists");
         String authority="com.android.externalstorage.documents",base="primary:Documents/.Forja";
         android.net.Uri tree=android.provider.DocumentsContract.buildTreeDocumentUri(authority,"primary:Documents");
         // Simulate a persisted URI with no SAF grant, but real Android 10 file permissions.
@@ -97,20 +103,22 @@ public final class RuntimeSmokeActivity extends MainActivity {
             .put("uri",uri).put("brand","PC").put("console",console).put("name",title)
             .put("sha106",new GameTree106(game,()->false).identity(system));
     }
-    private File fixtureData110(String sys,String uri)throws Exception{
-        File console=new File(root,"data-"+sys);
-        if(!console.isDirectory()&&!console.mkdir())throw new java.io.IOException("Fixture data console");
-        String id="saf53:"+sys+":"+uri;
-        GameVault106 game=new GameVault106(this,console,sys,id,GameTree106.key(id),"Smoke "+GameTree106.key(id).substring(0,8),()->false);
-        return game.roots.get("pc");
+    private void verifyFixtureVault()throws Exception{
+        if(fixtureVault==null||!fixtureVault.isDirectory()||
+            !new File(fixtureVault,"Confs/identidade.json").isFile()||
+            !new File(fixtureVault,"Traduções/Ativas").isDirectory()||
+            !new File(fixtureVault,"Controles/Ativos").isDirectory())
+            throw new AssertionError("First launch did not prepare external game data, translation and controls");
     }
+    private String fixtureTitle(String engine){return "Smoke "+engine+" "+root.getName();}
     private void startVn(String version)throws Exception{
         if("7".equals(version)){
             // Exercise the 1.0.3 marker on a clean, disposable debug installation.
             File legacy=new File(getFilesDir(),"vn-runtime/7.8.7/private");
             if(legacy.mkdirs()&&!new File(legacy,".forja-ready").createNewFile())throw new java.io.IOException("Legacy runtime fixture");
         }
-        File game="8".equals(version)?new File(library113(),"PC/Visual Novel/Smoke 113/game"):new File(root,"vn"+version+"/game");
+        String title=fixtureTitle("VN "+version);
+        File game=new File(library113(),"PC/Visual Novel/"+title+"/game");
         if(!game.mkdirs())throw new java.io.IOException("Fixture directory");
         marker=new File(root,"vn"+version+".started");
         String path=marker.getPath().replace("\\","\\\\").replace("'","\\'");
@@ -158,25 +166,20 @@ public final class RuntimeSmokeActivity extends MainActivity {
             +"    \"Forja test.\"\n"
             +"    return\n";
         Files.write(new File(game,"script.rpy").toPath(),script.getBytes(StandardCharsets.UTF_8));
-        String uri="content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+version;
-        if("8".equals(version)){
-            for(String part:new String[]{"options","screens"})
-                Files.write(new File(game,part+".rpy").toPath(),"# fixture".getBytes(StandardCharsets.UTF_8));
-            fixtureVnSave=new File(library113(),"PC/Visual Novel/- Dados dos Jogos/Smoke VN 113/Saves/RenPy/RenPy8/Saves");
-            logs=new File(fixtureVnSave.getParentFile(),"logs");
-            org.json.JSONObject data=launch113(game.getParentFile(),"vn","Visual Novel","Smoke VN 113");
-            data.put("engine",version).put("performance",new org.json.JSONObject().put("cache",128).put("predict",16));
-            bridge113().launchVn102(data.toString(),"1138");
-            return;
-        }
-        VnLaunchSource.Plan plan=VnLaunchSource.plan(game,new File(getFilesDir(),"vn-data"),"saf53:vn:"+uri,version);
-        fixtureVnSave=plan.saves;
-        logs=new File(plan.saves.getParentFile(),"logs");
-        String performance="7".equals(version)?"{\"limitedRam\":true,\"reduceTransitions\":true}":"{\"cache\":128,\"predict\":16}";
-        openVn102(plan,false,"manual","{}","","Forja VN "+version,"saf53:vn:"+uri,performance,"{}",false,false);
+        for(String part:new String[]{"options","screens"})
+            Files.write(new File(game,part+".rpy").toPath(),"# fixture".getBytes(StandardCharsets.UTF_8));
+        org.json.JSONObject data=launch113(game.getParentFile(),"vn","Visual Novel",title);
+        fixtureVnSave=new File(fixtureVault,"Saves/RenPy/RenPy"+version+"/Saves");
+        logs=new File(fixtureVnSave.getParentFile(),"logs");
+        org.json.JSONObject performance=new org.json.JSONObject()
+            .put("cache","7".equals(version)?160:128).put("predict","7".equals(version)?8:16);
+        if("7".equals(version))performance.put("automatic",true).put("reduceTransitions",true);
+        data.put("engine",version).put("performance",performance);
+        bridge113().launchVn102(data.toString(),"113"+version);
     }
     private void startModern(String engine)throws Exception{
-        File game=engine.equals("MZ")?new File(library113(),"PC/RPG Maker/Smoke 113"):new File(root,engine);
+        String title=fixtureTitle(engine);
+        File game=new File(library113(),"PC/RPG Maker/"+title);
         File base=engine.equals("MV")?new File(game,"www"):game;
         File js=new File(base,"js"),data=new File(base,"data");
         if(!js.mkdirs()||!data.mkdirs())throw new java.io.IOException("RPG Maker fixture directory");
@@ -188,27 +191,21 @@ public final class RuntimeSmokeActivity extends MainActivity {
         Files.write(new File(js,core).toPath(),script.getBytes(StandardCharsets.UTF_8));
         Files.write(new File(data,"System.json").toPath(),"{}".getBytes(StandardCharsets.UTF_8));
         marker=new File(getFilesDir(),"diagnostic-rpgm.txt");
-        String uri="content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+engine;
-        if("MZ".equals(engine)){
-            fixtureRpgData=new File(library113(),"PC/RPG Maker/- Dados dos Jogos/Smoke MZ 113/Saves/RPG Maker");
-            bridge113().launchRpg113(launch113(game,"rpgm","RPG Maker","Smoke MZ 113").toString(),"1139");
-            return;
-        }
-        fixtureRpgData=null;
-        openRpg113(game,null,"modern",uri,"Forja "+engine+" fixture","","{}",false,false,"{}",false);
+        org.json.JSONObject launch=launch113(game,"rpgm","RPG Maker",title);
+        fixtureRpgData=new File(fixtureVault,"Saves/RPG Maker");
+        bridge113().launchRpg113(launch.toString(),engine.equals("MV")?"1140":"1141");
     }
     private void startClassic(int generation)throws Exception{
-        File game=new File(root,"rgss"+generation);
+        String title=fixtureTitle("RGSS "+generation);
+        File game=new File(library113(),"PC/RPG Maker/"+title);
         ClassicSmokeGame.create(game,generation);
-        String uri="content://com.android.externalstorage.documents/document/primary%3AForjaFixture%2F"+root.getName()+"rgss"+generation;
+        org.json.JSONObject launch=launch113(game,"rpgm","RPG Maker",title);
         String save="Save01."+ClassicSmokeGame.EXT[generation-1];
-        fixtureRpgData=generation>=2?fixtureData110("rpgm",uri):null;
-        privateSave=fixtureRpgData==null?
-            new File(getFilesDir(),"rpgm-data/"+ForjaTranslations.digest("rpgm\n"+uri)+"/Saves/"+save):
-            new File(fixtureRpgData,"Saves/"+save);
+        fixtureRpgData=new File(fixtureVault,"Saves/RPG Maker");
+        externalSave=new File(fixtureRpgData,"Saves/"+save);
         originalSave=new File(game,save);
         marker=new File(game,"started.txt");
-        openRpg113(game,null,RpgLaunchSource113.kind(game),uri,"Forja RGSS "+generation,"","{}",false,false,"{}",false);
+        bridge113().launchRpg113(launch.toString(),"114"+(generation+1));
     }
     private static String read(File f){
         if(f==null||!f.isFile())return "(missing)";
