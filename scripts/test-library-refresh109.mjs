@@ -27,17 +27,19 @@ for(const g of records){
   }
   const last=calls.at(-1);assert.equal(last.stage,'data');assert.equal(last.system,g.system);assert.equal(last.include,false);
   ctx.window.ForjaLibraryData109('outdated',{candidates:99});
-  ctx.window.ForjaLibraryData109(last.request,{candidates:1,coverFiles:1,foreign:0,invalid:0});
+  ctx.window.ForjaLibraryData109(last.request,{candidates:1,coverFiles:1,activeSaves:2,activeSlots:1,foreign:0,invalid:0});
   assert.equal(timers.length,1);timers.shift()();
 }
 assert.equal(ctx.scanRequest53,'');
 assert.equal(ctx.modal.title,'Biblioteca atualizada');
 assert.match(ctx.modal.body,/5 arquivo\(s\) de save/);
+assert.match(ctx.modal.body,/Dados ativos localizados: 10 arquivo\(s\) de save · 5 arquivo\(s\) de slot/);
 assert.match(ctx.modal.body,/Origem não confirmada ou compactada: 2/);
 for(const [i,g] of records.entries()){
   assert.equal(g.name,old[i].name);assert.equal(g.favorite,true);assert.equal(g.last,42);assert.equal(g.sha106,old[i].sha106);
   assert.equal(g.version,['snes','n64'].includes(g.system)?'1':'2');
   assert.match(ctx.window.libraryDataSummary109(g),/Arquivos de save para conferir: 1/);
+  assert.match(ctx.window.libraryDataSummary109(g),/Dados ativos localizados: 2 arquivo\(s\) de save · 1 arquivo\(s\) de slot/);
 }
 assert.equal(vm.runInContext('libraryDirtyCovers109.size',ctx),5);
 assert.match(ctx.window.libraryDataSummary109(records.at(-1)),/Conteúdo diferente/);

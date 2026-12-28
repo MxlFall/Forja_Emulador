@@ -53,3 +53,20 @@ Candidato geral validado: 7fc408f6d0ccddaa50cc8274ea533560ce38d406.
 - Host: PspStorage140Test e PspSlot142Test aprovados pela JVM; parse Java
   do vault e instrumentação aprovados. A prova Android do cofre PSP
   requer CI real; Jogar PSP continua indisponível até validação do núcleo.
+
+## Atualização da biblioteca — lote 145
+- Após a descoberta de jogos, a conferência identifica capas, arquivos
+  candidatos à importação, saves ativos e slots/continuidade nas pastas
+  reais dos motores. Não lê o conteúdo dos saves nem substitui arquivos.
+  Slots Retro/PSP só são contados quando seu índice referencia um estado
+  existente; as miniaturas não contam como slots. Sem seguir symlinks,
+  com limites de profundidade, quantidade e cancelamento.
+- JVM: inventário dos 10 grupos, incluindo estrutura PSP, criação e
+  exclusão, índices inválidos e não alteração dos dados; importação PC
+  aprovada. Node: atualização, capas, identidade, descoberta nos nove
+  grupos e estabilidade aprovadas.
+- Prova do núcleo PSP 52203224689 SUCCESS: Android virtual x86_64,
+  guest executado, vídeo vermelho/verde com Cross, callbacks de áudio,
+  gravação e preservação após fechar/reabrir em software e OpenGL ES.
+  Ainda não equivale ao PSP jogável dentro do APK nem atesta jogos
+  comerciais, slots do núcleo ou desempenho ARM físico.

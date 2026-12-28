@@ -9,7 +9,7 @@ import java.util.function.BooleanSupplier;
 /** Read-only inventory. Counts candidates, never deserializes a save or changes slots. */
 final class LibraryData109 {
     static final class Result {
-        int candidates, foreign, invalid, covers;
+        int candidates, foreign, invalid, covers, activeSaves, activeSlots;
         boolean partial;
     }
     private static boolean plain(File f)throws IOException{
@@ -39,6 +39,87 @@ final class LibraryData109 {
                 // The active core verifies version, architecture, capacity and digest before loading.
                 result.candidates++;
             }catch(IOException invalid){result.invalid++;}
+        }
+    }
+    // Inventory active engine data separately from loose files eligible for
+    // import. Never deserialize a native save, overwrite a slot or walk a
+    // whole user folder. Missing, not-yet-created engine dirs are normal.
+    private static final int ACTIVE_LIMIT=8192;
+    private static void checkStop(BooleanSupplier stopped)throws InterruptedIOException{
+        if(stopped.getAsBoolean()||Thread.currentThread().isInterrupted())throw new InterruptedIOException("Cancelado");
+    }
+    private static boolean liveName(String name,String system){
+        if(name.startsWith(".")||name.endsWith(".tmp")||name.endsWith(".partial")||
+            name.endsWith(".part")||name.endsWith(".lock")||name.endsWith(".pending"))return false;
+        if("psp".equals(system))return true; // files in the exact SAVEDATA tree only
+        if(name.endsWith(".data"))return false;
+        return "vn".equals(system)?name.equals("persistent")||name.endsWith(".save"):
+            name.matches(".*\\.(save|lsd|rxdata|rvdata|rvdata2|rpgsave|rmmzsave|sav)");
+    }
+    private static boolean activeSlot(File folder,File pointer,String name)throws IOException{
+        if(pointer.length()<=0||pointer.length()>256)return false;
+        try(DataInputStream in=new DataInputStream(Files.newInputStream(pointer.toPath(),LinkOption.NOFOLLOW_LINKS))){
+            String base=in.readUTF();
+            String slot=name.substring(0,"slot-1".length());
+            if(!base.matches(slot+"-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")||in.read()!=-1)return false;
+            File state=new File(folder,base+".state");
+            return plain(state)&&Files.isRegularFile(state.toPath(),LinkOption.NOFOLLOW_LINKS)&&state.length()>0;
+        }catch(EOFException|UTFDataFormatException bad){return false;}
+    }
+    private static void inspectActive(File folder,String system,boolean slots,int depth,int[] visited,Result out,BooleanSupplier stopped)throws IOException{
+        checkStop(stopped);
+        try{
+            if(!Files.exists(folder.toPath(),LinkOption.NOFOLLOW_LINKS))return;
+            if(!plain(folder)||!Files.isDirectory(folder.toPath(),LinkOption.NOFOLLOW_LINKS)){out.partial=true;return;}
+            try(DirectoryStream<Path> entries=Files.newDirectoryStream(folder.toPath())){
+                for(Path path:entries){
+                    checkStop(stopped);
+                    if(++visited[0]>ACTIVE_LIMIT){out.partial=true;return;}
+                    File file=path.toFile();
+                    if(!plain(file)){out.partial=true;continue;}
+                    String name=file.getName().toLowerCase(Locale.ROOT);
+                    if(name.startsWith("."))continue;
+                    if(Files.isDirectory(path,LinkOption.NOFOLLOW_LINKS)){
+                        if(depth>0)inspectActive(file,system,slots,depth-1,visited,out,stopped);
+                        else if("psp".equals(system)&&!slots)out.partial=true;
+                        if(visited[0]>ACTIVE_LIMIT)return;
+                        continue;
+                    }
+                    if(!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||file.length()<=0)continue;
+                    if("retro".equals(system)||"psp".equals(system)&&slots){
+                        if(name.matches("continue(-[0-9a-f]{64})?\\.state"))out.activeSlots++;
+                        else if(name.matches("slot-[1-7]\\.current")){
+                            if(activeSlot(folder,file,name))out.activeSlots++;
+                            else out.invalid++;
+                        }else if("retro".equals(system)&&(name.equals("cart.sram")||name.equals("cart.rtc")||name.equals("pcsx-card2.mcd")))out.activeSaves++;
+                    }else if(liveName(name,system)){
+                        if(slots)out.activeSlots++;else out.activeSaves++;
+                    }
+                }
+            }
+        }catch(InterruptedIOException cancelled){throw cancelled;}
+        catch(IOException|SecurityException|DirectoryIteratorException unavailable){out.partial=true;}
+    }
+    private static void activeData(File home,String system,boolean console,Result out,BooleanSupplier stopped)throws IOException{
+        int[] visited={0};
+        File saves=new File(home,"Saves");
+        if(console){
+            inspectActive(new File(saves,"Retro"),"retro",false,0,visited,out,stopped);
+        }else if("vn".equals(system)){
+            for(String engine:new String[]{"RenPy7","RenPy8"}){
+                File root=new File(saves,"RenPy/"+engine);
+                inspectActive(new File(root,"Saves"),"vn",false,0,visited,out,stopped);
+                inspectActive(new File(root,"Slots"),"vn",true,0,visited,out,stopped);
+            }
+        }else if("rpgm".equals(system)){
+            File root=new File(saves,"RPG Maker");
+            // Both classic and modern engines may have a generation subfolder.
+            inspectActive(new File(root,"Saves"),"rpgm",false,2,visited,out,stopped);
+            inspectActive(new File(root,"Slots"),"rpgm",true,2,visited,out,stopped);
+        }else if("psp".equals(system)){
+            File root=new File(saves,"PSP");
+            inspectActive(new File(root,"MemoryStick/PSP/SAVEDATA"),"psp",false,13,visited,out,stopped);
+            inspectActive(new File(root,"Slots"),"psp",true,0,visited,out,stopped);
         }
     }
     static Result inspect(File home,String system,String sha,BooleanSupplier stopped)throws IOException{
@@ -75,6 +156,7 @@ final class LibraryData109 {
             }catch(InterruptedIOException cancelled){throw cancelled;}
             catch(IOException|SecurityException|DirectoryIteratorException unavailable){out.partial=true;}
         }
+        activeData(home,system,console,out,stopped);
         return out;
     }
 }

@@ -490,7 +490,7 @@ public final class ForjaFolders {
                 LibraryData109.Result found=LibraryData109.inspect(v.home,v.sys,v.sha,()->closed||!request.equals(libraryDataRequest109));
                 v.verifyBinding125();
                 result.put("candidates",found.candidates).put("foreign",found.foreign)
-                    .put("invalid",found.invalid).put("coverFiles",found.covers).put("partial",found.partial);
+                    .put("invalid",found.invalid).put("coverFiles",found.covers).put("activeSaves",found.activeSaves).put("activeSlots",found.activeSlots).put("partial",found.partial);
                 try{result.put("backup",backupLocation109(v,v.indexSummary109()));}
                 catch(Exception unavailable){result.put("backup",backupError109());}
                 if(includeCovers)result.put("covers",readVaultCovers109(v));
