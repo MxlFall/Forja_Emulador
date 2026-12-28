@@ -217,10 +217,16 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         if(!ready||busy||ending)return;menu=true;sync();
         new AlertDialog.Builder(this).setTitle("Carregar slot "+slot+"?").setMessage("Carregue somente estados de origem confiável. O progresso em memória será substituído.").setPositiveButton("Carregar",(d,n)->perform(()->{ByteBuffer data=states.read(slot);PspNative145.restore(data,data.remaining());advance(false);},"Slot carregado")).setNegativeButton("Cancelar",(d,n)->resumeGame()).setOnCancelListener(d->resumeGame()).show();
     }
-    private ByteBuffer snapshot()throws IOException{int n=PspNative145.stateSize();ByteBuffer b=ByteBuffer.allocateDirect(n);PspNative145.capture(b,n);return b;}
+    private ByteBuffer snapshot()throws IOException{
+        android.util.Log.i("ForjaPsp146","State size begin");
+        int n=PspNative145.stateSize();
+        android.util.Log.i("ForjaPsp146","State size complete; capture begin");
+        ByteBuffer b=ByteBuffer.allocateDirect(n);PspNative145.capture(b,n);
+        android.util.Log.i("ForjaPsp146","State capture complete");return b;
+    }
     private void checkpoint(){
         if(!opened||!allowContinue||frames==checkpoint||states==null||frames==0)return;
-        try{states.codec.write(recovery147,"continue.state",snapshot());String signed=hash(new File(recovery147,"continue.state"));getSharedPreferences("psp-state-trust",0).edit().putString("vault147."+recoveryScope147,signed).commit();checkpoint=frames;}
+        try{android.util.Log.i("ForjaPsp146","Checkpoint begin");states.codec.write(recovery147,"continue.state",snapshot());String signed=hash(new File(recovery147,"continue.state"));getSharedPreferences("psp-state-trust",0).edit().putString("vault147."+recoveryScope147,signed).commit();checkpoint=frames;android.util.Log.i("ForjaPsp146","Checkpoint complete");}
         catch(Throwable e){runOnUiThread(()->notice("Continuidade PSP não gravada; saves normais e slots preservados."));}
     }
     private void capture()throws IOException{
@@ -239,7 +245,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private void failure(String msg,String diagnostic){if(ending)return;ready=false;sync();if(result!=null){Bundle details=new Bundle();details.putString("pspBoot",diagnostic);result.send(0,details);result=null;}new AlertDialog.Builder(this).setTitle("PSP").setMessage(msg).setPositiveButton("Voltar",(d,n)->leave()).setOnCancelListener(d->leave()).show();}
     private void leave(){if(ending)return;ending=true;playing=false;if(result!=null){result.send(0,null);result=null;}if(worker==null||!worker.post(()->{checkpoint();closeWorker();runOnUiThread(this::finish);}))finish();}
     private void closeWorker(){
-        if(thread!=null){worker.removeCallbacks(loop);if(audio!=null){audio.release();audio=null;}if(opened){try{PspNative145.close();}catch(Exception ignored){}opened=false;}if(bitmap!=null){bitmap.recycle();bitmap=null;}try{if(ticket!=null)ticket.close();}catch(Exception ignored){}thread.quitSafely();}
+        if(thread!=null){worker.removeCallbacks(loop);if(audio!=null){audio.release();audio=null;}if(opened){android.util.Log.i("ForjaPsp146","Native close begin");try{PspNative145.close();}catch(Exception failure){android.util.Log.w("ForjaPsp146","Native close failed: "+failure.getClass().getSimpleName());}opened=false;android.util.Log.i("ForjaPsp146","Native close complete");}if(bitmap!=null){bitmap.recycle();bitmap=null;}try{if(ticket!=null)ticket.close();}catch(Exception ignored){}thread.quitSafely();}
     }
     @Override protected void onDestroy(){if(overlay!=null)overlay.stopGamepad();if(!ending){ending=true;playing=false;if(worker!=null)worker.post(()->{checkpoint();closeWorker();});else if(ticket!=null)try{ticket.close();}catch(Exception ignored){}}super.onDestroy();}
 }

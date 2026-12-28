@@ -1127,9 +1127,11 @@ public final class Block7Instrumentation extends Instrumentation {
                 else pspTouch146(android.view.MotionEvent.ACTION_DOWN,down,point);
                 long[] pressed=pspCounters146(active);
                 pspCheck146((pressed[1]&1)==1,"PSP Cross input did not reach Java bridge "+mode,active);
+                System.out.println("PSP Cross reached bridge "+mode);
                 long end=android.os.SystemClock.elapsedRealtime()+25000;
                 while(!pspMarker146(marker,"FORJA-PSP-141\n")&&android.os.SystemClock.elapsedRealtime()<end)android.os.SystemClock.sleep(100);
                 pspCheck146(pspMarker146(marker,"FORJA-PSP-141\n"),"PSP Cross input did not trigger guest save "+mode,active);
+                System.out.println("PSP real guest save verified "+mode);
                 long nextFrameDeadline=android.os.SystemClock.elapsedRealtime()+2000;
                 while(pspCounters146(active)[2]<=pressed[2]&&android.os.SystemClock.elapsedRealtime()<nextFrameDeadline)android.os.SystemClock.sleep(50);
                 pspCheck146(pspCounters146(active)[2]>pressed[2],"PSP gameplay loop stalled during Cross input "+mode,active);
@@ -1139,6 +1141,7 @@ public final class Block7Instrumentation extends Instrumentation {
             }
             pspCheck146(released,"PSP gamepad release not consumed",active);
             pspCheck146(pspCounters146(active)[1]==0,"PSP Cross release left a stuck input "+mode,active);
+            System.out.println("PSP input released; closing Activity "+mode);
             runOnMainSync(active::finish);long until=android.os.SystemClock.elapsedRealtime()+30000;
             while(PspTicket146.active()&&android.os.SystemClock.elapsedRealtime()<until)android.os.SystemClock.sleep(100);
             check(!PspTicket146.active()&&pspMarker146(marker,"FORJA-PSP-141\n"),"PSP Activity close with save preserved "+mode);
