@@ -98,6 +98,8 @@ jobs:
           mkdir -p /tmp/forja-export147
           javac -d /tmp/forja-export147 app/src/main/java/com/mxlfall/forjaemulador/TranslationExport147.java scripts/TranslationExport147Test.java
           java -cp /tmp/forja-export147 com.mxlfall.forjaemulador.TranslationExport147Test
+          javac -encoding UTF-8 -d /tmp/forja-export147 app/src/main/java/com/mxlfall/forjaemulador/RecoveryScope147.java scripts/RecoveryScope147Test.java
+          java -cp /tmp/forja-export147 com.mxlfall.forjaemulador.RecoveryScope147Test
           node scripts/test-root-library109.mjs
           mkdir -p /tmp/forja-root109
           javac -encoding UTF-8 -d /tmp/forja-root109 app/src/main/java/com/mxlfall/forjaemulador/{RootMigration109,RootMigrationJournal109,RootMigrationData109,RootMigrationPreferences109,RootMigrationFile109}.java scripts/RootMigration109Test.java

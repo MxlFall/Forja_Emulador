@@ -5,6 +5,7 @@ import android.media.*;
 import android.os.*;
 import android.view.*;
 import com.mxlfall.forjaemulador.ForjaDiagnostics116;
+import com.mxlfall.forjaemulador.RecoveryScope147;
 import java.io.*;
 import java.nio.ByteBuffer;
 import java.util.Locale;
@@ -122,7 +123,7 @@ final class RetroSession {
                     bootPlayStation(root,sha,version+"/"+abi,region,crop,palette);
                     report+=" • BIOS "+activeBios;
                 }else{
-                    saves=new RetroSaves(root,recovery147(sha),sha,version+"/"+abi+(n64?"/ram"+palette:""));
+                    saves=new RetroSaves(root,recovery147(root,sha),sha,version+"/"+abi+(n64?"/ram"+palette:""));
                     RetroNative.open(n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
                     opened=true;
                     updateAv();saves.battery(true);
@@ -181,7 +182,11 @@ final class RetroSession {
         RetroSaves.atomic(dest,out->out.write(image));
         return "/bios-"+hash;
     }
-    private File recovery147(String sha){return new File(host.getFilesDir(),"recovery/retro/"+system+"/"+sha);}
+    private File recovery147(File root,String sha)throws IOException{
+        File recovery=new File(host.getFilesDir().getCanonicalFile(),"recovery/retro/"+system+"/"+RecoveryScope147.key(root,sha));
+        if(!recovery.equals(recovery.getCanonicalFile()))throw new IOException("Continuidade Retro redirecionada");
+        return recovery;
+    }
     private void bootPlayStation(File root,String sha,String version,int requested,int video,int analog)throws Exception{
         int[] choices=requested==0?(psBios().isFile()?new int[]{3,1,2}:new int[]{1,2}):new int[]{requested};
         IOException last=null;
@@ -190,7 +195,7 @@ final class RetroSession {
             String label=mode==1?"HLE":mode==2?"OpenBIOS":"externa";
             try{
                 String tag=stageBios(mode);
-                saves=new RetroSaves(root,recovery147(sha),sha,version+tag);
+                saves=new RetroSaves(root,recovery147(root,sha),sha,version+tag);
                 RetroNative.open(5,cart.getPath(),root.getPath(),mode,video,analog,pixels);
                 opened=true;
                 discCount=RetroNative.disc(-1);

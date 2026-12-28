@@ -39,7 +39,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private AudioTrack audio;
     private PspStates146 states;
     private File recovery147;
-    private String gameHash;
+    private String gameHash,recoveryScope147;
     private File system;
     private long next,checkpoint;
     private volatile long frames;
@@ -119,7 +119,9 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
             if(!readyAsset.isFile()){assetTree("psp/system/PPSSPP",new File(system,"PPSSPP"));try(FileOutputStream f=new FileOutputStream(readyAsset)){f.write(1);f.getFD().sync();}}
             phase="slots";
             states=new PspStates146(ticket.storage.slots,coreHash,gameHash);
-            recovery147=new File(getFilesDir(),"recovery/psp/"+gameHash).getCanonicalFile();
+            recoveryScope147=RecoveryScope147.key(ticket.storage.root,gameHash);
+            recovery147=new File(getFilesDir().getCanonicalFile(),"recovery/psp/"+recoveryScope147);
+            if(!recovery147.equals(recovery147.getCanonicalFile()))throw new IOException("Continuidade PSP redirecionada");
             if(!recovery147.isDirectory()&&!recovery147.mkdirs())throw new IOException("Continuidade PSP indisponível");
             phase="native-open";
             PspNative145.open(lib,ticket.launch.source,system.getCanonicalFile(),ticket.storage.memoryStick,false);opened=true;PspNative145.av(av);
@@ -131,7 +133,10 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
             if(!continued.isFile())continued=new File(ticket.storage.slots,"continue.state");
             // Automatic continuation is restricted to a state this installation created.
             if(continued.isFile()&&!getIntent().getBooleanExtra("restart128",false)){
-                String trusted=getSharedPreferences("psp-state-trust",0).getString(gameHash,"");
+                // Legacy trust is valid only for the old external checkpoint
+                // found in this vault, never for an unscoped internal file.
+                String trustKey=continued.getParentFile().equals(recovery147)?"vault147."+recoveryScope147:gameHash;
+                String trusted=getSharedPreferences("psp-state-trust",0).getString(trustKey,"");
                 if(!trusted.isEmpty()&&trusted.equals(hash(continued))){
                     ByteBuffer data=states.codec.read(continued.getParentFile(),"continue.state");
                     PspNative145.restore(data,data.remaining());advance(false);
@@ -215,7 +220,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private ByteBuffer snapshot()throws IOException{int n=PspNative145.stateSize();ByteBuffer b=ByteBuffer.allocateDirect(n);PspNative145.capture(b,n);return b;}
     private void checkpoint(){
         if(!opened||!allowContinue||frames==checkpoint||states==null||frames==0)return;
-        try{states.codec.write(recovery147,"continue.state",snapshot());String signed=hash(new File(recovery147,"continue.state"));getSharedPreferences("psp-state-trust",0).edit().putString(gameHash,signed).commit();checkpoint=frames;}
+        try{states.codec.write(recovery147,"continue.state",snapshot());String signed=hash(new File(recovery147,"continue.state"));getSharedPreferences("psp-state-trust",0).edit().putString("vault147."+recoveryScope147,signed).commit();checkpoint=frames;}
         catch(Throwable e){runOnUiThread(()->notice("Continuidade PSP não gravada; saves normais e slots preservados."));}
     }
     private void capture()throws IOException{

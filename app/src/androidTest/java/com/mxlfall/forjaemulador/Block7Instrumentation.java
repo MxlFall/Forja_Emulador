@@ -1093,7 +1093,12 @@ public final class Block7Instrumentation extends Instrumentation {
             }
             pspCheck146(counters[0]==1&&counters[2]>0,"PSP gameplay loop did not advance "+mode,active);
             File bootMarker=new File(save,"boot.bin"),marker=new File(save,"probe.bin");
-            check(pspMarker146(bootMarker,"FORJA-BOOT-143\n"),"PSP guest boot marker missing "+mode);
+            // First rendered frame is not proof that the guest finished its
+            // initialization. Wait for the actual guest write, never a fake file.
+            long guestDeadline=android.os.SystemClock.elapsedRealtime()+20000;
+            while(!pspMarker146(bootMarker,"FORJA-BOOT-143\n")&&android.os.SystemClock.elapsedRealtime()<guestDeadline)
+                android.os.SystemClock.sleep(100);
+            pspCheck146(pspMarker146(bootMarker,"FORJA-BOOT-143\n"),"PSP guest boot marker missing "+mode,active);
             check(!marker.exists(),"PSP guest save existed before Cross input "+mode);
             int device=-1;int[] point=new int[2];
             if(physical){
