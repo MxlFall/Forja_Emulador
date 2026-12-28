@@ -17,7 +17,9 @@ public final class PspStorage140Test {
             Path game=Files.createDirectory(first.savedata.toPath().resolve("TEST00001"));
             Files.writeString(game.resolve("DATA.BIN"),"normal save bytes");
             Files.writeString(first.slots.toPath().resolve("slot-1.current"),"slot bytes");
-            PspStorage140 reopened=PspStorage140.prepare(root);
+            // A conservative permission flag must not reject a real writable Memory Stick.
+            File conservative=new File(root.getPath()){@Override public boolean canWrite(){return false;}};
+            PspStorage140 reopened=PspStorage140.prepare(conservative);
             check(reopened.root.equals(first.root)&&Files.readString(game.resolve("DATA.BIN")).equals("normal save bytes"),"normal data preserved");
             check(Files.readString(first.slots.toPath().resolve("slot-1.current")).equals("slot bytes"),"slot preserved");
             check(Files.readString(old.resolve("keep")).equals("legacy"),"visible legacy untouched");

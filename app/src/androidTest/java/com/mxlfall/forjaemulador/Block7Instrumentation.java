@@ -164,6 +164,59 @@ public final class Block7Instrumentation extends Instrumentation {
             check(legacy.isDirectory()&&old.isDirectory(),"Legacy source untouched");
         }finally{ZipExtraction.remove(volume);}
     }
+    // Exercise the common initialization used by VN, RPG Maker, Retro and
+    // PSP with a genuinely empty, mounted .Forja and then reopen each vault.
+    private static void firstLaunchStorage150(Context context)throws Exception{
+        File area=Files.createTempDirectory(context.getCacheDir().toPath(),"first-launch-storage").toFile().getCanonicalFile();
+        File volume=GameTree106.directory(area,"volume"),priv=GameTree106.directory(area,"private");
+        String prefix="forja-first-launch-"+UUID.randomUUID()+"-";
+        Set<String> touched=new HashSet<>();
+        Context sandbox=new android.content.ContextWrapper(context){
+            @Override public File getFilesDir(){return priv;}
+            @Override public android.content.SharedPreferences getSharedPreferences(String name,int mode){
+                String isolated=prefix+name;touched.add(isolated);return context.getSharedPreferences(isolated,mode);
+            }
+        };
+        try{
+            File docs=GameTree106.directory(volume,"Documents");
+            Map<String,File> volumes=Collections.singletonMap("primary",volume);
+            File root=LocalGameDiscovery121.dataLibrary139(volumes,"primary:Documents/.Forja",true,true);
+            check(root.equals(new File(docs,".Forja"))&&root.isDirectory(),"First launch creates selected .Forja");
+            String[][] platforms={{"vn","PC","Visual Novel"},{"rpgm","PC","RPG Maker"},{"nes","Nintendo","NES"},
+                {"snes","Nintendo","SNES"},{"n64","Nintendo","Nintendo 64"},{"gb","Nintendo","Game Boy"},
+                {"gbc","Nintendo","Game Boy Color"},{"gba","Nintendo","Game Boy Advance"},
+                {"ps1","Sony","PlayStation"},{"psp","Sony","PSP"}};
+            for(String[] platform:platforms){
+                String sys=platform[0];
+                File brand=LocalGameDiscovery121.ensureDirectory139(root,platform[1]);
+                File console=LocalGameDiscovery121.ensureDirectory139(brand,platform[2]);
+                check(!new File(console,GameTree106.DATA).exists(),"Truly new game "+sys);
+                String id="saf53:"+sys+":content://fixture/first-launch/"+sys,hash=GameTree106.key(id);
+                String persistent=ScanRules.isPcSystem(sys)?"forja-"+UUID.randomUUID():null;
+                GameVault106 first=new GameVault106(sandbox,console,root,sys,id,hash,"First "+sys,persistent,false,()->false);
+                first.restoreForLaunch113();
+                File nativeRoot=first.prepareEngineStorage139();
+                for(String sub:new String[]{"Confs","Capas","Saves","Slots","Controles","Traduções"})
+                    check(new File(first.home,sub).isDirectory(),"First launch creates "+sub+" "+sys);
+                check(nativeRoot.isDirectory()&&LocalGameDiscovery121.within(root,nativeRoot),"Shared native path "+sys);
+                String relative="psp".equals(sys)?"MemoryStick/PSP/SAVEDATA/FORJA_TEST":sys.equals("vn")?"RenPy8/Saves":sys.equals("rpgm")?"Saves":"";
+                File saveParent=relative.isEmpty()?nativeRoot:VnLaunchSource.within(nativeRoot,relative);
+                check(saveParent.isDirectory()||saveParent.mkdirs(),"First save parent "+sys);
+                File save=new File(saveParent,"fixture.save");
+                byte[] payload=("preserved-"+sys).getBytes(StandardCharsets.UTF_8);
+                GameTree106.atomic(save,payload);
+                GameVault106 reopened=new GameVault106(sandbox,console,root,sys,id,hash,"First "+sys,persistent,false,true,()->false);
+                reopened.restoreForLaunch113();
+                check(first.home.equals(reopened.home)&&nativeRoot.equals(reopened.prepareEngineStorage139()),"Reopen exact vault "+sys);
+                check(Arrays.equals(payload,Files.readAllBytes(save.toPath())),"Reopen keeps prior save "+sys);
+                File[] homes=new File(console,GameTree106.DATA).listFiles(File::isDirectory);
+                check(homes!=null&&homes.length==1,"No duplicate game vault "+sys);
+            }
+        }finally{
+            for(String name:touched)context.deleteSharedPreferences(name);
+            ZipExtraction.remove(area);
+        }
+    }
     private static void restoreConflicts109(Context context)throws Exception{
         File root=Files.createTempDirectory(context.getCacheDir().toPath(),"restore-conflict").toFile().getCanonicalFile();
         String id="saf53:n64:content://test/restore-conflict";
@@ -1177,6 +1230,7 @@ public final class Block7Instrumentation extends Instrumentation {
             diagnostics(context);
             vault106(context);
             storageRecovery121(context);
+            firstLaunchStorage150(context);
             restoreConflicts109(context);
             centralProfiles122(context);
             liveData123(context);

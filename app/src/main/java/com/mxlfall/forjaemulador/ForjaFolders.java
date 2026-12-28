@@ -163,38 +163,39 @@ public final class ForjaFolders {
     // Reading a local directory through Android's file picker and using an
     // already granted local filesystem permission are independent operations.
     // Resolve the exact same volume, grant boundary and canonical folder.
-    private File selectedLocal113(Uri tree,Map<String,File> roots)throws Exception{
+    private File selectedLocal113(Uri tree,Map<String,File> roots)throws Exception{return selectedLocal113(tree,roots,false);}
+    private File selectedLocal113(Uri tree,Map<String,File> roots,boolean repairMissing)throws Exception{
         if(!"com.android.externalstorage.documents".equals(tree.getAuthority())||
                 !DocumentsContract.isTreeUri(tree)||!"content".equals(tree.getScheme()))throw new SecurityException();
         String id=rootId(tree);
         if(!insideExternalRoot(tree,DocumentsContract.getTreeDocumentId(tree),id))throw new SecurityException();
         File dir=volumeFile113(id,roots);
-        if(!LocalGameDiscovery121.library109(dir.getName())||!LocalGameDiscovery121.safe(dir)||!dir.isDirectory()||!dir.canRead())
-            throw new IOException("Biblioteca selecionada indisponível");
-        return dir;
+        return LocalGameDiscovery121.selectedLibrary139(roots,dir,repairMissing);
     }
     private boolean directWrite111(){
         return storageRead121()&&(android.os.Build.VERSION.SDK_INT>=30||
             activity.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)==android.content.pm.PackageManager.PERMISSION_GRANTED);
     }
-    private File dataRoot111()throws Exception{
+    private File dataRoot111()throws Exception{return dataRoot111(false);}
+    private File dataRoot111(boolean repairMissing)throws Exception{
         if(!directWrite111())throw new IOException("Autorize o armazenamento do Forja.");
-        File root=dataRootRead121(true);
-        if(!root.canRead()||!root.canWrite())throw new IOException("Pasta .Forja sem acesso de gravação.");
+        File root=dataRootRead121(true,repairMissing);
+        if(!root.canRead())throw new IOException("Pasta .Forja sem acesso de leitura.");
         return root;
     }
     private static final String DIRECT_ROOT139="forjaDirectRoot139";
-    private File dataRootRead121(boolean create)throws Exception{
+    private File dataRootRead121(boolean create)throws Exception{return dataRootRead121(create,false);}
+    private File dataRootRead121(boolean create,boolean repairMissing)throws Exception{
         Map<String,File> roots=roots121();
         Uri tree=managedTree121();
-        if(tree!=null)return selectedLocal113(tree,roots);
+        if(tree!=null)return selectedLocal113(tree,roots,create&&repairMissing);
         android.content.SharedPreferences prefs=activity.getPreferences(0);
         // A corrupt/unavailable explicit hidden selection must not become a
         // different library just because managedTree121 could not resolve it.
         if(prefs.contains("forjaTree")&&LocalGameDiscovery121.library109(rootLeaf121(prefs.getString("forjaRootId",""))))
             throw new IOException("A pasta .Forja autorizada está indisponível. Selecione-a novamente.");
         String pinned=prefs.getString(DIRECT_ROOT139,"");
-        File root=LocalGameDiscovery121.dataLibrary139(roots,pinned,create);
+        File root=LocalGameDiscovery121.dataLibrary139(roots,pinned,create,repairMissing);
         if(create&&pinned.isEmpty()&&root!=null){
             LocalGameDiscovery121.verifyWritable139(root);
             if(!prefs.edit().putString(DIRECT_ROOT139,LocalGameDiscovery121.libraryId139(roots,root)).commit())
@@ -205,7 +206,21 @@ public final class ForjaFolders {
     // Only foreground operations may ask the user which existing hidden
     // library to use. Background probes and scans remain read-only.
     private File interactiveRoot113()throws Exception{
-        try{return dataRoot111();}
+        try{
+            File root;
+            try{root=dataRoot111();}
+            catch(LocalGameDiscovery121.MissingLibrary139 missing){
+                // Never manufacture an empty replacement for a live/bound
+                // game or outstanding recovery record. A verified first
+                // opening may initialize the exact selected destination.
+                if(!linked106.isEmpty()||new VaultPending109(activity.getFilesDir()).list().length!=0)throw missing;
+                root=dataRoot111(true);
+            }
+            // canWrite() is not the authority; prove the real write once at
+            // launch, not during every live checkpoint/read-only scan.
+            LocalGameDiscovery121.verifyWritable139(root);
+            return root;
+        }
         catch(LocalGameDiscovery121.LibraryChoice139 choice){
             String[] labels=new String[choice.roots.size()];
             for(int i=0;i<labels.length;i++)labels[i]=choice.roots.get(i).getPath();
@@ -229,8 +244,7 @@ public final class ForjaFolders {
         return platformFolder113(brand,validName(row.getString(row.has("console")?"console":"folder")));
     }
     private File platformFolder113(File base,String name)throws IOException{
-        File existing=PcGameValidator.directory(base,name);
-        return existing==null?directory(base,name):existing;
+        return LocalGameDiscovery121.ensureDirectory139(base,name);
     }
     private GameVault106 vault106(JSONObject data)throws Exception{
         if(data.optBoolean("bindingUnavailable121"))throw new IOException("Vínculo de dados indisponível ou ambíguo.");

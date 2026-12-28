@@ -16,7 +16,7 @@ public final class PspStorage140 {
     }
     private static void check(File dir)throws IOException{
         if(dir==null||!dir.isAbsolute()||!dir.equals(dir.getCanonicalFile())||!dir.isDirectory()||
-            Files.isSymbolicLink(dir.toPath())||!dir.canRead()||!dir.canWrite())throw new IOException("Pasta PSP inválida ou sem acesso");
+            Files.isSymbolicLink(dir.toPath())||!dir.canRead())throw new IOException("Pasta PSP inválida ou sem acesso");
     }
     private static File child(File parent,String name)throws IOException{
         check(parent);File dir=new File(parent,name);

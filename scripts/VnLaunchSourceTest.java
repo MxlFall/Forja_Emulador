@@ -128,6 +128,55 @@ public final class VnLaunchSourceTest {
         File freshRoot=LocalGameDiscovery121.dataLibrary139(java.util.Map.of("primary",freshVolume),"",true);
         check(freshRoot.equals(new File(freshVolume,"Documents/.Forja"))&&freshRoot.isDirectory(),"fresh install creates hidden root");
         LocalGameDiscovery121.verifyWritable139(freshRoot);
+        // A selected but not yet created hidden root must be initialized only
+        // on a foreground launch, at its exact authorized location.
+        File launchVolume=new File(base,"launch-volume");check(launchVolume.mkdir(),"launch volume");
+        File launchDocs=new File(launchVolume,"Documents");check(launchDocs.mkdir(),"launch parent");
+        java.util.Map<String,File> launchVolumes=java.util.Map.of("primary",launchVolume);
+        File missing=new File(launchDocs,".Forja");
+        try{LocalGameDiscovery121.dataLibrary139(launchVolumes,"primary:Documents/.Forja",false);throw new AssertionError("read-only lookup repaired a missing selection");}
+        catch(LocalGameDiscovery121.MissingLibrary139 expected){}
+        check(!missing.exists(),"background did not create selected root");
+        try{LocalGameDiscovery121.dataLibrary139(launchVolumes,"primary:Documents/.Forja",true);throw new AssertionError("non-launch repair");}
+        catch(LocalGameDiscovery121.MissingLibrary139 expected){}
+        check(LocalGameDiscovery121.dataLibrary139(launchVolumes,"primary:Documents/.Forja",true,true).equals(missing),"foreground repairs selected root");
+        // The shared platform-folder helper creates missing folders for every
+        // supported system and reuses an existing one without touching saves.
+        String[][] platforms={{"PC","Visual Novel"},{"PC","RPG Maker"},{"Nintendo","NES"},{"Nintendo","SNES"},{"Nintendo","Nintendo 64"},{"Nintendo","Game Boy"},{"Nintendo","Game Boy Color"},{"Nintendo","Game Boy Advance"},{"Sony","PlayStation"},{"Sony","PSP"}};
+        for(String[] engine:platforms){
+            File brand=LocalGameDiscovery121.ensureDirectory139(missing,engine[0]);
+            File console=LocalGameDiscovery121.ensureDirectory139(brand,engine[1]);
+            File data=LocalGameDiscovery121.ensureDirectory139(console,"- Dados dos Jogos");
+            File game=LocalGameDiscovery121.ensureDirectory139(data,"Primeiro jogo");
+            File saves=LocalGameDiscovery121.ensureDirectory139(game,"Saves");
+            LocalGameDiscovery121.verifyWritable139(saves);
+            File saved=new File(saves,"fixture.save");Files.writeString(saved.toPath(),engine[1]);
+            check(LocalGameDiscovery121.ensureDirectory139(data,"PRIMEIRO JOGO").equals(game),"reopen uses same game folder "+engine[1]);
+            check(Files.readString(saved.toPath()).equals(engine[1]),"reopen preserves save "+engine[1]);
+        }
+        File conservative=new File(missing.getPath()){@Override public boolean canWrite(){return false;}};
+        LocalGameDiscovery121.verifyWritable139(conservative);
+        // Never interpret a file, detached volume, or another existing root
+        // as permission to create a different library.
+        File blocked=new File(launchDocs,"blocked");Files.writeString(blocked.toPath(),"keep");
+        try{LocalGameDiscovery121.ensureDirectory139(launchDocs,"BLOCKED");throw new AssertionError("occupied name accepted");}
+        catch(IOException expected){}
+        check(Files.readString(blocked.toPath()).equals("keep"),"occupied name preserved");
+        File alternative=new File(launchVolume,".Forja");
+        try{LocalGameDiscovery121.selectedLibrary139(launchVolumes,alternative,true);throw new AssertionError("duplicate root created");}
+        catch(IOException expected){}
+        check(!alternative.exists(),"no second root");
+        try{LocalGameDiscovery121.dataLibrary139(java.util.Map.of(),"primary:Documents/.Forja",true,true);throw new AssertionError("unmounted root recreated");}
+        catch(IOException expected){}
+        File chosen=new File(launchVolume,"Custom");check(chosen.mkdir(),"authorized custom folder");
+        File customRoot=new File(chosen,".Forja");
+        try{LocalGameDiscovery121.selectedLibrary139(launchVolumes,customRoot,true);throw new AssertionError("duplicate selected root created");}
+        catch(IOException expected){}
+        check(!customRoot.exists(),"no duplicate custom root");
+        File customVolume=new File(base,"custom-volume");check(customVolume.mkdir(),"custom volume");
+        File customParent=new File(customVolume,"Games");check(customParent.mkdir(),"selected custom parent");
+        File authorized=new File(customParent,".Forja");
+        check(LocalGameDiscovery121.selectedLibrary139(java.util.Map.of("primary",customVolume),authorized,true).equals(authorized),"repair exact SAF-selected hidden root");
         File direct=new File(primary,".Forja");check(direct.mkdir(),"existing direct library");
         put(direct,"PC/Visual Novel/example/keep.txt","game");
         check(LocalGameDiscovery121.dataLibrary139(volumes,"",true).equals(direct),"direct hidden root reused, not Documents");

@@ -73,15 +73,8 @@ final class LocalGameDiscovery121 {
         File library=documentsLibraryIfPresent(volume);
         if(library!=null)return library;
         if(!create)throw new IOException("Pasta .Forja indisponível");
-        File docs=PcGameValidator.directory(volume,"Documents");
-        if(docs==null){
-            docs=new File(volume,"Documents");
-            if((!docs.mkdir()&&!docs.isDirectory())||!safe(docs))throw new IOException("Documentos indisponível");
-        }
-        File hidden=new File(docs,".Forja");
-        if(!safe(hidden)||(!hidden.mkdir()&&!hidden.isDirectory())||!safe(hidden))
-            throw new IOException("Não foi possível criar Documents/.Forja.");
-        return hidden;
+        File docs=ensureDirectory139(volume,"Documents");
+        return ensureDirectory139(docs,".Forja");
     }
     // Read-only check used by discovery; do not create any save folders.
     static File documentsLibraryIfPresent(File volume)throws IOException{
@@ -100,6 +93,47 @@ final class LocalGameDiscovery121 {
             found=f;
         }
         return found;
+    }
+    // A missing child is different from an unreadable parent, a file
+    // occupying the name, a symbolic link, or ambiguous casing. Only a
+    // confirmed absence permits mkdir; a listing failure never does.
+    static File ensureDirectory139(File parent,String name)throws IOException{
+        if(parent==null||name==null||name.isEmpty()||name.equals(".")||name.equals("..")||
+            name.indexOf('/')>=0||name.indexOf('\\')>=0||name.indexOf(0)>=0)throw new IOException("Nome de pasta inválido");
+        File existing=existingDirectory(parent,name);
+        if(existing!=null)return existing;
+        File requested=new File(parent,name);
+        if(!safe(requested)||java.nio.file.Files.isSymbolicLink(requested.toPath()))throw new IOException("Pasta inválida");
+        // Recheck after mkdir (also handles a concurrent creation).
+        requested.mkdir();
+        File created=existingDirectory(parent,name);
+        if(created==null)throw new IOException("Não foi possível criar a pasta de dados.");
+        return created;
+    }
+    static final class MissingLibrary139 extends IOException{
+        MissingLibrary139(){super("A pasta .Forja selecionada ainda não existe.");}
+    }
+    // Only the foreground may repair a confirmed missing selected root at
+    // the SAME location on the SAME mounted volume. Never switch to another
+    // library or create parents of a detached/renamed selection.
+    static File selectedLibrary139(Map<String,File> volumes,File target,boolean repairMissing)throws IOException{
+        if(target==null||!library109(target.getName())||!safe(target)||java.nio.file.Files.isSymbolicLink(target.toPath())||
+            volumes.values().stream().noneMatch(volume->!target.equals(volume)&&within(volume,target)))
+            throw new IOException("Pasta .Forja fora dos volumes autorizados");
+        File parent=target.getParentFile();
+        File existing=existingDirectory(parent,target.getName());
+        if(existing!=null)return existing;
+        if(!repairMissing)throw new MissingLibrary139();
+        // Do not hide a relocated library by silently starting a second one.
+        for(File volume:volumes.values()){
+            File docs=documentsLibraryIfPresent(volume),direct=existingDirectory(volume,".Forja");
+            if(docs!=null||direct!=null){
+                File appeared=existingDirectory(parent,target.getName());
+                if(appeared!=null)return appeared;
+                throw new IOException("Outra pasta .Forja já existe; o destino selecionado não foi recriado.");
+            }
+        }
+        return ensureDirectory139(parent,target.getName());
     }
     static List<File> defaultLibraries(File volume){
         List<File> libraries=new ArrayList<>();
@@ -131,6 +165,9 @@ final class LocalGameDiscovery121 {
         throw new IOException("Pasta .Forja fora dos volumes autorizados");
     }
     static File dataLibrary139(Map<String,File> volumes,String pinned,boolean create)throws IOException{
+        return dataLibrary139(volumes,pinned,create,false);
+    }
+    static File dataLibrary139(Map<String,File> volumes,String pinned,boolean create,boolean repairMissing)throws IOException{
         if(pinned!=null&&!pinned.isEmpty()){
             int colon=pinned.indexOf(':');
             if(colon<=0)throw new IOException("Destino .Forja inválido");
@@ -142,8 +179,7 @@ final class LocalGameDiscovery121 {
             for(Map.Entry<String,File> entry:volumes.entrySet())if(volumeId.equalsIgnoreCase(entry.getKey())){volume=entry.getValue();break;}
             if(volume!=null){
                 File parent=parts.length==1?volume:existingDirectory(volume,parts[0]);
-                File root=existingDirectory(parent,parts[parts.length-1]);
-                if(root!=null)return root;
+                if(parent!=null)return selectedLibrary139(volumes,new File(parent,parts[parts.length-1]),create&&repairMissing);
             }
             throw new IOException("A pasta .Forja selecionada está indisponível. Reconecte o cartão ou autorize o destino correto.");
         }
@@ -162,7 +198,9 @@ final class LocalGameDiscovery121 {
     /** Test the actual filesystem rather than treating canWrite as proof that
      * native engines can publish a file. Never touch a pre-existing file. */
     static void verifyWritable139(File directory)throws IOException{
-        if(!safe(directory)||!directory.isDirectory()||!directory.canRead()||!directory.canWrite())throw new IOException("Pasta de dados sem permissão de gravação");
+        if(!safe(directory)||!directory.isDirectory()||!directory.canRead())throw new IOException("Pasta de dados sem acesso");
+        // Android storage providers can report conservative access metadata.
+        // The actual exclusive create/write/sync/delete is the write test.
         File probe=File.createTempFile(".forja-write-", ".tmp", directory);
         try{
             try(FileOutputStream stream=new FileOutputStream(probe)){stream.write(1);stream.getFD().sync();}
