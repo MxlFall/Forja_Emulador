@@ -963,6 +963,14 @@ public final class Block7Instrumentation extends Instrumentation {
             });
             launched=startActivitySync(intent);Activity active=launched;
             check(ready.await(90,java.util.concurrent.TimeUnit.SECONDS)&&status.get()==1,"Real PSP Activity boot "+bootDiagnostic.get());
+            java.util.concurrent.atomic.AtomicReference<String> inputState=new java.util.concurrent.atomic.AtomicReference<>("");
+            long playbackDeadline=android.os.SystemClock.elapsedRealtime()+10000;
+            do{
+                runOnMainSync(()->inputState.set(((PspActivity146)active).inputDiagnostic146()));
+                if(inputState.get().contains("playing=true"))break;
+                android.os.SystemClock.sleep(100);
+            }while(android.os.SystemClock.elapsedRealtime()<playbackDeadline);
+            check(inputState.get().contains("playing=true"),"PSP not accepting gamepad input: "+inputState.get());
             File marker=new File(save,"probe.bin");long end=android.os.SystemClock.elapsedRealtime()+25000;
             while(!marker.isFile()&&android.os.SystemClock.elapsedRealtime()<end){
                 runOnMainSync(()->{
@@ -977,7 +985,7 @@ public final class Block7Instrumentation extends Instrumentation {
             File bootMarker=new File(save,"boot.bin");
             check(bootMarker.isFile()&&Arrays.equals(Files.readAllBytes(bootMarker.toPath()),"FORJA-BOOT-143\n".getBytes(StandardCharsets.UTF_8)),
                 "PSP guest did not write boot marker to Memory Stick; probeExists="+marker.isFile());
-            check(marker.isFile(),"PSP Cross input did not trigger guest save (boot marker present)");
+            check(marker.isFile(),"PSP Cross input did not trigger guest save (boot marker present); "+inputState.get());
             check(Arrays.equals(Files.readAllBytes(marker.toPath()),"FORJA-PSP-141\n".getBytes(StandardCharsets.UTF_8)),
                 "PSP guest save content mismatch");
             runOnMainSync(active::finish);long until=android.os.SystemClock.elapsedRealtime()+30000;
