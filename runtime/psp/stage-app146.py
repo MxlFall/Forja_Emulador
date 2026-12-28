@@ -18,6 +18,10 @@ def main():
     work=args.work.resolve();out=args.output.resolve()
     work.mkdir(parents=True,exist_ok=False);out.mkdir(parents=True,exist_ok=False)
     tools=ndk/'toolchains/llvm/prebuilt/linux-x86_64/bin'
+    # Fail in seconds before spending time compiling the three Android ABIs.
+    native_test=work/'thread-lifecycle148'
+    subprocess.run(['g++','-std=c++17','-pthread','-Wall','-Wextra','-Werror',str(ROOT/'tests/thread-lifecycle148.cpp'),'-o',str(native_test)],check=True)
+    subprocess.run([str(native_test)],timeout=25,check=True)
     records={}
     for abi,(triple,_,_) in proof.TARGETS.items():
         folder=work/abi
@@ -40,6 +44,8 @@ def main():
             notices=out/'assets/licenses/psp';notices.mkdir(parents=True)
             shutil.copy2(source/'LICENSE.TXT',notices/'LICENSE.TXT')
             shutil.copy2(ROOT/'sources140.json',notices/'sources.json')
+            for name in ('patch-libretro148.py','emu-thread148.inc'):
+                shutil.copy2(ROOT/name,notices/name)
             for name in ('COPYING.LGPLv2.1','COPYING.GPLv2','LICENSE.md'):
                 if (source/'ffmpeg'/name).is_file():shutil.copy2(source/'ffmpeg'/name,notices/('ffmpeg-'+name))
     # The Activity is present only in builds consuming the PSP native payload.

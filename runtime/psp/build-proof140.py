@@ -23,7 +23,7 @@ COMPONENTS={
     "parser": "h264,mpeg4video,mpegaudio,mpegvideo,aac,aac_latm",
     "protocol": "file",
 }
-REQUIRED_EXPORTS="retro_api_version retro_get_system_info retro_get_system_av_info retro_set_environment retro_set_video_refresh retro_set_audio_sample retro_set_audio_sample_batch retro_set_input_poll retro_set_input_state retro_set_controller_port_device retro_init retro_deinit retro_load_game retro_unload_game retro_run retro_reset retro_serialize_size retro_serialize retro_unserialize retro_get_memory_data retro_get_memory_size retro_get_region".split()
+REQUIRED_EXPORTS="retro_api_version retro_get_system_info retro_get_system_av_info retro_set_environment retro_set_video_refresh retro_set_audio_sample retro_set_audio_sample_batch retro_set_input_poll retro_set_input_state retro_set_controller_port_device retro_init retro_deinit retro_load_game retro_unload_game retro_run retro_reset retro_serialize_size retro_serialize retro_unserialize retro_get_memory_data retro_get_memory_size retro_get_region retro_forja_ready148".split()
 SYSTEM_LIBS=set("libc.so libm.so libdl.so liblog.so libandroid.so libz.so libEGL.so libGLESv2.so libGLESv3.so libOpenSLES.so libaaudio.so libvulkan.so libjnigraphics.so".split())
 
 def run(*args,cwd=None,env=None):
@@ -142,6 +142,7 @@ def main():
     tools=ndk/"toolchains/llvm/prebuilt/linux-x86_64/bin"
     src=work/"upstream"
     state=checkout(src);(work/"gitlinks.txt").write_text(state+"\n")
+    run("python3",ROOT/"patch-libretro148.py",src)
     prefix=build_ffmpeg(src,work,tools,args.abi,args.jobs)
     lib=build_core(src,work,ndk,prefix,args.abi,args.jobs)
     verify(lib,tools,args.abi)

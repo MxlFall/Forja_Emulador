@@ -565,7 +565,7 @@ jobs:
           if os.environ['FORJA_ARM_ONLY']!='true': expected['x86_64']=62
           with zipfile.ZipFile(sys.argv[1]) as z:
               names=set(z.namelist())
-              for rel in ('psp-payload146.json','psp/system/PPSSPP/compat.ini','licenses/psp/LICENSE.TXT','licenses/psp/sources.json'):
+              for rel in ('psp-payload146.json','psp/system/PPSSPP/compat.ini','licenses/psp/LICENSE.TXT','licenses/psp/sources.json','licenses/psp/patch-libretro148.py','licenses/psp/emu-thread148.inc'):
                   assert z.read('assets/'+rel)==(stage/'assets'/rel).read_bytes(), rel
               for lib, symbol in [('libforja_psp.so',b'retro_run'),('libforja_psp_bridge.so',b'Java_com_mxlfall_forjaemulador_PspNative145_')]:
                   assert {n.split('/')[1] for n in names if n.startswith('lib/') and n.endswith('/'+lib)}==set(expected),lib

@@ -30,6 +30,8 @@ class Core141 {
 #define FN(f) decltype(&f) f##_ptr=nullptr;
     PSP_API(FN)
 #undef FN
+    bool (*ready148_ptr)()=nullptr;
+    size_t reservedStateSize=0;
     void *lib=nullptr;
     bool attempted=false,initialized=false,loaded=false,renderReady=false;
     bool software=false;
@@ -198,6 +200,8 @@ public:
 #define FN(f) if(!(f##_ptr=reinterpret_cast<decltype(&f)>(dlsym(lib,#f))))throw std::runtime_error("Missing PSP API: " #f);
         PSP_API(FN)
 #undef FN
+        ready148_ptr=reinterpret_cast<bool(*)()>(dlsym(lib,"retro_forja_ready148"));
+        if(!ready148_ptr)throw std::runtime_error("Missing PSP readiness API");
         if(retro_api_version_ptr()!=RETRO_API_VERSION)throw std::runtime_error("PSP API revision mismatch");
         vars={{"ppsspp_backend",software?"none":"opengl"},{"ppsspp_internal_resolution","480x272"},{"ppsspp_software_rendering",software?"enabled":"disabled"},{"ppsspp_cpu_core","Interpreter"},{"ppsspp_fast_memory","disabled"},
               {"ppsspp_skip_buffer_effects","disabled"},{"ppsspp_cropto16x9","disabled"},{"ppsspp_frameskip","disabled"},{"ppsspp_auto_frameskip","disabled"},{"ppsspp_memstick_inserted","enabled"}};
@@ -217,6 +221,7 @@ public:
     }
     void run(unsigned keys,int x=0,int y=0,bool video=true){
         onOwner();if(!loaded||!renderReady||stopped)throw std::runtime_error("PSP is not running");
+        reservedStateSize=0;
         mask=keys&0xffff;ax=std::clamp(x,-32767,32767);ay=std::clamp(y,-32767,32767);readFrame=video;
         fresh=false;pcm.clear();retro_run_ptr();if(stopped)throw std::runtime_error("PSP core requested shutdown or invalid frame");
     }
@@ -237,18 +242,22 @@ public:
         std::copy(pcm.begin(),pcm.end(),dest);
     }
     static constexpr size_t MAX_STATE=128u*1024u*1024u;
-    size_t stateSize()const{
-        onOwner();if(!loaded||!renderReady||stopped)throw std::runtime_error("PSP state unavailable");
+    bool ready()const{onOwner();return loaded&&renderReady&&!stopped&&ready148_ptr&&ready148_ptr();}
+    size_t stateSize(){
+        reservedStateSize=0;
+        if(!ready())throw std::runtime_error("PSP state unavailable");
         size_t count=retro_serialize_size_ptr();
         if(!count||count>MAX_STATE)throw std::runtime_error("PSP state size exceeds bound");
-        return count;
+        reservedStateSize=count;return count;
     }
     void capture(void *out,size_t size){
-        if(!out||size!=stateSize()||!retro_serialize_ptr(out,size))throw std::runtime_error("PSP serialization failed");
+        onOwner();const size_t reserved=reservedStateSize;reservedStateSize=0;
+        if(!ready()||!out||!reserved||size!=reserved)throw std::runtime_error("PSP state reservation invalid");
+        if(!retro_serialize_ptr(out,size))throw std::runtime_error("PSP native serialization rejected");
     }
     void restore(const void *bytes,size_t size){
         // Only app-created, identity-checked states are authorized by caller.
-        onOwner();if(!loaded||!renderReady||stopped||!bytes||!size||size>MAX_STATE)
+        onOwner();reservedStateSize=0;if(!ready()||!bytes||!size||size>MAX_STATE)
             throw std::runtime_error("PSP state unavailable");
         // Do not keep executing an indeterminate guest after a failed load.
         if(!retro_unserialize_ptr(bytes,size)){stopped=true;throw std::runtime_error("PSP state rejected; close session");}

@@ -1145,7 +1145,35 @@ public final class Block7Instrumentation extends Instrumentation {
             runOnMainSync(active::finish);long until=android.os.SystemClock.elapsedRealtime()+30000;
             while(PspTicket146.active()&&android.os.SystemClock.elapsedRealtime()<until)android.os.SystemClock.sleep(100);
             check(!PspTicket146.active()&&pspMarker146(marker,"FORJA-PSP-141\n"),"PSP Activity close with save preserved "+mode);
-            System.out.println("PASS PSP Activity launch, "+mode+", real Memory Stick save and close");
+            String scope=RecoveryScope147.key(storage.root,lease.hash);
+            File continued=new File(context.getFilesDir().getCanonicalFile(),"recovery/psp/"+scope+"/continue.state");
+            check(continued.isFile()&&continued.length()>0,"PSP automatic checkpoint missing "+mode);
+            String trusted=context.getSharedPreferences("psp-state-trust",0).getString("vault147."+scope,"");
+            check(!trusted.isEmpty(),"PSP automatic checkpoint trust missing "+mode);
+            System.out.println("PASS PSP Activity launch, "+mode+", real Memory Stick save and close; automatic checkpoint");
+            if(physical){
+                // Same vault and game identity, but new native session. The real
+                // Activity must read and restore its own checkpoint, not just boot.
+                lease=PspLaunch140.prepare(context.getCacheDir().getCanonicalFile(),fixture,()->false);
+                ticket=PspTicket146.issue(lease,storage,root);
+                java.util.concurrent.CountDownLatch reopened=new java.util.concurrent.CountDownLatch(1);
+                java.util.concurrent.atomic.AtomicInteger resumedStatus=new java.util.concurrent.atomic.AtomicInteger();
+                intent.putExtra("pspTicket146",ticket.token).putExtra("ready",new android.os.ResultReceiver(new android.os.Handler(android.os.Looper.getMainLooper())){
+                    @Override protected void onReceiveResult(int code,Bundle b){resumedStatus.set(code);reopened.countDown();}
+                });
+                launched=startActivitySync(intent);Activity restored=launched;
+                check(reopened.await(90,java.util.concurrent.TimeUnit.SECONDS)&&resumedStatus.get()==1,"PSP continuity reopen failed");
+                java.lang.reflect.Method restoredMethod=restored.getClass().getDeclaredMethod("restoredContinuation148");
+                restoredMethod.setAccessible(true);
+                check(Boolean.TRUE.equals(restoredMethod.invoke(restored)),"PSP checkpoint not restored");
+                long resumedDeadline=android.os.SystemClock.elapsedRealtime()+15000;
+                while(pspCounters146(restored)[2]==0&&android.os.SystemClock.elapsedRealtime()<resumedDeadline)android.os.SystemClock.sleep(100);
+                check(pspCounters146(restored)[2]>0,"PSP did not execute after restore");
+                runOnMainSync(restored::finish);until=android.os.SystemClock.elapsedRealtime()+30000;
+                while(PspTicket146.active()&&android.os.SystemClock.elapsedRealtime()<until)android.os.SystemClock.sleep(100);
+                check(!PspTicket146.active()&&pspMarker146(marker,"FORJA-PSP-141\n"),"PSP restored session close lost save");
+                System.out.println("PASS PSP Activity restores checkpoint and closes reopened session");
+            }
         }finally{
             if(launched!=null){Activity active=launched;runOnMainSync(active::finish);}
             else if(ticket!=null)ticket.close();

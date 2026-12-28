@@ -76,6 +76,11 @@ extern "C" JNIEXPORT void JNICALL Java_com_mxlfall_forjaemulador_PspNative145_av
         jdouble result[]={c.fps(),c.sampleRate()};env->SetDoubleArrayRegion(values,0,2,result);
     }catch(const std::exception &e){error(env,e.what());}
 }
+extern "C" JNIEXPORT jboolean JNICALL Java_com_mxlfall_forjaemulador_PspNative145_ready(
+    JNIEnv *env,jclass){
+    std::lock_guard<std::mutex> lock(gate);
+    try{return session().ready()?JNI_TRUE:JNI_FALSE;}catch(const std::exception &e){error(env,e.what());return JNI_FALSE;}
+}
 extern "C" JNIEXPORT jint JNICALL Java_com_mxlfall_forjaemulador_PspNative145_stateSize(
     JNIEnv *env,jclass){
     std::lock_guard<std::mutex> lock(gate);

@@ -429,7 +429,7 @@ jobs:
             "$adb" install -t "$FORJA_DEBUG_APK"
             "$adb" install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             "$adb" logcat -c
-            if ! timeout 300 "$adb" shell am instrument -w -r -e pspOnly true "$pkg.test/$pkg.Block7Instrumentation" | tee "$RUNNER_TEMP/forja-psp-only.txt" ||
+            if ! timeout 420 "$adb" shell am instrument -w -r -e pspOnly true "$pkg.test/$pkg.Block7Instrumentation" | tee "$RUNNER_TEMP/forja-psp-only.txt" ||
                ! python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/forja-psp-only.txt" forja_block7 psp-only; then
               # Allow debuggerd to finish writing the native stack before collection.
               sleep 5
