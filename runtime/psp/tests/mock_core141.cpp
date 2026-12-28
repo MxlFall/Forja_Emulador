@@ -89,6 +89,9 @@ void retro_run(){
     }
     int16_t samples[64]={};assert(audio(samples,32)==32);
 }
+size_t retro_serialize_size(){assert(loaded);return 4;}
+bool retro_serialize(void *bytes,size_t n){if(n!=4)return false;uint32_t state=green?1:0;std::memcpy(bytes,&state,4);return true;}
+bool retro_unserialize(const void *bytes,size_t n){if(n!=4)return false;uint32_t state;std::memcpy(&state,bytes,4);if(state>1)return false;green=state!=0;return true;}
 void retro_unload_game(){assert(loaded&&!graphics);loaded=false;}
 void retro_deinit(){assert(initialized&&!loaded&&!graphics);initialized=false;}
 }

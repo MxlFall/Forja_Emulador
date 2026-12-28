@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mxlfall.forjaemulador.pspproof145">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="29"/>
+    <application android:label="Forja PSP JNI Proof" android:extractNativeLibs="true" android:hasCode="true" android:debuggable="true"/>
+    <instrumentation android:name="com.mxlfall.forjaemulador.PspJni145Test" android:targetPackage="com.mxlfall.forjaemulador.pspproof145"/>
+</manifest>

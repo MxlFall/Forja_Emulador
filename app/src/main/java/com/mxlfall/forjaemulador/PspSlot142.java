@@ -90,7 +90,13 @@ final class PspSlot142 {
      * Integrity scan with bounded memory, no native load. File length and both
      * identities cover the whole stream; unexpected trailing data is rejected.
      */
-    int verify(File slots,String name)throws IOException{
+    int verify(File slots,String name)throws IOException{return readVerified(slots,name,null);}
+    /** Read and verify through the same open descriptor. Caller uses the returned
+     * snapshot only for trusted app-created state, never a loose import. */
+    ByteBuffer read(File slots,String name)throws IOException{
+        ByteBuffer[] target={null};readVerified(slots,name,target);return target[0];
+    }
+    private int readVerified(File slots,String name,ByteBuffer[] snapshot)throws IOException{
         Path target=checked(slots,name);
         try(FileChannel in=FileChannel.open(target,StandardOpenOption.READ,LinkOption.NOFOLLOW_LINKS)){
             long fileSize=in.size();
@@ -99,14 +105,16 @@ final class PspSlot142 {
             byte[] h=new byte[HEADER];take(in,ByteBuffer.wrap(h));int n=readHeader(h);
             if(fileSize!=HEADER+DIGEST+(long)n)throw new IOException("Tamanho do estado PSP inconsistente");
             MessageDigest md=digest();md.update(h);
+            ByteBuffer payload=snapshot==null?null:ByteBuffer.allocateDirect(n);
             byte[] chunk=new byte[CHUNK];
             for(int left=n;left>0;){
                 int count=Math.min(left,chunk.length);take(in,ByteBuffer.wrap(chunk,0,count));
-                md.update(chunk,0,count);left-=count;
+                md.update(chunk,0,count);if(payload!=null)payload.put(chunk,0,count);left-=count;
             }
             byte[] expected=new byte[DIGEST];take(in,ByteBuffer.wrap(expected));
             if(in.read(ByteBuffer.allocate(1))!=-1||in.size()!=fileSize||!MessageDigest.isEqual(md.digest(),expected))
                 throw new IOException("Estado PSP danificado");
+            if(snapshot!=null){payload.flip();snapshot[0]=payload;}
             return n;
         }
     }

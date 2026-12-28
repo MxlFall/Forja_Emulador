@@ -83,3 +83,16 @@ assets ou binários do APK de referência. Não distribuir publicamente.
   recebimento de frames de áudio, não qualidade sonora, nem desempenho.
   A execução com ROM, arquitetura ARM, interface, slots, continuidade,
   capturas e integração .Forja ainda dependem de validação posterior.
+
+## Prova JNI e slot — lote 145
+- A prova real 52203224689 PASS em Android virtual x86_64, em software e
+  GLES3: boot independente, mudança por Cross, áudio, save nativo e reabertura.
+- A ponte JNI própria usa buffers limitados e thread de emulação única.
+  Envia frame ARGB, áudio estéreo, dimensões e analógico; exporta tamanho,
+  captura e restauração de estado limitada a 128 MiB, sem importação solta.
+- A instrumentação descartável exerce a JNI no processo de aplicativo
+  Android, sem assinatura do Forja, e usa o envelope de slot com checksum,
+  identidade do binário e do jogo, leitura e escrita de estado, em ambos
+  os renderizadores. O teste ainda precisa passar com o core real.
+- A prova ocorre na branch temporária de integração JNI, para não cancelar
+  a CI de armazenamento já em andamento. Não é o APK pessoal.

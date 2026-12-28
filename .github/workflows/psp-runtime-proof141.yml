@@ -1,11 +1,12 @@
-name: Prova de execução PSP (sem APK)
+name: Prova de execução PSP e JNI (instrumentação descartável)
 on:
   push:
-    branches: ['forja/psp-110-integracao']
+    branches: ['forja/psp-110-integracao', 'forja/psp-110-jni']
     paths:
       - 'runtime/psp/**'
       - 'app/src/main/java/com/mxlfall/forjaemulador/PspSlot142.java'
       - 'scripts/PspSlot142Test.java'
+      - 'app/src/main/java/com/mxlfall/forjaemulador/PspNative145.java'
       - '.github/workflows/psp-runtime-proof141.yml'
 permissions:
   contents: read
@@ -42,7 +43,7 @@ jobs:
           if [[ ! -x "$manager" ]]; then manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"; fi
           test -x "$manager"
           test -e /dev/kvm
-          for package in 'ndk;27.2.12479018' 'cmake;3.22.1' platform-tools emulator 'system-images;android-29;google_apis;x86_64'; do
+          for package in 'ndk;27.2.12479018' 'cmake;3.22.1' 'build-tools;35.0.0' 'platforms;android-35' platform-tools emulator 'system-images;android-29;google_apis;x86_64'; do
             ok=false
             for attempt in 1 2 3; do
               if timeout 300 "$manager" --sdk_root="$sdk" "$package"; then ok=true; break; fi
@@ -74,6 +75,7 @@ jobs:
           test -s "$headers/libretro.h"
           "$tools/x86_64-linux-android29-clang++" -std=c++17 -Wall -Wextra -Werror -O2 -static-libstdc++ -Wl,-z,max-page-size=16384 -I"$headers" runtime/psp/tests/smoke141.cpp -o "$RUNNER_TEMP/psp-smoke" -lEGL -lGLESv3 -ldl
           "$tools/llvm-readelf" -h -d "$RUNNER_TEMP/psp-smoke"
+          bash runtime/psp/tests/android/build145.sh "${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}" "$FORJA_NDK" "$work" "$RUNNER_TEMP/psp-fixture/EBOOT.PBP" "$RUNNER_TEMP/psp-jni145"
       - name: Testar boot, vídeo, input, áudio, saída e persistência reais
         timeout-minutes: 18
         run: |
@@ -144,4 +146,11 @@ jobs:
           test "$failed" = 0
           "$adb" pull "$root/content/EBOOT.PBP" "$RUNNER_TEMP/checked.pbp"
           cmp "$fixture" "$RUNNER_TEMP/checked.pbp"
-      # No APK, signing, binary upload, release or public distribution.
+          "$adb" install "$RUNNER_TEMP/psp-jni145/proof.apk"
+          "$adb" logcat -c
+          timeout 360 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.pspproof145/com.mxlfall.forjaemulador.PspJni145Test | tee "$RUNNER_TEMP/psp-jni145.log"
+          if ! grep -F 'PASS PSP JNI Android app-process: both renderers, state and persistence' "$RUNNER_TEMP/psp-jni145.log"; then
+            "$adb" logcat -d -s ForjaPsp145:E AndroidRuntime:E libc:E System.out:I | tail -n 150 || true
+            exit 1
+          fi
+      # Disposable proof APK only; never Forja release signing or public upload.

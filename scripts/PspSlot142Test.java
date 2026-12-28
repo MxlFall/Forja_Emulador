@@ -23,6 +23,8 @@ public final class PspSlot142Test {
             direct.flip();direct.position(1);
             codec.write(root,name,direct);
             check(direct.position()==1&&codec.verify(root,name)==131072);
+            ByteBuffer restored=codec.read(root,name);check(restored.isDirect()&&restored.remaining()==131072);
+            for(int i=0;i<131072;i++)check(restored.get()==(byte)(i+1));
             byte[] good=Files.readAllBytes(file);
             reject(()->new PspSlot142(c,b).verify(root,name));
             reject(()->new PspSlot142(a,c).verify(root,name));
@@ -30,7 +32,7 @@ public final class PspSlot142Test {
             check(Arrays.equals(good,Files.readAllBytes(file)));
             reject(()->codec.write(root,"../outside.state",direct));
             byte[] broken=good.clone();broken[100]^=1;Files.write(file,broken);
-            reject(()->codec.verify(root,name));
+            reject(()->codec.verify(root,name));reject(()->codec.read(root,name));
             Files.write(file,Arrays.copyOf(good,good.length-1));reject(()->codec.verify(root,name));
             Files.write(file,Arrays.copyOf(good,good.length+1));reject(()->codec.verify(root,name));
             broken=good.clone();ByteBuffer.wrap(broken).putInt(76,Integer.MAX_VALUE);Files.write(file,broken);

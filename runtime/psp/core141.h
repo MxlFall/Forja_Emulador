@@ -1,7 +1,6 @@
 #pragma once
-// Experimental PSP-only frontend. Not yet reachable from the Forja UI.
-// One instance on one worker. No PSP save-state calls until size/pausing and
-// untrusted-state bounds are resolved against the pinned upstream source.
+// PSP-only frontend. Single instance on one worker. State operations are
+// bounded and synchronous; callers must validate state identity and trust.
 #include <libretro.h>
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
@@ -10,6 +9,8 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstdint>
+#include <cstring>
+#include <cmath>
 #include <dlfcn.h>
 #include <map>
 #include <stdexcept>
@@ -23,7 +24,7 @@ constexpr unsigned WIDTH=480, HEIGHT=272;
  X(retro_set_video_refresh) X(retro_set_audio_sample) X(retro_set_audio_sample_batch) \
  X(retro_set_input_poll) X(retro_set_input_state) X(retro_init) X(retro_load_game) \
  X(retro_get_system_av_info) X(retro_set_controller_port_device) X(retro_run) \
- X(retro_unload_game) X(retro_deinit)
+ X(retro_unload_game) X(retro_deinit) X(retro_serialize_size) X(retro_serialize) X(retro_unserialize)
 class Core141 {
     inline static Core141 *active=nullptr;
 #define FN(f) decltype(&f) f##_ptr=nullptr;
@@ -211,7 +212,7 @@ public:
         retro_game_info content{};content.path=path.c_str();
         if(!retro_load_game_ptr(&content))throw std::runtime_error("PSP core rejected fixture");
         loaded=true;retro_set_controller_port_device_ptr(0,RETRO_DEVICE_JOYPAD);retro_get_system_av_info_ptr(&av);
-        if(!geometryOk(av.geometry)||av.timing.fps<30||av.timing.fps>120||av.timing.sample_rate<8000||av.timing.sample_rate>192000)throw std::runtime_error("Unexpected PSP AV contract");
+        if(!geometryOk(av.geometry)||!std::isfinite(av.timing.fps)||!std::isfinite(av.timing.sample_rate)||av.timing.fps<30||av.timing.fps>120||av.timing.sample_rate<8000||av.timing.sample_rate>192000)throw std::runtime_error("Unexpected PSP AV contract");
         if(software){if(hw.context_reset)throw std::runtime_error("Software proof negotiated GL");renderReady=true;}else startGraphics();
     }
     void run(unsigned keys,int x=0,int y=0,bool video=true){
@@ -220,6 +221,38 @@ public:
         fresh=false;pcm.clear();retro_run_ptr();if(stopped)throw std::runtime_error("PSP core requested shutdown or invalid frame");
     }
     bool hasFrame()const{return fresh;}
+    double fps()const{return av.timing.fps;}
+    double sampleRate()const{return av.timing.sample_rate;}
+    void copyFrame(uint32_t *dest,size_t capacity)const{
+        onOwner();if(!dest||capacity<size_t(frameW)*frameH||!fresh)throw std::runtime_error("PSP frame buffer unavailable");
+        // Android ARGB_8888 IntBuffer uses logical 0xAARRGGBB values;
+        // the core buffer is packed as 0xAABBGGRR.
+        for(size_t i=0;i<size_t(frameW)*frameH;i++){
+            uint32_t p=frame[i];
+            dest[i]=(p&0xff00ff00u)|((p&0xffu)<<16)|((p>>16)&0xffu);
+        }
+    }
+    void copyAudio(int16_t *dest,size_t capacity)const{
+        onOwner();if(!dest||capacity<pcm.size())throw std::runtime_error("PSP audio buffer too small");
+        std::copy(pcm.begin(),pcm.end(),dest);
+    }
+    static constexpr size_t MAX_STATE=128u*1024u*1024u;
+    size_t stateSize()const{
+        onOwner();if(!loaded||!renderReady||stopped)throw std::runtime_error("PSP state unavailable");
+        size_t count=retro_serialize_size_ptr();
+        if(!count||count>MAX_STATE)throw std::runtime_error("PSP state size exceeds bound");
+        return count;
+    }
+    void capture(void *out,size_t size){
+        if(!out||size!=stateSize()||!retro_serialize_ptr(out,size))throw std::runtime_error("PSP serialization failed");
+    }
+    void restore(const void *bytes,size_t size){
+        // Only app-created, identity-checked states are authorized by caller.
+        onOwner();if(!loaded||!renderReady||stopped||!bytes||!size||size>MAX_STATE)
+            throw std::runtime_error("PSP state unavailable");
+        // Do not keep executing an indeterminate guest after a failed load.
+        if(!retro_unserialize_ptr(bytes,size)){stopped=true;throw std::runtime_error("PSP state rejected; close session");}
+    }
     uint32_t centerPixel()const{return frameW&&frameH?frame[(frameH/2)*frameW+frameW/2]:0;}
     size_t audioFrames()const{return pcm.size()/2;}
     unsigned width()const{return frameW;}unsigned height()const{return frameH;}
