@@ -41,7 +41,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('log', type=Path)
     parser.add_argument('key', choices=['forja_block7', 'forja_reinstall'])
-    parser.add_argument('phase', choices=['block7', '112-seed', '112-upgrade', '119-seed', '119-upgrade119'])
+    parser.add_argument('phase', choices=['block7', '112-seed', '112-upgrade', '119-seed', '119-upgrade119', 'psp-only'])
     args = parser.parse_args()
     error = classify(args.log.read_text(encoding='utf-8', errors='replace').splitlines(), args.key)
     if error is not None:

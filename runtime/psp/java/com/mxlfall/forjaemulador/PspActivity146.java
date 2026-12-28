@@ -101,18 +101,28 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         else try(InputStream in=getAssets().open(path);FileOutputStream out=new FileOutputStream(target)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);out.getFD().sync();}
     }
     private void boot(){
+        String phase="launch";
         try{
             ticket.launch.recheck();gameHash=ticket.launch.hash;
+            phase="native-library";
             File lib=new File(getApplicationInfo().nativeLibraryDir,"libforja_psp.so").getCanonicalFile();
             String coreHash=hash(lib);
-            system=new File(getFilesDir(),"psp-system-"+coreHash);
+            phase="assets";
+            // Android can expose /data/user/0 as an alias of /data/data. Anchor
+            // the asset-tree containment check to the canonical app-private root.
+            system=new File(getFilesDir().getCanonicalFile(),"psp-system-"+coreHash);
+            if(!system.equals(system.getCanonicalFile()))throw new IOException("PSP system directory redirected");
             if(!system.isDirectory()&&!system.mkdirs())throw new IOException("Assets PSP indisponíveis");
             File readyAsset=new File(system,"ready");
             if(!readyAsset.isFile()){assetTree("psp/system/PPSSPP",new File(system,"PPSSPP"));try(FileOutputStream f=new FileOutputStream(readyAsset)){f.write(1);f.getFD().sync();}}
+            phase="slots";
             states=new PspStates146(ticket.storage.slots,coreHash,gameHash);
+            phase="native-open";
             PspNative145.open(lib,ticket.launch.source,system.getCanonicalFile(),ticket.storage.memoryStick,false);opened=true;PspNative145.av(av);
+            phase="first-frame";
             for(int i=0;i<600&&!ending&&bitmap==null;i++)advance(false);
             if(ending)return;if(bitmap==null)throw new IOException("Sem imagem do PSP");
+            phase="continuation";
             File continued=new File(ticket.storage.slots,"continue.state");
             // Automatic continuation is restricted to a state this installation created.
             if(continued.isFile()&&!getIntent().getBooleanExtra("restart128",false)){
@@ -123,7 +133,12 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
                 }else{allowContinue=false;runOnUiThread(()->notice("Continuidade externa preservada; não será substituída automaticamente."));}
             }else if(continued.exists()){allowContinue=false;} // confirmed restart never silently replaces prior continuity
             runOnUiThread(()->{if(ending)return;ready=true;loading.setVisibility(View.GONE);if(result!=null){result.send(1,null);result=null;}if(getIntent().getBooleanExtra("slots",false)){menu=true;slots(false);}else sync();});
-        }catch(Throwable e){runOnUiThread(()->failure("Não foi possível abrir PSP: "+e.getClass().getSimpleName()));closeWorker();}
+        }catch(Throwable e){
+            String failedPhase=phase;
+            android.util.Log.e("ForjaPsp146","PSP boot failed at "+failedPhase,e);
+            // Keep paths and native diagnostic details out of the UI/result receiver.
+            runOnUiThread(()->failure("Não foi possível abrir PSP: "+e.getClass().getSimpleName(),failedPhase+" "+e.getClass().getSimpleName()));closeWorker();
+        }
     }
     private void advance(boolean sound)throws IOException{
         int packed=axesTouch!=0?axesTouch:axesPad;
@@ -200,7 +215,8 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
             catch(Throwable e){runOnUiThread(()->{busy=false;notice("Operação não concluída: "+e.getClass().getSimpleName());resumeGame();});}});
     }
     private void notice(String msg){if(!ending)Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
-    private void failure(String msg){if(ending)return;ready=false;sync();if(result!=null){result.send(0,null);result=null;}new AlertDialog.Builder(this).setTitle("PSP").setMessage(msg).setPositiveButton("Voltar",(d,n)->leave()).setOnCancelListener(d->leave()).show();}
+    private void failure(String msg){failure(msg,"activity");}
+    private void failure(String msg,String diagnostic){if(ending)return;ready=false;sync();if(result!=null){Bundle details=new Bundle();details.putString("pspBoot",diagnostic);result.send(0,details);result=null;}new AlertDialog.Builder(this).setTitle("PSP").setMessage(msg).setPositiveButton("Voltar",(d,n)->leave()).setOnCancelListener(d->leave()).show();}
     private void leave(){if(ending)return;ending=true;playing=false;if(result!=null){result.send(0,null);result=null;}if(worker==null||!worker.post(()->{checkpoint();closeWorker();runOnUiThread(this::finish);}))finish();}
     private void closeWorker(){
         if(thread!=null){worker.removeCallbacks(loop);if(audio!=null){audio.release();audio=null;}if(opened){try{PspNative145.close();}catch(Exception ignored){}opened=false;}if(bitmap!=null){bitmap.recycle();bitmap=null;}try{if(ticket!=null)ticket.close();}catch(Exception ignored){}thread.quitSafely();}

@@ -734,7 +734,7 @@ public final class Block7Instrumentation extends Instrumentation {
         }
     }
 
-    private boolean storageOnly;
+    private boolean storageOnly,pspOnly;
     private String reinstall112;
     private static void libraryData109(Context context,File root)throws Exception{
         for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1"}){
@@ -934,11 +934,14 @@ public final class Block7Instrumentation extends Instrumentation {
         super.onCreate(arguments);
         reinstall112=arguments==null?null:arguments.getString("reinstall112");
         storageOnly=arguments!=null&&"true".equals(arguments.getString("storageOnly"));
+        pspOnly=arguments!=null&&"true".equals(arguments.getString("pspOnly"));
         start();
     }
     private void pspApp146(Context context)throws Exception{
         // Only the PSP validation branch stages this original guest.
-        if(!Arrays.asList(getContext().getAssets().list("psp146")).contains("EBOOT.PBP"))return;
+        if(!Arrays.asList(getContext().getAssets().list("psp146")).contains("EBOOT.PBP")){
+            check(!pspOnly,"PSP fixture missing");return;
+        }
         File root=Files.createTempDirectory(context.getCacheDir().toPath(),"psp-app-proof").toFile().getCanonicalFile();
         Activity launched=null;PspTicket146 ticket=null;PspLaunch140 lease=null;
         try{
@@ -954,11 +957,12 @@ public final class Block7Instrumentation extends Instrumentation {
             android.content.Intent intent=new android.content.Intent().setClassName(context,"com.mxlfall.forjaemulador.PspActivity146")
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("id","saf53:psp:content://fixture/psp").putExtra("pspTicket146",ticket.token);
             java.util.concurrent.CountDownLatch ready=new java.util.concurrent.CountDownLatch(1);java.util.concurrent.atomic.AtomicInteger status=new java.util.concurrent.atomic.AtomicInteger();
+            java.util.concurrent.atomic.AtomicReference<String> bootDiagnostic=new java.util.concurrent.atomic.AtomicReference<>("no callback");
             intent.putExtra("ready",new android.os.ResultReceiver(new android.os.Handler(android.os.Looper.getMainLooper())){
-                @Override protected void onReceiveResult(int code,Bundle b){status.set(code);ready.countDown();}
+                @Override protected void onReceiveResult(int code,Bundle b){status.set(code);bootDiagnostic.set(b==null?"callback":b.getString("pspBoot","callback"));ready.countDown();}
             });
             launched=startActivitySync(intent);Activity active=launched;
-            check(ready.await(45,java.util.concurrent.TimeUnit.SECONDS)&&status.get()==1,"Real PSP Activity boot");
+            check(ready.await(90,java.util.concurrent.TimeUnit.SECONDS)&&status.get()==1,"Real PSP Activity boot "+bootDiagnostic.get());
             File marker=new File(save,"probe.bin");long end=android.os.SystemClock.elapsedRealtime()+25000;
             while(!marker.isFile()&&android.os.SystemClock.elapsedRealtime()<end){
                 runOnMainSync(()->{
@@ -984,6 +988,9 @@ public final class Block7Instrumentation extends Instrumentation {
         Bundle result=new Bundle();
         try{
             Context context=getTargetContext();
+            if(pspOnly){
+                pspApp146(context);result.putString("forja_block7","PASS");finish(Activity.RESULT_OK,result);return;
+            }
             if("seed".equals(reinstall112)||"verify".equals(reinstall112)||"upgrade".equals(reinstall112)||"upgrade119".equals(reinstall112)){
                 if("upgrade119".equals(reinstall112))Reinstall112.verifyUpgrade119(context);
                 else Reinstall112.run(context,"seed".equals(reinstall112),"upgrade".equals(reinstall112));

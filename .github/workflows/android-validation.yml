@@ -416,6 +416,22 @@ jobs:
             sleep 3
           done
           "$adb" shell input keyevent 82
+          # Run the integrated PSP Activity in a clean process before historical
+          # upgrade and regression tests; do not proceed if the isolated gate fails.
+          if [[ -n "${FORJA_PSP_GENERATED:-}" ]]; then
+            phase=psp-isolado
+            pkg=com.mxlfall.forjaemulador
+            "$adb" install -t "$FORJA_DEBUG_APK"
+            "$adb" install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            "$adb" logcat -c
+            timeout 180 "$adb" shell am instrument -w -r -e pspOnly true "$pkg.test/$pkg.Block7Instrumentation" | tee "$RUNNER_TEMP/forja-psp-only.txt"
+            if ! python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/forja-psp-only.txt" forja_block7 psp-only; then
+              "$adb" logcat -d -s ForjaPsp146:E AndroidRuntime:E libc:E | tail -n 120 || true
+              exit 1
+            fi
+            "$adb" uninstall "$pkg.test"
+            "$adb" uninstall "$pkg"
+          fi
           phase=atualizacao-112
           bash scripts/upgrade113.sh install
           phase=atualizacao-119
@@ -427,7 +443,10 @@ jobs:
           "$adb" logcat -c
           phase=instrumentacao-block7
           timeout 420 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$RUNNER_TEMP/forja-block7.txt"
-          python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/forja-block7.txt" forja_block7 block7
+          if ! python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/forja-block7.txt" forja_block7 block7; then
+            "$adb" logcat -d -s ForjaPsp146:E AndroidRuntime:E libc:E | tail -n 120 || true
+            exit 1
+          fi
           "$adb" logcat -d -s ForjaRetro:I AndroidRuntime:E chromium:E | tail -n 70
           # Run the actual launcher in a normal app process, outside instrumentation.
           phase=capturas-paineis
