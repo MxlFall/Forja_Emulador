@@ -344,7 +344,10 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   assert.equal(vm.runInContext("coverSrc38({id:'g',sha106:'a'},'1x1')",ctx),'square');
   assert.equal(vm.runInContext("coverSrc38({id:'g',sha106:'b'},'4x3')",ctx),'');
   ctx.coverUrls38.g1x1='local';ctx.coverRecords38.g1x1={external108:false};
-  assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'local');
+  assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'square','A capa externa tem prioridade sobre uma cópia privada antiga');
+  ctx.external106.set('g',{});
+  assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'local','Capa legada ainda não migrada permanece recuperável');
+  ctx.external106.set('g',{'1x1':'square'});
   ctx.coverRecords38.g1x1.external108=true;
   assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'square');
   ctx.external106.set('g',{capa:'general','1x1':'specific'});
@@ -352,7 +355,25 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
     assert.equal(ctx.coverSrc38({id:'g',cover:'original'},shape),shape==='1x1'?'specific':'general');
   ctx.external106.set('g',{});
   assert.equal(vm.runInContext("coverSrc38({id:'g',cover:'original'},'1x1')",ctx),'original');
-  console.log('Capas: proporções independentes, fallback original, seleção local e remoção externa.');
+  console.log('Capas: proporções independentes, prioridade externa, recuperação legada e remoção externa.');
+}
+
+{
+  const start=source.indexOf('  const migratingCovers147='),end=source.indexOf('  window.ForjaSync106=',start);
+  assert.ok(start>=0&&end>start);
+  const blob=new Blob(['legacy']),calls=[],game={id:'g',sha106:'sha'};
+  const ctx=vm.createContext({Blob,game,console,coverSlots38:[['1x1'],['3x4'],['4x3'],['capa']],
+    coverRecords38:{'g|1x1':{blob,external108:false},'g|3x4':{blob,external108:false},'g|4x3':{blob,external108:true},'g|capa':{blob,external108:false}},
+    coverRecordKey38:(g,shape)=>g.id+'|'+shape,
+    window:{writeExternal106:async(g,shape,record)=>{calls.push([shape,record.onlyMissingShape147]);return shape==='3x4';}},
+    storeCovers38:async next=>{ctx.coverRecords38=next;},sync106:()=>{}});
+  vm.runInContext(source.slice(start,end),ctx);
+  await vm.runInContext("migrateCovers147(game,{'1x1':'manual','4x3':'synced'})",ctx);
+  assert.deepEqual(calls,[['3x4',true],['capa',true]]);
+  assert.ok(ctx.coverRecords38['g|1x1'],'Conflito privado antigo preservado');
+  assert.ok(ctx.coverRecords38['g|capa'],'Falha de gravação preserva o original');
+  assert.ok(!ctx.coverRecords38['g|3x4']&&!ctx.coverRecords38['g|4x3'],'Só elimina cópias após confirmação externa');
+  console.log('Migração de capas: não sobrescreve arquivos manuais, preserva falhas e descarta apenas cópias confirmadas.');
 }
 
 const restoreStart58=source.indexOf('// BEGIN individual restore validation'),restoreEnd58=source.indexOf('// END individual restore validation',restoreStart58);
