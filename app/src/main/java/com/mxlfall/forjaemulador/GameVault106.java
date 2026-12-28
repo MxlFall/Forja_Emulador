@@ -561,7 +561,7 @@ final class GameVault106 {
         File marker=directMarker110();
         if(!marker.exists())return live;
         if(!sha.equals(read(marker).optString("sha256")))throw new IOException("Migração de saves divergente");
-        for(String scope:new String[]{"cart","pc"}){
+        for(String scope:new String[]{"cart","pc","psp"}){
             File base=roots.get(scope);
             if(base==null)continue;
             if(scope.equals("pc")&&sys.equals("vn")){
