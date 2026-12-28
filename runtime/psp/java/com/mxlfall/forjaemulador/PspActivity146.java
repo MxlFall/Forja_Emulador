@@ -175,6 +175,14 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     @Override public void surfaceCreated(SurfaceHolder h){surface=true;sync();}
     @Override public void surfaceChanged(SurfaceHolder h,int format,int w,int height){if(worker!=null)worker.post(this::draw);}
     @Override public void surfaceDestroyed(SurfaceHolder h){surface=false;sync();}
+    // Package-private runtime evidence for the Android PSP instrumentation.
+    // Read on the UI thread; frame count is maintained by the worker.
+    String inputDiagnostic146(){
+        return "ready="+ready+" resumed="+resumed+" windowFocus="+windowFocus+
+            " surface="+surface+" audioFocus="+focusGranted+" playing="+playing+
+            " menu="+menu+" editing="+editing+" busy="+busy+
+            " buttons="+buttons+" frames="+frames;
+    }
     @Override public boolean dispatchKeyEvent(KeyEvent e){return overlay!=null&&overlay.gamepadKey(e,playing)||super.dispatchKeyEvent(e);}
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e){return overlay!=null&&overlay.gamepadMotion(e,playing)||super.dispatchGenericMotionEvent(e);}
     @Override public void onBackPressed(){if(ready)menu();else leave();}
