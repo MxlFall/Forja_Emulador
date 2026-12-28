@@ -174,7 +174,8 @@ final class RetroSaves {
         if(pair==null)throw new IOException("Slot vazio");
         restoreState(pair.state);
     }
-    private File resumeFile(){
+    // Package visibility permits the instrumentation to verify the actual checkpoint path.
+    File resumeFile(){
         int tag=format.indexOf("/bios-");
         return new File(recovery,tag<0?"continue.state":"continue-"+format.substring(tag+6)+".state");
     }
