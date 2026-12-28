@@ -974,7 +974,12 @@ public final class Block7Instrumentation extends Instrumentation {
                     active.dispatchKeyEvent(new android.view.KeyEvent(t,t,android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_BUTTON_A,0,0,0,0,0,android.view.InputDevice.SOURCE_GAMEPAD));
                 });android.os.SystemClock.sleep(100);
             }
-            check(marker.isFile()&&Arrays.equals(Files.readAllBytes(marker.toPath()),"FORJA-PSP-141\n".getBytes(StandardCharsets.UTF_8)),"PSP Activity Cross input and real Memory Stick save");
+            File bootMarker=new File(save,"boot.bin");
+            check(bootMarker.isFile()&&Arrays.equals(Files.readAllBytes(bootMarker.toPath()),"FORJA-BOOT-143\n".getBytes(StandardCharsets.UTF_8)),
+                "PSP guest did not write boot marker to Memory Stick; probeExists="+marker.isFile());
+            check(marker.isFile(),"PSP Cross input did not trigger guest save (boot marker present)");
+            check(Arrays.equals(Files.readAllBytes(marker.toPath()),"FORJA-PSP-141\n".getBytes(StandardCharsets.UTF_8)),
+                "PSP guest save content mismatch");
             runOnMainSync(active::finish);long until=android.os.SystemClock.elapsedRealtime()+30000;
             while(PspTicket146.active()&&android.os.SystemClock.elapsedRealtime()<until)android.os.SystemClock.sleep(100);
             check(!PspTicket146.active()&&marker.isFile(),"PSP Activity close with save preserved");
