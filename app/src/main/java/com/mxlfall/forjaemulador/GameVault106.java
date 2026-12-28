@@ -165,6 +165,17 @@ final class GameVault106 {
         centralProfiles=new CentralProfiles122(libraryRoot,roots.get("profiles"),stop);
         verifyBinding125();
     }
+    // Only after restoration: pre-creating an empty live generation would
+    // prevent the conservative migration of existing private saves.
+    File prepareEngineStorage139()throws IOException{
+        verifyBinding125();
+        File target=roots.get(ScanRules.isCartridgeSystem(sys)?"cart":"pc");
+        if(target==null)throw new IOException("Motor de saves indisponível");
+        File checked=directory(target.getParentFile(),target.getName());
+        LocalGameDiscovery121.verifyWritable139(checked);
+        verifyBinding125();
+        return checked;
+    }
     /** A cached path is not proof of ownership. Re-read the small identity
      * record before access/publication, including during a live checkpoint. */
     void verifyBinding125()throws IOException{

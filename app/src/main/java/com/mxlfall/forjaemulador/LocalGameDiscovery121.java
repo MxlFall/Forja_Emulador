@@ -109,6 +109,68 @@ final class LocalGameDiscovery121 {
         }
         return libraries;
     }
+    // Discovery and saving must agree on the conventional hidden roots.
+    // Once a destination is chosen, retain its volume-qualified ID even if
+    // the card is removed or another library appears. Never invent a second
+    // save set or migrate the ordinary (visible) Forja directory.
+    static final class LibraryChoice139 extends IOException {
+        final List<File> roots;
+        LibraryChoice139(List<File> roots){
+            super("Mais de uma pasta .Forja encontrada. Escolha onde os dados devem ficar.");
+            this.roots=Collections.unmodifiableList(new ArrayList<>(roots));
+        }
+    }
+    static String libraryId139(Map<String,File> volumes,File library)throws IOException{
+        if(!safe(library)||!library.isDirectory()||!library109(library.getName()))throw new IOException("Pasta .Forja inválida");
+        for(Map.Entry<String,File> entry:volumes.entrySet()){
+            File volume=entry.getValue(),parent=library.getParentFile();
+            if(parent.equals(volume))return entry.getKey()+":"+library.getName();
+            if(parent.getParentFile()!=null&&parent.getParentFile().equals(volume)&&"Documents".equalsIgnoreCase(parent.getName()))
+                return entry.getKey()+":"+parent.getName()+"/"+library.getName();
+        }
+        throw new IOException("Pasta .Forja fora dos volumes autorizados");
+    }
+    static File dataLibrary139(Map<String,File> volumes,String pinned,boolean create)throws IOException{
+        if(pinned!=null&&!pinned.isEmpty()){
+            int colon=pinned.indexOf(':');
+            if(colon<=0)throw new IOException("Destino .Forja inválido");
+            String volumeId=pinned.substring(0,colon),relative=pinned.substring(colon+1);
+            String[] parts=relative.split("/",-1);
+            if(!(parts.length==1&&library109(parts[0])||parts.length==2&&"Documents".equalsIgnoreCase(parts[0])&&library109(parts[1])))
+                throw new IOException("Destino .Forja inválido");
+            File volume=null;
+            for(Map.Entry<String,File> entry:volumes.entrySet())if(volumeId.equalsIgnoreCase(entry.getKey())){volume=entry.getValue();break;}
+            if(volume!=null){
+                File parent=parts.length==1?volume:existingDirectory(volume,parts[0]);
+                File root=existingDirectory(parent,parts[parts.length-1]);
+                if(root!=null)return root;
+            }
+            throw new IOException("A pasta .Forja selecionada está indisponível. Reconecte o cartão ou autorize o destino correto.");
+        }
+        List<File> found=new ArrayList<>();
+        for(File volume:volumes.values()){
+            File documents=documentsLibraryIfPresent(volume);
+            File direct=existingDirectory(volume,".Forja");
+            if(documents!=null&&!found.contains(documents))found.add(documents);
+            if(direct!=null&&!found.contains(direct))found.add(direct);
+        }
+        if(found.size()>1)throw new LibraryChoice139(found);
+        if(found.size()==1)return found.get(0);
+        if(!create)return null;
+        return documentsLibrary111(volumes.get("primary"),true);
+    }
+    /** Test the actual filesystem rather than treating canWrite as proof that
+     * native engines can publish a file. Never touch a pre-existing file. */
+    static void verifyWritable139(File directory)throws IOException{
+        if(!safe(directory)||!directory.isDirectory()||!directory.canRead()||!directory.canWrite())throw new IOException("Pasta de dados sem permissão de gravação");
+        File probe=File.createTempFile(".forja-write-", ".tmp", directory);
+        try{
+            try(FileOutputStream stream=new FileOutputStream(probe)){stream.write(1);stream.getFD().sync();}
+            if(probe.length()!=1)throw new IOException("Gravação não confirmada");
+        }finally{
+            if(!probe.delete()&&probe.exists())throw new IOException("Não foi possível limpar a verificação de gravação");
+        }
+    }
     // As in the original Forja, start from the console folders, never the
     // whole device. Also accept libraries with the console directly under .Forja.
     // Resolve the platform from the first two components, never from an

@@ -116,7 +116,11 @@ final class RetroSession {
                     if(!ForjaDiagnostics116.directData110(root,"Retro")||
                         (!root.isDirectory()&&!root.mkdirs())||!root.canWrite())
                         throw new IOException("Pasta externa de saves indisponível");
-                }else root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
+                }else{
+                    if("shared".equals(host.getIntent().getStringExtra("forja_storage_mode139")))
+                        throw new IOException("Pasta .Forja não recebida; os saves existentes foram preservados.");
+                    root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
+                }
                 if(system.equals("ps1")){
                     bootPlayStation(root,sha,version+"/"+abi,region,crop,palette);
                     report+=" • BIOS "+activeBios;

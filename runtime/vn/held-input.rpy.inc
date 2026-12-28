@@ -43,7 +43,10 @@
                     # A recovered held level must never replay a lost tap.
                     if code == 54:
                         if down and semantic:
-                            Skip()()
+                            if config.skipping:
+                                _forja_stop_skip()
+                            else:
+                                Skip()()
                         return
                     mods = 0
                     pygame.event.post(pygame.event.Event(pygame.KEYDOWN if down else pygame.KEYUP,
@@ -61,8 +64,56 @@
             except Exception:
                 pass
 
-        # Both pinned engines already dispatch PERIODIC every 50 ms. Reading
-        # the journal there avoids a second screen timer and its widget events.
+        def _forja_stop_skip():
+            # Both pinned Ren'Py versions gate Skip() on get_sensitive(),
+            # including when stopping. A choice/unseen line or a temporary
+            # config.allow_skipping=False must not prevent cancelling skip.
+            if config.skipping:
+                config.skipping = None
+                renpy.restart_interaction()
+
+        # Dedicated touch skip uses an explicit desired state rather than a
+        # queued toggle. A later stop replaces an unprocessed start atomically.
+        _forja_advance_path = _forja_os.path.join(_forja_bridge, "advance-request")
+        def _forja_poll_advance(_state={"receipt":"","stamp":None}):
+            try:
+                st = _forja_os.stat(_forja_advance_path)
+                stamp = (st.st_mtime, st.st_size, st.st_ino)
+                if stamp == _state["stamp"]:
+                    return _state["receipt"]
+                with open(_forja_advance_path, "r") as stream:
+                    raw = stream.read(36)
+                if len(raw) != 34 or raw[32] != ":" or raw[33] not in "01":
+                    return _state["receipt"]
+                token = raw[:32]
+                if any(c not in "0123456789abcdef" for c in token):
+                    return _state["receipt"]
+                if token != _state["receipt"]:
+                    desired = raw[33] == "1"
+                    if desired:
+                        if not config.skipping:
+                            Skip()()
+                    else:
+                        _forja_stop_skip()
+                    # Don't acknowledge a stop that the engine has not applied.
+                    if not desired and config.skipping:
+                        return _state["receipt"]
+                    _state["receipt"] = token
+                _state["stamp"] = stamp
+            except (IOError, OSError, ValueError):
+                pass
+            return _state["receipt"]
+
+        def _forja_poll_priority():
+            _forja_poll_held()
+            _forja_poll_toggle_state()
+
+        # PERIODIC normally fires every 50 ms. Native skip can repeatedly
+        # restart interactions before it fires; also check before each new
+        # interaction so a stop cannot depend on the slower screen timer.
         if _forja_bridge:
-            config.periodic_callbacks.append(_forja_poll_held)
+            config.periodic_callbacks.append(_forja_poll_priority)
+            # Keep ordinary SDL key dispatch on PERIODIC; only the dedicated
+            # skip intent/receipt needs the interaction-boundary fast path.
+            config.interact_callbacks.append(_forja_poll_toggle_state)
 

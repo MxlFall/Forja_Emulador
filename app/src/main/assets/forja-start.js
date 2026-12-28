@@ -122,8 +122,10 @@ async function stageRestore80(target,covers){
       if(typeof path==='string'&&path.startsWith(oldName+'/'))
         value.lastPublicExtraction88.path=newName+path.slice(oldName.length);
       const backupPath=value.backup109?.path;
-      if(typeof backupPath==='string'&&backupPath.startsWith(oldName+'/'))
+      if(typeof backupPath==='string'&&backupPath.startsWith(oldName+'/')){
         value.backup109.path=newName+backupPath.slice(oldName.length);
+        delete value.backup109.location;
+      }
       return value;
     });
     return next;
@@ -2574,15 +2576,16 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(!data||!['empty','indexed','verified','unavailable'].includes(data.status))return null;
     const count=k=>Number.isSafeInteger(data[k])&&data[k]>=0?data[k]:0;
     const path=typeof data.path==='string'&&data.path.length<=8192?data.path:'';
+    const location=typeof data.location==='string'&&data.location.length<=8192?data.location:'';
     const quick=Array.isArray(data.quick)?data.quick.filter(q=>q&&/^RenPy[78]$/.test(q.engine)&&/^[a-f0-9]{64}\.data$/.test(q.file)).slice(0,8).map(q=>({engine:q.engine,file:q.file})):[];
-    return {sha,status:data.status,path,checked:Number.isSafeInteger(data.checked)?data.checked:0,saves:count('saves'),slots:count('slots'),translations:count('translations'),configs:count('configs'),controlGroups:count('controlGroups'),conflicts:count('conflicts'),quick};
+    return {sha,status:data.status,path,...(location?{location}:{}),checked:Number.isSafeInteger(data.checked)?data.checked:0,saves:count('saves'),slots:count('slots'),translations:count('translations'),configs:count('configs'),controlGroups:count('controlGroups'),conflicts:count('conflicts'),quick};
   }
   function backupLines109(g){
     const b=g?.backup109;
     if(!b||b.sha!==(g.sha106||''))return [];
     if(b.status==='unavailable')return ['Cópia externa não confirmada. Não limpe os dados do aplicativo antes de confirmar.'];
     const lines=[b.status==='verified'?'Cópia externa conferida':b.status==='indexed'?'Índice externo localizado (integridade completa não conferida)':'Ainda não há cópia externa registrada'];
-    if(b.path)lines.push('Pasta: '+b.path);
+    if(b.location||b.path)lines.push('Pasta: '+(b.location||b.path));
     if(b.status!=='empty'){
       lines.push('Arquivos copiados: Saves '+b.saves+' · Slots '+b.slots+' · Traduções '+b.translations+' · Confs '+b.configs+' · Grupos de controles '+b.controlGroups);
       if(b.conflicts)lines.push('Conflitos de restauração pendentes: '+b.conflicts);

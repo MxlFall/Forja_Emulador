@@ -62,6 +62,8 @@ final class GameData {
                 throw new IOException("Pasta externa de dados RPG Maker indisponível.");
             return root;
         }
+        if("shared".equals(((Activity)c).getIntent().getStringExtra("forja_storage_mode139")))
+            throw new IOException("Pasta .Forja não recebida; os saves existentes foram preservados.");
         File root=ForjaFolders.dir(c.getFilesDir(),"rpgm-data");
         return ForjaFolders.dir(root,RenPyGames.digest("rpgm\n"+g.uri));
     }

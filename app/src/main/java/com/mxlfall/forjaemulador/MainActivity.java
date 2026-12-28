@@ -357,22 +357,28 @@ public class MainActivity extends Activity {
     void openRpg113(java.io.File game,java.io.File workspace,String kind,String uri,String name,String capture,String controls,boolean show,boolean universal,String performance,boolean portrait,String entry)throws IOException{
         openRpg117(game,workspace,kind,uri,name,capture,controls,show,universal,performance,portrait,false,entry);
     }
+    void openRpg113(java.io.File game,java.io.File workspace,String kind,String uri,String name,String capture,String controls,boolean show,boolean universal,String performance,boolean portrait,String entry,java.io.File direct,String identity)throws IOException{
+        openRpg117(game,workspace,kind,uri,name,capture,controls,show,universal,performance,portrait,false,entry,direct,identity);
+    }
     void openRpg117(java.io.File game,java.io.File workspace,String kind,String uri,String name,String capture,String controls,boolean show,boolean universal,String performance,boolean portrait,boolean extractOnly)throws IOException{
         openRpg117(game,workspace,kind,uri,name,capture,controls,show,universal,performance,portrait,extractOnly,"continue");
     }
     private void openRpg117(java.io.File game,java.io.File workspace,String kind,String uri,String name,String capture,String controls,boolean show,boolean universal,String performance,boolean portrait,boolean extractOnly,String entry)throws IOException{
+        openRpg117(game,workspace,kind,uri,name,capture,controls,show,universal,performance,portrait,extractOnly,entry,
+            rpgData110(uri),folders==null?uri:folders.activeRpgIdentity(uri));
+    }
+    private void openRpg117(java.io.File game,java.io.File workspace,String kind,String uri,String name,String capture,String controls,boolean show,boolean universal,String performance,boolean portrait,boolean extractOnly,String entry,java.io.File direct,String identity)throws IOException{
         if(isFinishing()||isDestroyed()||!activityResumed||vnSessionActive110()||!hasRpgActivity113(kind))throw new IOException("Motor RPG Maker indisponível");
         Intent intent=new Intent().setComponent(rpgComponent113(kind));
         if(!extractOnly)intent.putExtra("forja_entry130",pcEntry130(entry));
         String id106=GameTree106.key("saf53:rpgm:"+uri);
-        String identity=folders==null?uri:folders.activeRpgIdentity(uri);
         intent.putExtra("forja_content",getPreferences(0).getString("game."+id106,id106));
         intent.putExtra("forja_identity_uri",identity);
         intent.putExtra("forja_uri",uri).putExtra("forja_name",name).putExtra("forja_rgss_uri",uri).putExtra("forja_rgss_title",name);
         intent.putExtra("forja_translation_dir",ForjaTranslations.directory(this,"rpgm",identity).getPath());
         intent.putExtra("forja_game_dir",game.getCanonicalPath()).putExtra("forja_capture_dir",capture);
-        java.io.File direct=rpgData110(uri);
         if(direct!=null)intent.putExtra("forja_rpg_data_dir",direct.getAbsolutePath());
+        intent.putExtra("forja_storage_mode139",direct==null?"private":"shared");
 
         if(workspace!=null)intent.putExtra("forja_workspace_id109",workspace.getName());
         intent.putExtra("forja_control_defaults",controls).putExtra("forja_show_controls",show).putExtra("forja_universal112",universal);

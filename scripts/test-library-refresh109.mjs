@@ -63,6 +63,8 @@ assert.ok(ctx.window.libraryDataSummary109(vn).includes('Slots/'+blob));
 assert.match(ctx.window.libraryDataSummary109(vn),/Conflitos de restauração pendentes: 2/);
 ctx.window.ForjaExternalBackup109(vn.id,vn.sha106,{...summary,status:'indexed'});
 assert.match(ctx.window.libraryDataSummary109(vn),/integridade completa não conferida/);
+ctx.window.ForjaExternalBackup109(vn.id,vn.sha106,{...summary,location:'/storage/1234-5678/.Forja/PC/Visual Novel/- Dados dos Jogos/Jogo'});
+assert.match(ctx.window.libraryDataSummary109(vn),/\/storage\/1234-5678\/\.Forja\/PC\/Visual Novel/);
 ctx.window.ForjaExternalBackup109(vn.id,vn.sha106,{status:'unavailable'});
 assert.match(ctx.window.libraryDataSummary109(vn),/Não limpe os dados/);
 vm.runInContext("externalBackupRequest109='123'",ctx);
