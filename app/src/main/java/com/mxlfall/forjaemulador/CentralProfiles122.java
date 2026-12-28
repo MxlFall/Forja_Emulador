@@ -99,7 +99,7 @@ final class CentralProfiles122 {
         if(!Arrays.equals(data,portable(file)))throw new IOException("Cópia de perfis não confirmada");
     }
     byte[] privateBytes(File file)throws IOException{
-        File bak=child(privateDir,"library.json.bak"),pending=child(privateDir,"library.json.new");
+        File bak=child(file.getParentFile(),"library.json.bak"),pending=child(file.getParentFile(),"library.json.new");
         if(!file.exists()&&!bak.exists()){
             if(pending.exists())throw new IOException("Gravação de perfis pendente");
             return null;
@@ -165,6 +165,33 @@ final class CentralProfiles122 {
             }
         }
         return bytes;
+    }
+    File activeDir147()throws IOException{return child(child(root,"- Dados"),"Controles");}
+    // Move the existing library into a single active external file. The old
+    // private and portable generations are retained as migration originals.
+    void activateExternal147(JSONObject legacyManifest,File home)throws Exception{
+        check(stop);
+        File dir=directory(directory(root,"- Dados"),"Controles");
+        File active=child(dir,"library.json"),marker=child(dir,".forja-profiles-147");
+        try(RandomAccessFile lock=new RandomAccessFile(child(dir,"library.lock"),"rw");
+            java.nio.channels.FileLock held=lock.getChannel().lock()){
+            byte[] existing=privateBytes(active);
+            if(marker.isFile()||existing!=null){
+                if(!marker.exists())atomic(marker,"1".getBytes(UTF_8));
+                return;
+            }
+            File previous=child(dir,"biblioteca.json");
+            byte[] local=privateBytes(child(privateDir,"library.json")),portable=portable(previous);
+            if(local!=null&&portable!=null&&!Arrays.equals(local,portable)){
+                File lastFile=child(privateDir,"central-"+key(root.getCanonicalPath())+".sha256");
+                String last=lastFile.isFile()?new String(readBytes(lastFile,64),UTF_8):"";
+                if(last.equals(hash(local)))local=portable;
+                else if(!last.equals(hash(portable)))throw new IOException("Bibliotecas de perfis divergentes; ambas preservadas");
+            }else if(local==null)local=portable;
+            if(local==null&&legacyManifest!=null)local=legacy(legacyManifest,home);
+            if(local!=null)restorePrivate(active,local);
+            atomic(marker,"1".getBytes(UTF_8));
+        }
     }
     void sync(JSONObject legacy,File home)throws Exception{
         check(stop);

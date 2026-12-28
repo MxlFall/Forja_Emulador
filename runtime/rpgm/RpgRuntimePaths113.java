@@ -58,14 +58,14 @@ final class GameData {
         if(direct!=null){
             File root=new File(direct);
             if(!com.mxlfall.forjaemulador.ForjaDiagnostics116.directData110(root,"RPG Maker")||
-                (!root.isDirectory()&&!root.mkdirs())||!root.canWrite())
+                !root.isDirectory())
                 throw new IOException("Pasta externa de dados RPG Maker indisponível.");
+            File probe=File.createTempFile(".forja-write-", ".tmp", root);
+            try(FileOutputStream out=new FileOutputStream(probe)){out.write(1);out.getFD().sync();}
+            finally{if(!probe.delete())throw new IOException("Não foi possível confirmar a gravação externa");}
             return root;
         }
-        if("shared".equals(((Activity)c).getIntent().getStringExtra("forja_storage_mode139")))
-            throw new IOException("Pasta .Forja não recebida; os saves existentes foram preservados.");
-        File root=ForjaFolders.dir(c.getFilesDir(),"rpgm-data");
-        return ForjaFolders.dir(root,RenPyGames.digest("rpgm\n"+g.uri));
+        throw new IOException("Pasta .Forja não recebida; os saves existentes foram preservados.");
     }
     static File safeChild(File parent,String name)throws IOException{
         if(name==null||name.isEmpty()||name.equals(".")||name.equals("..")||name.contains("/")||name.contains("\\")||name.indexOf(0)>=0)throw new IOException("Nome inválido.");

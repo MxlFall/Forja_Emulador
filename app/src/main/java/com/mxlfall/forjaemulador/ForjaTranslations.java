@@ -17,8 +17,19 @@ public final class ForjaTranslations {
     private static final Pattern RPG_TAGS=Pattern.compile("\\\\(?:[A-Za-z]+(?:\\[[^\\]\\r\\n]*\\])?|[.$|!><^{}\\\\])|%(?:\\([^)]+\\))?[#0+ .0-9]*[diouxXeEfFgGcrsa%]|%[0-9]+");
     public static File directory(Context c,String system,String uri)throws IOException{
         if(!Arrays.asList("vn","rpgm").contains(system)||uri==null||uri.length()>8192||!uri.startsWith("content://"))throw new IOException("Identidade inválida.");
-        try{return TranslationFiles.dir(TranslationFiles.dir(TranslationFiles.dir(c.getFilesDir(),"translation-data"),system),digest(system+"\n"+uri));}
-        catch(IOException e){throw e;}catch(Exception e){throw new IOException(e);}
+        // Runtime activities receive the verified active external directory
+        // from the launcher. Do not open a new private translation generation.
+        if(c instanceof android.app.Activity){
+            String path=((android.app.Activity)c).getIntent().getStringExtra("forja_translation_dir");
+            if(path!=null&&!path.isEmpty()){
+                File f=new File(path);
+                if(!f.isDirectory()||!f.getAbsoluteFile().equals(f.getCanonicalFile())||
+                    !"Ativas".equals(f.getName())||!"Traduções".equals(f.getParentFile().getName()))
+                    throw new IOException("Pasta externa de tradução inválida.");
+                return f;
+            }
+        }
+        throw new IOException("Pasta externa da tradução não recebida.");
     }
     public static File file(File dir,String name)throws IOException{return TranslationFiles.safeChild(dir,name);}
     public static String digest(String s)throws Exception{

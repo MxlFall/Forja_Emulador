@@ -309,7 +309,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 byte[] catBytes=Files.readAllBytes(rawCat.toPath()),patchBytes=Files.readAllBytes(rawPatch.toPath());
                 check(v.restoreForLaunch113()==null,"Recognize copied translation "+sys);
                 File local=v.roots.get("text");
-                check(local.equals(ForjaTranslations.directory(sandbox,sys,uri)),"Runtime translation identity "+sys);
+                check(local.equals(new File(v.home,"Traduções/Ativas"))&&LocalGameDiscovery121.within(root,local),"External runtime translation identity "+sys);
                 check(source.equals(ForjaTranslations.catalog(local).get(ForjaTranslations.digest(source))),"Copied catalog recognized "+sys);
                 check(initial.equals(ForjaTranslations.patch(local).getString(source))&&ForjaTranslations.enabled(local),"Copied patch and activation recognized "+sys);
                 check(Arrays.equals(catBytes,Files.readAllBytes(rawCat.toPath()))&&Arrays.equals(patchBytes,Files.readAllBytes(rawPatch.toPath())),"External originals preserved "+sys);
@@ -541,8 +541,16 @@ public final class Block7Instrumentation extends Instrumentation {
             File brand=GameTree106.directory(root,"Test");
             String longUri="content://fixture/"+"%20".repeat(1800);
             for(String sys:new String[]{"vn","rpgm"}){
-                File translation=ForjaTranslations.directory(sandbox,sys,longUri);
-                check(translation.isDirectory()&&translation.getName().equals(ForjaTranslations.digest(sys+"\n"+longUri)),"Long URI translation identity "+sys);
+                String id="saf53:"+sys+":"+longUri;
+                GameVault106 v=new GameVault106(sandbox,GameTree106.directory(brand,"long-"+sys),root,sys,id,GameTree106.key(id),"Long URI",null,false,()->false);
+                File oldDir=new File(privateFiles,"translation-data/"+sys+"/"+ForjaTranslations.digest(sys+"\n"+longUri));
+                check(oldDir.mkdirs(),"Legacy translation fixture");
+                byte[] prior="{\"entries\":[]}".getBytes(StandardCharsets.UTF_8);
+                GameTree106.atomic(new File(oldDir,"catalog.json"),prior);
+                check(v.restoreForLaunch113()==null,"Migrate legacy translation");
+                File translation=v.prepareText147();
+                check(Arrays.equals(prior,Files.readAllBytes(new File(translation,"catalog.json").toPath()))&&new File(oldDir,"catalog.json").isFile(),"Translation migrated without deleting the original");
+                check(translation.isDirectory()&&LocalGameDiscovery121.within(root,translation),"Long URI external translation identity "+sys);
             }
             for(String sys:new String[]{"nes","snes","n64","gb","gbc","gba","ps1","vn","rpgm"}){
                 File console=GameTree106.directory(brand,sys);
@@ -711,6 +719,27 @@ public final class Block7Instrumentation extends Instrumentation {
         check(profileDigest122(bytes).equals(wrapper.getString("sha256")),"Central library digest");
         return bytes;
     }
+    private static void externalControls147(Context context)throws Exception{
+        File area=Files.createTempDirectory(context.getCacheDir().toPath(),"external-controls").toFile().getCanonicalFile();
+        String legacy="forja-touch-v1-fixture-"+UUID.randomUUID();
+        try{
+            File dir=GameTree106.directory(GameTree106.directory(area,"Controles"),"Ativos");
+            File file=new File(dir,"touch.json");
+            android.content.SharedPreferences clean=ExternalControlPrefs147.openAt(context,dir,legacy);
+            check(!file.exists()&&clean.getAll().isEmpty(),"Factory controls not duplicated");
+            check(context.getSharedPreferences(legacy,0).edit().putInt("size",81).commit(),"Legacy control fixture");
+            android.content.SharedPreferences migrated=ExternalControlPrefs147.openAt(context,dir,legacy);
+            check(file.isFile()&&migrated.getInt("size",0)==81,"Legacy custom controls migrated");
+            check(migrated.edit().putInt("size",82).putString("button","confirm").commit(),"Control edit persisted externally");
+            check(context.getSharedPreferences(legacy,0).getInt("size",0)==81,"Private legacy original unchanged");
+            context.deleteSharedPreferences(legacy);
+            android.content.SharedPreferences reopened=ExternalControlPrefs147.openAt(context,dir,legacy);
+            check(reopened.getInt("size",0)==82&&"confirm".equals(reopened.getString("button","")),"Custom controls survive private deletion");
+            check(reopened.edit().clear().commit(),"Reset controls to bundled defaults");
+            check(context.getSharedPreferences(legacy,0).edit().putInt("size",81).commit(),"Stale legacy fixture");
+            check(ExternalControlPrefs147.openAt(context,dir,legacy).getAll().isEmpty(),"Reset never restores stale controls");
+        }finally{context.deleteSharedPreferences(legacy);ZipExtraction.remove(area);}
+    }
     private static void centralProfiles122(Context context)throws Exception{
         File area=Files.createTempDirectory(context.getCacheDir().toPath(),"central-profiles").toFile().getCanonicalFile();
         File root=GameTree106.directory(area,".Forja"),privateFiles=GameTree106.directory(area,"private");
@@ -735,7 +764,8 @@ public final class Block7Instrumentation extends Instrumentation {
             // Upgrade from a legacy per-game backup with the current private profiles.
             GameTree106.atomic(library,old);
             a.restore();a.backup();b.restore();b.backup();
-            check(Arrays.equals(old,centralLibrary122(backup)),"Central snapshot created");
+            File active=new File(root,"- Dados/Controles/library.json");
+            check(Arrays.equals(old,Files.readAllBytes(active.toPath())),"Active external library migrated");
             check(new File(a.conf,profileDigest122(old)+".data").isFile(),"Legacy data preserved");
             check(!new File(b.conf,profileDigest122(old)+".data").exists(),"No per-game global profile blob");
             check(!new File(b.home,"Controles/forja-controles.json").exists(),"No mirror without game-specific preferences");
@@ -744,43 +774,22 @@ public final class Block7Instrumentation extends Instrumentation {
             a.backup();
             JSONObject individual=GameVault106.read(new File(a.home,"Controles/forja-controles.json"));
             check(individual.getJSONObject("preferences").getJSONObject("0").has("size")&&!individual.has("profiles"),
-                "Existing individual control mirror contains no global library");
-            GameTree106.atomic(library,newer);b.backup();
-            check(Arrays.equals(newer,centralLibrary122(backup)),"Local profile update backed up");
+                "Individual control data contains no global library");
+            GameTree106.atomic(active,newer);b.backup();a.restore();
+            check(Arrays.equals(newer,Files.readAllBytes(active.toPath())),"External edit remains authoritative");
+            check(Arrays.equals(old,Files.readAllBytes(library.toPath())),"Legacy private original not updated");
+            check(library.delete(),"Simulate reinstall without private profile data");
+            b.restore();
+            check(Arrays.equals(newer,Files.readAllBytes(active.toPath()))&&!library.exists(),"Portable profile survives reinstall without private recreation");
+            GameTree106.atomic(library,other);
             a.restore();
-            check(Arrays.equals(newer,Files.readAllBytes(library.toPath())),"Stale game profile did not replace current profiles");
-            check(!new File(a.conf,profileDigest122(newer)+".data").exists()&&!new File(b.conf,profileDigest122(newer)+".data").exists(),"New profile not copied into games");
-            check(library.delete(),"Clear private profiles");
-            a.restore();
-            check(Arrays.equals(newer,Files.readAllBytes(library.toPath())),"Reinstall restored central profiles");
-            // Editing an independent externally copied central snapshot is safe
-            // while local is unchanged, but simultaneous divergent edits conflict.
-            GameVault106.write(backup,new JSONObject().put("format","forja-control-profiles-backup").put("version",1)
-                .put("sha256",profileDigest122(other)).put("library",new String(other,StandardCharsets.UTF_8)));
-            a.restore();
-            check(Arrays.equals(other,Files.readAllBytes(library.toPath())),"Recognize external central profiles");
-            GameTree106.atomic(library,newer);
-            GameVault106.write(backup,new JSONObject().put("format","forja-control-profiles-backup").put("version",1)
-                .put("sha256",profileDigest122(old)).put("library",new String(old,StandardCharsets.UTF_8)));
+            check(Arrays.equals(newer,Files.readAllBytes(active.toPath()))&&Arrays.equals(other,Files.readAllBytes(library.toPath())),"Stale legacy data never replaces active profile");
+            check(!new File(a.conf,profileDigest122(newer)+".data").exists()&&!new File(b.conf,profileDigest122(newer)+".data").exists(),"No extra profile per game");
             File save=new File(b.roots.get("cart"),"cart.sram");
             check(save.getParentFile().isDirectory()||save.getParentFile().mkdirs(),"Fixture save directory");
             byte[] saved={5,6,7};
-            GameTree106.atomic(save,saved);
-            rejects(()->b.backup(),"Divergent central profiles not overwritten");
-            check(Arrays.equals(newer,Files.readAllBytes(library.toPath()))&&Arrays.equals(old,centralLibrary122(backup)),"Both divergent profile copies preserved");
-            JSONArray files=GameVault106.read(b.index).getJSONArray("files");
-            boolean saveIndexed=false;
-            for(int i=0;i<files.length();i++)if("cart.sram".equals(files.getJSONObject(i).optString("path")))saveIndexed=true;
-            check(saveIndexed,"Game save checkpoint independent of profile conflict");
-            // No local or central library: a single verified historic snapshot
-            // can migrate, but competing per-game snapshots must stay intact.
-            check(library.delete()&&backup.delete(),"Clear libraries for legacy recovery");
-            legacyProfile122(b,other);
-            check(a.restoreForLaunch113()!=null,"Conflicting legacy profiles reported separately");
-            check(!library.exists()&&!backup.exists(),"Ambiguous legacy recovery did not publish");
-            legacyProfile122(b,old);
-            a.restore();check(Arrays.equals(old,centralLibrary122(backup)),"Agreed legacy snapshots migrated");
-            check(Arrays.equals(old,Files.readAllBytes(library.toPath())),"Legacy library restored");
+            GameTree106.atomic(save,saved);b.backup();
+            check(profileDigest122(saved).equals(indexedFile123(b,"cart","cart.sram").getString("hash")),"Native saves checkpoint independently");
         }finally{
             for(String name:touchedPrefs)context.deleteSharedPreferences(name);
             ZipExtraction.remove(area);
@@ -1233,6 +1242,7 @@ public final class Block7Instrumentation extends Instrumentation {
             firstLaunchStorage150(context);
             restoreConflicts109(context);
             centralProfiles122(context);
+            externalControls147(context);
             liveData123(context);
             primaryRestore124(context);
             cachedBinding125(context);

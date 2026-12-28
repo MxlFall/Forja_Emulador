@@ -376,7 +376,8 @@ public final class RetroAndroid {
         click("Continuar");
         waitUntil(()->session.playing&&worker(()->RetroNative.probe(false)==0),"N64 release");
         int end=worker(()->RetroNative.probe(true));
-        File state=new File(session.saves.root,"continue.state");
+        File state=session.saves.resumeFile();
+        require(!state.getParentFile().equals(session.saves.root),"Recovery checkpoint is private, manual slots stay external");
         closeGame();require(state.length()>0,"N64 continuity");
         open("n64");
         require(worker(()->RetroNative.probe(true))>=end,"N64 restored counter");
@@ -676,7 +677,8 @@ public final class RetroAndroid {
         File quick=worker(()->session.saves.current(7).state);
         byte[] quickBytes=Files.readAllBytes(quick.toPath());
         String biosSuffix=session.saves.format.substring(session.saves.format.indexOf("/bios-")+6);
-        File continuation=new File(session.saves.root,"continue-"+biosSuffix+".state");
+        File continuation=session.saves.resumeFile();
+        require(continuation.getName().equals("continue-"+biosSuffix+".state"),"PS1 recovery keyed by BIOS");
         closeGame();
         byte[] continueBytes=Files.readAllBytes(continuation.toPath());
         libraryMenu128("ps1");libraryButton128("restartRetro128",false);libraryButton128("dismiss",false);
@@ -685,7 +687,7 @@ public final class RetroAndroid {
         waitUntil(()->worker(()->RetroNative.probe(false)==1),"Restart boots first disc, not prior disc 2");
         require(worker(()->RetroNative.get(0)[12345])==87,"Restart preserves memory card");
         require(Arrays.equals(quickBytes,Files.readAllBytes(worker(()->session.saves.current(7).state).toPath())),"Restart preserves quick slot bytes");
-        File previous=new File(session.saves.root,"previous.state");
+        File previous=new File(session.saves.resumeFile().getParentFile(),"previous.state");
         require(Arrays.equals(continueBytes,Files.readAllBytes(previous.toPath())),"Previous continuity archived exactly");
         closeGame();
         android.util.Log.i("ForjaRetro","PASS explicit library restart, cancellation, disc, card and quick slot");
@@ -718,9 +720,9 @@ public final class RetroAndroid {
             byte[] ram=RetroNative.get(0);ram[72]=77;require(RetroNative.put(0,ram),sys+" SRAM");
             return true;
         });
-        File dir=session.saves.root;
+        File dir=session.saves.root,continued=session.saves.resumeFile();
         closeGame();
-        require(new File(dir,"cart.sram").length()>0&&new File(dir,"continue.state").length()>0,sys+" persistent files");
+        require(new File(dir,"cart.sram").length()>0&&continued.length()>0&&!continued.getParentFile().equals(dir),sys+" external cart and internal recovery");
         open(sys);
         require(worker(()->RetroNative.get(0)[72])==77,sys+" SRAM reopen");
         closeGame();

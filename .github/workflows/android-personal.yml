@@ -2,7 +2,7 @@ name: Gerar APK pessoal do Forja
 
 on:
   push:
-    branches: [main, 'forja/psp-110-app']
+    branches: [main, 'forja/psp-110-app', 'forja/storage-first-launch-111']
     paths:
       - 'app/**'
       - '*.gradle'
@@ -34,9 +34,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validation_gate:
+    if: github.ref == 'refs/heads/forja/storage-first-launch-111'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Aguardar validação completa do commit exato antes da assinatura
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS+10500))
+          while (( SECONDS < deadline )); do
+            if gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/android-validation.yml/runs" -f head_sha="$GITHUB_SHA" -f branch="$GITHUB_REF_NAME" -f per_page=10 > "$RUNNER_TEMP/forja-gate.json"; then
+              result=$(python3 - "$RUNNER_TEMP/forja-gate.json" "$GITHUB_SHA" "$GITHUB_REF_NAME" <<'PY'
+          import json,sys
+          runs=json.load(open(sys.argv[1]))['workflow_runs']
+          eligible=[r for r in runs if r['head_sha']==sys.argv[2] and r['head_branch']==sys.argv[3] and r['path'].split('@')[0]=='.github/workflows/android-validation.yml']
+          if not eligible: print('waiting')
+          else:
+              r=eligible[0]
+              print(r['conclusion'] or 'waiting' if r['status']=='completed' else 'waiting')
+          PY
+              )
+              case "$result" in
+                success) echo "PASS: validação PSP e validação completa do commit $GITHUB_SHA"; exit 0 ;;
+                waiting) echo "Aguardando validação do commit $GITHUB_SHA" ;;
+                *) echo "::error::Validação não aprovada: $result. Assinatura bloqueada."; exit 1 ;;
+              esac
+            fi
+            sleep 60
+          done
+          echo "::error::Validação ainda não aprovada; assinatura bloqueada."
+          exit 1
   personal:
+    needs: validation_gate
     if: >-
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/forja/psp-110-app') &&
+      always() &&
+      ((github.ref == 'refs/heads/main' || github.ref == 'refs/heads/forja/psp-110-app') ||
+       (github.ref == 'refs/heads/forja/storage-first-launch-111' && needs.validation_gate.result == 'success')) &&
       (github.event_name == 'push' ||
        (github.event_name == 'workflow_dispatch' && inputs.personal_use == true))
     runs-on: ubuntu-24.04
@@ -79,11 +119,11 @@ jobs:
             exit 1
           fi
       - name: Recuperar APK anterior protegido para conferência do certificado
-        if: github.ref == 'refs/heads/forja/psp-110-app'
+        if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
         uses: actions/download-artifact@v4
         with:
-          name: Forja-v1.1.10-pessoal-protegido-ARM64
-          run-id: 52132555528
+          name: ${{ github.ref == 'refs/heads/forja/storage-first-launch-111' && 'Forja-v1.1.11-pessoal-protegido-ARM64' || 'Forja-v1.1.10-pessoal-protegido-ARM64' }}
+          run-id: ${{ github.ref == 'refs/heads/forja/storage-first-launch-111' && 52278792914 || 52132555528 }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/forja-previous-protected
       - uses: actions/setup-java@v4
@@ -175,8 +215,8 @@ jobs:
           fi
           test -f "$sdk/platforms/android-35/android.jar"
           test -x "$sdk/build-tools/35.0.0/aapt2"
-      - name: Comparar certificado com o APK pessoal 1.1.10 real
-        if: github.ref == 'refs/heads/forja/psp-110-app'
+      - name: Comparar certificado com o APK pessoal anterior real
+        if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
         env:
           FORJA_TEST_PASSWORD: ${{ secrets.FORJA_TEST_PASSWORD }}
           FORJA_CERT_SHA256: ${{ vars.FORJA_CERT_SHA256 }}
@@ -188,18 +228,19 @@ jobs:
           tmp="$(mktemp -d "$RUNNER_TEMP/forja-previous-XXXXXXXX")"
           trap 'rm -rf "$tmp" "$RUNNER_TEMP/forja-previous-protected"' EXIT
           seven="$(command -v 7z || command -v 7zz)"
-          "$seven" x -p"$FORJA_TEST_PASSWORD" -o"$tmp" "$RUNNER_TEMP/forja-previous-protected/Forja-v1.1.10-pessoal-ARM64.zip" >/dev/null
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous_version=1.1.11; previous_code=22; else previous_version=1.1.10; previous_code=21; fi
+          "$seven" x -p"$FORJA_TEST_PASSWORD" -o"$tmp" "$RUNNER_TEMP/forja-previous-protected/Forja-v${previous_version}-pessoal-ARM64.zip" >/dev/null
           (cd "$tmp" && sha256sum -c SHA256SUMS.txt)
-          apk="$tmp/Forja-v1.1.10-pessoal-ARM64.apk"
+          apk="$tmp/Forja-v${previous_version}-pessoal-ARM64.apk"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$apk" > "$tmp/badging.txt"
-          grep -F "package: name='com.mxlfall.forjaemulador' versionCode='21' versionName='1.1.10'" "$tmp/badging.txt"
+          grep -F "package: name='com.mxlfall.forjaemulador' versionCode='$previous_code' versionName='$previous_version'" "$tmp/badging.txt"
           "$tools/apksigner" verify --min-sdk-version 29 --print-certs "$apk" > "$tmp/cert.txt"
           python3 - "$tmp/cert.txt" <<'PY'
           import os, re, sys
           certs=re.findall(r'Signer #[0-9]+ certificate SHA-256 digest:\s*([0-9a-fA-F]{64})',open(sys.argv[1]).read())
           assert len(certs)==1 and certs[0].lower()==os.environ['FORJA_CERT_SHA256'].lower()
-          print('PASS: certificado permanente idêntico ao APK 1.1.10 assinado e distribuído')
+          print('PASS: certificado permanente idêntico ao APK anterior assinado e distribuído')
           PY
       - name: Preparar Android virtual 10 com recuperação de download
         if: github.ref == 'refs/heads/forja/psp-110-app'
@@ -395,7 +436,7 @@ jobs:
           gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
           test -s app/build/outputs/apk/debug/Forja-v1.1.10-debug-UNIVERSAL.apk
       - name: Preparar núcleo PSP oficial e ponte para APK pessoal
-        if: github.ref == 'refs/heads/forja/psp-110-app'
+        if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
         timeout-minutes: 100
         run: |
           set -euo pipefail
@@ -514,7 +555,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/forja-release"
           cp "app/build/outputs/apk/personal/$APK_NAME" "$RUNNER_TEMP/forja-release/$APK_NAME"
           python3 scripts/verify-apk.py --personal --require-runtimes "${verify_args[@]}" "$RUNNER_TEMP/forja-release/$APK_NAME"
-          if [[ "$GITHUB_REF" == refs/heads/forja/psp-110-app ]]; then
+          if [[ "$GITHUB_REF" == refs/heads/forja/psp-110-app || "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then
             python3 - "$RUNNER_TEMP/forja-release/$APK_NAME" <<'PY'
           import os, sys, zipfile, struct
           from pathlib import Path

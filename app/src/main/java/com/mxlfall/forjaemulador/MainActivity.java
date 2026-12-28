@@ -305,6 +305,7 @@ public class MainActivity extends Activity {
         intent.putExtra("forja_game_dir",plan.game.getPath());
         if(plan.workspace!=null)intent.putExtra("forja_workspace_id109",plan.workspace.getName());
         intent.putExtra("forja_save_dir",plan.saves.getPath());
+        intent.putExtra("forja_storage_mode139","shared");
         // Reuse the previous motor\u0027s source-URI profile identity across engines/workspaces.
         if(gameId!=null&&gameId.startsWith("saf53:vn:")){
             String uri=gameId.substring("saf53:vn:".length());
@@ -312,7 +313,9 @@ public class MainActivity extends Activity {
             intent.putExtra("forja_source_uri",uri);
             intent.putExtra("forja_identity_uri",identity);
             intent.putExtra("forja_content",getPreferences(0).getString("game."+GameTree106.key(gameId),GameTree106.key(gameId)));
-            java.io.File translation=ForjaTranslations.directory(this,"vn",identity);
+            java.io.File translation=folders.activeTranslation147(gameId);
+            intent.putExtra("forja_profiles_dir",folders.activeProfiles147().getPath());
+        intent.putExtra("forja_controls_dir",folders.activeControls147().getPath());
             intent.putExtra("forja_translation_dir",translation.getPath());
             if(extractOnly){
                 java.io.File old=ForjaTranslations.file(translation,"extract-result.json");
@@ -375,17 +378,21 @@ public class MainActivity extends Activity {
         intent.putExtra("forja_content",getPreferences(0).getString("game."+id106,id106));
         intent.putExtra("forja_identity_uri",identity);
         intent.putExtra("forja_uri",uri).putExtra("forja_name",name).putExtra("forja_rgss_uri",uri).putExtra("forja_rgss_title",name);
-        intent.putExtra("forja_translation_dir",ForjaTranslations.directory(this,"rpgm",identity).getPath());
+        java.io.File translation=folders.activeTranslation147("saf53:rpgm:"+uri);
+        intent.putExtra("forja_translation_dir",translation.getPath());
+        intent.putExtra("forja_profiles_dir",folders.activeProfiles147().getPath());
+        intent.putExtra("forja_controls_dir",folders.activeControls147().getPath());
         intent.putExtra("forja_game_dir",game.getCanonicalPath()).putExtra("forja_capture_dir",capture);
-        if(direct!=null)intent.putExtra("forja_rpg_data_dir",direct.getAbsolutePath());
-        intent.putExtra("forja_storage_mode139",direct==null?"private":"shared");
+        if(direct==null)throw new IOException("Pasta de saves RPG Maker não vinculada.");
+        intent.putExtra("forja_rpg_data_dir",direct.getAbsolutePath());
+        intent.putExtra("forja_storage_mode139","shared");
 
         if(workspace!=null)intent.putExtra("forja_workspace_id109",workspace.getName());
         intent.putExtra("forja_control_defaults",controls).putExtra("forja_show_controls",show).putExtra("forja_universal112",universal);
         intent.putExtra("forja_rpg_performance116",performance).putExtra("forja_portrait",portrait);
         if(extractOnly){
             if(!"classic".equals(kind))throw new IOException("Extração inválida");
-            translationExtraction117=ForjaTranslations.directory(this,"rpgm",identity);translationClassic117=true;
+            translationExtraction117=translation;translationClassic117=true;
             translationStarted117=System.currentTimeMillis();intent.putExtra("forja_extract_only",true);
         }
         ForjaDiagnostics116.begin(this,"rpgm",kind);

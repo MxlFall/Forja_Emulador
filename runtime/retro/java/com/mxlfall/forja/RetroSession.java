@@ -110,22 +110,19 @@ final class RetroSession {
                 // The authorized library migrates old saves before starting.
                 // Never silently switch to a different save set if the SD fails.
                 String vaultPath=host.getIntent().getStringExtra("vault109");
-                File root;
-                if(vaultPath!=null&&!vaultPath.isEmpty()){
-                    root=new File(vaultPath,"Saves/Retro");
-                    if(!ForjaDiagnostics116.directData110(root,"Retro")||
-                        (!root.isDirectory()&&!root.mkdirs())||!root.canWrite())
-                        throw new IOException("Pasta externa de saves indisponível");
-                }else{
-                    if("shared".equals(host.getIntent().getStringExtra("forja_storage_mode139")))
-                        throw new IOException("Pasta .Forja não recebida; os saves existentes foram preservados.");
-                    root=new File(host.getFilesDir(),"cartridges/"+system+"/"+sha);
-                }
+                if(vaultPath==null||vaultPath.isEmpty())
+                    throw new IOException("Pasta .Forja não recebida; os saves existentes foram preservados.");
+                File root=new File(vaultPath,"Saves/Retro");
+                if(!ForjaDiagnostics116.directData110(root,"Retro")||!root.isDirectory())
+                    throw new IOException("Pasta externa de saves indisponível");
+                File probe=File.createTempFile(".forja-write-", ".tmp", root);
+                try(FileOutputStream out=new FileOutputStream(probe)){out.write(1);out.getFD().sync();}
+                finally{if(!probe.delete())throw new IOException("Não foi possível confirmar a gravação externa");}
                 if(system.equals("ps1")){
                     bootPlayStation(root,sha,version+"/"+abi,region,crop,palette);
                     report+=" • BIOS "+activeBios;
                 }else{
-                    saves=new RetroSaves(root,sha,version+"/"+abi+(n64?"/ram"+palette:""));
+                    saves=new RetroSaves(root,recovery147(sha),sha,version+"/"+abi+(n64?"/ram"+palette:""));
                     RetroNative.open(n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
                     opened=true;
                     updateAv();saves.battery(true);
@@ -184,6 +181,7 @@ final class RetroSession {
         RetroSaves.atomic(dest,out->out.write(image));
         return "/bios-"+hash;
     }
+    private File recovery147(String sha){return new File(host.getFilesDir(),"recovery/retro/"+system+"/"+sha);}
     private void bootPlayStation(File root,String sha,String version,int requested,int video,int analog)throws Exception{
         int[] choices=requested==0?(psBios().isFile()?new int[]{3,1,2}:new int[]{1,2}):new int[]{requested};
         IOException last=null;
@@ -192,7 +190,7 @@ final class RetroSession {
             String label=mode==1?"HLE":mode==2?"OpenBIOS":"externa";
             try{
                 String tag=stageBios(mode);
-                saves=new RetroSaves(root,sha,version+tag);
+                saves=new RetroSaves(root,recovery147(sha),sha,version+tag);
                 RetroNative.open(5,cart.getPath(),root.getPath(),mode,video,analog,pixels);
                 opened=true;
                 discCount=RetroNative.disc(-1);

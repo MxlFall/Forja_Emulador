@@ -2,7 +2,7 @@ name: Validar base Android
 
 on:
   push:
-    branches: [main, 'forja/capas-116', 'forja/estabilizacao-116', 'forja/consolidacao-118', 'consolidacao/etapa-3', 'forja/openbios-115', 'forja/ps1-115', 'forja/ajustes-114', 'codex/forja-106', 'forja/hotfix-107', 'forja/update-108', 'forja/update-109', 'vibe/gb-gba-engines', 'vibe/storage-restructure', 'forja/storage-recovery-110', 'forja/psp-110-integracao', 'forja/psp-110-app']
+    branches: [main, 'forja/capas-116', 'forja/estabilizacao-116', 'forja/consolidacao-118', 'consolidacao/etapa-3', 'forja/openbios-115', 'forja/ps1-115', 'forja/ajustes-114', 'codex/forja-106', 'forja/hotfix-107', 'forja/update-108', 'forja/update-109', 'vibe/gb-gba-engines', 'vibe/storage-restructure', 'forja/storage-recovery-110', 'forja/psp-110-integracao', 'forja/psp-110-app', 'forja/storage-first-launch-111']
     paths:
       - 'app/**'
       - '*.gradle'
@@ -95,6 +95,9 @@ jobs:
           node scripts/test-duplicate-reconcile109.mjs
           node scripts/test-scan-cross-engine.mjs
           node scripts/test-library-refresh109.mjs
+          mkdir -p /tmp/forja-export147
+          javac -d /tmp/forja-export147 app/src/main/java/com/mxlfall/forjaemulador/TranslationExport147.java scripts/TranslationExport147Test.java
+          java -cp /tmp/forja-export147 com.mxlfall.forjaemulador.TranslationExport147Test
           node scripts/test-root-library109.mjs
           mkdir -p /tmp/forja-root109
           javac -encoding UTF-8 -d /tmp/forja-root109 app/src/main/java/com/mxlfall/forjaemulador/{RootMigration109,RootMigrationJournal109,RootMigrationData109,RootMigrationPreferences109,RootMigrationFile109}.java scripts/RootMigration109Test.java
@@ -326,7 +329,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Preparar núcleo PSP oficial e ponte para validação privada
-        if: github.ref == 'refs/heads/forja/psp-110-app'
+        if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
         timeout-minutes: 100
         run: |
           set -euo pipefail

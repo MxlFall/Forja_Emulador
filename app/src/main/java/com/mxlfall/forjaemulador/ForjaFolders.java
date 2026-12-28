@@ -366,11 +366,7 @@ public final class ForjaFolders {
             stopLive109();activeVault108=null;activePending109=null;
             trace113(sys,stage,unavailable);
             backupEvent109(id,sha,backupError109());
-            // Never silently switch saves. Keep the external library untouched
-            // and outside the backup loop if the user selects local play.
-            if(!closed&&!data.optBoolean("extractOnly113")&&
-                choose106(stage+" Confira a pasta .Forja, o cartão SD e a permissão de todos os arquivos. Os saves privados ficam separados e podem ser apagados ao desinstalar.",
-                    "Voltar à biblioteca","Jogar com dados privados neste aparelho")==1)return null;
+            // A failed shared path is not permission to create a second save set.
             throw new DataFailure113(stage,unavailable);
         }
     }
@@ -387,6 +383,21 @@ public final class ForjaFolders {
             if(++liveFailures109==3&&activeVault108!=null)
                 backupEvent109(activeVault108.id,activeVault108.sha,backupError109());
         }
+    }
+    File activeTranslation147(String id)throws IOException{
+        GameVault106 v=activeVault108;
+        if(v==null||!v.id.equals(id)||v.roots.get("text")==null)throw new IOException("Pasta de tradução não vinculada.");
+        return v.roots.get("text");
+    }
+    File activeControls147()throws IOException{
+        GameVault106 v=activeVault108;
+        if(v==null)throw new IOException("Pasta de controles não vinculada.");
+        return v.controlsDir147();
+    }
+    File activeProfiles147()throws IOException{
+        GameVault106 v=activeVault108;
+        if(v==null)throw new IOException("Pasta de controles não vinculada.");
+        return v.roots.get("profiles");
     }
     File activeRpgData110(String uri){
         GameVault106 v=activeVault108;
@@ -689,6 +700,10 @@ public final class ForjaFolders {
                 if(json.length()>65536||encoded.length()>28000000||!shape.matches("capa|1x1|3x4|4x3"))throw new IOException();
                 JSONObject data=new JSONObject(json);
                 GameVault106 v=vault106(data);
+                if(data.optBoolean("onlyMissingShape147")){
+                    File[] matches=v.covers.listFiles((dir,name)->name.matches("(?i)"+("capa".equals(shape)?"":"(?:capa_)?")+shape+"\\.(png|jpe?g|webp)"));
+                    if(matches==null||matches.length!=0)throw new IOException("Capa externa já existente.");
+                }
                 if(data.optBoolean("onlyMissing116")){
                     String[] names=v.covers.list();
                     if(names==null)throw new IOException();
@@ -1645,7 +1660,7 @@ public final class ForjaFolders {
         catch(Exception unavailable){
             // Data binding is separate from source identity. Never grant a
             // changed-hash exception here; vault106 will refuse writes and
-            // prepareVault108 can offer explicitly isolated private play.
+            // prepareVault108 will refuse to start until the binding is available.
             data.put("bindingUnavailable121",true);
             trace113(system,"Vínculo de dados indisponível",unavailable);
         }
@@ -2761,10 +2776,9 @@ public final class ForjaFolders {
         if(!"vn".equals(data.getString("system"))||!id.equals("saf53:vn:"+source)||id.length()>8192)throw new SecurityException("Identidade VN inválida");
         String ownerId=data.optString("owner106",id);
         if(!ownerId.startsWith("saf53:vn:content://")||ownerId.length()>8192)throw new SecurityException("Identidade VN inválida");
-        if(route!=null&&!id.equals(route.id))throw new IOException("Dados VN incompatíveis");
-        File direct=route==null?null:route.roots.get("pc");
-        if(route!=null&&direct==null)throw new IOException("Pasta VN indisponível");
-        File privateRoot=new File(activity.getFilesDir(),"vn-data");
+        if(route==null||!id.equals(route.id))throw new IOException("Dados VN incompatíveis");
+        File direct=route.roots.get("pc");
+        if(direct==null)throw new IOException("Pasta VN indisponível");
         java.io.File game;
         String token=data.optString("root","");
         if(!token.isEmpty()){
@@ -2777,7 +2791,7 @@ public final class ForjaFolders {
             String hash=owner.optString("treeHash83","");
             if(cancelled.getAsBoolean()||!hash.matches("[0-9a-f]{64}"))throw new java.io.IOException("Cópia VN inválida");
             game=VnLaunchSource.archiveDirectory(root,member);
-            VnLaunchSource.Plan original=direct==null?VnLaunchSource.plan(game,privateRoot,ownerId,choice):VnLaunchSource.planAtHome(game,direct,ownerId,choice);
+            VnLaunchSource.Plan original=VnLaunchSource.planAtHome(game,direct,ownerId,choice);
             if(route!=null&&!data.optBoolean("extractOnly113"))prepareVnDirectories139(original);
             java.io.File writable=VnWorkspace103.prepare(root,game,hash,cancelled);
             return VnLaunchSource.working(original,writable);
@@ -2786,7 +2800,7 @@ public final class ForjaFolders {
 
         }
         if(cancelled.getAsBoolean()||game==null)throw new java.io.IOException("Arquivos-base VN ausentes");
-        VnLaunchSource.Plan plan=direct==null?VnLaunchSource.plan(game,privateRoot,ownerId,choice):VnLaunchSource.planAtHome(game,direct,ownerId,choice);
+        VnLaunchSource.Plan plan=VnLaunchSource.planAtHome(game,direct,ownerId,choice);
         if(route!=null&&!data.optBoolean("extractOnly113"))prepareVnDirectories139(plan);
         return plan;
     }
@@ -2887,6 +2901,8 @@ public final class ForjaFolders {
             android.content.Intent intent=new android.content.Intent().setClassName(activity,PSP146)
                 .putExtra("pspTicket146",ticket.token).putExtra("id",id).putExtra("system","psp")
                 .putExtra("name",data.optString("name",launch.info.title))
+                .putExtra("forja_profiles_dir",vault.roots.get("profiles").getAbsolutePath())
+                .putExtra("forja_controls_dir",vault.controlsDir147().getAbsolutePath())
                 .putExtra("forja_control_defaults",data.optString("controls","{}"))
                 .putExtra("forja_universal112",data.optBoolean("universal"))
                 .putExtra("slots",data.optBoolean("slots")).putExtra("restart128",data.optBoolean("restart128"))
@@ -2935,8 +2951,10 @@ public final class ForjaFolders {
                 android.content.Intent intent=new android.content.Intent().setClassName(activity,RETRO)
                     .putExtra("system",system).putExtra("id",id).putExtra("sha",cart.hash)
                     .putExtra("name",data.optString("name",cart.title))
-                    .putExtra("vault109",route==null?null:route.home.getAbsolutePath())
-                    .putExtra("forja_storage_mode139",route==null?"private":"shared")
+                    .putExtra("vault109",route.home.getAbsolutePath())
+                    .putExtra("forja_profiles_dir",route.roots.get("profiles").getAbsolutePath())
+                    .putExtra("forja_controls_dir",route.controlsDir147().getAbsolutePath())
+                    .putExtra("forja_storage_mode139","shared")
                     .putExtra("rom",cart.file.getPath()).putExtra("capture",vnCaptureDir104(route,system))
                     .putExtra("forja_universal112",data.optBoolean("universal"))
                     .putExtra("forja_control_defaults",data.optString("controls","{}"))
@@ -4315,7 +4333,7 @@ public final class ForjaFolders {
     private final class TextMirror109 implements TranslationManager117.SaveHook{
         final JSONObject row;final GameVault106 vault;
         final String root;File record;
-        TextMirror109(JSONObject data,File folder,boolean restore){
+        TextMirror109(JSONObject data,File folder,boolean restore)throws Exception{
             row=data;GameVault106 resolved=null;String path="";
             try{
                 String id=data.getString("gameId");
@@ -4327,7 +4345,7 @@ public final class ForjaFolders {
                 path=dataRoot111().getCanonicalPath();
                 if(restore)restoreGameData122(candidate);
                 resolved=candidate;
-            }catch(Exception unavailable){/* The existing private editor remains usable. */}
+            }catch(Exception unavailable){throw new IOException("Pasta externa da tradução indisponível.",unavailable);}
             vault=resolved;root=path;
         }
         @Override public void begin()throws Exception{
@@ -4376,7 +4394,14 @@ public final class ForjaFolders {
                 if(owner.isEmpty())throw new IOException("Identidade de tradução não confirmada");
                 identity=owner.substring(("saf53:"+sys+":").length());
             }
-            java.io.File dir=ForjaTranslations.directory(activity,sys,identity);
+            File textDir=null;
+            if(!"prompt".equals(action)){
+                ensurePcLaunchBinding109(data,()->closed);
+                GameVault106 textVault=vault106(data);
+                restoreGameData122(textVault);
+                textDir=textVault.prepareText147();
+            }
+            final File dir=textDir;
             if("prompt".equals(action)){
                 String prompt="Traduza os arquivos deste jogo fictício para PT-BR, seguindo todas as instruções do arquivo INSTRUÇÕES.txt contido no ZIP. Preserve a estrutura, os códigos e o conteúdo narrativo original. Devolva o ZIP traduzido, pronto para importação no Forja. Caso encontre limitações, oriente-me sobre como continuar a tradução.";
                 activity.runOnUiThread(()->{android.content.ClipboardManager c=(android.content.ClipboardManager)activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);if(c!=null)c.setPrimaryClip(android.content.ClipData.newPlainText("Forja",prompt));android.widget.Toast.makeText(activity,"Comando copiado",android.widget.Toast.LENGTH_SHORT).show();});
@@ -4450,19 +4475,25 @@ public final class ForjaFolders {
                     if(rpg)ForjaTranslations.prepareClassicCatalog(dir);
                     String mode="missing".equals(action)?ForjaTranslationStudio.MISSING:ForjaTranslationStudio.REVIEW;
                     ForjaTranslations.catalog(dir);pending=true;
+                    final String exportName=TranslationExport147.name(data.optString("name"),System.currentTimeMillis(),UUID.randomUUID().toString().substring(0,8));
                     activity.runOnUiThread(()->{
                         if(closed||activity.isFinishing()){translationBusy117.set(false);return;}
                         new android.app.AlertDialog.Builder(activity).setTitle("Exportar ZIP").setItems(new String[]{"Salvar no Forja","Escolher pasta"},(d,n)->{
-                            if(n==0)worker.execute(()->{Uri dest=null;try{
-                                Uri tree=writableTree();String parent=ensureDirectory(tree,rootId(tree),"- Dados");parent=ensureDirectory(tree,parent,"Traduções");
-                                dest=createExportEntry84(tree,parent,"Forja-"+System.currentTimeMillis()+"-"+java.util.UUID.randomUUID().toString().substring(0,8)+".zip","application/zip");
-                                try(java.io.OutputStream out=activity.getContentResolver().openOutputStream(dest,"w")){if(out==null)throw new java.io.IOException("Destino inválido");ForjaTranslations.exportZip(dir,out,mode);}
-                                translationMessage117("ZIP salvo em - Dados/Traduções na pasta autorizada.");
-                            }catch(Exception ex){if(dest!=null)try{DocumentsContract.deleteDocument(activity.getContentResolver(),dest);}catch(Exception ignored){}translationMessage117("Não foi possível salvar.");}finally{translationBusy117.set(false);}});
-                            else {translationExportMode117=mode;openTranslationPicker117(dir,false,rpg,null);}
+                            if(n==0)worker.execute(()->{File temp=null;try{
+                                File root=dataRoot111();
+                                File parent=GameTree106.directory(GameTree106.directory(root,"- Dados"),"Traduções");
+                                LocalGameDiscovery121.verifyWritable139(parent);
+                                File dest=GameTree106.child(parent,exportName);
+                                temp=File.createTempFile(".forja-translation-", ".part",parent);
+                                try(FileOutputStream out=new FileOutputStream(temp)){ForjaTranslations.exportZip(dir,out,mode);}
+                                if(!root.equals(dataRoot111())||!LocalGameDiscovery121.within(root,dir))throw new IOException("Raiz modificada");
+                                GameTree106.publish(temp,dest,false);
+                                translationMessage117("ZIP salvo: "+dest.getName());
+                            }catch(Exception ex){translationMessage117("Não foi possível salvar o ZIP na .Forja.");}finally{if(temp!=null&&temp.exists())temp.delete();translationBusy117.set(false);}});
+                            else {translationExportMode117=mode;openTranslationPicker117(dir,false,rpg,null,exportName);}
                         }).setNegativeButton("Cancelar",(d,w)->translationBusy117.set(false)).setOnCancelListener(d->translationBusy117.set(false)).show();
                     });
-                }else{TextMirror109 mirror=new TextMirror109(data,dir,true);pending=true;activity.runOnUiThread(()->openTranslationPicker117(dir,true,rpg,mirror));}
+                }else{TextMirror109 mirror=new TextMirror109(data,dir,true);pending=true;activity.runOnUiThread(()->openTranslationPicker117(dir,true,rpg,mirror,null));}
             }
         }catch(Exception ex){translationMessage117(ex instanceof java.io.IOException&&ex.getMessage()!=null?ex.getMessage():"Não foi possível preparar a tradução.");}
         finally{if(!pending)translationBusy117.set(false);}});
@@ -4482,10 +4513,10 @@ public final class ForjaFolders {
         }catch(Exception e){translationMessage117("Não foi possível confirmar a extração. A tradução anterior foi preservada. Consulte o diagnóstico.");}
         finally{translationBusy117.set(false);}});
     }
-    private void openTranslationPicker117(java.io.File dir,boolean importing,boolean rpg,TextMirror109 mirror){
+    private void openTranslationPicker117(java.io.File dir,boolean importing,boolean rpg,TextMirror109 mirror,String exportName){
         if(closed||activity.isFinishing()){translationBusy117.set(false);return;}
         translationPending117=dir;translationImport117=importing;translationRpg117=rpg;translationPendingMirror109=mirror;
-        try{Intent i=new Intent(importing?Intent.ACTION_OPEN_DOCUMENT:Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(importing?"*/*":"application/zip");if(!importing)i.putExtra(Intent.EXTRA_TITLE,"Forja-traducao-"+System.currentTimeMillis()+".zip");activity.startActivityForResult(i,TRANSLATION_REQUEST117);}
+        try{Intent i=new Intent(importing?Intent.ACTION_OPEN_DOCUMENT:Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(importing?"*/*":"application/zip");if(!importing)i.putExtra(Intent.EXTRA_TITLE,exportName);activity.startActivityForResult(i,TRANSLATION_REQUEST117);}
         catch(RuntimeException e){translationPending117=null;translationPendingMirror109=null;translationBusy117.set(false);translationMessage117("Seletor indisponível.");}
     }
     void translationSelected117(int result,Intent data){

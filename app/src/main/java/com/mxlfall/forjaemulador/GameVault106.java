@@ -22,6 +22,7 @@ final class GameVault106 {
     final List<String> controls=new ArrayList<>();
     final File index;
     private final CentralProfiles122 centralProfiles;
+    private File legacyText147;
     private final Set<String> aliases=new HashSet<>();
     static JSONObject read(File f)throws Exception{
         if(!f.isFile())return new JSONObject();
@@ -152,7 +153,8 @@ final class GameVault106 {
             String digest=key(sys+"\n"+(sys.equals("vn")?owner:ownerUri));
             legacyPrivate.put("pc",new File(files,sys+"-data/"+digest));
             roots.put("pc",child(directory(home,"Saves"),sys.equals("vn")?"RenPy":"RPG Maker"));
-            roots.put("text",new File(files,"translation-data/"+sys+"/"+key(sys+"\n"+ownerUri)));
+            legacyText147=new File(files,"translation-data/"+sys+"/"+key(sys+"\n"+ownerUri));
+            roots.put("text",child(directory(home,"Traduções"),"Ativas"));
             controls.add(key(ownerUri));
             for(String name:new String[]{"Visual Novel","RPG Maker XP","RPG Maker VX","RPG Maker VX Ace","RPG Maker"})
                 controls.add(UUID.nameUUIDFromBytes((name+"\n"+ownerUri).getBytes(UTF_8)).toString());
@@ -166,8 +168,8 @@ final class GameVault106 {
             roots.put("psp",child(directory(home,"Saves"),PspStorage140.ROOT));
             controls.add(UUID.nameUUIDFromBytes((sys+"\n"+id).getBytes(UTF_8)).toString());
         }
-        roots.put("profiles",new File(files,"control-profiles"));
-        centralProfiles=new CentralProfiles122(libraryRoot,roots.get("profiles"),stop);
+        centralProfiles=new CentralProfiles122(libraryRoot,new File(files,"control-profiles"),stop);
+        roots.put("profiles",centralProfiles.activeDir147());
         verifyBinding125();
     }
     // Only after restoration: pre-creating an empty live generation would
@@ -178,6 +180,8 @@ final class GameVault106 {
         if(target==null)throw new IOException("Motor de saves indisponível");
         File checked=directory(target.getParentFile(),target.getName());
         LocalGameDiscovery121.verifyWritable139(checked);
+        if(roots.containsKey("text"))prepareText147();
+        LocalGameDiscovery121.verifyWritable139(controlsDir147());
         if("psp".equals(sys))PspStorage140.prepare(checked);
         verifyBinding125();
         return checked;
@@ -572,6 +576,7 @@ final class GameVault106 {
                 }
             }else if(directDirectory123(base))live.add(scope);
         }
+        if(roots.containsKey("text")&&child(conf,"traducao-direta-147.json").isFile()&&directDirectory123(roots.get("text")))live.add("text");
         return live;
     }
     private boolean directDirectory123(File target)throws IOException{
@@ -733,6 +738,7 @@ final class GameVault106 {
     }
     private boolean legacyManaged110(String scope,String rel){
         if(!capturable109(scope,rel))return false;
+        if(scope.equals("text"))return true;
         if(scope.equals("cart"))return allowed(scope,rel);
         if(sys.equals("vn"))return rel.startsWith("RenPy7/")||rel.startsWith("RenPy8/");
         return rel.startsWith("Saves/")||rel.startsWith("Slots/")||rel.startsWith("Confs/")||rel.startsWith("logs/");
@@ -807,9 +813,29 @@ final class GameVault106 {
     static final class LooseTextWarning126 extends IOException{
         LooseTextWarning126(Throwable cause){super("Tradução copiada não reconhecida; arquivos mantidos",cause);}
     }
+    // Restore portable data first; then seed an absent active directory from
+    // the old private translation only once. Never overwrite external edits.
+    private void migrateText147()throws Exception{
+        if(legacyText147==null)return;
+        File marker=child(conf,"traducao-direta-147.json");
+        if(marker.exists())return;
+        File target=roots.get("text");
+        if(target.exists()&&!occupied108("text",target)){if(!target.delete())throw new IOException("Pasta de tradução ativa indisponível");}
+        if(!target.exists()&&legacyText147.isDirectory())seed110(legacyText147,target,"text");
+        verifyBinding125();
+        write(marker,new JSONObject().put("sha256",sha));
+    }
+    File controlsDir147()throws IOException{return directory(directory(home,"Controles"),"Ativos");}
+    File prepareText147()throws IOException{
+        File target=roots.get("text");
+        if(target==null)throw new IOException("Tradução indisponível");
+        File dir=directory(target.getParentFile(),target.getName());
+        LocalGameDiscovery121.verifyWritable139(dir);
+        return dir;
+    }
     private Exception restoreLooseText126()throws Exception{
         if(!roots.containsKey("text"))return null;
-        try{new LooseTranslation126(this).recover();return null;}
+        try{new LooseTranslation126(this).recover();migrateText147();return null;}
         catch(InterruptedIOException cancelled){throw cancelled;}
         catch(Exception failure){return new LooseTextWarning126(failure);}
     }
@@ -820,7 +846,7 @@ final class GameVault106 {
         return loose;
     }
     private Exception restoreProfiles122(JSONObject doc,boolean launching)throws Exception{
-        try{centralProfiles.sync(doc,home);aliasProfiles();return null;}
+        try{centralProfiles.activateExternal147(doc,home);aliasProfiles();return null;}
         catch(InterruptedIOException cancelled){throw cancelled;}
         catch(Exception failure){
             ProfileWarning122 warning=new ProfileWarning122(failure);
@@ -958,7 +984,7 @@ final class GameVault106 {
         verifyBinding125();
         // Keep game backup publication independent of a global profile conflict.
         Exception profileFailure=null;
-        try{centralProfiles.sync(null,home);}catch(InterruptedIOException cancelled){throw cancelled;}
+        try{centralProfiles.activateExternal147(null,home);}catch(InterruptedIOException cancelled){throw cancelled;}
         catch(Exception failure){profileFailure=failure;}
         JSONObject result=backupGame122(snapshot,stable);
         if(profileFailure!=null)throw new ProfileWarning122(profileFailure);

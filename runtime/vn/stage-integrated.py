@@ -30,7 +30,7 @@ ENV = r'''
                 "Saves".equals(save.getName()) && engine.equals(save.getParentFile().getName()) &&
                 save.getParentFile().getParentFile().getName().matches("[0-9a-f]{64}");
             boolean directSave=com.mxlfall.forjaemulador.ForjaDiagnostics116.directVn110(save,engine,"Saves");
-            if (!game.isDirectory() || !game.canRead() || !(privateSave||directSave))
+            if (!game.isDirectory() || !game.canRead() || !(directSave||privateSave&&!"shared".equals(getIntent().getStringExtra("forja_storage_mode139"))))
                 throw new java.io.IOException("Invalid Forja VN launch");
             File slots = new File(save.getParentFile(),"Slots").getCanonicalFile();
             File logs = new File(save.getParentFile(),"logs").getCanonicalFile();

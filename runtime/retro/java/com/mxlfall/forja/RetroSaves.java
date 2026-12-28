@@ -11,11 +11,16 @@ import java.util.UUID;
 /** Worker-only. An immutable state/image pair becomes visible with a single pointer swap. */
 final class RetroSaves {
     final File root;
+    private final File recovery;
     final String rom,format;
     private final byte[][] last=new byte[2][];
     RetroSaves(File root,String rom,String version)throws IOException{
-        this.root=root;this.rom=rom;format="state-v1/"+version;
+        this(root,root,rom,version);
+    }
+    RetroSaves(File root,File recovery,String rom,String version)throws IOException{
+        this.root=root;this.recovery=recovery;this.rom=rom;format="state-v1/"+version;
         if(!root.isDirectory()&&!root.mkdirs())throw new IOException("Sem acesso aos saves");
+        if(!recovery.isDirectory()&&!recovery.mkdirs())throw new IOException("Sem acesso à continuidade");
     }
     interface Writer {void write(DataOutputStream out)throws Exception;}
     static void atomic(File dest,Writer writer)throws Exception{
@@ -171,16 +176,20 @@ final class RetroSaves {
     }
     private File resumeFile(){
         int tag=format.indexOf("/bios-");
-        return new File(root,tag<0?"continue.state":"continue-"+format.substring(tag+6)+".state");
+        return new File(recovery,tag<0?"continue.state":"continue-"+format.substring(tag+6)+".state");
     }
     void checkpoint()throws Exception{writeState(resumeFile());}
     void abandon()throws IOException{
         File f=resumeFile();
-        if(f.exists())Files.move(f.toPath(),new File(root,"previous.state").toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+        if(f.exists())Files.move(f.toPath(),new File(recovery,"previous.state").toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+        if(!root.equals(recovery))try{atomic(new File(recovery,f.getName()+".retired"),out->out.writeByte(1));}
+        catch(Exception e){if(e instanceof IOException)throw (IOException)e;throw new IOException(e);}
     }
     boolean resume()throws Exception{
-        if(!resumeFile().isFile())return false;
-        restoreState(resumeFile());
+        File f=resumeFile();
+        if(!f.isFile()&&!root.equals(recovery)&&!new File(recovery,f.getName()+".retired").isFile())f=new File(root,f.getName());
+        if(!f.isFile())return false;
+        restoreState(f);
         return true;
     }
     void delete(int slot)throws IOException{

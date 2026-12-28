@@ -186,12 +186,30 @@ def stage_java(java):
     diagnostics.parent.mkdir(parents=True,exist_ok=True)
     if diagnostics.exists(): raise RuntimeError("Duplicate shared diagnostics")
     shutil.copy2(HERE/"shared-java/com/mxlfall/forjaemulador/ForjaDiagnostics116.java",diagnostics)
+    shutil.copy2(HERE/"shared-java/com/mxlfall/forjaemulador/ExternalControlPrefs147.java",diagnostics.with_name("ExternalControlPrefs147.java"))
     shutil.copy2(HERE/"ForjaPanels.java",target/"ForjaPanels.java")
     shutil.copy2(HERE/"ForjaAdvance129.java",target/"ForjaAdvance129.java")
     for name in SHARED:
         dest=target/(name+".java")
         if dest.exists(): raise RuntimeError("Duplicate control class "+name)
         src=toggle109(name+".java",(legacy/(name+".java")).read_text(encoding="utf-8"))
+        if name=="ForjaEngineOverlay":
+            src=replace(src,'activity.getSharedPreferences("forja-touch-v1-"+id,Context.MODE_PRIVATE)','com.mxlfall.forjaemulador.ExternalControlPrefs147.open(activity,"forja-touch-v1-"+id)')
+        if name=="ForjaGamepad":
+            src=replace(src,'context.getSharedPreferences("forja-pad-v1-"+gameId,Context.MODE_PRIVATE)','com.mxlfall.forjaemulador.ExternalControlPrefs147.open(context,"forja-pad-v1-"+gameId)')
+        if name=="ForjaProfileStore":
+            src=replace(src,'''        directory=new File(context.getFilesDir(),"control-profiles");''','''        String path=context instanceof android.app.Activity?((android.app.Activity)context).getIntent().getStringExtra("forja_profiles_dir"):null;
+        directory=path==null||path.isEmpty()?null:new File(path);''')
+            src=replace(src,'''            if(!directory.isDirectory()&&!directory.mkdirs()&&!directory.isDirectory())
+                throw new IOException("Não foi possível criar a biblioteca de perfis.");''','''            if(directory==null||!directory.isDirectory()||!directory.getAbsoluteFile().equals(directory.getCanonicalFile())||
+                !"Controles".equals(directory.getName())||!"- Dados".equals(directory.getParentFile().getName())||
+                !new File(directory,".forja-profiles-147").isFile())
+                throw new IOException("Biblioteca externa de perfis indisponível.");''')
+            src=replace(src,'''            add(s,p);return p;
+        });''','''            for(ForjaProfileRules.Profile old:s.profiles.values())
+                if(java.util.Objects.equals(old.system,p.system)&&old.settings.equals(p.settings))return old;
+            add(s,p);return p;
+        });''')
         if name=="ForjaButtonArt":
             # Old paths such as 02_funcoes/menu.png already match selectable().
             # Resolve the packaged aliases before validating and caching the real path.

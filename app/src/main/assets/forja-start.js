@@ -1669,7 +1669,6 @@ function coverFolderKey38(g){
 }
 function customCover38(g,shape){
   const key=coverRecordKey38(g,shape)||coverKey38(g.id,shape),record=exactCover38(g,shape),local=coverUrls38[key]||'',external=externalRecord38(g);
-  if(record?.external108===false&&local)return local;
   if(external?.[shape])return external[shape];
   return record?.external108===true&&externalRecord38(g)?'':local;
 }
@@ -1700,7 +1699,7 @@ function updateCoverEditor38(g){let section=document.querySelector('.cover-edit3
 const prevImportForm38=importForm10;importForm10=function(c,editing=false){prevImportForm38(c,editing);if(editing&&selected){let a=document.querySelector('.dialog .dialog-actions');a?.insertAdjacentHTML('beforebegin',coverRows38(selected));ensureFocus15()}};
 async function storeCovers38(next){await coverDB38('covers38',true,next);coverRecords38=next;refreshCoverUrls38()}
 async function writeCoverFolder38(g,shape,record){if(window.writeExternal106)return window.writeExternal106(g,shape,record);let h=coverFolderHandles38[coverFolderKey38(g)];if(!h)return false;try{if(h.queryPermission&&await h.queryPermission({mode:'readwrite'})!=='granted')return false;let f=await h.getFileHandle(coverName38(shape,record.ext),{create:true}),w=await f.createWritable();try{await w.write(record.blob);await w.close()}catch(e){await w.abort().catch(()=>{});throw e}return true}catch(e){console.warn('Pasta Capas:',e);return false}}
-function chooseCover38(shape){let g=games.find(x=>x.id===editGame10);if(!g||!coverSlots38.some(x=>x[0]===shape))return;let inp=document.createElement('input');inp.type='file';inp.accept='.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';inp.hidden=true;document.body.append(inp);inp.addEventListener('change',async()=>{let f=inp.files?.[0];inp.remove();if(!f)return;try{let r=await validateCover38(f);r.external108=false;let key=coverKey38(g.id,shape);await storeCovers38({...coverRecords38,[key]:r});updateCoverEditor38(g);let written=await writeCoverFolder38(g,shape,r);if(written){await storeCovers38({...coverRecords38,[key]:{...r,external108:true}});if(window.refreshExternal108){external106.delete(g.id);window.refreshExternal108(g);}}updateCoverEditor38(g);toast(written?'Capa salva na pasta Capas':'Capa apenas local. A gravação na .Forja não foi confirmada.')}catch(e){toast(e.message||'Falha ao salvar capa')}});inp.addEventListener('cancel',()=>inp.remove());inp.click()}
+function chooseCover38(shape){let g=games.find(x=>x.id===editGame10);if(!g||!coverSlots38.some(x=>x[0]===shape))return;let inp=document.createElement('input');inp.type='file';inp.accept='.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';inp.hidden=true;document.body.append(inp);inp.addEventListener('change',async()=>{let f=inp.files?.[0];inp.remove();if(!f)return;try{let r=await validateCover38(f);if(!await writeCoverFolder38(g,shape,r)){toast('Não foi possível gravar na .Forja; a capa anterior foi mantida.');return;}let next={...coverRecords38};for(const id of coverIdentities38(g))delete next[coverKey38(id,shape)];await storeCovers38(next);if(window.refreshExternal108)window.refreshExternal108(g);updateCoverEditor38(g);toast('Capa salva na pasta Capas')}catch(e){toast(e.message||'Falha ao salvar capa')}});inp.addEventListener('cancel',()=>inp.remove());inp.click()}
 async function removeCover38(shape){let g=games.find(x=>x.id===editGame10);if(!g||!coverSlots38.some(x=>x[0]===shape))return;try{if(g.sha106&&window.archiveExternal108){
   const ok=await window.archiveExternal108(g,shape);
   if(!ok){toast('Não foi possível arquivar a capa na pasta. Nenhuma remoção local aplicada.');return;}
@@ -1710,7 +1709,7 @@ for(const id of coverIdentities38(g)){const external={...external106.get(id)};de
 if(g.sha106&&window.refreshExternal108)window.refreshExternal108(g);
 updateCoverEditor38(g);toast('Capa personalizada removida; imagens arquivadas preservadas')}catch(e){toast(e.message||'Não foi possível remover')}}
 function coverFileShape38(name){if(/^capa\.(png|jpe?g|webp)$/i.test(name))return "capa";let m=/^(?:capa_)?(1x1|3x4|4x3)\.(png|jpe?g|webp)$/i.exec(name);return m?m[1].toLowerCase():''}
-async function importCoverFiles38(g,files){let by={},count=0,duplicates=0,next={...coverRecords38};for(let f of files){let sh=coverFileShape38(f.name);if(!sh)continue;let old=by[sh];if(old){duplicates++;if(f.lastModified<=old.lastModified)continue}by[sh]=f}for(let [sh,f] of Object.entries(by)){next[coverKey38(g.id,sh)]=await validateCover38(f);count++}if(count)await storeCovers38(next);updateCoverEditor38(g);toast(count?count+' capa(s) sincronizada(s)'+(duplicates?' · duplicadas: usada a mais recente':''):'Nenhum arquivo com nome de capa reconhecido')}
+async function importCoverFiles38(g,files){let by={},count=0,duplicates=0,next={...coverRecords38};for(let f of files){let sh=coverFileShape38(f.name);if(!sh)continue;let old=by[sh];if(old){duplicates++;if(f.lastModified<=old.lastModified)continue}by[sh]=f}let failed=0;for(let [sh,f] of Object.entries(by)){let r=await validateCover38(f);if(!await writeCoverFolder38(g,sh,r)){failed++;continue;}for(const id of coverIdentities38(g))delete next[coverKey38(id,sh)];count++}if(count){await storeCovers38(next);if(window.refreshExternal108)window.refreshExternal108(g)}updateCoverEditor38(g);toast(count+' capa(s) salvas na .Forja'+(failed?' · '+failed+' não gravadas':'')+(duplicates?' · duplicadas: usada a mais recente':''))}
 async function chooseCoverFolder38(){let g=games.find(x=>x.id===editGame10);if(!g)return;if(window.showDirectoryPicker){try{let root=await window.showDirectoryPicker({mode:'readwrite'}),h=root.name.toLowerCase()==='capas'?root:await root.getDirectoryHandle('Capas',{create:true});coverFolderHandles38={...coverFolderHandles38,[g.id]:h};try{await coverDB38('coverFolders38',true,coverFolderHandles38)}catch{}let fs=[];for await(let e of h.values())if(e.kind==='file'&&coverFileShape38(e.name))fs.push(await e.getFile());await importCoverFiles38(g,fs);return}catch(e){if(e.name==='AbortError')return;toast(e.message||'Não foi possível acessar a pasta');return}}let inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.jpg,.jpeg,.png,.webp';inp.hidden=true;document.body.append(inp);inp.addEventListener('change',async()=>{let fs=[...inp.files];inp.remove();try{await importCoverFiles38(g,fs)}catch(e){toast(e.message)}});inp.addEventListener('cancel',()=>inp.remove());inp.click()}
 const oldGameData38=gameData21;gameData21=function(g){let nodes=oldGameData38(g),children=()=>coverSlots38.flatMap(([sh])=>{let r=exactCover38(g,sh),u=customCover38(g,sh);return u?[{kind:'file',name:coverName38(sh,r?.ext||'jpg'),data:r||null,sub:'Capa '+sh,image38:u,game38:g.id,shape38:sh}]:[]});nodes.splice(3,0,dir21('Capas','covers',children,'Imagens do jogo por proporção'));return nodes};
 const prevSlotList38=slotList;slotList=function(){if(gameSession24())return prevSlotList38();let ss=slots[slotKey11()]||{},names=slotMeta11(),n=slotCount4();return '<main><div class="slotinfo">'+esc(selected?.name||'Jogo')+'<small>Carregar estado · demonstração</small></div><div class="slotgrid4 load-only38">'+Array.from({length:n+1},(_,i)=>'<button class="slot4" '+(ss[i]?'data-act="loadFromLibrary38:'+i+'"':'disabled')+'><span class="slotpic">'+I('screen')+'</span><strong>'+esc(names[i]||(i===0?'Slot rápido':'Slot '+i))+'</strong><small>'+esc(ss[i]?new Date(ss[i]).toLocaleString('pt-BR'):'Vazio')+'</small></button>').join('')+'</div></main>'};
@@ -3109,14 +3108,15 @@ if(typeof window.ForjaFolders!=='undefined'){
           const rec=await validateCover38(new File([bytes],'capa.webp',{type:'image/webp'}));
           rec.onlyMissing116=batch;
           const written=await writeCoverFolder38(g,'capa',rec);
-          if(batch&&g.sha106&&!written)throw Error();
-          rec.external108=written;
-          await storeCovers38({...coverRecords38,[coverKey38(g.id,'capa')]:rec});
-          if(written)external106.set(g.id,{...external106.get(g.id),capa:url});else local++;
+          if(!written)throw Error();
+          const next={...coverRecords38};
+          for(const id of coverIdentities38(g))delete next[coverKey38(id,'capa')];
+          await storeCovers38(next);
+          external106.set(g.id,{...external106.get(g.id),capa:url});
           r.checked=false;saved++;dirty=true;
         }catch(e){skip++}
       }
-      busy=false;notice=saved+' salvas ('+local+' só no aplicativo) · '+skip+' protegidas ou com falha'+(stop?' · Interrompido':'');
+      busy=false;notice=saved+' salvas na .Forja · '+skip+' protegidas ou com falha'+(stop?' · Interrompido':'');
       options=[];mode='list';pageNo=listPage;paint();
     }
     function adjust(shape){
@@ -3298,7 +3298,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       reader.onload=()=>{
         const timer=setTimeout(()=>{writes106.delete(id);resolve(false)},45000);
         writes106.set(id,ok=>{clearTimeout(timer);resolve(ok)});
-        try{window.ForjaFolders.writeCover106(JSON.stringify({...payload106(g),onlyMissing116:record.onlyMissing116===true}),shape,String(reader.result).split(',')[1],id)}
+        try{window.ForjaFolders.writeCover106(JSON.stringify({...payload106(g),onlyMissing116:record.onlyMissing116===true,onlyMissingShape147:record.onlyMissingShape147===true}),shape,String(reader.result).split(',')[1],id)}
         catch(e){writes106.delete(id);resolve(false)}
       };
       reader.readAsDataURL(record.blob);
@@ -3385,6 +3385,29 @@ if(typeof window.ForjaFolders!=='undefined'){
     coverDB38('coverFolders38',true,folders).catch(()=>{});
     return true;
   }
+  const migratingCovers147=new Set();
+  async function migrateCovers147(g,covers){
+    if(migratingCovers147.has(g.id)||!g.sha106)return;
+    migratingCovers147.add(g.id);
+    try{
+      const remove=new Map();
+      for(const [sh] of coverSlots38){
+        const k=coverRecordKey38(g,sh),r=k&&coverRecords38[k];
+        if(!r||!(r.blob instanceof Blob))continue;
+        if(covers[sh]){
+          if(r.external108===true)remove.set(k,r);
+        }else if(r.external108!==true&&await window.writeExternal106(g,sh,{...r,onlyMissingShape147:true})){
+          remove.set(k,r);
+        }
+      }
+      if(remove.size){
+        const latest={...coverRecords38};
+        for(const [k,r] of remove)if(latest[k]===r)delete latest[k];
+        await storeCovers38(latest);sync106(g,true);
+      }
+    }catch(e){console.warn('Migração de capas preservada:',e)}
+    finally{migratingCovers147.delete(g.id)}
+  }
   window.ForjaSync106=(id,sha,covers,saved,refresh)=>{
     finishSync108(id,sha);
     const g=games.find(x=>x.id===id&&x.sha106===sha);
@@ -3392,6 +3415,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     const dirty=libraryDirtyCovers109.delete(id);
     const changed=dirty||JSON.stringify(covers)!==JSON.stringify(external106.get(id)||{});
     external106.set(id,covers);
+    void migrateCovers147(g,covers);
     if(!refresh&&!ready106.has(id)){
       saved=saved&&typeof saved==='object'?saved:{};
       const c=validateRestore58(saved,{id:saved.gameId,system:g.system});
