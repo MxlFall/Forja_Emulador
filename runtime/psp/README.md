@@ -62,3 +62,24 @@ assets ou binários do APK de referência. Não distribuir publicamente.
   GET_SAVE_DIRECTORY, contexto GL destruído antes de retro_unload_game,
   tamanho e retomada da serialização, segurança de estados e carga de
   dados. Não usar o caminho PS1 para PBP PSP nem importar estados arbitrários.
+
+## Ensaio 141 — execução nativa
+- `tests/fixture141.py` gera um EBOOT.PBP original de 4068 bytes, ELF MIPS
+  escrito especificamente para o ensaio. Sem jogo comercial. A tela começa
+  vermelha e, ao pressionar Cross, torna-se verde e escreve um marcador
+  via sceIo no Memory Stick. O marcador deve sobreviver a fechar/reabrir
+  sem alteração da imagem original.
+- `core141.h` é um protótipo de frontend exclusivo do ensaio, dono de um
+  contexto EGL/GLES3, sessão de uso único e buffers limitados a 480x272 e
+  4096 frames de áudio estéreo por chamada. Destrói o contexto do core
+  antes de descarregar a sessão, com EGL ainda ativo.
+- `tests/mock_core141.cpp` exercita o contrato de callbacks com EGL
+  verdadeiro no host (não executa o programa PSP). Passou em Mesa software
+  com compilação C++17 `-Wall -Wextra -Werror`. A validação Java e o
+  teste com o núcleo oficial x86_64 são etapas separadas da CI, ainda
+  não demonstradas por esse ensaio local.
+- A CI dedicada compila e ensaia o núcleo real em Android 10 descartável,
+  sem uso de segredos, geração de APK ou envio de binários. O teste mede
+  recebimento de frames de áudio, não qualidade sonora, nem desempenho.
+  A execução com ROM, arquitetura ARM, interface, slots, continuidade,
+  capturas e integração .Forja ainda dependem de validação posterior.

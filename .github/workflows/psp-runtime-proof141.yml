@@ -1,0 +1,128 @@
+name: Prova de execução PSP (sem APK)
+on:
+  push:
+    branches: ['forja/psp-110-integracao']
+    paths:
+      - 'runtime/psp/**'
+      - '.github/workflows/psp-runtime-proof141.yml'
+permissions:
+  contents: read
+concurrency:
+  group: psp-runtime-proof-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  runtime-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 115
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Validar programa de teste original e reconhecimento PBP
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/psp-fixture/EBOOT.PBP"
+          python3 runtime/psp/tests/fixture141.py "$fixture"
+          mkdir -p "$RUNNER_TEMP/psp-classes"
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/psp-classes" app/src/main/java/com/mxlfall/forjaemulador/PspImage140.java runtime/psp/tests/PspFixture141Test.java
+          java -cp "$RUNNER_TEMP/psp-classes" com.mxlfall.forjaemulador.PspFixture141Test "$fixture"
+      - name: Preparar SDK, NDK e Android virtual descartável
+        timeout-minutes: 24
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$manager" ]]; then manager="$(find "$sdk/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"; fi
+          test -x "$manager"
+          test -e /dev/kvm
+          for package in 'ndk;27.2.12479018' 'cmake;3.22.1' platform-tools emulator 'system-images;android-29;google_apis;x86_64'; do
+            ok=false
+            for attempt in 1 2 3; do
+              if timeout 300 "$manager" --sdk_root="$sdk" "$package"; then ok=true; break; fi
+              sleep "$((attempt*5))"
+            done
+            if [[ "$ok" != true ]]; then echo "::error::SDK indisponível: $package"; exit 1; fi
+          done
+          test -x "$sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android29-clang++"
+          test -x "$sdk/emulator/emulator"
+          test -s "$sdk/system-images/android-29/google_apis/x86_64/system.img"
+          sudo chmod a+rw /dev/kvm
+          export ANDROID_USER_HOME="$RUNNER_TEMP/psp-android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$(dirname "$manager")/avdmanager" create avd --force --name psp141 --package 'system-images;android-29;google_apis;x86_64' --path "$ANDROID_AVD_HOME/psp141.avd"
+          test -s "$ANDROID_AVD_HOME/psp141.avd/config.ini"
+          "$sdk/emulator/emulator" -list-avds | grep -Fx psp141
+          printf '%s\n' "$sdk/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+          printf 'FORJA_NDK=%s\n' "$sdk/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Construir núcleo oficial fixado e adaptador Android
+        timeout-minutes: 80
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/psp-core"
+          python3 runtime/psp/build-proof140.py --abi x86_64 --ndk "$FORJA_NDK" --work "$work" --jobs 2
+          tools="$FORJA_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          headers="$work/upstream/libretro/libretro-common/include"
+          test -s "$headers/libretro.h"
+          "$tools/x86_64-linux-android29-clang++" -std=c++17 -Wall -Wextra -Werror -O2 -static-libstdc++ -Wl,-z,max-page-size=16384 -I"$headers" runtime/psp/tests/smoke141.cpp -o "$RUNNER_TEMP/psp-smoke" -lEGL -lGLESv3 -ldl
+          "$tools/llvm-readelf" -h -d "$RUNNER_TEMP/psp-smoke"
+      - name: Testar boot, vídeo, input, áudio, saída e persistência reais
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}"
+          adb="$sdk/platform-tools/adb"
+          emulator="$sdk/emulator/emulator"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/psp-android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          unset ANDROID_SDK_HOME
+          export ANDROID_SERIAL=emulator-5554
+          "$adb" start-server
+          "$emulator" -avd psp141 -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 2 > "$RUNNER_TEMP/psp-emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true; tail -n 80 "$RUNNER_TEMP/psp-emulator.log"' EXIT
+          deadline=$((SECONDS+360))
+          while true; do
+            kill -0 "$emulator_pid" || { echo "::error::Android virtual encerrou antes do boot"; exit 1; }
+            (( SECONDS < deadline )) || { echo "::error::Android virtual não terminou o boot"; exit 1; }
+            if [[ "$(timeout 8 "$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then break; fi
+            sleep 3
+          done
+          root=/data/local/tmp/forja-psp141
+          work="$RUNNER_TEMP/psp-core"
+          core="$(find "$work/core-build" -type f -name ppsspp_libretro_android.so)"
+          test -f "$core"
+          fixture="$RUNNER_TEMP/psp-fixture/EBOOT.PBP"
+          "$adb" shell mkdir -p "$root/system/PPSSPP" "$root/MemoryStick/PSP/SAVEDATA/FORJA0141" "$root/content"
+          "$adb" push "$RUNNER_TEMP/psp-smoke" "$root/psp-smoke"
+          "$adb" push "$core" "$root/libforja_psp.so"
+          "$adb" push "$fixture" "$root/content/EBOOT.PBP"
+          # This original program uses no fonts, copyrighted games, music or firmware.
+          # Only core configuration files from the pinned upstream checkout.
+          test -s "$work/upstream/assets/compat.ini"
+          for asset in compat.ini compatvr.ini knownfuncs.ini; do
+            if [[ -f "$work/upstream/assets/$asset" ]]; then "$adb" push "$work/upstream/assets/$asset" "$root/system/PPSSPP/$asset"; fi
+          done
+          "$adb" shell chmod 700 "$root/psp-smoke"
+          "$adb" shell chmod 444 "$root/content/EBOOT.PBP"
+          "$adb" logcat -c
+          if ! timeout 240 "$adb" shell "cd '$root' && ./psp-smoke '$root/libforja_psp.so' '$root/content/EBOOT.PBP' '$root/system' '$root/MemoryStick'" 2>&1 | tee "$RUNNER_TEMP/psp-runtime.log"; then
+            "$adb" logcat -d -s AndroidRuntime:E libc:E linker:E | tail -n 100 || true
+            echo "::error::Falha na prova de execução PSP; verificar a etapa e o log acima"
+            exit 1
+          fi
+          tr -d '\r' < "$RUNNER_TEMP/psp-runtime.log" > "$RUNNER_TEMP/psp-runtime-normalized.log"
+          grep -Fx 'PASS PSP boot red framebuffer' "$RUNNER_TEMP/psp-runtime-normalized.log"
+          grep -Fx 'PASS cross button green frame and Memory Stick write' "$RUNNER_TEMP/psp-runtime-normalized.log"
+          grep -E '^PASS audio callback frames=[1-9][0-9]* and save after close$' "$RUNNER_TEMP/psp-runtime-normalized.log"
+          grep -Fx 'PASS PSP close/reopen and preserved save' "$RUNNER_TEMP/psp-runtime-normalized.log"
+          "$adb" pull "$root/MemoryStick/PSP/SAVEDATA/FORJA0141/probe.bin" "$RUNNER_TEMP/probe.bin"
+          printf 'FORJA-PSP-141\n' | cmp - "$RUNNER_TEMP/probe.bin"
+          "$adb" pull "$root/content/EBOOT.PBP" "$RUNNER_TEMP/checked.pbp"
+          cmp "$fixture" "$RUNNER_TEMP/checked.pbp"
+      # No APK, signing, binary upload, release or public distribution.
