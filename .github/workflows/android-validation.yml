@@ -2,7 +2,7 @@ name: Validar base Android
 
 on:
   push:
-    branches: [main, 'forja/capas-116', 'forja/estabilizacao-116', 'forja/consolidacao-118', 'consolidacao/etapa-3', 'forja/openbios-115', 'forja/ps1-115', 'forja/ajustes-114', 'codex/forja-106', 'forja/hotfix-107', 'forja/update-108', 'forja/update-109', 'vibe/gb-gba-engines', 'vibe/storage-restructure', 'forja/storage-recovery-110', 'forja/psp-110-integracao']
+    branches: [main, 'forja/capas-116', 'forja/estabilizacao-116', 'forja/consolidacao-118', 'consolidacao/etapa-3', 'forja/openbios-115', 'forja/ps1-115', 'forja/ajustes-114', 'codex/forja-106', 'forja/hotfix-107', 'forja/update-108', 'forja/update-109', 'vibe/gb-gba-engines', 'vibe/storage-restructure', 'forja/storage-recovery-110', 'forja/psp-110-integracao', 'forja/psp-110-app']
     paths:
       - 'app/**'
       - '*.gradle'
@@ -13,6 +13,7 @@ on:
       - 'runtime/rar5/**'
       - 'runtime/rpgm/**'
       - 'runtime/retro/**'
+      - 'runtime/psp/**'
       - 'runtime/vn/shared-java/**'
       - 'runtime/vn/legacy-source/runtime/**'
       - 'runtime/vn/legacy-source/app/src/main/java/**'
@@ -324,6 +325,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Preparar núcleo PSP oficial e ponte para validação privada
+        if: github.ref == 'refs/heads/forja/psp-110-app'
+        timeout-minutes: 100
+        run: |
+          set -euo pipefail
+          python3 runtime/psp/stage-app146.py --ndk "$ANDROID_HOME/ndk/27.2.12479018" --work "$RUNNER_TEMP/forja-psp-build" --output "$RUNNER_TEMP/forja-psp-generated" --vn "$FORJA_VN_GENERATED" --jobs 4
+          echo "FORJA_PSP_GENERATED=$RUNNER_TEMP/forja-psp-generated" >> "$GITHUB_ENV"
+          python3 runtime/psp/tests/fixture141.py app/src/androidTest/assets/psp146/EBOOT.PBP
       - name: Identificar APKs de validação
         id: build-info
         shell: bash

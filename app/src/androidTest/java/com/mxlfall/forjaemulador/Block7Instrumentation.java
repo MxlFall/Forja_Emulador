@@ -936,6 +936,50 @@ public final class Block7Instrumentation extends Instrumentation {
         storageOnly=arguments!=null&&"true".equals(arguments.getString("storageOnly"));
         start();
     }
+    private void pspApp146(Context context)throws Exception{
+        // Only the PSP validation branch stages this original guest.
+        if(!Arrays.asList(getContext().getAssets().list("psp146")).contains("EBOOT.PBP"))return;
+        File root=Files.createTempDirectory(context.getCacheDir().toPath(),"psp-app-proof").toFile().getCanonicalFile();
+        Activity launched=null;PspTicket146 ticket=null;PspLaunch140 lease=null;
+        try{
+            File fixture=new File(root,"EBOOT.PBP");
+            try(InputStream in=getContext().getAssets().open("psp146/EBOOT.PBP");FileOutputStream out=new FileOutputStream(fixture)){
+                byte[] bytes=new byte[4096];int n;while((n=in.read(bytes))!=-1)out.write(bytes,0,n);
+            }
+            lease=PspLaunch140.prepare(context.getCacheDir().getCanonicalFile(),fixture,()->false);
+            File psp=new File(root,"PSP");check(psp.mkdir(),"PSP storage fixture");
+            PspStorage140 storage=PspStorage140.prepare(psp);
+            File save=new File(storage.savedata,"FORJA0141");check(save.mkdir(),"PSP guest directory");
+            ticket=PspTicket146.issue(lease,storage,root);
+            android.content.Intent intent=new android.content.Intent().setClassName(context,"com.mxlfall.forjaemulador.PspActivity146")
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("id","saf53:psp:content://fixture/psp").putExtra("pspTicket146",ticket.token);
+            java.util.concurrent.CountDownLatch ready=new java.util.concurrent.CountDownLatch(1);java.util.concurrent.atomic.AtomicInteger status=new java.util.concurrent.atomic.AtomicInteger();
+            intent.putExtra("ready",new android.os.ResultReceiver(new android.os.Handler(android.os.Looper.getMainLooper())){
+                @Override protected void onReceiveResult(int code,Bundle b){status.set(code);ready.countDown();}
+            });
+            launched=startActivitySync(intent);Activity active=launched;
+            check(ready.await(45,java.util.concurrent.TimeUnit.SECONDS)&&status.get()==1,"Real PSP Activity boot");
+            File marker=new File(save,"probe.bin");long end=android.os.SystemClock.elapsedRealtime()+25000;
+            while(!marker.isFile()&&android.os.SystemClock.elapsedRealtime()<end){
+                runOnMainSync(()->{
+                    long t=android.os.SystemClock.uptimeMillis();
+                    active.dispatchKeyEvent(new android.view.KeyEvent(t,t,android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_BUTTON_A,0,0,0,0,0,android.view.InputDevice.SOURCE_GAMEPAD));
+                });android.os.SystemClock.sleep(100);
+                runOnMainSync(()->{
+                    long t=android.os.SystemClock.uptimeMillis();
+                    active.dispatchKeyEvent(new android.view.KeyEvent(t,t,android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_BUTTON_A,0,0,0,0,0,android.view.InputDevice.SOURCE_GAMEPAD));
+                });android.os.SystemClock.sleep(100);
+            }
+            check(marker.isFile()&&Arrays.equals(Files.readAllBytes(marker.toPath()),"FORJA-PSP-141\n".getBytes(StandardCharsets.UTF_8)),"PSP Activity Cross input and real Memory Stick save");
+            runOnMainSync(active::finish);long until=android.os.SystemClock.elapsedRealtime()+30000;
+            while(PspTicket146.active()&&android.os.SystemClock.elapsedRealtime()<until)android.os.SystemClock.sleep(100);
+            check(!PspTicket146.active()&&marker.isFile(),"PSP Activity close with save preserved");
+            System.out.println("PASS PSP Activity launch, gamepad, memory stick and close");
+        }finally{
+            if(launched!=null){Activity active=launched;runOnMainSync(active::finish);}
+            if(!PspTicket146.active()){if(lease!=null)lease.close();remove(root);}
+        }
+    }
     @Override public void onStart(){
         Bundle result=new Bundle();
         try{
@@ -1035,6 +1079,7 @@ public final class Block7Instrumentation extends Instrumentation {
             cachedBinding125(context);
             looseTranslation126(context);
             new com.mxlfall.forja.RetroAndroid(this).run();
+            pspApp146(context);
             result.putString("forja_block7","PASS");
             result.putString("coverage","Launch cancellation, orientation, presplash, runtime isolation, button bitmaps, RPG metadata, local cover preview, library inventory in five platforms; VN and RPGM ZIP import/export, tokens, draft pause/resume, manual editing, activation, history, diagnostics");
             finish(Activity.RESULT_OK,result);

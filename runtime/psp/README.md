@@ -96,3 +96,20 @@ assets ou binários do APK de referência. Não distribuir publicamente.
   os renderizadores. O teste ainda precisa passar com o core real.
 - A prova ocorre na branch temporária de integração JNI, para não cancelar
   a CI de armazenamento já em andamento. Não é o APK pessoal.
+
+## Candidato de integração ao aplicativo — lote 146
+- PspTicket146 transfere uma sessão autorizada e exclusiva à Activity
+  não exportada. ForjaFolders usa o vault PSP, sem misturar SRAM/BIOS.
+- PspActivity146 reutiliza o editor de controles existente; renderiza
+  e entrega áudio na thread do motor, pausa em menu/background,
+  usa pasta de capturas autorizada e PspStates146 para slots.
+- Continuidade automática só para estado criado pela instalação atual;
+  estado externo é preservado, não carregado ou substituído sozinho.
+  Estados manuais exigem confirmação. A prova de JNI mede o estado real.
+- stage-app146.py empacota as três arquiteturas da fonte fixada,
+  apenas a configuração mínima já provada e avisos upstream na validação.
+  É um candidato privado: a auditoria completa de ativos/avisos,
+  desempenho em ARM físico e testes de compatibilidade continuam gates.
+- CI da branch forja/psp-110-app executa compilação, verificação APK,
+  regressões gerais e teste de Activity com programa original, controle
+  físico emulado, save e saída. Sem alterar main ou chave de assinatura.

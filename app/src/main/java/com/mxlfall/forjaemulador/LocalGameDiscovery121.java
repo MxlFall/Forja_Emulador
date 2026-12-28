@@ -266,6 +266,9 @@ final class LocalGameDiscovery121 {
         ArrayList<String> candidates=new ArrayList<>();
         for(Map.Entry<String,Set<String>> row:extensions.entrySet())
             if(!Arrays.asList("vn","rpgm","construct","tyrano","twine","html5","electron").contains(row.getKey())&&row.getValue().contains(ext))candidates.add(row.getKey());
+        if(preferred.isEmpty()&&candidates.contains("psp")&&Arrays.asList("iso","cso","pbp").contains(ext)){
+            try{PspImage140.inspect(file);return "psp";}catch(IOException invalid){candidates.remove("psp");}
+        }
         if(preferred.isEmpty()&&candidates.contains("ps1")&&Arrays.asList("bin","iso","img").contains(ext)){
             try(java.io.RandomAccessFile in=new java.io.RandomAccessFile(file,"r")){
                 for(int offset:new int[]{32768,37648,37656}){

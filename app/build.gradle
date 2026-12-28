@@ -5,6 +5,8 @@ def armOnly = providers.gradleProperty('forjaArmOnly').orElse('false').get().toB
 def abiLabel = armOnly ? 'ARM64' : 'UNIVERSAL'
 def vnGenerated = env.FORJA_VN_GENERATED ? file(env.FORJA_VN_GENERATED) : null
 if (vnGenerated != null && !new File(vnGenerated,'renpyandroid.aar').isFile()) throw new GradleException('Payload VN de validação ausente')
+def pspGenerated = env.FORJA_PSP_GENERATED ? file(env.FORJA_PSP_GENERATED) : null
+if (pspGenerated != null && (vnGenerated == null || !new File(pspGenerated,'jni').isDirectory() || !new File(pspGenerated,'assets/psp/system/PPSSPP/compat.ini').isFile())) throw new GradleException('Payload PSP ou editor compartilhado indisponível')
 def signingFields = ['KEYSTORE_PATH','KEYSTORE_PASSWORD','KEY_ALIAS','KEY_PASSWORD']
 def hasReleaseSigning = signingFields.every { env[it] }
 
@@ -55,6 +57,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     packaging {
+        if (pspGenerated != null) { jniLibs.useLegacyPackaging = true }
         resources {
             merges += ['META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/COPYING*', 'META-INF/COPYRIGHT*', 'META-INF/DEPENDENCIES']
         }
@@ -79,6 +82,11 @@ android {
                 variant.java.srcDir(rootProject.file('runtime/retro/java'))
                 variant.assets.srcDir(new File(vnGenerated,'assets'))
                 variant.jniLibs.srcDir(new File(vnGenerated,'jni'))
+                if (pspGenerated != null) {
+                    variant.java.srcDir(rootProject.file('runtime/psp/java'))
+                    variant.assets.srcDir(new File(pspGenerated,'assets'))
+                    variant.jniLibs.srcDir(new File(pspGenerated,'jni'))
+                }
             }
         }
     }

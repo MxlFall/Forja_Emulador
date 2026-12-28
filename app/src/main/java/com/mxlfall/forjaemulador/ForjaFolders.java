@@ -268,7 +268,7 @@ public final class ForjaFolders {
         DataFailure113(String reason,Throwable cause){super(reason,cause);}
     }
     private void trace113(String system,String stage,Throwable failure){
-        if(!ScanRules.isPcSystem(system)&&!ScanRules.isCartridgeSystem(system))return;
+        if(!ScanRules.isPcSystem(system)&&!ScanRules.isCartridgeSystem(system)&&!"psp".equals(system))return;
         StringBuilder line=new StringBuilder(stage);
         for(int i=0;i<6&&failure!=null;i++,failure=failure.getCause()){
             line.append(" / ").append(failure.getClass().getSimpleName());
@@ -1791,6 +1791,10 @@ public final class ForjaFolders {
         if(!info.has("inside106"))info.put("inside106",false);
         try{
             phase107("Identificando "+game.root.getName());
+            if("psp".equals(game.system)){
+                try{PspImage140.Info psp=PspImage140.inspect(game.root);title=psp.title;version=psp.version;info.put("headerVerified113",true);}
+                catch(IOException invalid){throw new Cartridge105.Invalid("Imagem PSP inválida.");}
+            }
             if("ps1".equals(game.system)&&!Cartridge105.accepts("ps1",game.root.getName()))throw new Cartridge105.Invalid("Disco incompatível.");
             if("n64".equals(game.system)){
                 String[] h=Cartridge105.header64(game.root);title=h[0];
@@ -2333,11 +2337,11 @@ public final class ForjaFolders {
         for(int i=0;i<config.length()&&!closed;i++){
             JSONObject row=config.getJSONObject(i);
             String system=row.getString("id");
-            if(ScanRules.isCartridgeSystem(system)&&row.optBoolean("automatic")){
+            if((ScanRules.isCartridgeSystem(system)||"psp".equals(system))&&row.optBoolean("automatic")){
                 LocalScan121 carts=new LocalScan121(new JSONArray().put(row),groups,roots);
                 carts.budget=4096;carts.gameLimit=128;
                 for(File library:libraries){
-                    File brand=PcGameValidator.directory(library,"ps1".equals(system)?"Sony":"Nintendo");
+                    File brand=PcGameValidator.directory(library,Arrays.asList("ps1","psp").contains(system)?"Sony":"Nintendo");
                     for(File parent:new File[]{brand,library}){
                         File base=PcGameValidator.directory(parent,validName(row.getString("folder")));
                         if(base!=null)try{carts.walk(base,0,false);}
@@ -2834,6 +2838,54 @@ public final class ForjaFolders {
         if(!Cartridge105.accepts(data.getString("system"),local.getName()))throw new SecurityException();
         return new java.io.FileInputStream(local);
     }
+    private static final String PSP146="com.mxlfall.forjaemulador.PspActivity146";
+    @JavascriptInterface public boolean pspAvailable146(){
+        try{
+            android.app.ActivityManager am=(android.app.ActivityManager)activity.getSystemService(Activity.ACTIVITY_SERVICE);
+            if(am==null||am.getDeviceConfigurationInfo().reqGlEsVersion<0x30000)return false;
+            Class.forName(PSP146,false,activity.getClassLoader());
+            File dir=new File(activity.getApplicationInfo().nativeLibraryDir);
+            return new File(dir,"libforja_psp.so").isFile()&&new File(dir,"libforja_psp_bridge.so").isFile();
+        }catch(Exception|LinkageError e){return false;}
+    }
+    private void launchPsp146(JSONObject data,String request)throws Exception{
+        if(!pspAvailable146())throw new Cartridge105.Invalid("Núcleo PSP indisponível nesta compilação ou arquitetura.");
+        String id=data.getString("gameId"),uri=data.getString("uri"),member=data.optString("member",""),token=data.optString("root","");
+        String base="saf53:psp:"+uri;
+        if(id.length()>8192||!(id.equals(base)||!member.isEmpty()&&id.equals(base+"\n"+member)))throw new SecurityException();
+        if(!member.isEmpty()&&token.isEmpty())throw new Cartridge105.Invalid("Extraia o jogo PSP antes de abrir.");
+        File source=token.isEmpty()?resolveLocal121(Uri.parse(uri),roots121()):verifiedEntry115(data,token);
+        PspLaunch140 launch=PspLaunch140.prepare(activity.getCacheDir().getCanonicalFile(),source,()->closed||!request.equals(retroPending.get()));
+        PspTicket146 ticket=null;
+        try{
+            if(!data.optString("sha106").isEmpty()&&!launch.hash.equals(data.optString("sha106")))throw new Cartridge105.Invalid("Jogo PSP alterado. Cadastre outra versão.");
+            bind106(id,launch.hash);data.put("sha106",launch.hash);
+            // PSP writes directly to its isolated authorized Memory Stick.
+            // No private fallback is selected silently.
+            data.put("extractOnly113",true);
+            GameVault106 vault=prepareVault108(data);
+            if(vault==null)throw new IOException("Pasta .Forja indisponível.");
+            PspStorage140 storage=PspStorage140.prepare(vault.roots.get("psp"));
+            String capture=vnCaptureDir104(vault,"psp");
+            ticket=PspTicket146.issue(launch,storage,capture.isEmpty()?null:new File(capture));
+            PspTicket146 issued=ticket;
+            evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(launch.hash)+")");
+            android.content.Intent intent=new android.content.Intent().setClassName(activity,PSP146)
+                .putExtra("pspTicket146",ticket.token).putExtra("id",id).putExtra("system","psp")
+                .putExtra("name",data.optString("name",launch.info.title))
+                .putExtra("forja_control_defaults",data.optString("controls","{}"))
+                .putExtra("forja_universal112",data.optBoolean("universal"))
+                .putExtra("slots",data.optBoolean("slots")).putExtra("restart128",data.optBoolean("restart128"))
+                .putExtra("ready",new android.os.ResultReceiver(new android.os.Handler(android.os.Looper.getMainLooper())){
+                    @Override protected void onReceiveResult(int code,android.os.Bundle extra){retroResult(request,code==1,"Falha ao iniciar PSP.",launch.info.title);}
+                });
+            activity.runOnUiThread(()->{
+                if(!request.equals(retroPending.get())||closed||activity.isFinishing()){try{issued.close();}catch(IOException ignored){}return;}
+                try{activity.startActivity(intent);}
+                catch(RuntimeException e){try{issued.close();}catch(IOException ignored){}retroResult(request,false,"Motor PSP indisponível.","");}
+            });
+        }catch(Exception e){if(ticket!=null)ticket.close();else launch.close();throw e;}
+    }
     @JavascriptInterface public void launchRetro105(String json,String request){if(rootFreeze109)return;
         if(closed||request==null||!request.matches("[0-9]{1,40}")||!retroPending.compareAndSet(null,request))return;
         worker.execute(()->{
@@ -2841,6 +2893,7 @@ public final class ForjaFolders {
                 if(json==null||json.length()>64000||activeExtraction.get()!=null||((MainActivity)activity).vnSessionActive110())throw new SecurityException();
                 JSONObject data=new JSONObject(json);
                 String system=data.getString("system"),id=data.getString("gameId"),uri=data.getString("uri");
+                if("psp".equals(system)){launchPsp146(data,request);return;}
                 String member=data.optString("member","");
                 String base="saf53:"+system+":"+uri;
                 if(!("nes".equals(system)||"snes".equals(system)||"n64".equals(system)||"gb".equals(system)||"gbc".equals(system)||"gba".equals(system)||"ps1".equals(system))||id.length()>8192||

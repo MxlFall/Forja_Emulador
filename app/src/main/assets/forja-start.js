@@ -2571,7 +2571,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   // BEGIN explicit library refresh 109
   let libraryRefresh109=null,externalBackupRequest109="";
   const libraryDirtyCovers109=new Set();
-  const librarySupported109=g=>g&&!g.demo&&g.sourceUri53&&['vn','rpgm','nes','snes','n64','gb','gbc','gba','ps1'].includes(g.system);
+  const librarySupported109=g=>g&&!g.demo&&g.sourceUri53&&['vn','rpgm','nes','snes','n64','gb','gbc','gba','ps1','psp'].includes(g.system);
   // BEGIN external backup visibility
   function normalizeBackup109(data,sha){
     if(!data||!['empty','indexed','verified','unavailable'].includes(data.status))return null;
@@ -2782,7 +2782,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     return null;
   }
   // END global discovery rotation
-  const autoConsoles111=['nes','snes','n64','gb','gbc','gba','ps1'];
+  const autoConsoles111=['nes','snes','n64','gb','gbc','gba','ps1',...(window.ForjaFolders?.pspAvailable146?.()?['psp']:[])];
   function autoPage57(){
     return ['home','library'].includes(page)||page==='category'&&(['vn','rpgm'].includes(category)||autoConsoles111.includes(category));
   }
@@ -4904,7 +4904,7 @@ if(window.ForjaFolders){
 }
 // END RPG Maker Android bridge
 // BEGIN cartridge launch
-function retroCartridge128(g){return !!(g&&!g.demo&&['nes','snes','n64','gb','gbc','gba','ps1'].includes(g.system))}
+function retroCartridge128(g){return !!(g&&!g.demo&&(['nes','snes','n64','gb','gbc','gba','ps1'].includes(g.system)||g.system==='psp'&&window.ForjaFolders?.pspAvailable146?.()))}
 function retroRestartAction128(g){return window.ForjaFolders&&retroCartridge128(g)?'restartRetro128':window.ForjaFolders&&g&&!g.demo&&['vn','rpgm'].includes(g.system)?'restartPc130':'play'}
 function cartridge105(g,prefs,configs,styles,layouts,mappings,combos,universal){
   const system=g.system,base='saf53:'+system+':'+g.sourceUri53;
@@ -4943,7 +4943,7 @@ if(window.ForjaFolders){
     if(data.error){dlg10(g.system.toUpperCase(),note10(data.error),data.extract?'<button data-act="dismiss">Cancelar</button><button data-act="nativeExtract61">Extrair compactado</button>':undefined);return}
     const request=String(Date.now())+String(++serial);
     pending={request,id:g.id};modal={type:'gameLoading',request};render();
-    try{window.ForjaFolders.launchRetro105(JSON.stringify({...data,sha106:g.sha106||undefined,name:g.name,slots,restart128:restart128&&!slots,brand:g.system==='ps1'?'Sony':'Nintendo',console:safeName21(systems.find(s=>s.id===g.system).name)}),request)}
+    try{window.ForjaFolders.launchRetro105(JSON.stringify({...data,sha106:g.sha106||undefined,name:g.name,slots,restart128:restart128&&!slots,brand:['ps1','psp'].includes(g.system)?'Sony':'Nintendo',console:safeName21(systems.find(s=>s.id===g.system).name)}),request)}
     catch(e){window.ForjaRetroResult105(request,false,'Motor indisponível nesta instalação.')}
   }
   startGame=function(){
