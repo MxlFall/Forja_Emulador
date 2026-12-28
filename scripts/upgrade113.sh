@@ -52,8 +52,7 @@ verify_version(){
 verify_data(){
     local log="$RUNNER_TEMP/forja-upgrade-$baseline-$1.txt"
     timeout 90 "$adb" shell am instrument -w -r -e reinstall112 "$1" "$pkg.test/$pkg.Block7Instrumentation" | tr -d '\r' | tee "$log"
-    grep -Fxq 'INSTRUMENTATION_RESULT: forja_reinstall=PASS' "$log"
-    grep -Fxq 'INSTRUMENTATION_CODE: -1' "$log"
+    python3 "$(dirname "$0")/check-instrumentation141.py" "$log" forja_reinstall "$baseline-$1"
 }
 current_apk="${FORJA_DEBUG_APK:-app/build/outputs/apk/debug/app-debug.apk}"
 current=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2}' app/build.gradle)

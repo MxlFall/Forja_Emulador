@@ -8,6 +8,7 @@ import sys
 BASE, OFF = 0x08804000, 0x100
 MOD, STUB, NAMES, NIDS, SYMS, DATA, CTRL, SIZE = 0x800, 0x840, 0x900, 0x980, 0xA00, 0xB00, 0xC00, 0xD00
 marker = b"FORJA-PSP-141\n"
+boot_marker = b"FORJA-BOOT-143\n"
 seg = bytearray(SIZE)
 
 
@@ -42,7 +43,9 @@ for lib, funcs in groups:
 assert name <= NIDS and nid <= SYMS and sym <= DATA
 put(MOD, struct.pack("<HH28sIIIII", 0, 0x0100, b"ForjaProbe141", 0, BASE+STUB, BASE+STUB, BASE+STUB, BASE+desc))
 put(DATA, b"ms0:/PSP/SAVEDATA/FORJA0141/probe.bin\0")
+put(DATA+0x40, b"ms0:/PSP/SAVEDATA/FORJA0141/boot.bin\0")
 put(DATA+0x80, marker)
+put(DATA+0xA0, boot_marker)
 words, labels, branches = [], {}, []
 
 
@@ -78,8 +81,8 @@ def call(func):
     emit(0x0c000000 | ((stubs[func] >> 2) & 0x03ffffff), 0)
 
 
-def fill(color, name):
-    li(8, 0x04000000)
+def fill(color, name, address):
+    li(8, address | 0x40000000)
     li(9, 512*272)
     li(10, color)
     label(name)
@@ -89,20 +92,34 @@ def fill(color, name):
     branch(5, 9, 0, name)
 
 
-def display():
-    li(4, 0x04000000)
+def display(address):
+    li(4, address)
     li(5, 512)
     li(6, 3)
-    li(7, 1)
+    li(7, 0)
     call("sceDisplaySetFrameBuf")
 
 
+# Prove guest entry and normal filesystem calls independently of any video.
+li(4, BASE+DATA+0x40)
+li(5, 0x602)
+li(6, 0o777)
+call("sceIoOpen")
+move(18, 2)
+branch(1, 18, 0, "display_mode")
+move(4, 18)
+li(5, BASE+DATA+0xA0)
+li(6, len(boot_marker))
+call("sceIoWrite")
+move(4, 18)
+call("sceIoClose")
+label("display_mode")
 li(4, 0)
 li(5, 480)
 li(6, 272)
 call("sceDisplaySetMode")
-fill(0xff0000ff, "red")
-display()
+fill(0xff0000ff, "red", 0x04000000)
+display(0x04000000)
 li(17, 0)
 label("loop")
 call("sceDisplayWaitVblankStart")
@@ -114,8 +131,8 @@ imm(35, 9, 8, 4)
 imm(12, 9, 9, 0x4000)
 branch(4, 9, 0, "loop")
 branch(5, 17, 0, "loop")
-fill(0xff00ff00, "green")
-display()
+fill(0xff00ff00, "green", 0x04090000)
+display(0x04090000)
 li(4, BASE+DATA)
 li(5, 0x602)
 li(6, 0o777)

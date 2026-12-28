@@ -1,0 +1,39 @@
+# Forja 1.1.10 — validação das correções de armazenamento
+Registro de aceitação automatizada, 27/12/2026.
+Fonte das correções: 8a87ea0dd1774d18303bc7f71cb92c95a3671978.
+Candidato geral validado: 7fc408f6d0ccddaa50cc8274ea533560ce38d406.
+
+## O que mudou
+- Descoberta e persistência passam a escolher o mesmo destino gerenciado
+  .Forja (raiz de volume ou Documents). A seleção fica associada ao volume.
+  Se houver várias bibliotecas válidas, a escolha é explícita. Se o destino
+  escolhido ficar indisponível, não criar outro automaticamente.
+- Criação de Documents/.Forja apenas quando nenhuma biblioteca existente for
+  encontrada. A pasta visível Forja antiga não é migrada, apagada nem mesclada.
+- Antes de iniciar um motor, a restauração é feita sem sobrescrever uma geração
+  existente; o cofre valida sua identidade e testa a gravação com arquivo
+  temporário exclusivo, sincronizado e retirado. O lançamento recebe seu
+  destino exato, evitando recorrer silenciosamente à memória privada.
+- Capturas usam a raiz escolhida; a interface informa o caminho real do cofre.
+  Dados privados só são aceitos em escolha explícita do jogador com aviso
+  de que podem desaparecer ao desinstalar.
+- VN (Ren'Py 7/8), RPG Maker e retro (NES, SNES, N64, GB, GBC, GBA e PS1)
+  recebem a mesma política. A instrumentação de cofre verifica os nove grupos,
+  arquivos representativos de saves e slots, capturas PNG, identidade,
+  alterações externas e exclusões preservadas. Slots sintéticos não são
+  prova isolada de desserialização por todos os motores.
+
+## Evidências
+- CI Android 52198858369: job validate concluído SUCCESS. Preparação,
+  interface, RPGM, runtimes VN, bibliotecas nativas, APK debug interno,
+  auditoria, instrumentação bloco 7 (inclui histórico de atualização
+  1.1.2/1.1.9, smoke motores e reinstalação) e APK ARM aprovados.
+- CI Ren'Py 52198858227: job prepare concluído SUCCESS, preparação e
+  conferência real dos runtimes 7 e 8. Retention ignorado conforme workflow.
+- Validação host registrada em REGRESSOES.md lote 139. Nenhum APK pessoal
+  assinado gerado. Resultados observados por status das etapas; log completo
+  do job Android retornou Transport closed na consulta posterior.
+- Status desta etapa: VALIDADO AUTOMATICAMENTE para o candidato acima;
+  não VALIDADO FISICAMENTE. A integração final precisa reexecutar os testes
+  sobre o commit consolidado. A atualização instalada no aparelho ainda não
+  foi disponibilizada/testada. PSP é acréscimo separado, não parte deste PASS.

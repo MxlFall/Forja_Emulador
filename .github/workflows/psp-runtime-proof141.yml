@@ -4,6 +4,8 @@ on:
     branches: ['forja/psp-110-integracao']
     paths:
       - 'runtime/psp/**'
+      - 'app/src/main/java/com/mxlfall/forjaemulador/PspSlot142.java'
+      - 'scripts/PspSlot142Test.java'
       - '.github/workflows/psp-runtime-proof141.yml'
 permissions:
   contents: read
@@ -28,8 +30,9 @@ jobs:
           fixture="$RUNNER_TEMP/psp-fixture/EBOOT.PBP"
           python3 runtime/psp/tests/fixture141.py "$fixture"
           mkdir -p "$RUNNER_TEMP/psp-classes"
-          javac -encoding UTF-8 -d "$RUNNER_TEMP/psp-classes" app/src/main/java/com/mxlfall/forjaemulador/PspImage140.java runtime/psp/tests/PspFixture141Test.java
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/psp-classes" app/src/main/java/com/mxlfall/forjaemulador/PspImage140.java runtime/psp/tests/PspFixture141Test.java app/src/main/java/com/mxlfall/forjaemulador/PspSlot142.java scripts/PspSlot142Test.java
           java -cp "$RUNNER_TEMP/psp-classes" com.mxlfall.forjaemulador.PspFixture141Test "$fixture"
+          java -cp "$RUNNER_TEMP/psp-classes" com.mxlfall.forjaemulador.PspSlot142Test
       - name: Preparar SDK, NDK e Android virtual descartável
         timeout-minutes: 24
         run: |
@@ -72,7 +75,7 @@ jobs:
           "$tools/x86_64-linux-android29-clang++" -std=c++17 -Wall -Wextra -Werror -O2 -static-libstdc++ -Wl,-z,max-page-size=16384 -I"$headers" runtime/psp/tests/smoke141.cpp -o "$RUNNER_TEMP/psp-smoke" -lEGL -lGLESv3 -ldl
           "$tools/llvm-readelf" -h -d "$RUNNER_TEMP/psp-smoke"
       - name: Testar boot, vídeo, input, áudio, saída e persistência reais
-        timeout-minutes: 12
+        timeout-minutes: 18
         run: |
           set -euo pipefail
           sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?}}"
@@ -98,7 +101,7 @@ jobs:
           core="$(find "$work/core-build" -type f -name ppsspp_libretro_android.so)"
           test -f "$core"
           fixture="$RUNNER_TEMP/psp-fixture/EBOOT.PBP"
-          "$adb" shell mkdir -p "$root/system/PPSSPP" "$root/MemoryStick/PSP/SAVEDATA/FORJA0141" "$root/content"
+          "$adb" shell mkdir -p "$root/system/PPSSPP" "$root/MemoryStick/PSP/SAVEDATA/FORJA0141" "$root/MemoryStick-Software/PSP/SAVEDATA/FORJA0141" "$root/content"
           "$adb" push "$RUNNER_TEMP/psp-smoke" "$root/psp-smoke"
           "$adb" push "$core" "$root/libforja_psp.so"
           "$adb" push "$fixture" "$root/content/EBOOT.PBP"
@@ -111,18 +114,34 @@ jobs:
           "$adb" shell chmod 700 "$root/psp-smoke"
           "$adb" shell chmod 444 "$root/content/EBOOT.PBP"
           "$adb" logcat -c
-          if ! timeout 240 "$adb" shell "cd '$root' && ./psp-smoke '$root/libforja_psp.so' '$root/content/EBOOT.PBP' '$root/system' '$root/MemoryStick'" 2>&1 | tee "$RUNNER_TEMP/psp-runtime.log"; then
-            "$adb" logcat -d -s AndroidRuntime:E libc:E linker:E | tail -n 100 || true
-            echo "::error::Falha na prova de execução PSP; verificar a etapa e o log acima"
-            exit 1
-          fi
-          tr -d '\r' < "$RUNNER_TEMP/psp-runtime.log" > "$RUNNER_TEMP/psp-runtime-normalized.log"
-          grep -Fx 'PASS PSP boot red framebuffer' "$RUNNER_TEMP/psp-runtime-normalized.log"
-          grep -Fx 'PASS cross button green frame and Memory Stick write' "$RUNNER_TEMP/psp-runtime-normalized.log"
-          grep -E '^PASS audio callback frames=[1-9][0-9]* and save after close$' "$RUNNER_TEMP/psp-runtime-normalized.log"
-          grep -Fx 'PASS PSP close/reopen and preserved save' "$RUNNER_TEMP/psp-runtime-normalized.log"
-          "$adb" pull "$root/MemoryStick/PSP/SAVEDATA/FORJA0141/probe.bin" "$RUNNER_TEMP/probe.bin"
-          printf 'FORJA-PSP-141\n' | cmp - "$RUNNER_TEMP/probe.bin"
+          failed=0
+          for backend in software hardware; do
+            memory="$root/MemoryStick"
+            args=""
+            if [[ "$backend" == software ]]; then memory="$root/MemoryStick-Software"; args=software; fi
+            log="$RUNNER_TEMP/psp-runtime-$backend.log"
+            echo "=== PSP backend $backend ==="
+            if ! timeout 240 "$adb" shell "cd '$root' && ./psp-smoke '$root/libforja_psp.so' '$root/content/EBOOT.PBP' '$root/system' '$memory' $args" 2>&1 | tee "$log"; then
+              "$adb" logcat -d -s AndroidRuntime:E libc:E linker:E | tail -n 100 || true
+              echo "::error::Falha na prova PSP $backend"
+              # Still run the other backend to isolate guest/IO from rendering.
+              failed=1
+              continue
+            fi
+            tr -d '\r' < "$log" > "$log.normalized"
+            if ! grep -Fx 'PASS PSP guest entry wrote boot marker' "$log.normalized" ||
+               ! grep -Fx 'PASS PSP boot red framebuffer' "$log.normalized" ||
+               ! grep -Fx 'PASS cross button green frame and Memory Stick write' "$log.normalized" ||
+               ! grep -E '^PASS audio callback frames=[1-9][0-9]* and save after close$' "$log.normalized" ||
+               ! grep -Fx 'PASS PSP close/reopen and preserved save' "$log.normalized"; then
+              echo "::error::Prova PSP $backend incompleta"
+              failed=1
+              continue
+            fi
+            "$adb" pull "$memory/PSP/SAVEDATA/FORJA0141/probe.bin" "$RUNNER_TEMP/probe-$backend.bin"
+            printf 'FORJA-PSP-141\n' | cmp - "$RUNNER_TEMP/probe-$backend.bin"
+          done
+          test "$failed" = 0
           "$adb" pull "$root/content/EBOOT.PBP" "$RUNNER_TEMP/checked.pbp"
           cmp "$fixture" "$RUNNER_TEMP/checked.pbp"
       # No APK, signing, binary upload, release or public distribution.

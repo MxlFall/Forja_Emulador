@@ -31,6 +31,9 @@ class Core141 {
 #undef FN
     void *lib=nullptr;
     bool attempted=false,initialized=false,loaded=false,renderReady=false;
+    bool software=false;
+    GLuint outputFbo=0,outputTexture=0,outputDepth=0;
+    std::atomic<unsigned> logLines{0};
     std::thread::id owner;
     EGLDisplay display=EGL_NO_DISPLAY;
     EGLSurface surface=EGL_NO_SURFACE;
@@ -50,13 +53,14 @@ class Core141 {
         return g.base_width>0&&g.base_height>0&&g.base_width<=WIDTH&&g.base_height<=HEIGHT&&
             g.max_width<=WIDTH&&g.max_height<=HEIGHT;
     }
-    static uintptr_t framebuffer(){return 0;}
+    static uintptr_t framebuffer(){return active->outputFbo;}
     static retro_proc_address_t proc(const char *n){
         auto addr=eglGetProcAddress(n);
         return addr?addr:reinterpret_cast<retro_proc_address_t>(dlsym(RTLD_DEFAULT,n));
     }
     static void log(retro_log_level level,const char *format,...){
-        if(level<RETRO_LOG_WARN)return;
+        if(level<RETRO_LOG_INFO)return;
+        if(active->logLines.fetch_add(1)>=1500)return;
         va_list args;va_start(args,format);std::vfprintf(stderr,format,args);va_end(args);
     }
     static bool environment(unsigned cmd,void *data){
@@ -74,7 +78,7 @@ class Core141 {
         case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:*static_cast<retro_hw_context_type*>(data)=RETRO_HW_CONTEXT_OPENGLES3;return true;
         case RETRO_ENVIRONMENT_SET_HW_RENDER:{
             auto &r=*static_cast<retro_hw_render_callback*>(data);
-            if(s.renderReady||s.hw.context_reset||!r.context_reset||!r.context_destroy||
+            if(s.software||s.renderReady||s.hw.context_reset||!r.context_reset||!r.context_destroy||
                 (r.context_type!=RETRO_HW_CONTEXT_OPENGLES2&&r.context_type!=RETRO_HW_CONTEXT_OPENGLES3&&
                 !(r.context_type==RETRO_HW_CONTEXT_OPENGLES_VERSION&&r.version_major==3)))return false;
             r.get_current_framebuffer=framebuffer;r.get_proc_address=proc;s.hw=r;return true;
@@ -104,16 +108,24 @@ class Core141 {
         default:return false;
         }
     }
-    static void pickPixels(const void *data,unsigned w,unsigned h,size_t){
+    static void pickPixels(const void *data,unsigned w,unsigned h,size_t pitch){
         auto &s=*active;
         if(!data||!s.readFrame)return;
-        if(!s.renderReady||std::this_thread::get_id()!=s.owner||eglGetCurrentContext()!=s.context||
-            data!=RETRO_HW_FRAME_BUFFER_VALID||!w||!h||w>WIDTH||h>HEIGHT){s.stopped=true;return;}
+        if(!s.renderReady||std::this_thread::get_id()!=s.owner||!w||!h||w>WIDTH||h>HEIGHT){s.stopped=true;return;}
+        if(s.software){
+            if(data==RETRO_HW_FRAME_BUFFER_VALID||pitch<w*4||pitch>4096*4||pitch%4){s.stopped=true;return;}
+            for(unsigned y=0;y<h;y++)for(unsigned x=0;x<w;x++){
+                const auto *p=static_cast<const uint8_t*>(data)+y*pitch+x*4;
+                s.frame[y*w+x]=uint32_t(p[2])|(uint32_t(p[1])<<8)|(uint32_t(p[0])<<16)|0xff000000u;
+            }
+            s.frameW=w;s.frameH=h;s.fresh=true;return;
+        }
+        if(eglGetCurrentContext()!=s.context||data!=RETRO_HW_FRAME_BUFFER_VALID){s.stopped=true;return;}
         GLint oldFbo=0,oldBuffer=0,oldAlign=0,oldRow=0,oldX=0,oldY=0;
         glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING,&oldFbo);glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING,&oldBuffer);
         glGetIntegerv(GL_PACK_ALIGNMENT,&oldAlign);glGetIntegerv(GL_PACK_ROW_LENGTH,&oldRow);
         glGetIntegerv(GL_PACK_SKIP_PIXELS,&oldX);glGetIntegerv(GL_PACK_SKIP_ROWS,&oldY);
-        glBindFramebuffer(GL_READ_FRAMEBUFFER,0);glBindBuffer(GL_PIXEL_PACK_BUFFER,0);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER,s.outputFbo);glReadBuffer(GL_COLOR_ATTACHMENT0);glBindBuffer(GL_PIXEL_PACK_BUFFER,0);
         glPixelStorei(GL_PACK_ALIGNMENT,4);glPixelStorei(GL_PACK_ROW_LENGTH,0);
         glPixelStorei(GL_PACK_SKIP_PIXELS,0);glPixelStorei(GL_PACK_SKIP_ROWS,0);
         // Clear stale GL errors before checking the bounded read itself.
@@ -154,24 +166,42 @@ class Core141 {
         const EGLint dimensions[]={EGL_WIDTH,int(WIDTH),EGL_HEIGHT,int(HEIGHT),EGL_NONE},version[]={EGL_CONTEXT_CLIENT_VERSION,3,EGL_NONE};
         surface=eglCreatePbufferSurface(display,config,dimensions);context=eglCreateContext(display,config,EGL_NO_CONTEXT,version);
         if(surface==EGL_NO_SURFACE||context==EGL_NO_CONTEXT||!eglMakeCurrent(display,surface,surface,context))throw std::runtime_error("PSP EGL context unavailable");
-        glViewport(0,0,WIDTH,HEIGHT);hw.context_reset();renderReady=true;
+        // Libretro supplies its own FBO, not the platform default surface.
+        // PPSSPP queries this handle for every frame via SetRenderTarget.
+        glGenFramebuffers(1,&outputFbo);glBindFramebuffer(GL_FRAMEBUFFER,outputFbo);
+        glGenTextures(1,&outputTexture);glBindTexture(GL_TEXTURE_2D,outputTexture);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,WIDTH,HEIGHT,0,GL_RGBA,GL_UNSIGNED_BYTE,nullptr);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+        glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,outputTexture,0);
+        glGenRenderbuffers(1,&outputDepth);glBindRenderbuffer(GL_RENDERBUFFER,outputDepth);
+        glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH24_STENCIL8,WIDTH,HEIGHT);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_STENCIL_ATTACHMENT,GL_RENDERBUFFER,outputDepth);
+        if(!outputFbo||!outputTexture||!outputDepth||glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE||glGetError()!=GL_NO_ERROR)
+            throw std::runtime_error("PSP GLES3 framebuffer incomplete");
+        glViewport(0,0,WIDTH,HEIGHT);glClearColor(0,0,0,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT);
+        glBindTexture(GL_TEXTURE_2D,0);glBindRenderbuffer(GL_RENDERBUFFER,0);
+        hw.context_reset();renderReady=true;
     }
 public:
     Core141():owner(std::this_thread::get_id()),frame(WIDTH*HEIGHT){pcm.reserve(8192);}
     Core141(const Core141&)=delete;Core141& operator=(const Core141&)=delete;
     ~Core141(){close();}
-    void open(const std::string &library,const std::string &game,const std::string &assets,const std::string &memory){
+    void open(const std::string &library,const std::string &game,const std::string &assets,const std::string &memory,bool useSoftware=false){
         onOwner();if(active||attempted)throw std::runtime_error("PSP session already open or used");
         attempted=true;
         if(game.empty()||assets.empty()||memory.empty()||assets==memory)throw std::runtime_error("PSP directories not isolated");
-        active=this;path=game;system=assets;save=memory;
+        active=this;path=game;system=assets;save=memory;software=useSoftware;
         lib=dlopen(library.c_str(),RTLD_NOW|RTLD_LOCAL);
         if(!lib)throw std::runtime_error(std::string("Cannot load PSP core: ")+dlerror());
 #define FN(f) if(!(f##_ptr=reinterpret_cast<decltype(&f)>(dlsym(lib,#f))))throw std::runtime_error("Missing PSP API: " #f);
         PSP_API(FN)
 #undef FN
         if(retro_api_version_ptr()!=RETRO_API_VERSION)throw std::runtime_error("PSP API revision mismatch");
-        vars={{"ppsspp_backend","opengl"},{"ppsspp_internal_resolution","480x272"},{"ppsspp_software_rendering","disabled"},{"ppsspp_cpu_core","Interpreter"},{"ppsspp_fast_memory","disabled"}};
+        vars={{"ppsspp_backend",software?"none":"opengl"},{"ppsspp_internal_resolution","480x272"},{"ppsspp_software_rendering",software?"enabled":"disabled"},{"ppsspp_cpu_core","Interpreter"},{"ppsspp_fast_memory","disabled"},
+              {"ppsspp_skip_buffer_effects","disabled"},{"ppsspp_cropto16x9","disabled"},{"ppsspp_frameskip","disabled"},{"ppsspp_auto_frameskip","disabled"},{"ppsspp_memstick_inserted","enabled"}};
+        // The software path is for independent guest/IO diagnosis, not a
+        // fallback that could hide hardware-rendering failure in the CI.
         retro_set_environment_ptr(environment);retro_set_video_refresh_ptr(pickPixels);
         retro_set_audio_sample_ptr(audioSample);retro_set_audio_sample_batch_ptr(audioBatch);
         retro_set_input_poll_ptr([](){});retro_set_input_state_ptr(input);
@@ -182,7 +212,7 @@ public:
         if(!retro_load_game_ptr(&content))throw std::runtime_error("PSP core rejected fixture");
         loaded=true;retro_set_controller_port_device_ptr(0,RETRO_DEVICE_JOYPAD);retro_get_system_av_info_ptr(&av);
         if(!geometryOk(av.geometry)||av.timing.fps<30||av.timing.fps>120||av.timing.sample_rate<8000||av.timing.sample_rate>192000)throw std::runtime_error("Unexpected PSP AV contract");
-        startGraphics();
+        if(software){if(hw.context_reset)throw std::runtime_error("Software proof negotiated GL");renderReady=true;}else startGraphics();
     }
     void run(unsigned keys,int x=0,int y=0,bool video=true){
         onOwner();if(!loaded||!renderReady||stopped)throw std::runtime_error("PSP is not running");
@@ -198,10 +228,15 @@ public:
         if(owner!=std::this_thread::get_id())std::terminate();
         // PPSSPP deletes ctx in retro_unload_game. Destroy must run first
         // while ctx exists and EGL is still current. No second callback later.
-        if(renderReady){hw.context_destroy();renderReady=false;}
+        if(renderReady){if(!software)hw.context_destroy();renderReady=false;}
         if(loaded){retro_unload_game_ptr();loaded=false;}
         if(initialized){retro_deinit_ptr();initialized=false;}
         if(display!=EGL_NO_DISPLAY){
+            if(eglGetCurrentContext()==context&&context!=EGL_NO_CONTEXT){
+                if(outputFbo)glDeleteFramebuffers(1,&outputFbo);
+                if(outputTexture)glDeleteTextures(1,&outputTexture);
+                if(outputDepth)glDeleteRenderbuffers(1,&outputDepth);
+            }
             eglMakeCurrent(display,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);
             if(context!=EGL_NO_CONTEXT)eglDestroyContext(display,context);
             if(surface!=EGL_NO_SURFACE)eglDestroySurface(display,surface);

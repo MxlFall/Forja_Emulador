@@ -6,13 +6,17 @@
 #include <cstring>
 #include <fstream>
 #include <string>
+#include <vector>
+#include <algorithm>
 
 static retro_environment_t env;
 static retro_video_refresh_t video;
 static retro_audio_sample_batch_t audio;
 static retro_input_state_t input;
 static retro_hw_render_callback hw;
-static std::string save;
+static std::string save,boot;
+static bool software;
+static std::vector<uint32_t> softwarePixels(480*272);
 static bool initialized=false,loaded=false,graphics=false,green=false;
 extern "C" {
 unsigned retro_api_version(){return RETRO_API_VERSION;}
@@ -37,6 +41,7 @@ void retro_init(){
     assert(env(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY,&s)&&s);
     assert(env(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY,&d)&&d&&std::string(s)!=d);
     save=std::string(d)+"/PSP/SAVEDATA/FORJA0141/probe.bin";
+    boot=std::string(d)+"/PSP/SAVEDATA/FORJA0141/boot.bin";
     initialized=true;
 }
 bool retro_load_game(const retro_game_info *game){
@@ -45,17 +50,20 @@ bool retro_load_game(const retro_game_info *game){
     char magic[4];assert(file.read(magic,sizeof magic)&&std::memcmp(magic,"\0PBP",4)==0);
     retro_pixel_format fmt=RETRO_PIXEL_FORMAT_XRGB8888;
     assert(env(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT,&fmt));
+    retro_variable backend={"ppsspp_backend",nullptr};
+    assert(env(RETRO_ENVIRONMENT_GET_VARIABLE,&backend));
+    software=std::string(backend.value)=="none";
     hw={};hw.context_type=RETRO_HW_CONTEXT_OPENGLES2;
     hw.context_reset=[](){
         assert(loaded&&!graphics&&eglGetCurrentContext()!=EGL_NO_CONTEXT);
-        assert(hw.get_current_framebuffer()==0&&hw.get_proc_address("glClear"));
+        assert(hw.get_current_framebuffer()!=0&&hw.get_proc_address("glClear"));
         graphics=true;
     };
     hw.context_destroy=[](){
         assert(loaded&&graphics&&eglGetCurrentContext()!=EGL_NO_CONTEXT);
         graphics=false;
     };
-    assert(env(RETRO_ENVIRONMENT_SET_HW_RENDER,&hw));
+    if(!software)assert(env(RETRO_ENVIRONMENT_SET_HW_RENDER,&hw));
     loaded=true;green=false;
     return true;
 }
@@ -64,14 +72,21 @@ void retro_get_system_av_info(retro_system_av_info *i){
 }
 void retro_set_controller_port_device(unsigned p,unsigned d){assert(p==0&&d==RETRO_DEVICE_JOYPAD);}
 void retro_run(){
-    assert(loaded&&graphics);
+    assert(loaded&&(software||graphics));
+    {std::ofstream out(boot,std::ios::binary|std::ios::trunc);out<<"FORJA-BOOT-143\n";out.close();assert(out);}
     if(input(0,RETRO_DEVICE_JOYPAD,0,RETRO_DEVICE_ID_JOYPAD_MASK)&1){
         green=true;
         std::ofstream out(save,std::ios::binary|std::ios::trunc);
         out<<"FORJA-PSP-141\n";out.close();assert(out);
     }
-    glClearColor(green?0:1,green?1:0,0,1);glClear(GL_COLOR_BUFFER_BIT);
-    video(RETRO_HW_FRAME_BUFFER_VALID,480,272,0);
+    if(software){
+        std::fill(softwarePixels.begin(),softwarePixels.end(),green?0x0000ff00u:0x00ff0000u);
+        video(softwarePixels.data(),480,272,480*4);
+    }else{
+        glBindFramebuffer(GL_FRAMEBUFFER,GLuint(hw.get_current_framebuffer()));
+        glClearColor(green?0:1,green?1:0,0,1);glClear(GL_COLOR_BUFFER_BIT);
+        video(RETRO_HW_FRAME_BUFFER_VALID,480,272,0);
+    }
     int16_t samples[64]={};assert(audio(samples,32)==32);
 }
 void retro_unload_game(){assert(loaded&&!graphics);loaded=false;}
