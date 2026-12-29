@@ -344,6 +344,7 @@ jobs:
           python3 runtime/psp/stage-app146.py --ndk "$ANDROID_HOME/ndk/27.2.12479018" --work "$RUNNER_TEMP/forja-psp-build" --output "$RUNNER_TEMP/forja-psp-generated" --vn "$FORJA_VN_GENERATED" --jobs 4
           echo "FORJA_PSP_GENERATED=$RUNNER_TEMP/forja-psp-generated" >> "$GITHUB_ENV"
           python3 runtime/psp/tests/fixture141.py app/src/androidTest/assets/psp146/EBOOT.PBP
+          python3 -B runtime/psp/tests/discs150.py app/src/androidTest/assets/psp146
       - name: Identificar APKs de validação
         id: build-info
         shell: bash

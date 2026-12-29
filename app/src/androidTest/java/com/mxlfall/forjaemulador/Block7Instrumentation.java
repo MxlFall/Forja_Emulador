@@ -1246,18 +1246,20 @@ public final class Block7Instrumentation extends Instrumentation {
         if(!Arrays.asList(getContext().getAssets().list("psp146")).contains("EBOOT.PBP")){
             check(!pspOnly,"PSP fixture missing");return;
         }
-        // Two separate guests exercise both input paths independently, each
-        // with an empty Memory Stick and a real guest-generated save.
-        pspSession146(context,true);
-        pspSession146(context,false);
+        // Preserve both original PBP input tests. Each disc container must
+        // independently boot the same guest, render and write its own save.
+        pspSession146(context,true,"EBOOT.PBP");
+        pspSession146(context,false,"EBOOT.PBP");
+        pspSession146(context,false,"Forja.iso");
+        pspSession146(context,false,"Forja.cso");
     }
-    private void pspSession146(Context context,boolean physical)throws Exception{
-        String mode=physical?"gamepad":"touch";
+    private void pspSession146(Context context,boolean physical,String fileName)throws Exception{
+        String mode=(physical?"gamepad":"touch")+"-"+fileName;
         File root=Files.createTempDirectory(context.getCacheDir().toPath(),"psp-app-proof").toFile().getCanonicalFile();
         Activity launched=null;PspTicket146 ticket=null;PspLaunch140 lease=null;
         try{
-            File fixture=new File(root,"EBOOT.PBP");
-            try(InputStream in=getContext().getAssets().open("psp146/EBOOT.PBP");FileOutputStream out=new FileOutputStream(fixture)){
+            File fixture=new File(root,fileName);
+            try(InputStream in=getContext().getAssets().open("psp146/"+fileName);FileOutputStream out=new FileOutputStream(fixture)){
                 byte[] bytes=new byte[4096];int n;while((n=in.read(bytes))!=-1)out.write(bytes,0,n);
             }
             lease=PspLaunch140.prepare(context.getCacheDir().getCanonicalFile(),fixture,()->false);
