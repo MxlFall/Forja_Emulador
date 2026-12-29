@@ -42,6 +42,28 @@ final class GameVault106 {
         while(cleaned.getBytes(UTF_8).length>160)cleaned=cleaned.substring(0,cleaned.offsetByCodePoints(cleaned.length(),-1));
         return cleaned;
     }
+    // The user may prepare the cover layout before a game has ever run.
+    // Adopt only an exact-name, unbound folder containing covers or empty
+    // standard directories. Never claim another game's unindexed saves.
+    private static boolean coverOnly149(File folder)throws IOException{
+        if(!LocalGameDiscovery121.safe(folder)||!folder.isDirectory())return false;
+        File[] entries=folder.listFiles();
+        if(entries==null)return false;
+        for(File entry:entries){
+            if(!LocalGameDiscovery121.safe(entry)||!entry.isDirectory())return false;
+            if(entry.getName().equalsIgnoreCase("Capas")){
+                File[] covers=entry.listFiles();
+                if(covers==null)return false;
+                for(File cover:covers)if(!LocalGameDiscovery121.safe(cover)||!cover.isFile()||
+                    !cover.getName().matches("(?i)(capa|original|(?:capa_)?(?:1x1|3x4|4x3))\\.(png|jpe?g|webp)"))return false;
+            }else{
+                if(!Arrays.asList("Confs","Saves","Slots","Controles","Traduções").contains(entry.getName()))return false;
+                File[] content=entry.listFiles();
+                if(content==null||content.length!=0)return false;
+            }
+        }
+        return true;
+    }
     GameVault106(Context c,File console,String system,String gameId,String hash,BooleanSupplier cancel)throws Exception{
         this(c,console,system,gameId,hash,null,null,false,cancel);
     }
@@ -112,7 +134,7 @@ final class GameVault106 {
         File target=preferred;
         if(match==null&&!this.displayName.isEmpty()){
             File named=child(data,this.displayName);
-            if(!named.exists())target=named;
+            if(!named.exists()||coverOnly149(named))target=named;
             else {
                 File distinct=child(data,this.displayName+"-"+sha.substring(0,12));
                 if(!distinct.exists())target=distinct;

@@ -187,16 +187,17 @@ public final class ForjaFolders {
     private File dataRootRead121(boolean create)throws Exception{return dataRootRead121(create,false);}
     private File dataRootRead121(boolean create,boolean repairMissing)throws Exception{
         Map<String,File> roots=roots121();
+        android.content.SharedPreferences prefs=activity.getPreferences(0);
+        String direct=prefs.getString(DIRECT_ROOT139,"");
+        if(!direct.isEmpty())return LocalGameDiscovery121.dataLibrary139(roots,direct,create,repairMissing);
         Uri tree=managedTree121();
         if(tree!=null)return selectedLocal113(tree,roots,create&&repairMissing);
-        android.content.SharedPreferences prefs=activity.getPreferences(0);
         // A corrupt/unavailable explicit hidden selection must not become a
         // different library just because managedTree121 could not resolve it.
         if(prefs.contains("forjaTree")&&LocalGameDiscovery121.library109(rootLeaf121(prefs.getString("forjaRootId",""))))
             throw new IOException("A pasta .Forja autorizada está indisponível. Selecione-a novamente.");
-        String pinned=prefs.getString(DIRECT_ROOT139,"");
-        File root=LocalGameDiscovery121.dataLibrary139(roots,pinned,create,repairMissing);
-        if(create&&pinned.isEmpty()&&root!=null){
+        File root=LocalGameDiscovery121.dataLibrary139(roots,"",create,repairMissing);
+        if(create&&root!=null){
             LocalGameDiscovery121.verifyWritable139(root);
             if(!prefs.edit().putString(DIRECT_ROOT139,LocalGameDiscovery121.libraryId139(roots,root)).commit())
                 throw new IOException("Não foi possível registrar a pasta .Forja.");
@@ -206,35 +207,63 @@ public final class ForjaFolders {
     // Only foreground operations may ask the user which existing hidden
     // library to use. Background probes and scans remain read-only.
     private File interactiveRoot113()throws Exception{
+        if(!directWrite111())throw new IOException("Autorize o acesso a todos os arquivos nas configurações do Android.");
         try{
             File root;
             try{root=dataRoot111();}
             catch(LocalGameDiscovery121.MissingLibrary139 missing){
-                // Never manufacture an empty replacement for a live/bound
-                // game or outstanding recovery record. A verified first
-                // opening may initialize the exact selected destination.
-                if(!linked106.isEmpty()||new VaultPending109(activity.getFilesDir()).list().length!=0)throw missing;
+                // At the exact mounted destination, first use may create the
+                // root. If records point to missing prior data, ask first.
+                boolean prior=!linked106.isEmpty()||new VaultPending109(activity.getFilesDir()).list().length!=0;
+                if(prior&&chooseRoot149("A .Forja anterior não foi encontrada. Recriar no mesmo local? Os arquivos e registros existentes serão preservados.",new String[]{"Recriar no mesmo local"})!=0)
+                    throw new java.io.InterruptedIOException("Seleção da .Forja cancelada");
                 root=dataRoot111(true);
             }
-            // canWrite() is not the authority; prove the real write once at
-            // launch, not during every live checkpoint/read-only scan.
             LocalGameDiscovery121.verifyWritable139(root);
             return root;
-        }
-        catch(LocalGameDiscovery121.LibraryChoice139 choice){
-            String[] labels=new String[choice.roots.size()];
-            for(int i=0;i<labels.length;i++)labels[i]=choice.roots.get(i).getPath();
-            int picked=choose106(choice.getMessage()+" Nenhuma pasta será mesclada.",labels);
-            if(picked<0||closed)throw new java.io.InterruptedIOException("Seleção da .Forja cancelada");
-            File selected=choice.roots.get(picked);
+        }catch(java.io.InterruptedIOException cancelled){throw cancelled;}
+        catch(IOException|SecurityException unavailable){
+            // Legacy SAF IDs can become stale after Android upgrades or folder
+            // relocation. The real all-files grant is independent of that URI.
+            // Never switch destinations silently or manufacture a competing vault.
             Map<String,File> roots=roots121();
-            String id=LocalGameDiscovery121.libraryId139(roots,selected);
-            if(!selected.equals(LocalGameDiscovery121.dataLibrary139(roots,id,false)))throw new IOException("Pasta .Forja mudou");
-            LocalGameDiscovery121.verifyWritable139(selected);
-            if(!activity.getPreferences(0).edit().putString(DIRECT_ROOT139,id).commit())throw new IOException("Não foi possível registrar a pasta .Forja.");
-            linked106.clear();
-            return dataRoot111();
+            List<File> existing=LocalGameDiscovery121.existingLibraries149(roots);
+            if(existing.isEmpty())throw new IOException("Pasta .Forja indisponível. Autorize novamente o armazenamento ou reconecte o cartão.",unavailable);
+            String[] labels=new String[existing.size()];
+            for(int n=0;n<labels.length;n++)labels[n]=existing.get(n).getPath();
+            String reason=unavailable instanceof LocalGameDiscovery121.LibraryChoice139?
+                "Escolha a pasta .Forja de dados (nenhuma será mesclada).":
+                "O destino anterior está indisponível. Selecione uma .Forja existente; nenhum dado antigo será apagado.";
+            int picked=chooseRoot149(reason,labels);
+            if(picked<0||closed)throw new java.io.InterruptedIOException("Seleção da .Forja cancelada");
+            File selected=existing.get(picked);
+            return pinExisting149(roots,selected);
         }
+    }
+    private File pinExisting149(Map<String,File> roots,File selected)throws Exception{
+        String id=LocalGameDiscovery121.libraryId139(roots,selected);
+        if(!selected.equals(LocalGameDiscovery121.dataLibrary139(roots,id,false)))throw new IOException("Pasta .Forja mudou");
+        LocalGameDiscovery121.verifyWritable139(selected);
+        // Do not revoke an old SAF grant or delete the previous directory.
+        // Keep the tree when it points to the same physical root; otherwise
+        // the direct verified pin takes precedence over its stale address.
+        if(!activity.getPreferences(0).edit().putString(DIRECT_ROOT139,id).commit())
+            throw new IOException("Não foi possível registrar a pasta .Forja.");
+        linked106.clear();ids.clear();tokens.clear();
+        return selected;
+    }
+    // Unlike an archive scan, a root choice must not inherit an old cancelled
+    // scan flag. Only closing this Activity or the dialog cancels it.
+    private int chooseRoot149(String title,String[] labels)throws Exception{
+        java.util.concurrent.CompletableFuture<Integer> answer=new java.util.concurrent.CompletableFuture<>();
+        activity.runOnUiThread(()->{
+            if(closed||activity.isFinishing()){answer.complete(-1);return;}
+            new android.app.AlertDialog.Builder(activity).setTitle(title).setItems(labels,(d,n)->answer.complete(n))
+                .setNegativeButton("Cancelar",(d,n)->answer.complete(-1)).setOnCancelListener(d->answer.complete(-1)).show();
+        });
+        while(!closed&&!activity.isFinishing())try{return answer.get(1,java.util.concurrent.TimeUnit.SECONDS);}
+        catch(java.util.concurrent.TimeoutException waiting){}
+        return -1;
     }
     private File console106(JSONObject row)throws Exception{
         return consoleAt111(dataRoot111(),row);
@@ -317,8 +346,21 @@ public final class ForjaFolders {
         String id=data.optString("gameId"),sha=data.optString("sha106"),sys=data.optString("system");
         String stage="Não foi possível acessar a pasta de dados do Forja.";
         try{
-            if(!data.has("brand")||!directWrite111())throw new IOException("Sem acesso direto");
-            File root=interactiveRoot113();
+            if(!data.has("brand"))throw new IOException("Plataforma do jogo ausente.");
+            if(!directWrite111()){
+                stage="Autorize o Forja a acessar todos os arquivos nas configurações do Android.";
+                throw new IOException("Sem acesso direto");
+            }
+            File root;
+            try{root=interactiveRoot113();}
+            catch(java.io.InterruptedIOException cancelled){throw cancelled;}
+            catch(Exception unavailable){
+                stage="Pasta .Forja indisponível. Autorize o armazenamento ou selecione a pasta existente, sem apagar dados.";
+                throw unavailable;
+            }
+            // Reconcile old recovery records now that the actual destination
+            // has been located, not only before the root repair.
+            recoverPending109();
             stage="Não foi possível vincular a pasta de dados deste jogo.";
             GameVault106 v=vault106(data);
             if(!LocalGameDiscovery121.within(root,v.home))throw new IOException("Pasta mudou");
@@ -687,6 +729,7 @@ public final class ForjaFolders {
                 evaluate("window.ForjaSync106 && window.ForjaSync106("+JSONObject.quote(v.id)+","+JSONObject.quote(v.currentSha)+","+covers+","+saved+","+refresh+")");
                 warned106=false;
             }catch(Exception e){
+                try{trace113(new JSONObject(json).optString("system"),"Sincronização de dados",e);}catch(Exception ignored){}
                 if(!refresh)warn106();
                 evaluate("window.ForjaSyncFailed108 && window.ForjaSyncFailed108("+JSONObject.quote(id)+","+JSONObject.quote(hash)+")");
             }
@@ -1006,6 +1049,47 @@ public final class ForjaFolders {
     @JavascriptInterface public void choose() {if(rootFreeze109)return;
         activity.runOnUiThread(() -> {if(!closed)((MainActivity)activity).authorizeStorageThenChoose();});
     }
+    void storageAuthorized149(){
+        // The Android special access grant permits real filesystem operations.
+        // A SAF tree is still useful for the file-manager UI, but its provider
+        // may hide dot directories. Authorizing the emulator must not depend on it.
+        String setup=setupFolders121;
+        if(setup==null||!directWrite111()){openTreePicker();return;}
+        setupFolders121=null;
+        worker.execute(()->{
+            try{
+                File root=interactiveRoot113();
+                initializeDirect149(root,setup);
+                notifyChange("Pasta .Forja reconhecida e gravação verificada.");
+            }catch(java.io.InterruptedIOException cancelled){notifyChange("Seleção da .Forja cancelada.");}
+            catch(Exception unavailable){
+                setupFolders121=setup;
+                notifyChange("Não foi possível confirmar o destino anterior. Selecione .Forja ou sua pasta superior.");
+                openTreePicker();
+            }
+        });
+    }
+    private void initializeDirect149(File root,String json)throws Exception{
+        JSONArray groups=new JSONArray(json);
+        if(groups.length()>20)throw new IOException("Catálogo inválido");
+        int count=0;
+        for(int i=0;i<groups.length();i++){
+            JSONObject group=groups.getJSONObject(i);validName(group.getString("name"));
+            JSONArray consoles=group.getJSONArray("consoles");count+=consoles.length();
+            for(int j=0;j<consoles.length();j++)validName(consoles.getString(j));
+        }
+        if(count>60)throw new IOException("Catálogo inválido");
+        LocalGameDiscovery121.verifyWritable139(root);
+        LocalGameDiscovery121.ensureDirectory139(root,"- Capturas de Tela");
+        LocalGameDiscovery121.ensureDirectory139(root,"- Dados");
+        for(int i=0;i<groups.length();i++){
+            JSONObject group=groups.getJSONObject(i);
+            File brand=LocalGameDiscovery121.ensureDirectory139(root,group.getString("name"));
+            JSONArray consoles=group.getJSONArray("consoles");
+            for(int j=0;j<consoles.length();j++)LocalGameDiscovery121.ensureDirectory139(brand,consoles.getString(j));
+        }
+        new File(root,".nomedia").createNewFile();
+    }
     void openTreePicker() {
         if(rootFreeze109)return;
         activity.runOnUiThread(() -> {
@@ -1046,8 +1130,13 @@ public final class ForjaFolders {
         String stored=activity.getPreferences(0).getString("forjaTree",null);
         if(stored==null)return null;
         Uri tree=Uri.parse(stored);
-        try{return "com.android.externalstorage.documents".equals(tree.getAuthority())&&
-            LocalGameDiscovery121.library109(rootLeaf121(storedRootId121(tree)))?tree:null;}
+        try{
+            if(!"com.android.externalstorage.documents".equals(tree.getAuthority()))return null;
+            String root=storedRootId121(tree);
+            String direct=activity.getPreferences(0).getString(DIRECT_ROOT139,"");
+            if(!direct.isEmpty()&&!direct.equalsIgnoreCase(root))return null;
+            return LocalGameDiscovery121.library109(rootLeaf121(root))?tree:null;
+        }
         catch(RuntimeException invalid){return null;}
     }
     private String rootName109(Uri tree){return rootLeaf121(rootId(tree));}
@@ -1096,7 +1185,11 @@ public final class ForjaFolders {
     }
     @JavascriptInterface public void chooseRoot109(boolean visible,String groups){if(rootFreeze109)return;
         if(visible){notifyChange("A pasta padrão agora é .Forja.");return;}
-        authorize121(groups);
+        if(closed||groups==null||groups.length()>16000)return;
+        // Explicit destination change remains a distinct action; it must not
+        // be redirected automatically to the current pinned root.
+        setupFolders121=groups;
+        if(directWrite111())openTreePicker();else choose();
     }
     void selected(int result, Intent data) {
         if(rootFreeze109)return;
@@ -1414,6 +1507,11 @@ public final class ForjaFolders {
         if(closed || json==null || json.length()>16000) return;
         worker.execute(() -> {
             try {
+                if(directWrite111()){
+                    initializeDirect149(interactiveRoot113(),json);
+                    notifyWrite("","Estrutura .Forja preparada.","");
+                    return;
+                }
                 Uri tree=writableTree();
                 String root=rootId(tree);
                 try(Cursor c=activity.getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree,root),new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)) {
@@ -1822,7 +1920,12 @@ public final class ForjaFolders {
             phase107("Identificando "+game.root.getName());
             if("psp".equals(game.system)){
                 try{PspImage140.Info psp=PspImage140.inspect(game.root);title=psp.title;version=psp.version;info.put("headerVerified113",true);}
-                catch(IOException invalid){throw new Cartridge105.Invalid("Imagem PSP inválida.");}
+                catch(IOException invalid){
+                    // The parser's bounded, controlled message distinguishes
+                    // malformed metadata from an unreadable file.
+                    String reason=invalid.getMessage();
+                    throw new Cartridge105.Invalid(reason!=null&&reason.startsWith("Imagem PSP inválida:")?reason:"Imagem PSP inválida ou inacessível.");
+                }
             }
             if("ps1".equals(game.system)&&!Cartridge105.accepts("ps1",game.root.getName()))throw new Cartridge105.Invalid("Disco incompatível.");
             if("n64".equals(game.system)){
@@ -2039,17 +2142,18 @@ public final class ForjaFolders {
         ScanJob107 job=newScan107(request);
         scanTask107(job,false,()->{
             try{
-                if(source==null||source.length()>8192||!Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1").contains(system))throw new IOException();
+                if(source==null||source.length()>8192||!Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1","psp").contains(system))throw new IOException();
                 Map<String,File> roots=roots121();
                 File file=resolveLocal121(Uri.parse(source),roots);
                 if(!LocalGameDiscovery121.safe(file))throw new IOException();
                 LocalGameDiscovery121.Game game;
                 if(file.isDirectory())game=LocalGameDiscovery121.pc(file);
-                else if(file.isFile()&&Cartridge105.accepts(system,file.getName()))
+                else if(file.isFile()&&("psp".equals(system)?Arrays.asList("iso","cso","pbp").contains(LocalGameDiscovery121.extension(file)):Cartridge105.accepts(system,file.getName())))
                     game=new LocalGameDiscovery121.Game(system,"",file,file);
                 else throw new IOException();
                 if(game==null||!system.equals(game.system))throw new IOException();
-                JSONObject row=new JSONObject().put("system",system).put("brand","PC").put("console",system.equals("vn")?"Visual Novel":"RPG Maker");
+                JSONObject row=new JSONObject().put("system",system).put("brand",ScanRules.isPcSystem(system)?"PC":Arrays.asList("ps1","psp").contains(system)?"Sony":"Nintendo")
+                    .put("console",system.equals("vn")?"Visual Novel":system.equals("rpgm")?"RPG Maker":system.equals("psp")?"PlayStation Portable":system);
                 JSONObject group=localGroup121(game,roots,persistent,row);
                 if(!group.has("sha106")||group.optBoolean("incomplete106"))throw new IOException();
                 if(currentScan107(job))scanCallback121(request,new JSONObject().put("groups",new JSONArray().put(group)));
@@ -2120,14 +2224,21 @@ public final class ForjaFolders {
         scanTask107(job,false,()->{
             try{
                 phase107("Reconhecendo "+chosen.getName());
-                LocalGameDiscovery121.Game game=LocalGameDiscovery121.pcForSelection(chosen,boundary);
-                if(game==null)game=LocalGameDiscovery121.rom(chosen,scan.ext,scan.folders,preferred,true);
+                LocalGameDiscovery121.Game game=LocalGameDiscovery121.manualSelection149(chosen,boundary,scan.ext,scan.folders,preferred);
                 if(game==null)throw new IOException();
                 scan.add(game);
                 if(scan.groups.length()!=1)throw new IOException();
                 if(currentScan107(job))scanCallback121(request,new JSONObject().put("groups",scan.groups).put("partial",scan.partial));
             }catch(java.io.InterruptedIOException stop){if(currentScan107(job))cancelPicker121(request);}
-            catch(Exception e){if(currentScan107(job))pickerError121(request,"Jogo não reconhecido. Escolha a pasta, o executável, arquivo inicial, ROM ou pacote ZIP, RAR ou 7z.");}
+            catch(Exception e){
+                trace113(preferred,"Seleção manual: reconhecimento do jogo",e);
+                if(currentScan107(job)){
+                    String reason=e.getMessage();
+                    if(reason!=null&&(reason.startsWith("Imagem PSP inválida")||reason.startsWith("A pasta contém vários jogos.")))
+                        pickerError121(request,reason);
+                    else pickerError121(request,"Jogo não reconhecido. Escolha a pasta, o executável, arquivo inicial, ROM ou pacote ZIP, RAR ou 7z.");
+                }
+            }
         });
     }
     private void browseGame121(ScanJob107 job,LocalScan121 scan,java.io.File boundary,java.io.File folder,String request,String preferred){
@@ -2973,7 +3084,7 @@ public final class ForjaFolders {
             }catch(Exception failure){
                 String system="";
                 try{system=new JSONObject(json).optString("system");}catch(Exception ignored){}
-                if(ScanRules.isCartridgeSystem(system)){
+                if(ScanRules.isCartridgeSystem(system)||"psp".equals(system)){
                     ForjaDiagnostics116.begin(activity,system,"Preparação do jogo");
                     trace113(system,"Abertura",failure);
                 }

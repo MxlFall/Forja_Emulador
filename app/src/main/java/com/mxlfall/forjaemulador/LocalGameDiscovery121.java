@@ -135,6 +135,20 @@ final class LocalGameDiscovery121 {
         }
         return ensureDirectory139(parent,target.getName());
     }
+    /** Independently probe each attached volume. One vendor/SD mount with an
+     * unreadable Documents does not erase a verified hidden library elsewhere. */
+    static List<File> existingLibraries149(Map<String,File> volumes)throws IOException{
+        List<File> found=new ArrayList<>();IOException unavailable=null;
+        for(File volume:volumes.values()){
+            for(boolean documents:new boolean[]{true,false})try{
+                File library=documents?documentsLibraryIfPresent(volume):existingDirectory(volume,".Forja");
+                if(library!=null&&!found.contains(library))found.add(library);
+            }catch(IOException failure){unavailable=failure;}
+        }
+        // Absence must be proved before a new library is manufactured.
+        if(found.isEmpty()&&unavailable!=null)throw unavailable;
+        return found;
+    }
     static List<File> defaultLibraries(File volume){
         List<File> libraries=new ArrayList<>();
         for(File parent:new File[]{PcGameValidator.directory(volume,"Documents"),volume}){
@@ -183,17 +197,13 @@ final class LocalGameDiscovery121 {
             }
             throw new IOException("A pasta .Forja selecionada está indisponível. Reconecte o cartão ou autorize o destino correto.");
         }
-        List<File> found=new ArrayList<>();
-        for(File volume:volumes.values()){
-            File documents=documentsLibraryIfPresent(volume);
-            File direct=existingDirectory(volume,".Forja");
-            if(documents!=null&&!found.contains(documents))found.add(documents);
-            if(direct!=null&&!found.contains(direct))found.add(direct);
-        }
+        List<File> found=existingLibraries149(volumes);
         if(found.size()>1)throw new LibraryChoice139(found);
         if(found.size()==1)return found.get(0);
         if(!create)return null;
-        return documentsLibrary111(volumes.get("primary"),true);
+        File primary=volumes.get("primary");
+        if(primary==null)throw new IOException("Memória interna indisponível");
+        return documentsLibrary111(primary,true);
     }
     /** Test the actual filesystem rather than treating canWrite as proof that
      * native engines can publish a file. Never touch a pre-existing file. */
@@ -368,6 +378,28 @@ final class LocalGameDiscovery121 {
             }
             return names.contains(file.getName());
         }
+    }
+    /** The native picker offers both an individual item and a folder button.
+     * Accept an unambiguous loose ROM inside a selected directory; never
+     * combine two games or let an unrelated ancestor take over an explicit console.
+     */
+    static Game manualSelection149(File chosen,File boundary,Map<String,Set<String>> extensions,Map<String,String> folders,String preferred)throws IOException{
+        if(!safe(chosen)||!within(boundary,chosen))throw new IOException("Origem fora do armazenamento autorizado");
+        if(preferred.isEmpty()||Arrays.asList("vn","rpgm","construct","tyrano","twine","html5","electron").contains(preferred)){
+            Game pc=pcForSelection(chosen,boundary);
+            if(pc!=null&&(preferred.isEmpty()||preferred.equals(pc.system)))return pc;
+        }
+        if(chosen.isFile())return rom(chosen,extensions,folders,preferred,true);
+        if(!chosen.isDirectory())return null;
+        Map<String,Game> games=new LinkedHashMap<>();
+        for(File item:children(chosen)){
+            if(!item.isFile()||ignored(item))continue;
+            Game game=rom(item,extensions,folders,preferred,true);
+            if(game==null||!preferred.isEmpty()&&!preferred.equals(game.system))continue;
+            games.put(game.system+":"+game.root.getCanonicalPath(),game);
+            if(games.size()>1)throw new IOException("A pasta contém vários jogos. Selecione o arquivo desejado.");
+        }
+        return games.isEmpty()?null:games.values().iterator().next();
     }
     static Game rom(File chosen,Map<String,Set<String>> extensions,Map<String,String> folders,String preferred,boolean manual){
         try{return rom(chosen,extensions,folders,preferred,manual,null);}

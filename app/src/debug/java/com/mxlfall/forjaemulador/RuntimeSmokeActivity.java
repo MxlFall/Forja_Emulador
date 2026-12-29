@@ -85,6 +85,7 @@ public final class RuntimeSmokeActivity extends MainActivity {
         return (ForjaFolders)field.get(this);
     }
     private File library113(){
+        if(android.os.Build.VERSION.SDK_INT>=30)return new File(android.os.Environment.getExternalStorageDirectory(),".Forja");
         return new File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS),".Forja");
     }
     private org.json.JSONObject launch113(File game,String system,String console,String title)throws Exception{
@@ -92,13 +93,14 @@ public final class RuntimeSmokeActivity extends MainActivity {
         // Do not seed it or bypass the production library's launch preparation.
         fixtureVault=new File(library113(),"PC/"+console+"/- Dados dos Jogos/"+title);
         if(fixtureVault.exists())throw new AssertionError("First-launch game vault already exists");
-        String authority="com.android.externalstorage.documents",base="primary:Documents/.Forja";
+        boolean direct=android.os.Build.VERSION.SDK_INT>=30;
+        String authority="com.android.externalstorage.documents",base=direct?"primary:.Forja":"primary:Documents/.Forja";
         android.net.Uri tree=android.provider.DocumentsContract.buildTreeDocumentUri(authority,"primary:Documents");
         // Simulate a persisted URI with no SAF grant, but real Android 10 file permissions.
-        if(!getPreferences(0).edit().putString("forjaTree",tree.toString()).putString("forjaRootId",base).commit())
+        if(!direct&&!getPreferences(0).edit().putString("forjaTree",tree.toString()).putString("forjaRootId",base).commit())
             throw new AssertionError("Cannot seed the picker state");
         String doc=base+"/"+library113().toPath().relativize(game.toPath());
-        String uri=android.provider.DocumentsContract.buildDocumentUriUsingTree(tree,doc).toString();
+        String uri=(direct?android.provider.DocumentsContract.buildDocumentUri(authority,doc):android.provider.DocumentsContract.buildDocumentUriUsingTree(tree,doc)).toString();
         return new org.json.JSONObject().put("gameId","saf53:"+system+":"+uri).put("system",system)
             .put("uri",uri).put("brand","PC").put("console",console).put("name",title)
             .put("sha106",new GameTree106(game,()->false).identity(system));

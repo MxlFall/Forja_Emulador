@@ -267,7 +267,7 @@ public class MainActivity extends Activity {
     private void finishStorageAuthorization(){
         if(!storagePickerPending)return;
         storagePickerPending=false;
-        if(folders!=null&&!isFinishing()&&!isDestroyed())folders.openTreePicker();
+        if(folders!=null&&!isFinishing()&&!isDestroyed())folders.storageAuthorized149();
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
         super.onRequestPermissionsResult(request,permissions,results);

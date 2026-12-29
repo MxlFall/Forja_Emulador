@@ -128,8 +128,9 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.StorageMaintenance134Test
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/GamepadMotion.java scripts/GamepadMotionTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
-          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/LocalGameDiscovery121.java app/src/main/java/com/mxlfall/forjaemulador/PspImage140.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java
+          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/LocalGameDiscovery121.java app/src/main/java/com/mxlfall/forjaemulador/PspImage140.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java scripts/PspDiscovery149Test.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.PspDiscovery149Test
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{LibraryData109,PcSaveImport109}.java scripts/LibraryData109Test.java scripts/PcSaveImport109Test.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.LibraryData109Test
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.PcSaveImport109Test
@@ -172,8 +173,8 @@ jobs:
           fi
           test -f "$sdk/platforms/android-35/android.jar"
           test -x "$sdk/build-tools/35.0.0/aapt2"
-      - name: Preparar Android virtual 10 com recuperação de download
-        timeout-minutes: 18
+      - name: Preparar Android virtual 10 e 13 com recuperação de download
+        timeout-minutes: 30
         shell: bash
         run: |
           set -euo pipefail
@@ -186,8 +187,9 @@ jobs:
             case "$1" in
               platform-tools) [[ -x "$sdk/platform-tools/adb" ]] && "$sdk/platform-tools/adb" version >/dev/null 2>&1 ;;
               emulator) [[ -x "$sdk/emulator/emulator" && -s "$sdk/emulator/package.xml" ]] ;;
-              'system-images;android-29;google_apis;x86_64')
-                local image="$sdk/system-images/android-29/google_apis/x86_64"
+              'system-images;android-29;google_apis;x86_64'|'system-images;android-33;google_apis;x86_64')
+                local api="${1#system-images;}"; api="${api%%;*}"
+                local image="$sdk/system-images/$api/google_apis/x86_64"
                 [[ -s "$image/package.xml" && -s "$image/system.img" && -s "$image/ramdisk.img" ]] ;;
               *) return 1 ;;
             esac
@@ -206,6 +208,7 @@ jobs:
           install_package platform-tools
           install_package emulator
           install_package 'system-images;android-29;google_apis;x86_64'
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then install_package 'system-images;android-33;google_apis;x86_64'; fi
           # sdkmanager can finish successfully even when the version-only query exits nonzero.
           # Record its actual output, and use the AVD listing and actual boot as functional checks.
           if ! "$sdk/emulator/emulator" -version; then
@@ -503,6 +506,13 @@ jobs:
           grep -Fxq 'INSTRUMENTATION_CODE: -1' "$RUNNER_TEMP/forja-block7-normalized.txt"
           phase=reinstalacao
           bash scripts/test-reinstall112.sh
+      - name: Android 13 — atualização real, armazenamento e lançamento pela biblioteca
+        if: github.ref == 'refs/heads/forja/storage-first-launch-111'
+        timeout-minutes: 20
+        shell: bash
+        env:
+          FORJA_DEBUG_APK: app/build/outputs/apk/debug/${{ steps.build-info.outputs.universal_name }}
+        run: bash scripts/storage-route149.sh
       - name: Medir o APK ARM e confirmar os mesmos motores nas duas arquiteturas
         run: |
           set -eo pipefail

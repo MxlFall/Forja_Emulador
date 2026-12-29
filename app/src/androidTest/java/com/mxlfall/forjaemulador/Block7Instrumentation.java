@@ -796,7 +796,7 @@ public final class Block7Instrumentation extends Instrumentation {
         }
     }
 
-    private boolean storageOnly,pspOnly;
+    private boolean storageOnly,pspOnly,storageRoute149;
     private String reinstall112;
     private static void libraryData109(Context context,File root)throws Exception{
         for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1"}){
@@ -997,7 +997,99 @@ public final class Block7Instrumentation extends Instrumentation {
         reinstall112=arguments==null?null:arguments.getString("reinstall112");
         storageOnly=arguments!=null&&"true".equals(arguments.getString("storageOnly"));
         pspOnly=arguments!=null&&"true".equals(arguments.getString("pspOnly"));
+        storageRoute149=arguments!=null&&"true".equals(arguments.getString("storageRoute149"));
         start();
+    }
+    private void storageRoute149(Context context)throws Exception{
+        check(android.os.Build.VERSION.SDK_INT>=33&&android.os.Environment.isExternalStorageManager(),"Real Android 13 all-files access required");
+        File root=new File(android.os.Environment.getExternalStorageDirectory(),".Forja").getCanonicalFile();
+        File oldMarker=new File(context.getFilesDir(),"forja-storage149-marker"),externalMarker=new File(root,"storage149-original");
+        check("before-update".equals(new String(Files.readAllBytes(oldMarker.toPath()),StandardCharsets.UTF_8)),"Old app data survived actual install -r");
+        check("external-original".equals(new String(Files.readAllBytes(externalMarker.toPath()),StandardCharsets.UTF_8)),"Original external data survived update");
+        Activity launcher=startActivitySync(new android.content.Intent().setClassName(context,MainActivity.class.getName()).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        Activity psp=null;
+        try{
+            java.lang.reflect.Field bf=MainActivity.class.getDeclaredField("folders");bf.setAccessible(true);
+            ForjaFolders bridge=(ForjaFolders)bf.get(launcher);
+            java.lang.reflect.Field wf=ForjaFolders.class.getDeclaredField("worker");wf.setAccessible(true);
+            java.util.concurrent.ScheduledExecutorService worker=(java.util.concurrent.ScheduledExecutorService)wf.get(bridge);
+            java.lang.reflect.Method rr=ForjaFolders.class.getDeclaredMethod("interactiveRoot113");rr.setAccessible(true);
+            // The real persisted stale tree was seeded before the APK update.
+            // Exercise the old cancelled-scan flag as well, so the root dialog
+            // must accept a fresh user selection independently.
+            bridge.cancel106();
+            java.util.concurrent.Future<File> repair=worker.submit(()->(File)rr.invoke(bridge));
+            long deadline=android.os.SystemClock.elapsedRealtime()+30000;
+            boolean clicked=false;
+            while(!repair.isDone()&&android.os.SystemClock.elapsedRealtime()<deadline){
+                android.view.accessibility.AccessibilityNodeInfo window=getUiAutomation().getRootInActiveWindow();
+                if(window!=null){
+                    for(android.view.accessibility.AccessibilityNodeInfo match:window.findAccessibilityNodeInfosByText(root.getPath())){
+                        for(android.view.accessibility.AccessibilityNodeInfo node=match;node!=null;node=node.getParent()){
+                            if(node.isClickable()&&node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)){clicked=true;break;}
+                        }
+                        if(clicked)break;
+                    }
+                }
+                if(clicked)break;
+                android.os.SystemClock.sleep(200);
+            }
+            check(clicked,"Stale root must offer the actual existing .Forja");
+            check(root.equals(repair.get(30,java.util.concurrent.TimeUnit.SECONDS)),"Repair selected the original external directory");
+            check("primary:.Forja".equals(launcher.getPreferences(0).getString("forjaDirectRoot139","")),"Verified direct destination persisted");
+            check(!new File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS),".Forja").exists(),"No duplicate .Forja in Documents");
+            java.lang.reflect.Method prepare=ForjaFolders.class.getDeclaredMethod("prepareVault108",JSONObject.class);prepare.setAccessible(true);
+            String[][] systems={{"vn","PC","Visual Novel"},{"rpgm","PC","RPG Maker"},{"nes","Nintendo","Nintendo Entertainment System"},{"snes","Nintendo","Super Nintendo"},{"n64","Nintendo","Nintendo 64"},{"gb","Nintendo","Game Boy"},{"gbc","Nintendo","Game Boy Color"},{"gba","Nintendo","Game Boy Advance"},{"ps1","Sony PlayStation","PlayStation"},{"psp","Sony PlayStation","PlayStation Portable"}};
+            for(String[] row:systems){
+                String sys=row[0],title="Route149 "+sys;
+                File console=new File(root,row[1]+"/"+row[2]);check(console.isDirectory()||console.mkdirs(),"Console fixture "+sys);
+                File source=new File(console,title+".fixture");Files.write(source.toPath(),new byte[]{4,1,9});
+                String uri=android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:.Forja/"+row[1]+"/"+row[2]+"/"+source.getName()).toString();
+                JSONObject data=new JSONObject().put("system",sys).put("brand",row[1]).put("console",row[2]).put("name",title).put("uri",uri)
+                    .put("gameId","saf53:"+sys+":"+uri).put("sha106",GameTree106.key("route149-"+sys)).put("extractOnly113",true);
+                File expected=new File(console,"- Dados dos Jogos/"+title);
+                File cover=new File(expected,"Capas/1x1.png");
+                if("n64".equals(sys)){
+                    check(cover.getParentFile().mkdirs(),"Pre-existing user cover folder");
+                    try(InputStream stream=context.getAssets().open("android-presplash.png")){Files.copy(stream,cover.toPath());}
+                }
+                GameVault106 v=worker.submit(()->(GameVault106)prepare.invoke(bridge,data)).get(45,java.util.concurrent.TimeUnit.SECONDS);
+                check(v.home.equals(expected.getCanonicalFile()),"Existing or first-use vault path "+sys+" "+v.home);
+                File saves=v.prepareEngineStorage139();
+                check(LocalGameDiscovery121.within(root,saves)&&LocalGameDiscovery121.within(root,v.controlsDir147()),"Real external saves and controls "+sys);
+                check(new File(v.home,"Slots").isDirectory()&&new File(v.home,"Capas").isDirectory(),"Slots and covers "+sys);
+                if("n64".equals(sys))check(!LocalGameCover.thumbnail(cover).isEmpty(),"Existing custom cover retained");
+                File marker=new File(saves,"storage149-test.save");Files.write(marker.toPath(),new byte[]{9,8,7});
+                bridge.returned106();
+                worker.submit(()->null).get(45,java.util.concurrent.TimeUnit.SECONDS);
+                GameVault106 resumed=worker.submit(()->(GameVault106)prepare.invoke(bridge,data)).get(45,java.util.concurrent.TimeUnit.SECONDS);
+                check(resumed.home.equals(v.home)&&Arrays.equals(Files.readAllBytes(marker.toPath()),new byte[]{9,8,7}),"External save survives next launch "+sys);
+                bridge.returned106();
+                worker.submit(()->null).get(45,java.util.concurrent.TimeUnit.SECONDS);
+                System.out.println("PASS shared launch storage "+sys);
+            }
+            // Start the genuine PSP Activity from the launcher bridge, with
+            // a new source and no pre-created per-game vault or fake ticket.
+            File source=new File(root,"Sony PlayStation/PlayStation Portable/Route149-launch.pbp");
+            try(InputStream stream=getContext().getAssets().open("psp146/EBOOT.PBP")){Files.copy(stream,source.toPath());}
+            String uri=android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents","primary:.Forja/Sony PlayStation/PlayStation Portable/"+source.getName()).toString();
+            JSONObject data=new JSONObject().put("system","psp").put("brand","Sony PlayStation").put("console","PlayStation Portable").put("name","Route149 launch")
+                .put("uri",uri).put("gameId","saf53:psp:"+uri).put("filename",source.getName());
+            ActivityMonitor monitor=addMonitor("com.mxlfall.forjaemulador.PspActivity146",null,false);
+            try{bridge.launchRetro105(data.toString(),"149999");psp=waitForMonitorWithTimeout(monitor,90000);}
+            finally{removeMonitor(monitor);}
+            check(psp!=null,"Real PSP Activity opened by the production launcher");
+            long end=android.os.SystemClock.elapsedRealtime()+45000;
+            long[] counts=pspCounters146(psp);
+            while((counts[0]!=1||counts[2]==0)&&android.os.SystemClock.elapsedRealtime()<end){android.os.SystemClock.sleep(150);counts=pspCounters146(psp);}
+            pspCheck146(counts[0]==1&&counts[2]>0,"PSP gameplay through real launcher on Android 13",psp);
+            check(new File(root,"Sony PlayStation/PlayStation Portable/- Dados dos Jogos/Route149 launch/Confs/identidade.json").isFile(),"PSP launcher bound first-use external data");
+            check("external-original".equals(new String(Files.readAllBytes(externalMarker.toPath()),StandardCharsets.UTF_8)),"No original external data overwritten");
+            System.out.println("PASS Android 13 stale root, real update, all launch storage routes and real PSP launch");
+        }finally{
+            Activity active=psp;
+            runOnMainSync(()->{if(active!=null)active.finish();launcher.finish();});
+        }
     }
     private long[] pspCounters146(Activity active)throws Exception{
         java.lang.reflect.Method method=active.getClass().getDeclaredMethod("inputCounters146");
@@ -1184,6 +1276,7 @@ public final class Block7Instrumentation extends Instrumentation {
         Bundle result=new Bundle();
         try{
             Context context=getTargetContext();
+            if(storageRoute149){storageRoute149(context);result.putString("forja_block7","PASS");finish(Activity.RESULT_OK,result);return;}
             if(pspOnly){
                 pspApp146(context);result.putString("forja_block7","PASS");finish(Activity.RESULT_OK,result);return;
             }
