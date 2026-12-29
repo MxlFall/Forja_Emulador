@@ -153,6 +153,7 @@ jobs:
           python3 scripts/test-legacy-source-locks109.py
           python3 scripts/test-vn-periodic.py
           python3 scripts/test-upgrade138.py
+          python3 scripts/test-instrumentation141.py
           mkdir -p /tmp/forja-toggle-tests
           python3 runtime/vn/control_toggle109.py runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java /tmp/forja-toggle-tests/source/ForjaProfileRules.java
           javac -encoding UTF-8 -d /tmp/forja-toggle-tests /tmp/forja-toggle-tests/source/ForjaProfileRules.java scripts/ControlToggle109Test.java
@@ -481,7 +482,11 @@ jobs:
           pkg=com.mxlfall.forjaemulador
           [[ "$("$adb" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
           old="$RUNNER_TEMP/forja-upgrade-110"
-          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous_version=1.1.11; previous_code=22; current_version=1.1.12; current_code=23; else previous_version=1.1.10; previous_code=21; current_version=1.1.11; current_code=22; fi
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous_version=1.1.11; previous_code=22; else previous_version=1.1.10; previous_code=21; fi
+          current_version=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2}' app/build.gradle)
+          current_code=$(awk '$1 == "versionCode" {print $2}' app/build.gradle)
+          [[ "$current_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$current_code" =~ ^[1-9][0-9]*$ ]]
+          (( current_code > previous_code ))
           "$adb" install -t "$old/app/build/outputs/apk/debug/Forja-v${previous_version}-debug-UNIVERSAL.apk"
           "$adb" install -t "$old/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
           "$adb" shell dumpsys package "$pkg" > "$RUNNER_TEMP/version-110.txt"
