@@ -1041,6 +1041,32 @@ public final class Block7Instrumentation extends Instrumentation {
         }
         return false;
     }
+    private String evaluateScan150(android.webkit.WebView web,String script)throws Exception{
+        java.util.concurrent.CompletableFuture<String> answer=new java.util.concurrent.CompletableFuture<>();
+        runOnMainSync(()->web.evaluateJavascript(script,answer::complete));
+        return answer.get(10,java.util.concurrent.TimeUnit.SECONDS);
+    }
+    private JSONObject scanResult150(android.webkit.WebView web,JSONObject platform,String request)throws Exception{
+        // Re-enter through the production WebView bridge. A previous scan
+        // was explicitly cancelled above, so a fresh ScanJob is essential.
+        long deadline=android.os.SystemClock.elapsedRealtime()+45000;
+        while(!"true".equals(evaluateScan150(web,"typeof window.ForjaNativeScanResult==='function'"))){
+            check(android.os.SystemClock.elapsedRealtime()<deadline,"Scan bridge initialization");
+            android.os.SystemClock.sleep(150);
+        }
+        String config=JSONObject.quote(new JSONArray().put(platform).toString());
+        String begin="(()=>{const previous=window.ForjaNativeScanResult;window.scanResult150=null;"+
+            "window.ForjaNativeScanResult=function(id,data){if(id==="+JSONObject.quote(request)+"){"+
+            "window.scanResult150=data;window.ForjaNativeScanResult=previous;}return previous.apply(this,arguments);};"+
+            "window.ForjaFolders.scanGames("+config+","+JSONObject.quote(request)+");return true;})()";
+        check("true".equals(evaluateScan150(web,begin)),"Start scan through launcher");
+        while(android.os.SystemClock.elapsedRealtime()<deadline){
+            String response=evaluateScan150(web,"window.scanResult150");
+            if(response!=null&&response.startsWith("{"))return new JSONObject(response);
+            android.os.SystemClock.sleep(150);
+        }
+        throw new AssertionError("Timeout waiting for library scan");
+    }
     private void storageRoute149(Context context)throws Exception{
         check(android.os.Build.VERSION.SDK_INT>=33&&android.os.Environment.isExternalStorageManager(),"Real Android 13 all-files access required");
         File root=new File(android.os.Environment.getExternalStorageDirectory(),".Forja").getCanonicalFile();
@@ -1083,22 +1109,27 @@ public final class Block7Instrumentation extends Instrumentation {
             check(portable.isDirectory()||portable.mkdirs(),"PlayStation Portable folder");
             File iso=new File(portable,"Discovery.ISO");
             try(InputStream stream=getContext().getAssets().open("psp146/discovery.iso")){Files.copy(stream,iso.toPath());}
-            Class<?> limit=Class.forName(ForjaFolders.class.getName()+"$ScanLimit");
-            java.lang.reflect.Constructor<?> newLimit=limit.getDeclaredConstructor();newLimit.setAccessible(true);
-            java.lang.reflect.Method scan=ForjaFolders.class.getDeclaredMethod("scanManagedPc",android.net.Uri.class,String.class,JSONArray.class,JSONArray.class,limit,JSONArray.class);
-            scan.setAccessible(true);
+            java.lang.reflect.Field webField=MainActivity.class.getDeclaredField("web");webField.setAccessible(true);
+            android.webkit.WebView web=(android.webkit.WebView)webField.get(launcher);
+            check("Fixture".equals(PspImage140.inspect(iso).title),"ISO metadata from shared storage");
+            Map<String,Set<String>> formats=Collections.singletonMap("psp",new HashSet<>(Arrays.asList("iso","cso","pbp")));
+            Map<String,String> hints=Collections.singletonMap("playstation portable","psp");
+            check(iso.equals(LocalGameDiscovery121.manualSelection149(iso,root,formats,hints,"").root),"Manual ISO selection");
             for(boolean automatic:new boolean[]{true,false}){
                 JSONObject platform=new JSONObject().put("id","psp").put("brand","Sony").put("folder","PlayStation Portable")
                     .put("automatic",automatic).put("ext",new JSONArray().put("iso").put("cso").put("pbp"));
-                JSONArray groups=new JSONArray();
-                worker.submit(()->scan.invoke(bridge,null,"",new JSONArray().put(platform),groups,newLimit.newInstance(),new JSONArray())).get(45,java.util.concurrent.TimeUnit.SECONDS);
+                JSONObject result=scanResult150(web,platform,automatic?"150001":"150002");
+                check(!result.has("error")&&!result.optBoolean("cancelled"),"Fresh scan after cancelled scan");
+                JSONArray groups=result.getJSONArray("groups");
                 boolean found=false;
                 for(int i=0;i<groups.length();i++){
                     JSONObject game=groups.getJSONObject(i);
                     if("psp".equals(game.optString("system"))&&iso.getName().equals(game.optString("name"))&&
                         GameTree106.sha(iso,()->false).equals(game.optString("sha106")))found=true;
                 }
-                check(found&&!new File(portable,GameTree106.DATA).exists(),"ISO discovery without per-game folders, automatic="+automatic);
+                check(found,"PSP ISO discovery automatic "+automatic+" matches "+groups.length()+" invalid "+result.optInt("invalidRoms"));
+                check(!new File(portable,GameTree106.DATA).exists(),"No PSP game data before opening");
+                System.out.println("PASS PSP ISO discovery after cancellation, automatic="+automatic);
             }
             String[][] systems={{"vn","PC","Visual Novel"},{"rpgm","PC","RPG Maker"},{"nes","Nintendo","Nintendo Entertainment System"},{"snes","Nintendo","Super Nintendo"},{"n64","Nintendo","Nintendo 64"},{"gb","Nintendo","Game Boy"},{"gbc","Nintendo","Game Boy Color"},{"gba","Nintendo","Game Boy Advance"},{"ps1","Sony PlayStation","PlayStation"},{"psp","Sony PlayStation","PlayStation Portable"}};
             for(String[] row:systems){
