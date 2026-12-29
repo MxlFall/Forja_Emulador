@@ -569,7 +569,8 @@ public final class RetroAndroid {
     private void external(String console)throws Exception{
         String path=game.getIntent().getStringExtra("vault109");
         require(path!=null&&path.contains("/Documents/.Forja/Nintendo/"+console+"/- Dados dos Jogos/"),"External folder "+console+" "+path);
-        File identity=new File(path,"Confs/identidade.json");
+        File identity=new File(path,".forja-meta/identidade.json");
+        require(identity.isFile()&&!new File(path,"Confs/identidade.json").exists(),"Unique first-launch identity "+console);
         String json=new String(Files.readAllBytes(identity.toPath()),java.nio.charset.StandardCharsets.UTF_8);
         require(session.saves.root.equals(new File(path,"Saves/Retro"))&&
             session.saves.rom.equals(new org.json.JSONObject(json).getString("sha256")),"Vault identity "+console);
