@@ -1147,8 +1147,13 @@ public final class Block7Instrumentation extends Instrumentation {
                 }
                 check(worker.submit(()->lookup.invoke(bridge,data)).get(45,java.util.concurrent.TimeUnit.SECONDS)==null,"No bound game during scan "+sys);
                 JSONObject before=(JSONObject)worker.submit(()->preview.invoke(bridge,data)).get(45,java.util.concurrent.TimeUnit.SECONDS);
-                if("n64".equals(sys))check(!before.optString("1x1").isEmpty()&&!new File(expected,"Saves").exists(),"Read user cover before first launch");
-                else check(!expected.exists(),"Library preview never creates a game folder "+sys);
+                if("n64".equals(sys)){
+                    check(!before.optString("1x1").isEmpty()&&!new File(expected,"Saves").exists(),"Read user cover before first launch");
+                    bridge.rememberCover111(data.toString(),before.getString("1x1"));
+                    JSONObject cached=(JSONObject)worker.submit(()->preview.invoke(bridge,data)).get(45,java.util.concurrent.TimeUnit.SECONDS);
+                    check(!cached.optString("original").isEmpty()&&!cached.optString("1x1").isEmpty(),"Read cached and custom covers independently");
+                    check(!new File(expected,"Saves").exists(),"Cache never initializes a vault");
+                }else check(!expected.exists(),"Library preview never creates a game folder "+sys);
                 GameVault106 v=worker.submit(()->(GameVault106)prepare.invoke(bridge,data)).get(45,java.util.concurrent.TimeUnit.SECONDS);
                 check(v.home.equals(expected.getCanonicalFile()),"Existing or first-use vault path "+sys+" "+v.home);
                 File saves=v.prepareEngineStorage139();

@@ -539,6 +539,11 @@ public final class ForjaFolders {
         File dir=home!=null&&GameVault106.coverOnly149(home)?LocalGameDiscovery121.existingDirectory(home,"Capas"):null;
         return readCovers150(dir,row.getString("sha106"));
     }
+    private File previewCache150()throws IOException{
+        // Android can expose /data/user/0 via /data/data. Resolve only the
+        // framework-provided parent. GameTree106.child still rejects links.
+        return activity.getCacheDir().getCanonicalFile();
+    }
     private JSONObject readCovers150(File dir,String sha)throws Exception{
         JSONObject covers=new JSONObject();
         if(dir!=null){
@@ -556,7 +561,7 @@ public final class ForjaFolders {
             if(!original.isEmpty())covers.put("original",original);
         }
         if(!covers.has("original")){
-            String preview=LocalGameCover.thumbnail(child(activity.getCacheDir(),"cover-"+sha+".webp"));
+            String preview=LocalGameCover.thumbnail(child(previewCache150(),"cover-"+sha+".webp"));
             if(!preview.isEmpty())covers.put("original",preview);
         }
         return covers;
@@ -573,7 +578,7 @@ public final class ForjaFolders {
                 if(!data.optString("sha106").matches("[0-9a-f]{64}"))return;
                 GameVault106 vault=existingVault150(data);
                 if(vault!=null)LocalGameCover.storeOriginal(vault.covers,url.substring(prefix.length()));
-                else LocalGameCover.storePreview150(activity.getCacheDir(),"cover-"+data.getString("sha106")+".webp",url.substring(prefix.length()));
+                else LocalGameCover.storePreview150(previewCache150(),"cover-"+data.getString("sha106")+".webp",url.substring(prefix.length()));
             }catch(Exception unavailable){ /* Preview remains visible. The regular sync reports storage errors. */ }
         });
     }
