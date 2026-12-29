@@ -30,6 +30,10 @@ final class RetroNative {
     static native void axis(int x,int y);
     static native void av(double[] values);
     static native void videoRead(boolean enabled);
+    // Object is an Android Surface. Host tests also compile this class without android.jar.
+    static native boolean presentN64(Object surface,int left,int top,int right,int bottom,boolean smooth);
+    static native void detachN64();
+    static native boolean snapshotN64();
     static native int run(int mask,short[] pcm,int[] geometry) throws IOException;
     static native byte[] get(int memory) throws IOException;
     static native boolean put(int memory,byte[] data);

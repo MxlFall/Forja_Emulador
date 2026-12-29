@@ -78,7 +78,7 @@ def compile_lib(name,src,out,tools,target):
             shutil.copy(work/'libforja_n64.so',out)
         return verify(name,out,tools)
     if name=='retro':
-        link+=['-l:libEGL.so.1','-l:libGL.so.1'] if host else ['-lEGL','-lGLESv3']
+        link+=['-l:libEGL.so.1','-l:libGL.so.1'] if host else ['-lEGL','-lGLESv3','-landroid']
         files=[str(ROOT/'frontend.cpp')]
         flags+=['-I'+str(src/'src/drivers/libretro/libretro-common/include'),'-fvisibility=hidden','-std=c++17']
         if host:
@@ -112,7 +112,7 @@ def verify(name,out,tools):
         if deps-({'libz.so'} if name=='ps1' else set())-{'libc.so','libdl.so','libm.so','liblog.so','libGLESv3.so','libGLESv2.so','libEGL.so','libandroid.so'}:raise RuntimeError(deps)
         for line in info.splitlines():
             if line.strip().startswith('LOAD ') and int(line.split()[-1],16)<16384:raise RuntimeError(line)
-        required=(['Java_com_mxlfall_forja_RetroNative_'+m for m in ['open','run','axis','stateBuffer','applyState','releaseState','av','get','put','close','reset']]
+        required=(['Java_com_mxlfall_forja_RetroNative_'+m for m in ['open','run','axis','stateBuffer','applyState','releaseState','av','get','put','close','reset','videoRead','presentN64','snapshotN64','detachN64']]
             if name=='retro' else re.findall(r'FN\((retro_\w+)\)',(ROOT/'frontend.cpp').read_text()))
         for symbol in required:
             if not re.search(r'\b'+symbol+r'\b',info):raise RuntimeError(symbol)

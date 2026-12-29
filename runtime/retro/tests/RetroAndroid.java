@@ -339,17 +339,40 @@ public final class RetroAndroid {
         });
         waitUntil(()->ui(()->!key("Forja Joystick").isShown()),"Restore D-pad");
     }
+    private int surfaceColor151()throws Exception{
+        Bitmap image=Bitmap.createBitmap(16,16,Bitmap.Config.ARGB_8888);
+        CompletableFuture<Integer> copied=new CompletableFuture<>();
+        PixelCopy.request(session.holder.getSurface(),image,copied::complete,new Handler(Looper.getMainLooper()));
+        require(copied.get(5,TimeUnit.SECONDS)==PixelCopy.SUCCESS,"N64 Surface copy");
+        int color=image.getPixel(8,8);
+        image.recycle();
+        return color;
+    }
     private void n64()throws Exception{
         open("n64");
         toggleShortcuts();
         external("Nintendo 64");
         long start=SystemClock.elapsedRealtime(),initial=session.frames;
         Set<Integer> colors=new HashSet<>();
-        for(int i=0;i<40&&colors.size()<2;i++){
+        require(worker(()->session.directFrames151>0&&session.readbacks151==0),"N64 GPU presentation without continuous CPU readback");
+        Set<Integer> displayed=new HashSet<>();
+        for(int i=0;i<40&&(colors.size()<2||displayed.size()<2);i++){
             Thread.sleep(80);
-            colors.add(worker(()->session.frame.getPixel(session.frame.getWidth()/2,session.frame.getHeight()/2)));
+            displayed.add(surfaceColor151());
+            colors.add(worker(()->{
+                long before=session.frames;
+                Bitmap frame=session.snapshot151();
+                require(before==session.frames,"N64 capture must not advance core");
+                return frame.getPixel(frame.getWidth()/2,frame.getHeight()/2);
+            }));
         }
         require(colors.size()>1,"N64 VI");
+        require(displayed.size()>1,"N64 displayed VI");
+        long copies=worker(()->session.readbacks151);
+        long gpuFrames=worker(()->session.directFrames151);
+        waitUntil(()->worker(()->session.directFrames151>=gpuFrames+5),"N64 GPU streaming");
+        require(worker(()->session.readbacks151==copies),"Unexpected CPU frame copies during N64 gameplay");
+        android.util.Log.i("ForjaRetro","PASS N64 direct GPU video, changing Surface and on-demand captures");
         android.util.Log.i("ForjaRetro","n64 sampled frames="+(session.frames-initial)+" elapsedMs="+(SystemClock.elapsedRealtime()-start)+" PSS KiB="+Debug.getPss()+" audioHz="+session.track.getSampleRate()+" "+session.report);
         ui(()->{
             String[] names={"A","B","Start","Z","Esquerda","Cima","Direita","Baixo","L","R","C cima","C baixo","C esquerda","C direita"};
@@ -364,7 +387,7 @@ public final class RetroAndroid {
         click("Abrir menu Forja");
         worker(()->{
             require(!session.playing&&session.stick==0&&session.buttons==0,"Pause and release");
-            session.saves.save(1,session.frame);session.capture();
+            session.saves.save(1,session.snapshot151());session.capture();
             require(session.saves.current(1).image.length()>0,"N64 thumbnail");
             int before=RetroNative.probe(true);
             for(int i=0;i<9;i++)session.refreshFrame();
@@ -383,7 +406,22 @@ public final class RetroAndroid {
         require(worker(()->RetroNative.probe(true))>=end,"N64 restored counter");
         click("Abrir menu Forja");
         worker(()->{session.restart();require(!state.exists()&&session.saves.current(1)!=null,"Restart");return true;});
+        SharedPreferences prefs=game.getSharedPreferences("forja-console-v1",Context.MODE_PRIVATE);
+        String key="n64."+game.getIntent().getStringExtra("sha")+".n64Video151";
         closeGame();
+        require(!prefs.contains(key),"Fresh N64 video settings");
+        try{
+            for(int mode:new int[]{1,2}){
+                require(prefs.edit().putInt(key,mode).commit(),"Set N64 video mode");
+                open("n64");
+                require(worker(()->mode==1?session.directFrames151>0&&session.readbacks151==0:
+                    session.directFrames151==0&&session.readbacks151>0),"N64 video mode "+mode);
+                Set<Integer> rendered=new HashSet<>();
+                for(int i=0;i<40&&rendered.size()<2;i++){Thread.sleep(65);rendered.add(surfaceColor151());}
+                require(rendered.size()>1,"N64 video output mode "+mode);
+                closeGame();
+            }
+        }finally{require(prefs.edit().remove(key).commit(),"Restore N64 video settings");}
     }
     private void exercise(String sys)throws Exception{
         open(sys);

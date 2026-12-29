@@ -8,6 +8,9 @@ import android.os.*;
 import android.view.*;
 import android.widget.*;
 import com.mxlfall.forja.ForjaEngineOverlay;
+import com.mxlfall.forja.ForjaPanels;
+import static com.mxlfall.forja.ForjaPanels.gameDialog;
+import static com.mxlfall.forja.ForjaVisual.*;
 import com.mxlfall.forja.ForjaInputState;
 import java.io.*;
 import java.nio.*;
@@ -25,6 +28,29 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private ForjaEngineOverlay overlay;
     private ForjaInputState input;
     private TextView loading;
+    private FrameLayout root;
+    private ScrollView panel;
+    private View shade;
+    private boolean slotPage,warned151;
+    private volatile boolean software151;
+    private volatile String phase151="launch";
+    private volatile long video151,lit151,audio151,posted151,drawErrors151;
+    private long lastReport151,started151;
+    private File core151;
+    private void stage151(String stage){
+        phase151=stage;
+        ForjaDiagnostics116.record(this,"psp",stage);
+    }
+    private String report151(){
+        return "Etapa="+phase151+" · "+(software151?"software / IR JIT":"GLES3 / JIT")+
+            " · execução="+frames+" · vídeo="+video151+" · com cor="+lit151+
+            " · apresentados="+posted151+" · falhas de desenho="+drawErrors151+" · amostras="+audio151+
+            " · continuidade="+restoredContinuation148+" · ms desde abertura="+(SystemClock.elapsedRealtime()-started151);
+    }
+    private void diagnostic151(){
+        ForjaDiagnostics116.record(this,"psp",report151()+" · "+inputDiagnostic146());
+        ForjaDiagnostics116.show(this,"psp");
+    }
     private ResultReceiver result;
     private AudioManager manager;
     private AudioFocusRequest focus;
@@ -51,10 +77,12 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private final String[] art={"x_cruz","circulo","start","select","direcionais/esquerda","direcionais/cima","direcionais/direita","direcionais/baixo","quadrado","triangulo","l","r"};
     @Override public void onCreate(Bundle b){
         super.onCreate(b);result=getIntent().getParcelableExtra("ready");
+        started151=SystemClock.elapsedRealtime();
+        ForjaDiagnostics116.begin(this,"psp","PSP / PPSSPP 1.20.4 "+(android.os.Process.is64Bit()?"64 bits":"32 bits"));
         try{ticket=PspTicket146.claim(getIntent().getStringExtra("pspTicket146"));}
         catch(Exception e){failure("Sessão PSP indisponível.");return;}
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        FrameLayout root=new FrameLayout(this);root.setBackgroundColor(Color.BLACK);
+        root=new FrameLayout(this);root.setBackgroundColor(Color.BLACK);
         SurfaceView view=new SurfaceView(this);holder=view.getHolder();holder.addCallback(this);
         root.addView(view,new FrameLayout.LayoutParams(-1,-1));
         input=new ForjaInputState((mask,down)->{if(down&&playing)buttons|=mask;else buttons&=~mask;});
@@ -78,7 +106,12 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         overlay.addControl("quick_save","Salvar rápido",quickSave,46,26,true,150,55);
         overlay.addControl("quick_load","Carregar rápido",quickLoad,46,26,false,150,55);
         overlay.setQuickActions(quickSave,quickLoad);overlay.refreshProfiles();overlay.setControlsVisible(true);overlay.setLaunchersVisible(true);
-        loading=new TextView(this);loading.setTextColor(0xffffd27a);loading.setText("Carregando PSP…");loading.setGravity(Gravity.CENTER);
+        shade=modalShade(this);root.addView(shade);
+        panel=ForjaPanels.scroll(this);panel.setBackground(surface(this,BAR,6,0xff766340));
+        panel.setVisibility(View.GONE);root.addView(panel);
+        root.addOnLayoutChangeListener((v,x,y,r,bottom,ox,oy,or,ob)->{if(menu&&(r!=or||bottom!=ob))fit151();});
+        loading=text(this,"Carregando PSP…\nToque para ver o diagnóstico",16,GOLD);
+        loading.setGravity(Gravity.CENTER);loading.setOnClickListener(v->diagnostic151());
         root.addView(loading,new FrameLayout.LayoutParams(-1,-1));setContentView(root);
         manager=getSystemService(AudioManager.class);
         focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build()).setOnAudioFocusChangeListener(n->{focusGranted=n>0;sync();}).build();
@@ -113,13 +146,13 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         if(!ending)throw new IOException("PSP guest did not complete boot");
     }
     private void boot(){
-        String phase="launch";
+        stage151("Verificando "+ticket.launch.info.format);
         try{
             ticket.launch.recheck();gameHash=ticket.launch.hash;
-            phase="native-library";
+            stage151("native-library");
             File lib=new File(getApplicationInfo().nativeLibraryDir,"libforja_psp.so").getCanonicalFile();
-            String coreHash=hash(lib);
-            phase="assets";
+            core151=lib;String coreHash=hash(lib);
+            stage151("assets");
             // Android can expose /data/user/0 as an alias of /data/data. Anchor
             // the asset-tree containment check to the canonical app-private root.
             system=new File(getFilesDir().getCanonicalFile(),"psp-system-"+coreHash);
@@ -127,17 +160,17 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
             if(!system.isDirectory()&&!system.mkdirs())throw new IOException("Assets PSP indisponíveis");
             File readyAsset=new File(system,"ready");
             if(!readyAsset.isFile()){assetTree("psp/system/PPSSPP",new File(system,"PPSSPP"));try(FileOutputStream f=new FileOutputStream(readyAsset)){f.write(1);f.getFD().sync();}}
-            phase="slots";
+            stage151("slots");
             states=new PspStates146(ticket.storage.slots,coreHash,gameHash);
             recoveryScope147=RecoveryScope147.key(ticket.storage.root,gameHash);
             recovery147=new File(getFilesDir().getCanonicalFile(),"recovery/psp/"+recoveryScope147);
             if(!recovery147.equals(recovery147.getCanonicalFile()))throw new IOException("Continuidade PSP redirecionada");
             if(!recovery147.isDirectory()&&!recovery147.mkdirs())throw new IOException("Continuidade PSP indisponível");
-            phase="native-open";
+            stage151("native-open");
             PspNative145.open(lib,ticket.launch.source,system.getCanonicalFile(),ticket.storage.memoryStick,false);opened=true;PspNative145.av(av);
-            phase="first-frame";
+            stage151("first-frame");
             awaitGuest();if(ending)return;
-            phase="continuation";
+            stage151("continuation");
             File continued=new File(recovery147,"continue.state");
             if(!continued.isFile())continued=new File(ticket.storage.slots,"continue.state");
             // Automatic continuation is restricted to a state this installation created.
@@ -170,10 +203,11 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
                     }
                 }else{allowContinue=false;runOnUiThread(()->notice("Continuidade externa preservada; não será substituída automaticamente."));}
             }else if(continued.exists()){allowContinue=false;} // confirmed restart never silently replaces prior continuity
-            lastAutoCheckpoint=SystemClock.elapsedRealtime();
+            stage151("Em execução");
+            lastReport151=lastAutoCheckpoint=SystemClock.elapsedRealtime();
             runOnUiThread(()->{if(ending)return;ready=true;loading.setVisibility(View.GONE);if(result!=null){result.send(1,null);result=null;}if(getIntent().getBooleanExtra("slots",false)){menu=true;slots(false);}else sync();});
         }catch(Throwable e){
-            String failedPhase=phase;
+            String failedPhase=phase151;
             android.util.Log.e("ForjaPsp146","PSP boot failed at "+failedPhase,e);
             // Keep paths and native diagnostic details out of the UI/result receiver.
             runOnUiThread(()->failure("Não foi possível abrir PSP: "+e.getClass().getSimpleName(),failedPhase+" "+e.getClass().getSimpleName()));closeWorker();
@@ -184,7 +218,12 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         int n=PspNative145.run(sound?buttons:0,sound?packed>>16:0,sound?(short)packed:0,true,pixels,pcm,geometry);
         if(geometry[2]!=0){int w=geometry[0],h=geometry[1];if(w<1||h<1||w>480||h>272)throw new IOException("Vídeo inválido");
             if(bitmap==null||bitmap.getWidth()!=w||bitmap.getHeight()!=h){if(bitmap!=null)bitmap.recycle();bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);}
-            pixels.asIntBuffer().get(rgba,0,w*h);bitmap.setPixels(rgba,0,w,0,0,w,h);draw();}
+            pixels.asIntBuffer().get(rgba,0,w*h);
+            video151++;
+            // Sample the content rather than accepting a black placeholder as progress.
+            for(int i=0;i<w*h;i+=97)if((rgba[i]&0x00f8f8f8)!=0){lit151++;break;}
+            bitmap.setPixels(rgba,0,w,0,0,w,h);draw();}
+        audio151+=n;
         if(sound&&n>0&&!muted){
             if(audio==null){int hz=(int)av[1];int min=AudioTrack.getMinBufferSize(hz,AudioFormat.CHANNEL_OUT_STEREO,AudioFormat.ENCODING_PCM_16BIT);if(min<=0)throw new IOException("Áudio indisponível");
                 audio=new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build()).setAudioFormat(new AudioFormat.Builder().setSampleRate(hz).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()).setBufferSizeInBytes(Math.max(min,hz/5)*4).setTransferMode(AudioTrack.MODE_STREAM).build();audio.play();}
@@ -194,11 +233,15 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         if(bitmap==null||holder==null||!holder.getSurface().isValid())return;
         Canvas c=null;try{c=holder.lockCanvas();if(c==null)return;int w=c.getWidth(),h=c.getHeight();float scale=Math.min((float)w/bitmap.getWidth(),(float)h/bitmap.getHeight());int bw=(int)(bitmap.getWidth()*scale),bh=(int)(bitmap.getHeight()*scale);
             c.drawColor(Color.BLACK);c.drawBitmap(bitmap,null,new Rect((w-bw)/2,(h-bh)/2,(w+bw)/2,(h+bh)/2),null);
-        }catch(RuntimeException ignored){}finally{if(c!=null)try{holder.unlockCanvasAndPost(c);}catch(RuntimeException ignored){}}
+        }catch(RuntimeException lost){drawErrors151++;}finally{if(c!=null)try{holder.unlockCanvasAndPost(c);posted151++;}catch(RuntimeException lost){drawErrors151++;}}
     }
     private final Runnable loop=new Runnable(){public void run(){
         if(!playing||ending||!opened)return;
-        try{advance(true);frames++;long tick=SystemClock.elapsedRealtime();if(tick-lastAutoCheckpoint>=120000){lastAutoCheckpoint=tick;checkpoint();next=System.nanoTime();}long interval=(long)(1_000_000_000d/av[0]);long now=System.nanoTime();next=Math.max(now-interval,next+interval);worker.postDelayed(this,Math.max(0,(next-now)/1_000_000));}
+        try{advance(true);frames++;long tick=SystemClock.elapsedRealtime();if(tick-lastReport151>=10000){
+                lastReport151=tick;ForjaDiagnostics116.record(PspActivity146.this,"psp",report151());
+                if(lit151==0&&!warned151){warned151=true;runOnUiThread(()->notice("Ainda sem imagem. No menu Forja, consulte Diagnóstico ou teste Vídeo por software."));}
+            }
+            if(tick-lastAutoCheckpoint>=120000){lastAutoCheckpoint=tick;checkpoint();next=System.nanoTime();}long interval=(long)(1_000_000_000d/av[0]);long now=System.nanoTime();next=Math.max(now-interval,next+interval);worker.postDelayed(this,Math.max(0,(next-now)/1_000_000));}
         catch(Throwable e){android.util.Log.e("ForjaPsp146","PSP runtime loop failed",e);runOnUiThread(()->failure("Falha durante a execução PSP."));closeWorker();}
     }};
     private void sync(){
@@ -227,25 +270,97 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     }
     @Override public boolean dispatchKeyEvent(KeyEvent e){return overlay!=null&&overlay.gamepadKey(e,playing)||super.dispatchKeyEvent(e);}
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e){return overlay!=null&&overlay.gamepadMotion(e,playing)||super.dispatchGenericMotionEvent(e);}
-    @Override public void onBackPressed(){if(ready)menu();else leave();}
-    private void menu(){
-        if(!ready||busy||ending||menu||editing)return;menu=true;sync();
-        new AlertDialog.Builder(this).setTitle("Forja • PSP").setItems(new String[]{"Continuar","Salvar slot","Carregar slot","Captura de tela","Mostrar / ocultar controles","Editar controles","Perfis de controle","Controle físico","Volume","Sair"},(d,i)->{
-            switch(i){case 0:resumeGame();break;case 1:slots(true);break;case 2:slots(false);break;case 3:perform(this::capture,"Captura salva");break;case 4:controls=!controls;overlay.setControlsVisible(controls);resumeGame();break;case 5:menu=false;editing=true;overlay.edit();sync();break;case 6:overlay.showProfiles();resumeGame();break;case 7:overlay.showGamepadMapping();resumeGame();break;case 8:muted=!muted;resumeGame();break;case 9:leave();break;}
-        }).setOnCancelListener(d->resumeGame()).show();
+    @Override public void onBackPressed(){
+        if(ending)return;
+        if(!ready||busy){
+            gameDialog(this).setTitle("PlayStation Portable").setMessage("Etapa atual · "+phase151)
+                .setPositiveButton("Aguardar",null).setNeutralButton("Diagnóstico",(d,i)->diagnostic151())
+                .setNegativeButton("Sair",(d,i)->leave()).show();
+        }else if(menu&&slotPage)menu();
+        else if(menu)resumeGame();
+        else menu();
     }
-    private void resumeGame(){menu=false;sync();}
+    private void fit151(){
+        int w=root.getWidth(),h=root.getHeight();
+        if(w>0&&h>0)panel.setLayoutParams(new FrameLayout.LayoutParams(menuWidth(this,w,!slotPage),menuHeight(this,h,!slotPage),Gravity.CENTER));
+    }
+    private void display151(View content,boolean slots){
+        slotPage=slots;menu=true;sync();overlay.setControlsVisible(false);overlay.setMenuOpen(true);
+        panel.removeAllViews();panel.addView(content);fit151();
+        showModal(shade,panel,true);panel.setVisibility(View.VISIBLE);panel.scrollTo(0,0);panel.requestFocus();
+    }
+    private void menu(){
+        if(!ready){if(!ending)diagnostic151();return;}
+        if(busy||ending||editing)return;
+        LinearLayout content=new LinearLayout(this);
+        String[] labels={"Continuar","Salvamento rápido","Salvar & Carregar","Diagnóstico",
+            "Captura de tela",controls?"Ocultar controle":"Mostrar controle","Controle físico","Perfis de controle",
+            software151?"Vídeo por GPU":"Vídeo por software","Reiniciar","Sair",muted?"Ativar som":"Silenciar",
+            "Carregar rápido","Editar controles","",""};
+        String[] icons={"play","save","folderopen","info","screen","eye","key","settings",
+            "chip","restart","close",muted?"sound":"mute","folderopen","settings","",""};
+        Runnable[] actions={this::resumeGame,()->saveSlot(7),()->slots(true),this::diagnostic151,
+            ()->perform(this::capture,"Captura salva"),()->{controls=!controls;resumeGame();},
+            ()->{overlay.showGamepadMapping();resumeGame();},()->{overlay.showProfiles();resumeGame();},
+            ()->restart151(!software151),()->restart151(software151),()->gameDialog(this).setTitle("Sair do jogo?")
+                .setPositiveButton("Sair",(d,i)->leave()).setNegativeButton("Cancelar",null).show(),
+            ()->{muted=!muted;resumeGame();},()->loadSlot(7),()->{editing=true;resumeGame();overlay.edit();editing=overlay.editing();sync();},null,null};
+        ForjaPanels.menuGrid(content,labels,icons,actions,this::resumeGame);
+        display151(content,false);
+    }
+    private void restart151(boolean software){
+        gameDialog(this).setTitle(software?"Reiniciar por software?":"Reiniciar com a GPU?")
+            .setMessage("O jogo começará sem carregar a continuação. O progresso não salvo será perdido. Saves e slots serão preservados."+
+                (software?" O modo por software é mais lento e vale só para esta sessão.":""))
+            .setNegativeButton("Cancelar",null).setPositiveButton("Reiniciar",(d,i)->{
+                busy=true;sync();panel.setVisibility(View.GONE);shade.setVisibility(View.GONE);loading.setVisibility(View.VISIBLE);
+                worker.post(()->{
+                    try{
+                        stage151("Reiniciando");allowContinue=false;
+                        PspNative145.close();opened=false;
+                        if(bitmap!=null){bitmap.recycle();bitmap=null;}
+                        if(ending)return;
+                        ticket.launch.recheck();software151=software;
+                        frames=video151=audio151=lit151=posted151=drawErrors151=0;
+                        restoredContinuation148=warned151=false;started151=SystemClock.elapsedRealtime();
+                        PspNative145.open(core151,ticket.launch.source,system.getCanonicalFile(),ticket.storage.memoryStick,software);
+                        opened=true;PspNative145.av(av);stage151("first-frame");awaitGuest();if(ending)return;
+                        stage151("Em execução");lastReport151=lastAutoCheckpoint=SystemClock.elapsedRealtime();
+                        runOnUiThread(()->{busy=false;loading.setVisibility(View.GONE);resumeGame();});
+                    }catch(Throwable e){
+                        runOnUiThread(()->failure("Não foi possível reiniciar o PSP.",phase151+" "+e.getClass().getSimpleName()));closeWorker();
+                    }
+                });
+            }).show();
+    }
+    private void resumeGame(){
+        panel.setVisibility(View.GONE);shade.setVisibility(View.GONE);
+        overlay.setMenuOpen(false);overlay.setControlsVisible(controls);overlay.setLaunchersVisible(true);
+        if(!focusGranted&&resumed)focusGranted=manager.requestAudioFocus(focus)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        slotPage=menu=false;sync();
+    }
     private void slots(boolean save){
-        menu=true;sync();String[] labels=new String[]{"Slot 1","Slot 2","Slot 3","Slot 4","Slot 5","Slot 6","Slot rápido"};
-        new AlertDialog.Builder(this).setTitle(save?"Salvar progresso":"Carregar progresso").setItems(labels,(d,i)->{if(save)saveSlot(i+1);else loadSlot(i+1);}).setOnCancelListener(d->resumeGame()).show();
+        menu=true;sync();
+        LinearLayout content=ForjaPanels.slots(this,save,()->slots(true),()->slots(false),this::menu,(slot,write)->{
+            // Slot contents are checked on the worker when loaded. Never read
+            // a multi-megabyte state from the UI thread just to show a date.
+            File pointer=new File(states.root,"slot-"+slot+".current");
+            boolean used=pointer.isFile();
+            String when=used?java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(new java.util.Date(pointer.lastModified())):"";
+            LinearLayout card=ForjaPanels.card(new ImageView(this),slot,"",when,used);
+            card.setBackground(press(this,PANEL,4,0xff655a44));card.setFocusable(true);
+            card.setOnClickListener(v->{if(write)saveSlot(slot);else if(used)loadSlot(slot);else notice("Slot vazio.");});
+            return card;
+        });
+        display151(content,true);
     }
     private void saveSlot(int slot){
         if(!ready||busy||ending)return;menu=true;sync();
-        new AlertDialog.Builder(this).setTitle("Salvar slot "+slot+"?").setMessage("Se estiver ocupado, o estado anterior será substituído. O save normal do jogo será mantido.").setPositiveButton("Salvar",(d,n)->perform(()->states.write(slot,snapshot(),true),"Slot salvo")).setNegativeButton("Cancelar",(d,n)->resumeGame()).setOnCancelListener(d->resumeGame()).show();
+        gameDialog(this).setTitle("Salvar slot "+slot+"?").setMessage("Se estiver ocupado, o estado anterior será substituído. O save normal do jogo será mantido.").setPositiveButton("Salvar",(d,n)->perform(()->states.write(slot,snapshot(),true),"Slot salvo")).setNegativeButton("Cancelar",(d,n)->resumeGame()).setOnCancelListener(d->resumeGame()).show();
     }
     private void loadSlot(int slot){
         if(!ready||busy||ending)return;menu=true;sync();
-        new AlertDialog.Builder(this).setTitle("Carregar slot "+slot+"?").setMessage("Carregue somente estados de origem confiável. O progresso em memória será substituído.").setPositiveButton("Carregar",(d,n)->perform(()->{ByteBuffer data=states.read(slot);PspNative145.restore(data,data.remaining());advance(false);},"Slot carregado")).setNegativeButton("Cancelar",(d,n)->resumeGame()).setOnCancelListener(d->resumeGame()).show();
+        gameDialog(this).setTitle("Carregar slot "+slot+"?").setMessage("Carregue somente estados de origem confiável. O progresso em memória será substituído.").setPositiveButton("Carregar",(d,n)->perform(()->{ByteBuffer data=states.read(slot);PspNative145.restore(data,data.remaining());advance(false);},"Slot carregado")).setNegativeButton("Cancelar",(d,n)->resumeGame()).setOnCancelListener(d->resumeGame()).show();
     }
     private ByteBuffer snapshot()throws IOException{
         android.util.Log.i("ForjaPsp146","State size begin");
@@ -257,7 +372,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         android.util.Log.i("ForjaPsp146","State capture complete");return b;
     }
     private void checkpoint(){
-        if(!opened||!allowContinue||frames==checkpoint||frames==lastCheckpointAttempt||states==null||frames==0)return;
+        if(!opened||!allowContinue||lit151==0||frames==checkpoint||frames==lastCheckpointAttempt||states==null||frames==0)return;
         lastCheckpointAttempt=frames;
         try{android.util.Log.i("ForjaPsp146","Checkpoint begin");states.codec.write(recovery147,"continue.state",snapshot());String signed=hash(new File(recovery147,"continue.state"));if(!getSharedPreferences("psp-state-trust",0).edit().putString("vault147."+recoveryScope147,signed).commit())throw new IOException("PSP checkpoint trust not committed");checkpoint=frames;android.util.Log.i("ForjaPsp146","Checkpoint complete");}
         catch(Throwable e){android.util.Log.w("ForjaPsp146","Checkpoint failed: "+e.getClass().getSimpleName());runOnUiThread(()->notice("Continuidade PSP não gravada; saves normais e slots preservados."));}
@@ -275,7 +390,12 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     }
     private void notice(String msg){if(!ending)Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
     private void failure(String msg){failure(msg,"activity");}
-    private void failure(String msg,String diagnostic){if(ending)return;ready=false;sync();if(result!=null){Bundle details=new Bundle();details.putString("pspBoot",diagnostic);result.send(0,details);result=null;}new AlertDialog.Builder(this).setTitle("PSP").setMessage(msg).setPositiveButton("Voltar",(d,n)->leave()).setOnCancelListener(d->leave()).show();}
+    private void failure(String msg,String diagnostic){if(ending)return;ready=false;sync();ForjaDiagnostics116.record(this,"psp","Falha "+diagnostic+" · "+report151());if(result!=null){Bundle details=new Bundle();details.putString("pspBoot",diagnostic);result.send(0,details);result=null;}gameDialog(this).setTitle("PSP").setMessage(msg).setNeutralButton("Diagnóstico",(d,n)->{loadingAfterFailure151();diagnostic151();}).setPositiveButton("Voltar",(d,n)->leave()).setOnCancelListener(d->leave()).show();}
+    private void loadingAfterFailure151(){
+        if(loading==null){loading=text(this,"Voltar",16,GOLD);setContentView(loading);}
+        loading.setVisibility(View.VISIBLE);loading.setText("Não foi possível abrir o PSP. Toque para sair.");
+        loading.setOnClickListener(v->leave());loading.bringToFront();
+    }
     private void leave(){if(ending)return;ending=true;playing=false;if(result!=null){result.send(0,null);result=null;}if(worker==null||!worker.post(()->{checkpoint();closeWorker();runOnUiThread(this::finish);}))finish();}
     private void closeWorker(){
         if(thread!=null){worker.removeCallbacks(loop);if(audio!=null){try{audio.release();}catch(RuntimeException e){android.util.Log.w("ForjaPsp146","Audio release failed");}finally{audio=null;}}if(opened){android.util.Log.i("ForjaPsp146","Native close begin");try{PspNative145.close();}catch(Exception failure){android.util.Log.w("ForjaPsp146","Native close failed: "+failure.getClass().getSimpleName());}opened=false;android.util.Log.i("ForjaPsp146","Native close complete");}if(bitmap!=null){bitmap.recycle();bitmap=null;}try{if(ticket!=null)ticket.close();}catch(Exception ignored){}thread.quitSafely();}

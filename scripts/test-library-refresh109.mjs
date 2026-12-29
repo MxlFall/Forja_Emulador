@@ -13,7 +13,17 @@ const ctx=vm.createContext({games:records,selected:null,modal:null,scanRequest53
   previousSave59:()=>{},armScan107:()=>{},clearScanTimer107:()=>{},scheduleSync108:()=>{},payload106:g=>g,scanCandidate53:g=>[g],setTimeout:fn=>timers.push(fn)});
 vm.runInContext(source.slice(source.indexOf('// BEGIN persistent identity 117'),source.indexOf('// END persistent identity 117'))+source.slice(source.indexOf('  // BEGIN native library reconciliation'),source.indexOf('  // END native library reconciliation')),ctx);
 vm.runInContext(source.slice(source.indexOf('  // BEGIN explicit library refresh 109'),source.indexOf('  // END explicit library refresh 109')),ctx);
+ctx.bottom=()=>'';ctx.scanOnly87=null;
+vm.runInContext(source.slice(source.indexOf('  let scanMinimized108='),source.indexOf('  function clearScanTimer107()')),ctx);
 vm.runInContext('startLibrary109()',ctx);
+assert.match(ctx.modal.buttons,/scanMinimize108/);
+const requestBefore=ctx.scanRequest53;
+vm.runInContext('minimizeScan108()',ctx);
+assert.equal(ctx.modal,null);
+assert.match(vm.runInContext('scanBadgeText108()',ctx),/Atualizando 0[/]5/);
+vm.runInContext('openScan108()',ctx);
+assert.equal(ctx.scanRequest53,requestBefore);
+assert.match(ctx.modal.buttons,/stop106/);
 assert.equal(ctx.scanMode121,'library109');
 assert.equal(ctx.nativeOriginal38.size,0);
 assert.equal(ctx.pendingCover,null);
@@ -25,12 +35,16 @@ for(const g of records){
     ctx.data={groups:[fresh]};
     vm.runInContext('libraryMetadata109(data)',ctx);
   }
+  if(g===records.at(-1)){vm.runInContext('minimizeScan108()',ctx);ctx.modal={title:'Outro painel'};}
   const last=calls.at(-1);assert.equal(last.stage,'data');assert.equal(last.system,g.system);assert.equal(last.include,false);
   ctx.window.ForjaLibraryData109('outdated',{candidates:99});
   ctx.window.ForjaLibraryData109(last.request,{candidates:1,coverFiles:1,activeSaves:2,activeSlots:1,foreign:0,invalid:0});
   assert.equal(timers.length,1);timers.shift()();
 }
 assert.equal(ctx.scanRequest53,'');
+assert.equal(ctx.modal.title,'Outro painel');
+assert.equal(vm.runInContext('scanBadgeText108()',ctx),'Biblioteca atualizada');
+vm.runInContext('openScan108()',ctx);
 assert.equal(ctx.modal.title,'Biblioteca atualizada');
 assert.match(ctx.modal.body,/5 arquivo\(s\) de save/);
 assert.match(ctx.modal.body,/Dados ativos localizados: 10 arquivo\(s\) de save · 5 arquivo\(s\) de slot/);
@@ -90,3 +104,29 @@ delete previewGame.custom['1x1'];previewGame.cover='user-explicit';assert.equal(
 previewGame.cover='';delete previewGame.external.original;assert.equal(rendered(),'native-stale');
 assert.equal(vm.runInContext('originalPreview126(g)',previewCtx),'native-stale');
 console.log('External cover replacement takes precedence over stale native preview; explicit user choices and native fallback preserved');
+// Simulate a new WebView with the thumbnail database intact and vault sync
+// still waiting. A cache hit must paint the visible row without changing game data.
+{
+  const disk=new Map(),shown=[];
+  const store={
+    put:(v,k)=>disk.set(k,v),count:()=>({result:disk.size}),clear:()=>disk.clear(),
+    get:k=>{const r={result:disk.get(k)};queueMicrotask(()=>r.onsuccess());return r}
+  };
+  const indexedDB={open:()=>{const r={result:{transaction:()=>({objectStore:()=>store})}};queueMicrotask(()=>r.onsuccess());return r}};
+  const cold=()=>{
+    const c=vm.createContext({indexedDB,originalKey38:g=>g.id+g.sha106,shape38:()=>'1x1',
+      external106:new Map(),libraryDirtyCovers109:new Set(),bestCover38:g=>g.preview||'',
+      showPreview:(node,url)=>shown.push(url)});
+    vm.runInContext(source.slice(source.indexOf('  let previewDb151'),source.indexOf('  const visibleCovers=')),c);
+    return c;
+  };
+  const row={isConnected:true},g={id:'psp',sha106:'a'.repeat(64)},url='data:image/webp;base64,QUJD';
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  cold().previewVisible151(row,{...g,preview:url});await flush();
+  const reopened=cold();reopened.previewVisible151(row,g);await flush();
+  assert.deepEqual(shown,[url]);assert.equal(reopened.external106.size,0);
+  reopened.previewVisible151(row,{...g,sha106:'b'.repeat(64)});await flush();
+  reopened.clearPreviews151();await flush();cold().previewVisible151(row,g);await flush();
+  assert.deepEqual(shown,[url]);
+  console.log('Cold visible preview before sync, changed fingerprint and folder invalidation OK');
+}

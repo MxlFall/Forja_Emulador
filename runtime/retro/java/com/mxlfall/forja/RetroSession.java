@@ -20,7 +20,16 @@ final class RetroSession {
     final ByteBuffer pixels=ByteBuffer.allocateDirect(1024*512*4);
     final short[] audio=new short[8192];
     final double[] av=new double[4];
-    final int[] size=new int[3];
+    final int[] size=new int[4];
+    private boolean gpu151,staleBitmap151;
+    private volatile boolean hasSurface151;
+    volatile Rect bounds151=new Rect();
+    private long readNanos151;
+    long directFrames151,readbacks151;
+    void surface151(boolean valid){
+        hasSurface151=valid;
+        if(n64&&!valid&&!finished)worker.post(()->{if(opened&&!finished)RetroNative.detachN64();});
+    }
     final Paint paint=new Paint();
     final Rect dest=new Rect();
     Bitmap frame;
@@ -108,6 +117,10 @@ final class RetroSession {
                     version=row.getString("repo")+"@"+row.getString("revision");
                 }
                 report=system+" "+version+" "+abi;
+                if(n64){
+                    gpu151=region!=2;
+                    report+=region==1?" • GPU com efeitos reduzidos":gpu151?" • GPU direta":" • compatibilidade";
+                }
                 ForjaDiagnostics116.begin(host,system,report);
                 // The authorized library migrates old saves before starting.
                 // Never silently switch to a different save set if the SD fails.
@@ -278,40 +291,79 @@ final class RetroSession {
         boolean present=!stream||frame==null||(!light&&speed<=100)||now-lastDraw>=(light?30000000L:14500000L);
         if(n64&&present&&stream&&frame!=null)
             present=N64Pacing150.readVideo(now,due,lastDraw,Math.round(1e11/(av[0]*speed)));
-        if(n64||system.equals("ps1")){int v=RetroNative.shapeAxis108(stick,sensitivity108,deadZone108);RetroNative.axis(v>>16,(short)v);RetroNative.videoRead(present);}
+        if(n64||system.equals("ps1")){int v=RetroNative.shapeAxis108(stick,sensitivity108,deadZone108);RetroNative.axis(v>>16,(short)v);RetroNative.videoRead(n64?!stream:present);}
         long coreStart=System.nanoTime();
         if(system.equals("ps1"))pollPads(now);
         int samples=RetroNative.run(buttons,audio,size);
         updateAv();
         if(stream&&(n64||ps1))coreNanos108+=System.nanoTime()-coreStart;
+        if(n64&&size[3]==1)staleBitmap151=true;
         if(size[2]==1&&size[0]>0&&size[1]>0){
-            if(frame==null||frame.getWidth()!=size[0]||frame.getHeight()!=size[1])
-                frame=Bitmap.createBitmap(size[0],size[1],Bitmap.Config.ARGB_8888);
-            pixels.rewind();frame.copyPixelsFromBuffer(pixels);
-            if(stream&&(n64||ps1))metricCopies108++;
+            copyPixels151();
+            if(stream&&ps1)metricCopies108++;
         }
-        // Duplicated frames keep the previous bitmap. Presentation timing,
-        // audio, controller polling and core emulation remain unchanged.
-        if(frame!=null&&stream&&present&&(!n64||size[2]==1||lastDraw==0)){long drawStart=System.nanoTime();draw();lastDraw=System.nanoTime();if(n64||ps1){drawNanos108+=lastDraw-drawStart;metricDraws108++;}}
+        // A new GPU frame need not have a CPU bitmap. Do not post duplicate
+        // frames or wait for a readback while the GPU can present directly.
+        if(frame!=null&&stream&&present&&(!n64||size[3]==1||lastDraw==0)){
+            long drawStart=System.nanoTime();
+            draw();
+            lastDraw=System.nanoTime();
+            if(n64||ps1){drawNanos108+=lastDraw-drawStart;metricDraws108++;}
+        }
         if(stream){long audioStart=System.nanoTime();audio(samples);if(n64||ps1){audioNanos108+=System.nanoTime()-audioStart;metricFrames108++;}}
         frames++;
     }
+    private void copyPixels151(){
+        if(frame==null||frame.getWidth()!=size[0]||frame.getHeight()!=size[1])
+            frame=Bitmap.createBitmap(size[0],size[1],Bitmap.Config.ARGB_8888);
+        pixels.rewind();frame.copyPixelsFromBuffer(pixels);
+        staleBitmap151=false;
+    }
+    // Worker only. Capture the current image without advancing the game.
+    Bitmap snapshot151()throws IOException{
+        if(n64&&staleBitmap151){
+            long start=System.nanoTime();
+            if(!RetroNative.snapshotN64())throw new IOException("Não foi possível ler a imagem do Nintendo 64.");
+            copyPixels151();
+            readbacks151++;
+            if(metricStart108!=0){readNanos151+=System.nanoTime()-start;metricCopies108++;}
+        }
+        return frame;
+    }
+    private void destination151(int w,int h){
+        double ratio=aspect==1?4d/3:aspect==3?1d:aspect==4?5d/4:aspect==5?16d/9:aspect==6?16d/10:av[2]>0?av[2]:(double)size[0]/size[1];
+        int dw=aspect==2?w:Math.min(w,(int)Math.round(h*ratio));
+        int dh=aspect==2?h:Math.min(h,(int)Math.round(w/ratio));
+        int[] screen=screen109;
+        dw=Math.max(1,Math.round(dw*screen[0]/100f));dh=Math.max(1,Math.round(dh*screen[1]/100f));
+        int x=(w-dw)/2,y=position==1?0:position==2?h-dh:(h-dh)/2;
+        x=Math.max(-dw/2,Math.min(w-dw/2,x+Math.round(w*screen[2]/100f)));
+        y=Math.max(-dh/2,Math.min(h-dh/2,y+Math.round(h*screen[3]/100f)));
+        dest.set(x,y,x+dw,y+dh);
+    }
     void draw(){
-        if(frame==null||!holder.getSurface().isValid())return;
+        if(frame==null||finished||!holder.getSurface().isValid())return;
+        if(n64){
+            if(!hasSurface151)return;
+            if(gpu151){
+                Rect bounds=bounds151;
+                if(bounds.width()<=0||bounds.height()<=0)return;
+                destination151(bounds.width(),bounds.height());
+                if(RetroNative.presentN64(holder.getSurface(),dest.left,dest.top,dest.right,dest.bottom,smooth)){
+                    directFrames151++;
+                    return;
+                }
+                if(!hasSurface151||!holder.getSurface().isValid())return;
+                gpu151=false;
+                ForjaDiagnostics116.record(host,system,"GPU direta indisponível. Usando cópia de vídeo nesta sessão.");
+            }
+            try{snapshot151();}catch(IOException lost){playing=false;fail(lost);return;}
+        }
         Canvas canvas;
         try{canvas=holder.lockHardwareCanvas();}catch(IllegalStateException|IllegalArgumentException lost){return;}
         if(canvas==null)return;
         try{
-            int w=canvas.getWidth(),h=canvas.getHeight();
-            double ratio=aspect==1?4d/3:aspect==3?1d:aspect==4?5d/4:aspect==5?16d/9:aspect==6?16d/10:av[2]>0?av[2]:(double)size[0]/size[1];
-            int dw=aspect==2?w:Math.min(w,(int)Math.round(h*ratio));
-            int dh=aspect==2?h:Math.min(h,(int)Math.round(w/ratio));
-            int[] screen=screen109;
-            dw=Math.max(1,Math.round(dw*screen[0]/100f));dh=Math.max(1,Math.round(dh*screen[1]/100f));
-            int x=(w-dw)/2,y=position==1?0:position==2?h-dh:(h-dh)/2;
-            x=Math.max(-dw/2,Math.min(w-dw/2,x+Math.round(w*screen[2]/100f)));
-            y=Math.max(-dh/2,Math.min(h-dh/2,y+Math.round(h*screen[3]/100f)));
-            dest.set(x,y,x+dw,y+dh);
+            destination151(canvas.getWidth(),canvas.getHeight());
             paint.setFilterBitmap(smooth);
             canvas.drawColor(Color.BLACK);canvas.drawBitmap(frame,null,dest,paint);
         }finally{holder.unlockCanvasAndPost(canvas);}
@@ -323,15 +375,18 @@ final class RetroSession {
         if(elapsed>=2000000000L&&metricFrames108>0){
             double seconds=elapsed/1e9;
             ForjaDiagnostics116.record(host,system,String.format(Locale.ROOT,
-                "Desempenho %.1fs: núcleo %.1f/%.1f quadros/s, apresentação %.1f/s, núcleo+leitura %.2f ms/quadro, desenho %.2f ms/apresentação, áudio %.2f ms/quadro, %dx%d, leve=%s, velocidade=%d%%, cópias vídeo=%d, underruns áudio=%d",
+                "Desempenho %.1fs: núcleo %.1f/%.1f quadros/s, apresentação %.1f/s, %s %.2f ms/quadro, desenho %.2f ms/apresentação, áudio %.2f ms/quadro, %dx%d, leve=%s, velocidade=%d%%, cópias vídeo=%d, underruns áudio=%d%s",
                 seconds,metricFrames108/seconds,av[0]*speed/100.0,metricDraws108/seconds,
-                coreNanos108/1e6/metricFrames108,drawNanos108/1e6/Math.max(1,metricDraws108),
+                n64?"núcleo":"núcleo+leitura",coreNanos108/1e6/metricFrames108,
+                Math.max(0,drawNanos108-readNanos151)/1e6/Math.max(1,metricDraws108),
                 audioNanos108/1e6/metricFrames108,size[0],size[1],light,speed,metricCopies108,
-                track==null?0:Math.max(0,track.getUnderrunCount()-audioUnderrunsStart108)));
+                track==null?0:Math.max(0,track.getUnderrunCount()-audioUnderrunsStart108),
+                n64?String.format(Locale.ROOT,", vídeo=%s, leitura GPU %.2f ms/quadro",
+                    gpu151?"GPU direta":"compatibilidade",readNanos151/1e6/metricFrames108):""));
         }
         metricStart108=stopping?0:now;metricFrames108=metricDraws108=metricCopies108=0;
         audioUnderrunsStart108=track==null?0:track.getUnderrunCount();
-        coreNanos108=drawNanos108=audioNanos108=0;
+        coreNanos108=drawNanos108=audioNanos108=readNanos151=0;
     }
     private final Runnable tick=new Runnable(){
         public void run(){
@@ -364,7 +419,7 @@ final class RetroSession {
     void refreshFrame()throws IOException{buttons=0;advance(false);draw();}
     void capture()throws Exception{
         String path=host.getIntent().getStringExtra("capture");
-        com.mxlfall.forjaemulador.GameCapture112.write(path==null||path.isEmpty()?null:new File(path),gameName,frame);
+        com.mxlfall.forjaemulador.GameCapture112.write(path==null||path.isEmpty()?null:new File(path),gameName,snapshot151());
     }
     private void flush(){
         if(ready)try{saves.battery(false);}catch(Exception e){host.notice("Não foi possível gravar a memória do cartucho.");}

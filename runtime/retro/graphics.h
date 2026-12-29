@@ -4,11 +4,21 @@
 #include <GLES3/gl3.h>
 #include <cstdarg>
 #include <cstdio>
+#ifdef __ANDROID__
+#include <android/native_window_jni.h>
+#endif
 
 struct Graphics {
     EGLDisplay display=EGL_NO_DISPLAY;
     EGLSurface surface=EGL_NO_SURFACE;
     EGLContext context=EGL_NO_CONTEXT;
+    EGLConfig config=nullptr;
+#ifdef __ANDROID__
+    EGLSurface window=EGL_NO_SURFACE;
+    GLuint staging=0,color=0;
+    unsigned width=0,height=0;
+    bool canPresent=false;
+#endif
     retro_hw_render_callback hw{};
     bool running=false;
     static uintptr_t framebuffer(){return 0;} // default framebuffer of the pbuffer
@@ -30,8 +40,16 @@ struct Graphics {
         EGLint attrs[]={EGL_SURFACE_TYPE,EGL_PBUFFER_BIT,EGL_RENDERABLE_TYPE,0x40,
             EGL_RED_SIZE,8,EGL_GREEN_SIZE,8,EGL_BLUE_SIZE,8,EGL_ALPHA_SIZE,8,
             EGL_DEPTH_SIZE,24,EGL_STENCIL_SIZE,8,EGL_NONE};
-        EGLConfig config;EGLint count=0;
-        if(!eglChooseConfig(display,attrs,&config,1,&count)||!count)return false;
+        EGLint count=0;
+#ifdef __ANDROID__
+        // Keep the emulation context and pbuffer alive across rotations.
+        // Prefer a config that can also post to the Android SurfaceView.
+        attrs[1]=EGL_PBUFFER_BIT|EGL_WINDOW_BIT;
+        canPresent=eglChooseConfig(display,attrs,&config,1,&count)&&count>0;
+        if(!canPresent)count=0;
+        attrs[1]=EGL_PBUFFER_BIT;
+#endif
+        if(!count&&(!eglChooseConfig(display,attrs,&config,1,&count)||!count))return false;
         EGLint size[]={EGL_WIDTH,int(w),EGL_HEIGHT,int(h),EGL_NONE};
         EGLint version[]={EGL_CONTEXT_CLIENT_VERSION,3,EGL_NONE};
         surface=eglCreatePbufferSurface(display,config,size);
@@ -54,8 +72,96 @@ struct Graphics {
             std::swap_ranges(out+y*w,out+(y+1)*w,out+(h-y-1)*w);
         return true;
     }
+#ifdef __ANDROID__
+    void detach(){
+        if(window!=EGL_NO_SURFACE)eglDestroySurface(display,window);
+        window=EGL_NO_SURFACE;
+    }
+
+    // Both EGL surfaces have default framebuffer 0. Copy into a GPU-only
+    // renderbuffer first so no blit ever aliases its source and destination.
+    // Never change the framebuffer the core sees, or use a second GL thread.
+    bool present(JNIEnv *env,jobject target,unsigned w,unsigned h,
+                 int left,int top,int right,int bottom,bool smooth){
+        if(!canPresent||!running||!w||!h||!target||eglGetCurrentContext()!=context)return false;
+        const bool opening=window==EGL_NO_SURFACE;
+        if(opening){
+            ANativeWindow *native=ANativeWindow_fromSurface(env,target);
+            if(!native)return false;
+            window=eglCreateWindowSurface(display,config,native,nullptr);
+            ANativeWindow_release(native);
+            if(window==EGL_NO_SURFACE)return false;
+        }
+        EGLint heightPx=0;
+        if(!eglQuerySurface(display,window,EGL_HEIGHT,&heightPx)||heightPx<=0)return false;
+        // Distinguish a prior core error from errors in the presentation blits.
+        for(int i=0;i<8;i++){
+            GLenum error=glGetError();
+            if(error==GL_NO_ERROR)break;
+            std::fprintf(stderr,"N64 GL error before presentation: 0x%x\n",error);
+        }
+        GLint draw=0,read=0,rb=0;
+        GLboolean mask[4];
+        glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING,&draw);
+        glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING,&read);
+        glGetBooleanv(GL_COLOR_WRITEMASK,mask);
+        GLboolean scissor=glIsEnabled(GL_SCISSOR_TEST);
+        if(scissor)glDisable(GL_SCISSOR_TEST);
+        glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
+        if(!staging)glGenFramebuffers(1,&staging);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER,staging);
+        if(width!=w||height!=h){
+            glGetIntegerv(GL_RENDERBUFFER_BINDING,&rb);
+            if(!color)glGenRenderbuffers(1,&color);
+            glBindRenderbuffer(GL_RENDERBUFFER,color);
+            glRenderbufferStorage(GL_RENDERBUFFER,GL_RGBA8,w,h);
+            glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_RENDERBUFFER,color);
+            glBindRenderbuffer(GL_RENDERBUFFER,rb);
+            width=w;height=h;
+        }
+        glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
+        bool ok=staging&&color&&glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE;
+        if(ok){
+            glBlitFramebuffer(0,0,w,h,0,0,w,h,GL_COLOR_BUFFER_BIT,GL_NEAREST);
+            ok=glGetError()==GL_NO_ERROR;
+        }
+        if(ok){
+            ok=eglMakeCurrent(display,window,window,context);
+            if(ok){
+                // The audio clock and the worker already pace emulation.
+                if(opening)eglSwapInterval(display,0);
+                glBindFramebuffer(GL_DRAW_FRAMEBUFFER,0);
+                glBindFramebuffer(GL_READ_FRAMEBUFFER,staging);
+                const GLfloat black[]={0,0,0,1};
+                glClearBufferfv(GL_COLOR,0,black);
+                // Android coordinates start at the top. Preserve the core's
+                // declared origin, aspect, screen editor offsets and filter.
+                glBlitFramebuffer(0,hw.bottom_left_origin?0:h,w,hw.bottom_left_origin?h:0,
+                    left,heightPx-bottom,right,heightPx-top,GL_COLOR_BUFFER_BIT,smooth?GL_LINEAR:GL_NEAREST);
+                // The offscreen core may use alpha internally. The final
+                // image, like the CPU capture, must always be opaque.
+                glColorMask(GL_FALSE,GL_FALSE,GL_FALSE,GL_TRUE);
+                glClearBufferfv(GL_COLOR,0,black);
+                ok=glGetError()==GL_NO_ERROR&&eglSwapBuffers(display,window);
+                if(!eglMakeCurrent(display,surface,surface,context)){
+                    running=false;return false;
+                }
+            }
+        }
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER,draw);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER,read);
+        glColorMask(mask[0],mask[1],mask[2],mask[3]);
+        if(scissor)glEnable(GL_SCISSOR_TEST);
+        return ok;
+    }
+#endif
     void release(){
         if(display==EGL_NO_DISPLAY)return;
+#ifdef __ANDROID__
+        detach();
+        if(staging)glDeleteFramebuffers(1,&staging);
+        if(color)glDeleteRenderbuffers(1,&color);
+#endif
         if(running&&hw.context_destroy)hw.context_destroy();
         running=false;
         eglMakeCurrent(display,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);

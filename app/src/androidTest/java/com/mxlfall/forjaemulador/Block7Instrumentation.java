@@ -1210,6 +1210,17 @@ public final class Block7Instrumentation extends Instrumentation {
     private void pspCheck146(boolean condition,String reason,Activity active)throws Exception{
         if(!condition){System.out.println("PSP diagnostic "+pspDiagnostic146(active));check(false,reason);}
     }
+    private static android.view.View pspAction151(android.view.View view,String label){
+        if(label.equals(view.getContentDescription())&&view.isShown())return view;
+        if(view instanceof android.view.ViewGroup){
+            android.view.ViewGroup group=(android.view.ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++){
+                android.view.View found=pspAction151(group.getChildAt(i),label);
+                if(found!=null)return found;
+            }
+        }
+        return null;
+    }
     private static android.view.View pspCross146(android.view.View view){
         if("×".contentEquals(view.getContentDescription()==null?"":view.getContentDescription())&&view.isShown())return view;
         if(view instanceof android.view.ViewGroup){
@@ -1336,6 +1347,23 @@ public final class Block7Instrumentation extends Instrumentation {
             }
             pspCheck146(released,"PSP gamepad release not consumed",active);
             pspCheck146(pspCounters146(active)[1]==0,"PSP Cross release left a stuck input "+mode,active);
+            java.lang.reflect.Field lit=active.getClass().getDeclaredField("lit151");
+            lit.setAccessible(true);
+            long colorDeadline=android.os.SystemClock.elapsedRealtime()+10000;
+            while(lit.getLong(active)==0&&android.os.SystemClock.elapsedRealtime()<colorDeadline)android.os.SystemClock.sleep(50);
+            pspCheck146(lit.getLong(active)>0,"PSP guest only produced black frames "+mode,active);
+            java.util.concurrent.atomic.AtomicBoolean panel=new java.util.concurrent.atomic.AtomicBoolean();
+            runOnMainSync(()->{
+                active.onBackPressed();
+                android.view.View rootView=active.getWindow().getDecorView();
+                android.view.View resume=pspAction151(rootView,"Continuar");
+                panel.set(resume!=null&&pspAction151(rootView,"Diagnóstico")!=null&&
+                    pspAction151(rootView,"Vídeo por software")!=null&&pspAction151(rootView,"Salvar & Carregar")!=null&&resume.performClick());
+            });
+            pspCheck146(panel.get(),"PSP shared grid or resume action missing "+mode,active);
+            String diagnostic=new String(java.nio.file.Files.readAllBytes(new File(context.getFilesDir(),"diagnostic-psp.txt").toPath()),java.nio.charset.StandardCharsets.UTF_8);
+            check(diagnostic.contains("PPSSPP")&&diagnostic.contains("Em execução")&&!diagnostic.contains(fixture.getAbsolutePath()),"PSP diagnostic missing or private path leaked");
+            System.out.println("PASS PSP visible guest, in-game diagnostic menu and resume "+mode);
             System.out.println("PSP input released; closing Activity "+mode);
             runOnMainSync(active::finish);long until=android.os.SystemClock.elapsedRealtime()+30000;
             while(PspTicket146.active()&&android.os.SystemClock.elapsedRealtime()<until)android.os.SystemClock.sleep(100);

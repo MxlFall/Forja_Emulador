@@ -77,7 +77,6 @@ public final class ForjaPanels {
             Runnable quick,Runnable slots,Runnable toggle,Runnable capture,Runnable speed,
             Runnable quickLoad,Runnable edit,Runnable game,Runnable console,Runnable general,Runnable sound,Runnable translation,
             Runnable keyboard,Runnable restart,Runnable exit){
-        Context c=parent.getContext();
         String[] icons=menuIcons(muted);
         // Preserve the approved 4-by-4 menu positions across all engines.
         // Quick load is in the Load tab; layout editing is in game controls settings.
@@ -91,6 +90,13 @@ public final class ForjaPanels {
             labels[14]="Carregar rápido";icons[14]="folderopen";callbacks[14]=quickLoad;
             labels[15]="Editar controles";icons[15]="settings";callbacks[15]=edit;
         }
+        menuGrid(parent,labels,icons,callbacks,close);
+    }
+    public static android.app.AlertDialog.Builder gameDialog(Context c){return dialog(c);}
+    public static void menuGrid(LinearLayout parent,String[] labels,String[] icons,Runnable[] callbacks,Runnable close){
+        if(labels.length%4!=0||labels.length!=icons.length||labels.length!=callbacks.length)
+            throw new IllegalArgumentException("Menu inconsistente");
+        Context c=parent.getContext();
         parent.removeAllViews();parent.setOrientation(LinearLayout.VERTICAL);
         parent.setPadding(dp(c,6),dp(c,4),dp(c,6),dp(c,5));
         LinearLayout header=new LinearLayout(c);

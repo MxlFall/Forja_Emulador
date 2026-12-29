@@ -32,7 +32,7 @@ struct Session {
     unsigned second=0,rumble[4]={};
     std::string biosDir;
     retro_disk_control_callback discs{};
-    bool ps1=false,n64=false,gb=false,gba=false,videoRead=true,freshVideo=false;
+    bool ps1=false,n64=false,gb=false,gba=false,videoRead=true,freshVideo=false,hardwareFrame=false;
     void *lib=nullptr;
     bool init=false,loaded=false,stop=false;
     std::string folder,path;
@@ -114,6 +114,10 @@ void video(const void *data,unsigned w,unsigned h,size_t pitch){
     if(!w||!h||w>1024||h>512||(data!=RETRO_HW_FRAME_BUFFER_VALID&&pitch<w*(g->fmt==RETRO_PIXEL_FORMAT_XRGB8888?4:2))){g->stop=true;return;}
     // Only read a frame when the frontend will present or explicitly capture it.
     // The core still runs its video callback and all emulated frames.
+    if(g->n64&&data==RETRO_HW_FRAME_BUFFER_VALID){
+        g->hardwareFrame=true;
+        g->width=w;g->height=h;
+    }
     if((g->n64||g->ps1)&&!g->videoRead)return;
     g->width=w;g->height=h;
     if(data==RETRO_HW_FRAME_BUFFER_VALID){if(!g->graphics.read(g->pixels,w,h))g->stop=true;else g->freshVideo=true;return;}
@@ -182,6 +186,12 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
     if(e->GetDirectBufferCapacity(frame)<1024*512*4)return error(e,"Buffer inválido");
     g->pixels=static_cast<uint32_t*>(e->GetDirectBufferAddress(frame));
     if(g->n64){
+        // N64 uses the first option for display mode. Reduced effects
+        // is explicitly opt-in: some games sample these buffers for effects.
+        if(region==1){
+            g->options["mupen64plus-EnableCopyColorToRDRAM"]="Off";
+            g->options["mupen64plus-EnableCopyDepthToRDRAM"]="Off";
+        }
         g->options["mupen64plus-ThreadedRenderer"]="False";
         g->options["mupen64plus-alt-map"]="True";
         g->options["mupen64plus-pak1"]="memory";
@@ -280,14 +290,29 @@ extern "C" JNIEXPORT void JNI(av)(JNIEnv *e,jclass,jdoubleArray out){
 extern "C" JNIEXPORT void JNI(axis)(JNIEnv*,jclass,jint x,jint y){
     if(g){g->axis[0]=x;g->axis[1]=y;}
 }
+#ifdef __ANDROID__
+extern "C" JNIEXPORT jboolean JNI(presentN64)(JNIEnv *e,jclass,jobject surface,jint l,jint t,jint r,jint b,jboolean smooth){
+    if(!g||!g->n64)return false;
+    if(g->graphics.present(e,surface,g->width,g->height,l,t,r,b,smooth))return true;
+    if(!g->graphics.running)g->stop=true;
+    g->graphics.detach();
+    return false;
+}
+extern "C" JNIEXPORT void JNI(detachN64)(JNIEnv*,jclass){
+    if(g&&g->n64)g->graphics.detach();
+}
+extern "C" JNIEXPORT jboolean JNI(snapshotN64)(JNIEnv*,jclass){
+    return g&&g->n64&&g->width&&g->height&&g->graphics.read(g->pixels,g->width,g->height);
+}
+#endif
 extern "C" JNIEXPORT void JNI(videoRead)(JNIEnv*,jclass,jboolean enabled){if(g)g->videoRead=enabled;}
 extern "C" JNIEXPORT jint JNI(run)(JNIEnv *e,jclass,jint mask,jshortArray audio,jintArray geometry){
-    g->mask=mask;g->count=0;g->freshVideo=false;
+    g->mask=mask;g->count=0;g->freshVideo=false;g->hardwareFrame=false;
     g->p_retro_run();
     if(g->stop){error(e,"Sessão encerrada pelo núcleo");return 0;}
-    // Preserve the two-element host API; a third element reports a new pixel buffer.
-    jint size[]={int(g->width),int(g->height),g->freshVideo?1:0};
-    e->SetIntArrayRegion(geometry,0,e->GetArrayLength(geometry)>=3?3:2,size);
+    // A hardware frame can be shown without refreshing the CPU pixel buffer.
+    jint size[]={int(g->width),int(g->height),g->freshVideo?1:0,g->hardwareFrame?1:0};
+    e->SetIntArrayRegion(geometry,0,std::min<jsize>(4,e->GetArrayLength(geometry)),size);
     if(g->count)e->SetShortArrayRegion(audio,0,g->count,g->samples);
     return g->count;
 }

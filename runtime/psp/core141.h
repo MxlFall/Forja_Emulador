@@ -89,8 +89,8 @@ class Core141 {
         case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:return *static_cast<retro_pixel_format*>(data)==RETRO_PIXEL_FORMAT_XRGB8888;
         case RETRO_ENVIRONMENT_GET_CAN_DUPE:*static_cast<bool*>(data)=true;return true;
         case RETRO_ENVIRONMENT_GET_OVERSCAN:
-        case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
-        case RETRO_ENVIRONMENT_GET_JIT_CAPABLE:*static_cast<bool*>(data)=false;return true;
+        case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:*static_cast<bool*>(data)=false;return true;
+        case RETRO_ENVIRONMENT_GET_JIT_CAPABLE:*static_cast<bool*>(data)=!s.software;return true;
         case RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION:*static_cast<unsigned*>(data)=0;return true;
         case RETRO_ENVIRONMENT_GET_MESSAGE_INTERFACE_VERSION:*static_cast<unsigned*>(data)=0;return true;
         case RETRO_ENVIRONMENT_SET_MESSAGE:return true;
@@ -203,10 +203,9 @@ public:
         ready148_ptr=reinterpret_cast<bool(*)()>(dlsym(lib,"retro_forja_ready148"));
         if(!ready148_ptr)throw std::runtime_error("Missing PSP readiness API");
         if(retro_api_version_ptr()!=RETRO_API_VERSION)throw std::runtime_error("PSP API revision mismatch");
-        vars={{"ppsspp_backend",software?"none":"opengl"},{"ppsspp_internal_resolution","480x272"},{"ppsspp_software_rendering",software?"enabled":"disabled"},{"ppsspp_cpu_core","Interpreter"},{"ppsspp_fast_memory","disabled"},
+        vars={{"ppsspp_backend",software?"none":"opengl"},{"ppsspp_internal_resolution","480x272"},{"ppsspp_software_rendering",software?"enabled":"disabled"},{"ppsspp_cpu_core",software?"IR JIT":"JIT"},{"ppsspp_fast_memory","disabled"},
               {"ppsspp_skip_buffer_effects","disabled"},{"ppsspp_cropto16x9","disabled"},{"ppsspp_frameskip","disabled"},{"ppsspp_auto_frameskip","disabled"},{"ppsspp_memstick_inserted","enabled"}};
-        // The software path is for independent guest/IO diagnosis, not a
-        // fallback that could hide hardware-rendering failure in the CI.
+        // The software path is explicit. Never fall back silently on GL errors.
         retro_set_environment_ptr(environment);retro_set_video_refresh_ptr(pickPixels);
         retro_set_audio_sample_ptr(audioSample);retro_set_audio_sample_batch_ptr(audioBatch);
         retro_set_input_poll_ptr([](){});retro_set_input_state_ptr(input);
@@ -234,7 +233,8 @@ public:
         // the core buffer is packed as 0xAABBGGRR.
         for(size_t i=0;i<size_t(frameW)*frameH;i++){
             uint32_t p=frame[i];
-            dest[i]=(p&0xff00ff00u)|((p&0xffu)<<16)|((p>>16)&0xffu);
+            // The PSP display is opaque. Attachment alpha is not display opacity.
+            dest[i]=0xff000000u|(p&0x0000ff00u)|((p&0xffu)<<16)|((p>>16)&0xffu);
         }
     }
     void copyAudio(int16_t *dest,size_t capacity)const{
