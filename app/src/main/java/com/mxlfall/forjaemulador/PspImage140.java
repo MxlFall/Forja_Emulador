@@ -58,13 +58,14 @@ final class PspImage140 {
             tableEnd=header+4*count;range(header,4*count,f.length());
             // Validate the entire index in bounded chunks without retaining
             // multi-megabyte arrays while scanning a large phone library.
+            long fileSize=f.length();
             f.seek(header);byte[] chunk=new byte[4096];long pos=0,last=0,previous=0;
             while(pos<count){
                 int n=(int)Math.min(count-pos,chunk.length/4);f.readFully(chunk,0,n*4);
                 for(int i=0;i<n;i++,pos++){
                     long value=u32(chunk,i*4),next=offset(value);
-                    if(pos==0){if(next<tableEnd||next>f.length())throw bad("início CSO fora do conteúdo");}
-                    else if(next<=last||next>f.length()||next-last>block+(1L<<shift)+64||((previous&0x80000000L)!=0&&next-last<Math.min((long)block,len-(pos-1)*block)))
+                    if(pos==0){if(next<tableEnd||next>fileSize)throw bad("início CSO fora do conteúdo");}
+                    else if(next<=last||next>fileSize||next-last>block+(1L<<shift)+64||((previous&0x80000000L)!=0&&next-last<Math.min((long)block,len-(pos-1)*block)))
                         throw bad("índice CSO fora do conteúdo");
                     last=next;previous=value;
                 }
@@ -152,10 +153,12 @@ final class PspImage140 {
             int end=(int)k;while(end<values&&data[end]!=0)end++;
             if(end==values)throw bad("chave PARAM.SFO");
             String key=new String(data,(int)k,end-(int)k,StandardCharsets.US_ASCII);
-            if(!key.matches("[A-Z0-9_]{1,64}"))throw bad("chave PARAM.SFO inválida");
+            // Vendor and localized entries are optional. Never interpret their
+            // contents as required metadata or reject a game over an unknown key.
+            if(!Arrays.asList("TITLE","CATEGORY","DISC_ID","DISC_VERSION","APP_VER").contains(key))continue;
             if(u16(data,p+2)==0x0204){
                 if(n==0)continue;
-                int stop=(int)v,limit=(int)(v+Math.min(max,data.length-v));
+                int stop=(int)v,limit=(int)(v+n);
                 while(stop<limit&&data[stop]!=0)stop++;
                 String str=new String(data,(int)v,stop-(int)v,StandardCharsets.UTF_8).replaceAll("[\\p{Cntrl}]"," ").trim();
                 if(str.length()>512||result.put(key,str)!=null)throw bad("texto PARAM.SFO ambíguo");
@@ -185,9 +188,14 @@ final class PspImage140 {
         }
         if(root==null)throw bad("volume ISO9660");
         Entry game=find(image,root,"PSP_GAME",true);
-        Entry metadata=find(image,game,"PARAM.SFO",false);
-        if(metadata.len<20||metadata.len>MAX_SFO)throw bad("PARAM.SFO tamanho");
-        Map<String,String> fields=sfo(image.read(metadata.offset,(int)metadata.len));
+        Entry metadata=findOptional(image,game,"PARAM.SFO",false);
+        Map<String,String> fields=Collections.emptyMap();
+        if(metadata!=null){
+            if(metadata.len<20||metadata.len>MAX_SFO)throw bad("PARAM.SFO tamanho");
+            fields=sfo(image.read(metadata.offset,(int)metadata.len));
+        }else if(!standardPsp)throw bad("ausência de PARAM.SFO");
+        // Some homebrew discs have no title metadata. The PSP system ID,
+        // PSP_GAME directory and a native executable are still required.
         // Real PPSSPP identifies a disc from the system ID or PSP_GAME.
         // Keep metadata and executable checks for discovery, accepting a
         // valid alternative BOOT.BIN used by patched/homebrew disc images.

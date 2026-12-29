@@ -326,7 +326,15 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   ctx.window.ForjaSyncFailed108('other','sha');
   assert.equal(vm.runInContext('!!syncActive108',ctx),true);
   ctx.window.ForjaSyncFailed108('g1499','sha');
+  vm.runInContext("syncQueue108.get('g1040').visible=true",ctx);
   timers.shift()();
+  assert.equal(calls[1],'g1040','Capas visíveis têm prioridade na reabertura');
+  const handler=source.slice(source.indexOf('  window.ForjaSync106='),source.indexOf('  function progress106('));
+  Object.assign(ctx,{libraryDirtyCovers109:new Set(),external106:new Map(),modal:null,layoutTx14:false,render:()=>{}});
+  vm.runInContext(handler,ctx);
+  ctx.window.ForjaSync106('g1040','sha',{'1x1':'preview'}, {},false,false);
+  assert.equal(ctx.external106.get('g1040')['1x1'],'preview');
+  assert.equal(ctx.window.hasVault150('g1040'),false);
   assert.equal(calls.length,2);assert.equal(vm.runInContext('syncQueue108.size',ctx),1498);
   console.log('Sincronização: fila de 1500 jogos, prioridade, um pedido ativo, respostas obsoletas ignoradas.');
 }
@@ -750,9 +758,10 @@ for(const action of ['export','toggle','import','manage','missing','offline','pr
 // without an active game or a remaining extracted workspace.
 for(const [system,consoleName] of [['vn','Visual Novel'],['rpgm','RPG Maker']]){
   const game={...vnGame102,system,id:'saf53:'+system+':'+vnGame102.sourceUri53,sha106:'d'.repeat(64)};
-  for(const action of ['extract','toggle','import','manage','offline']){
+  for(const action of ['extract','toggle','import','manage','offline','export','missing']){
     const request=trRequest(game,action,{});
     assert.equal(request.brand,'PC');assert.equal(request.console,consoleName);
+    assert.ok(request.name);
     assert.equal(request.sha106,game.sha106);assert.equal(request.gameId,game.id);assert.ok(request.persistentId106);
   }
   const incomplete=trRequest({...game,sha106:undefined},'manage',{});

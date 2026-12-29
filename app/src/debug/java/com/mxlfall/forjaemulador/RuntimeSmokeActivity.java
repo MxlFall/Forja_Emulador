@@ -107,10 +107,13 @@ public final class RuntimeSmokeActivity extends MainActivity {
     }
     private void verifyFixtureVault()throws Exception{
         if(fixtureVault==null||!fixtureVault.isDirectory()||
-            !new File(fixtureVault,"Confs/identidade.json").isFile()||
-            !new File(fixtureVault,"Traduções/Ativas").isDirectory()||
-            !new File(fixtureVault,"Controles/Ativos").isDirectory())
-            throw new AssertionError("First launch did not prepare external game data, translation and controls");
+            !new File(fixtureVault,".forja-meta/identidade.json").isFile())
+            throw new AssertionError("First launch did not prepare external game data");
+        for(String optional:new String[]{"Confs","Traduções/Ativas","Controles/Ativos"}){
+            File dir=new File(fixtureVault,optional);
+            if(dir.exists()&&(!dir.isDirectory()||dir.list()==null||dir.list().length==0))
+                throw new AssertionError("Unexpected empty "+optional);
+        }
     }
     private String fixtureTitle(String engine){return "Smoke "+engine+" "+root.getName();}
     private void startVn(String version)throws Exception{

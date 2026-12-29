@@ -35,7 +35,7 @@ final class GameVault106 {
         atomic(f,b);
     }
     /** Sanitize a display name for use as a directory name. */
-    private static String safeDirName(String name){
+    static String safeDirName(String name){
         if(name==null||name.trim().isEmpty())return "";
         String cleaned=name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]","_").trim();
         if(cleaned.isEmpty()||cleaned.equals(".")||cleaned.equals(".."))return "Jogo";
@@ -45,7 +45,7 @@ final class GameVault106 {
     // The user may prepare the cover layout before a game has ever run.
     // Adopt only an exact-name, unbound folder containing covers or empty
     // standard directories. Never claim another game's unindexed saves.
-    private static boolean coverOnly149(File folder)throws IOException{
+    static boolean coverOnly149(File folder)throws IOException{
         if(!LocalGameDiscovery121.safe(folder)||!folder.isDirectory())return false;
         File[] entries=folder.listFiles();
         if(entries==null)return false;
@@ -81,6 +81,19 @@ final class GameVault106 {
     GameVault106(Context c,File console,File libraryRoot,String system,String gameId,String hash,String displayName,String persistentId,boolean allowIdentityChange,BooleanSupplier cancel)throws Exception{
         this(c,console,libraryRoot,system,gameId,hash,displayName,persistentId,allowIdentityChange,false,cancel);
     }
+    static final class Unopened extends IOException {
+        Unopened(){super("Pasta de dados vinculada não localizada. Confira a .Forja.");}
+    }
+    // Older vaults keep their original layout. New identity and recovery
+    // records are independent of optional user configuration.
+    static File metadata(File home)throws IOException{
+        File legacy=child(home,"Confs"),meta=child(home,".forja-meta");
+        if(child(legacy,"identidade.json").exists()){
+            if(child(meta,"identidade.json").exists())throw new IOException("Identidade ambígua");
+            return legacy;
+        }
+        return meta;
+    }
     // When a previously bound folder disappears or changes identity, only
     // rebind to a verified existing vault; never silently start empty data.
     GameVault106(Context c,File console,File libraryRoot,String system,String gameId,String hash,String displayName,String persistentId,boolean allowIdentityChange,boolean existingOnly,BooleanSupplier cancel)throws Exception{
@@ -92,7 +105,8 @@ final class GameVault106 {
         boolean change=allowIdentityChange&&explicit;
         String requestedSha=hash;
         String defaultOwner=explicit&&persistentId.startsWith("saf53:"+sys+":")?persistentId:id;
-        File data=directory(console,DATA);
+        File data=existingOnly?LocalGameDiscovery121.existingDirectory(console,DATA):directory(console,DATA);
+        if(data==null)throw new Unopened();
         String legacy="Jogo-"+key(sys+"\n"+id);
         File preferred=child(data,legacy),match=null;
         File[] dirs=data.listFiles();
@@ -102,7 +116,7 @@ final class GameVault106 {
             if(!LocalGameDiscovery121.safe(f)||!f.isDirectory())continue;
             JSONObject b;
             try{
-                File binding=VnLaunchSource.within(f,"Confs/identidade.json");
+                File binding=child(metadata(f),"identidade.json");
                 if(!binding.exists())continue;
                 b=read(binding);
             }catch(IOException|JSONException broken){
@@ -130,7 +144,7 @@ final class GameVault106 {
             else if(explicit&&samePersistent&&!sameContent&&!change)throw new IOException("Conflito de versões");
             else if(f.equals(preferred))preferred=child(data,"Jogo-"+key(sys+"\n"+id+"\n"+requestedSha));
         }
-        if(existingOnly&&match==null)throw new IOException("Pasta de dados vinculada não localizada. Confira a .Forja.");
+        if(existingOnly&&match==null)throw new Unopened();
         File target=preferred;
         if(match==null&&!this.displayName.isEmpty()){
             File named=child(data,this.displayName);
@@ -142,9 +156,8 @@ final class GameVault106 {
             if(preferred.exists())target=preferred;
         }
         home=directory(data,(match==null?target:match).getName());
-        conf=directory(home,"Confs");covers=directory(home,"Capas");
+        conf=directory(home,metadata(home).getName());covers=directory(home,"Capas");
         directory(home,"Saves");directory(home,"Slots");
-        directory(home,"Controles");directory(home,"Traduções");
         File binding=child(conf,"identidade.json");
         JSONObject b=read(binding);
         if(b.length()>0&&(!sha.equals(b.optString("sha256"))||!sys.equals(b.optString("system"))))throw new IOException("Conflito de versões");
@@ -176,7 +189,7 @@ final class GameVault106 {
             legacyPrivate.put("pc",new File(files,sys+"-data/"+digest));
             roots.put("pc",child(directory(home,"Saves"),sys.equals("vn")?"RenPy":"RPG Maker"));
             legacyText147=new File(files,"translation-data/"+sys+"/"+key(sys+"\n"+ownerUri));
-            roots.put("text",child(directory(home,"Traduções"),"Ativas"));
+            roots.put("text",child(child(home,"Traduções"),"Ativas"));
             controls.add(key(ownerUri));
             for(String name:new String[]{"Visual Novel","RPG Maker XP","RPG Maker VX","RPG Maker VX Ace","RPG Maker"})
                 controls.add(UUID.nameUUIDFromBytes((name+"\n"+ownerUri).getBytes(UTF_8)).toString());
@@ -202,8 +215,8 @@ final class GameVault106 {
         if(target==null)throw new IOException("Motor de saves indisponível");
         File checked=directory(target.getParentFile(),target.getName());
         LocalGameDiscovery121.verifyWritable139(checked);
-        if(roots.containsKey("text"))prepareText147();
-        LocalGameDiscovery121.verifyWritable139(controlsDir147());
+        if(roots.containsKey("text")&&roots.get("text").exists())prepareText147();
+        if(controlsDir147().exists())LocalGameDiscovery121.verifyWritable139(controlsDir147());
         if("psp".equals(sys))PspStorage140.prepare(checked);
         verifyBinding125();
         return checked;
@@ -851,15 +864,18 @@ final class GameVault106 {
         if(marker.exists())return;
         File target=roots.get("text");
         if(target.exists()&&!occupied108("text",target)){if(!target.delete())throw new IOException("Pasta de tradução ativa indisponível");}
-        if(!target.exists()&&legacyText147.isDirectory())seed110(legacyText147,target,"text");
+        if(!target.exists()&&legacyText147.isDirectory()){
+            directory(home,"Traduções");
+            seed110(legacyText147,target,"text");
+        }
         verifyBinding125();
         write(marker,new JSONObject().put("sha256",sha));
     }
-    File controlsDir147()throws IOException{return directory(directory(home,"Controles"),"Ativos");}
+    File controlsDir147()throws IOException{return child(child(home,"Controles"),"Ativos");}
     File prepareText147()throws IOException{
         File target=roots.get("text");
         if(target==null)throw new IOException("Tradução indisponível");
-        File dir=directory(target.getParentFile(),target.getName());
+        File dir=directory(directory(home,"Traduções"),target.getName());
         LocalGameDiscovery121.verifyWritable139(dir);
         return dir;
     }
@@ -1007,6 +1023,19 @@ final class GameVault106 {
         if(target.exists()&&(!sha.equals(previous.optString("sha256"))||!sys.equals(previous.optString("system"))))return;
         JSONObject copy=new JSONObject().put("system",sys).put("sha256",sha).put("preferences",controls);
         if(!copy.toString().equals(previous.toString()))write(target,copy);
+    }
+    File snapshotFile(JSONObject data)throws Exception{
+        File folder=child(home,"Confs");
+        JSONObject config=data==null?null:data.optJSONObject("configuration");
+        if(config!=null){
+            for(String name:new String[]{"preferences","configuration","mappings","controlStyles","combos"}){
+                JSONObject obj=config.optJSONObject(name);JSONArray array=config.optJSONArray(name);
+                if((obj!=null&&obj.length()>0)||(array!=null&&array.length()>0))
+                    return child(directory(home,"Confs"),"automatico.json");
+            }
+        }
+        File custom=child(folder,"automatico.json");
+        return custom.exists()?custom:child(conf,"automatico.json");
     }
     JSONObject backup()throws Exception{return backup109(null);}
     JSONObject backup109(String snapshot)throws Exception{return backup109(snapshot,()->true);}

@@ -746,9 +746,11 @@ ENV=r'''
             nativeSetEnv("FORJA_GAME_CONFIG_PATH",new File(session,"performance-game.json").getPath());
             nativeSetEnv("FORJA_GENERAL_PATH",new File(session,"performance-general.json").getPath());
             String translation=getIntent().getStringExtra("forja_translation_dir");
-            File translationRoot=new File(getFilesDir(),"translation-data/vn").getCanonicalFile();
-            File translationDir=translation==null?null:new File(translation).getCanonicalFile();
-            nativeSetEnv("FORJA_TRANSLATION_DIR",translationDir!=null&&translationRoot.equals(translationDir.getParentFile())&&translationDir.getName().matches("[0-9a-f]{64}")?translationDir.getPath():"");
+            File translationDir=translation==null?null:new File(translation);
+            boolean hasTranslation=com.mxlfall.forjaemulador.ForjaDiagnostics116.translationDirectory(translationDir)&&translationDir.isDirectory();
+            if(getIntent().getBooleanExtra("forja_extract_only",false)&&!hasTranslation)
+                throw new java.io.IOException("Translation directory unavailable");
+            nativeSetEnv("FORJA_TRANSLATION_DIR",hasTranslation?translationDir.getPath():"");
             String capture=getIntent().getStringExtra("forja_capture_dir");
             nativeSetEnv("FORJA_CAPTURE_DIR",capture==null?"":capture);
             String stem=getIntent().getStringExtra("forja_capture_stem");

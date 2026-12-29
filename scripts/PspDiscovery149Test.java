@@ -53,9 +53,10 @@ public final class PspDiscovery149Test {
         le(head,24+4*count,offset);ByteArrayOutputStream out=new ByteArrayOutputStream();out.write(head);body.writeTo(out);return out.toByteArray();
     }
     public static void main(String[] args)throws Exception{
+        if(args.length==1)Files.write(Paths.get(args[0]),iso());
         File root=Files.createTempDirectory("forja-psp-discovery").toFile().getCanonicalFile();
         try{
-            File folder=new File(root,"PlayStation Portable");check(folder.mkdir(),"folder");
+            File folder=new File(root,".Forja/Sony/PlayStation Portable");check(folder.mkdirs(),"folder");
             File iso=new File(folder,"valid.iso");Files.write(iso.toPath(),iso());
             check("Fixture".equals(PspImage140.inspect(iso).title),"ISO metadata despite unrelated multi-extent and padded title");
             Map<String,Set<String>> ext=Map.of("psp",Set.of("iso","cso","pbp"),"ps1",Set.of("iso","pbp"));
@@ -63,6 +64,16 @@ public final class PspDiscovery149Test {
             check(LocalGameDiscovery121.manualSelection149(folder,root,ext,hints,"psp").root.equals(iso),"folder picker selects one PSP image");
             check(LocalGameDiscovery121.manualSelection149(iso,root,ext,hints,"psp").root.equals(iso),"file picker selects PSP ISO");
             check("psp".equals(LocalGameDiscovery121.classify(iso,ext,hints,"")),"automatic PSP ISO");
+            check("psp".equals(LocalGameDiscovery121.manualSelection149(iso,root,ext,hints,"").system),"manual without a category");
+            check("psp".equals(LocalGameDiscovery121.manualSelection149(iso,root,ext,hints,"ps1").system),"disc proof before category");
+            byte[] homebrew=iso();ascii(homebrew,21*S+33,"OTHER.SFO");
+            File untitled=new File(folder,"Sem título.ISO");Files.write(untitled.toPath(),homebrew);
+            check("psp".equals(LocalGameDiscovery121.rom(untitled,ext,hints,"",false).system),"PSP disc without title data");
+            check("psp".equals(LocalGameDiscovery121.manualSelection149(untitled,root,ext,hints,"").system),"manual ISO without metadata");
+            Arrays.fill(homebrew,24*S,24*S+64,(byte)0);Files.write(untitled.toPath(),homebrew);
+            boolean noExec=false;try{PspImage140.inspect(untitled);}catch(IOException expected){noExec=true;}
+            check(noExec,"PSP path and volume alone are insufficient");
+            Files.delete(untitled.toPath());
             File cso=new File(folder,"valid.cso");Files.write(cso.toPath(),cso(iso()));
             check("Fixture".equals(PspImage140.inspect(cso).title),"PPSSPP-compatible CSO");
             boolean ambiguous=false;try{LocalGameDiscovery121.manualSelection149(folder,root,ext,hints,"psp");}catch(IOException expected){ambiguous=true;}

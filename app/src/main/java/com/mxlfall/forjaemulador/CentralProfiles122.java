@@ -157,7 +157,7 @@ final class CentralProfiles122 {
                     check(stop);
                     if(++visited>10000)throw new IOException("Inventário de perfis legados muito grande");
                     if(!game.isDirectory()||!LocalGameDiscovery121.safe(game))continue;
-                    File conf=child(game,"Confs"),index=child(conf,"arquivos.json");
+                    File conf=GameVault106.metadata(game),index=child(conf,"arquivos.json");
                     if(!index.exists())continue;
                     String other=legacyHash(GameVault106.read(index));
                     if(other!=null&&!selected.equals(other))throw new IOException("Existem versões diferentes dos perfis legados; originais preservados");

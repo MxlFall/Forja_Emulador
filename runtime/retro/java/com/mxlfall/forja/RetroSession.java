@@ -68,6 +68,7 @@ final class RetroSession {
     private int rate,playback;
     private float appliedVolume=-1;
     private long due,persisted,lastDraw;
+    private int queuedShorts150;
     private long metricStart108,coreNanos108,drawNanos108,audioNanos108;
     private int metricFrames108,metricDraws108,metricCopies108;
     private int audioUnderrunsStart108;
@@ -156,6 +157,7 @@ final class RetroSession {
                     host.runOnUiThread(host::resumeFailed);return;
                 }
                 allowResume=true;lastCheckpoint=System.nanoTime();checkpointFrame=frames;
+                if(n64)persisted=lastCheckpoint;
                 host.runOnUiThread(host::onReady);
             }catch(Exception|LinkageError failure){fail(failure);}
         });
@@ -230,12 +232,12 @@ final class RetroSession {
         int hz=(int)Math.round(av[1]);
         if(track==null||hz!=rate){
             releaseAudio();rate=hz;playback=0;appliedVolume=-1;
-            int bytes=Math.max(AudioTrack.getMinBufferSize(hz,AudioFormat.CHANNEL_OUT_STEREO,AudioFormat.ENCODING_PCM_16BIT),hz*4/20);
+            int bytes=Math.max(AudioTrack.getMinBufferSize(hz,AudioFormat.CHANNEL_OUT_STEREO,AudioFormat.ENCODING_PCM_16BIT),hz*4/(n64?12:20));
             track=new AudioTrack.Builder()
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 .setAudioFormat(new AudioFormat.Builder().setSampleRate(hz).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
                 .setBufferSizeInBytes((bytes+3)&~3).setTransferMode(AudioTrack.MODE_STREAM).build();
-            audioUnderrunsStart108=0;
+            audioUnderrunsStart108=0;queuedShorts150=0;
         }
         int target=hz*speed/100;
         // Some devices limit AudioTrack to twice the output sample rate.
@@ -253,8 +255,18 @@ final class RetroSession {
         // Retry if the platform rejects it; reset cache with a new track.
         if(requestedVolume!=appliedVolume&&track.setVolume(requestedVolume)==AudioTrack.SUCCESS)
             appliedVolume=requestedVolume;
-        if(track.getPlayState()!=AudioTrack.PLAYSTATE_PLAYING)track.play();
         int offset=0;
+        if(track.getPlayState()!=AudioTrack.PLAYSTATE_PLAYING){
+            if(n64&&playing){
+                // Prime about 32 ms of stereo PCM to absorb short GPU stalls.
+                // A full buffer must start immediately, before any blocking write.
+                int n=track.write(audio,0,count,AudioTrack.WRITE_NON_BLOCKING);
+                if(n>0){offset=n;queuedShorts150+=n;}
+                if(offset==count&&queuedShorts150<target*2*32/1000)return;
+            }
+            track.play();
+            queuedShorts150=0;
+        }
         while(offset<count&&playing){
             int n=track.write(audio,offset,count-offset,AudioTrack.WRITE_BLOCKING);
             if(n<=0)break;
@@ -264,6 +276,8 @@ final class RetroSession {
     private void advance(boolean stream)throws IOException{
         long now=System.nanoTime();
         boolean present=!stream||frame==null||(!light&&speed<=100)||now-lastDraw>=(light?30000000L:14500000L);
+        if(n64&&present&&stream&&frame!=null)
+            present=N64Pacing150.readVideo(now,due,lastDraw,Math.round(1e11/(av[0]*speed)));
         if(n64||system.equals("ps1")){int v=RetroNative.shapeAxis108(stick,sensitivity108,deadZone108);RetroNative.axis(v>>16,(short)v);RetroNative.videoRead(present);}
         long coreStart=System.nanoTime();
         if(system.equals("ps1"))pollPads(now);
@@ -278,7 +292,7 @@ final class RetroSession {
         }
         // Duplicated frames keep the previous bitmap. Presentation timing,
         // audio, controller polling and core emulation remain unchanged.
-        if(frame!=null&&stream&&present){long drawStart=System.nanoTime();draw();lastDraw=System.nanoTime();if(n64||ps1){drawNanos108+=lastDraw-drawStart;metricDraws108++;}}
+        if(frame!=null&&stream&&present&&(!n64||size[2]==1||lastDraw==0)){long drawStart=System.nanoTime();draw();lastDraw=System.nanoTime();if(n64||ps1){drawNanos108+=lastDraw-drawStart;metricDraws108++;}}
         if(stream){long audioStart=System.nanoTime();audio(samples);if(n64||ps1){audioNanos108+=System.nanoTime()-audioStart;metricFrames108++;}}
         frames++;
     }
@@ -330,7 +344,8 @@ final class RetroSession {
                 if(now-persisted>30000000000L){flush();persisted=now;}
                 if(now-lastCheckpoint>120000000000L){checkpoint();lastCheckpoint=now;}
                 long period=Math.round(1e11/(av[0]*speed));
-                due=due==0?frameStart+period:now-due>period*3?now+period:due+period;
+                due=n64?N64Pacing150.next(frameStart,System.nanoTime(),due,period):
+                    due==0?frameStart+period:now-due>period*3?now+period:due+period;
                 worker.postDelayed(this,Math.max(0,(due-System.nanoTime())/1000000));
             }catch(Exception failure){fail(failure);}
         }
@@ -340,7 +355,7 @@ final class RetroSession {
         playing=value;
         worker.post(()->{
             if(!value){
-                worker.removeCallbacks(tick);running=false;due=0;metrics108(true);
+                worker.removeCallbacks(tick);running=false;due=0;queuedShorts150=0;metrics108(true);
                 if(track!=null){track.pause();track.flush();}
                 flush();
             }else if(ready&&!running&&!finished){running=true;worker.post(tick);}

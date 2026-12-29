@@ -23,8 +23,7 @@ public final class ForjaTranslations {
             String path=((android.app.Activity)c).getIntent().getStringExtra("forja_translation_dir");
             if(path!=null&&!path.isEmpty()){
                 File f=new File(path);
-                if(!f.isDirectory()||!f.getAbsoluteFile().equals(f.getCanonicalFile())||
-                    !"Ativas".equals(f.getName())||!"Traduções".equals(f.getParentFile().getName()))
+                if(!ForjaDiagnostics116.translationDirectory(f))
                     throw new IOException("Pasta externa de tradução inválida.");
                 return f;
             }

@@ -43,7 +43,7 @@ public final class ExternalControlPrefs147 implements SharedPreferences {
     }
     private void verify()throws IOException{
         File dir=file.getParentFile();
-        if(!dir.isDirectory()||!"Ativos".equals(dir.getName())||!"Controles".equals(dir.getParentFile().getName())||
+        if((dir.exists()&&!dir.isDirectory())||!"Ativos".equals(dir.getName())||!"Controles".equals(dir.getParentFile().getName())||
             !file.getAbsoluteFile().equals(file.getCanonicalFile()))throw new IOException("Pasta de controles inválida");
     }
     private Map<String,Object> read()throws Exception{
@@ -77,6 +77,11 @@ public final class ExternalControlPrefs147 implements SharedPreferences {
         }
         byte[] bytes=new JSONObject().put("version",1).put("values",json).toString().getBytes(StandardCharsets.UTF_8);
         if(bytes.length>LIMIT)throw new IOException("Controle muito grande");
+        File parent=file.getParentFile();
+        File controls=parent.getParentFile();
+        if(!controls.getParentFile().isDirectory()||(!controls.isDirectory()&&!controls.mkdir()&&!controls.isDirectory())
+                ||(!parent.isDirectory()&&!parent.mkdir()&&!parent.isDirectory()))throw new IOException("Pasta de controles indisponível");
+        verify();
         AtomicFile atomic=new AtomicFile(file);FileOutputStream out=null;
         try{out=atomic.startWrite();out.write(bytes);atomic.finishWrite(out);out=null;}
         catch(IOException error){if(out!=null)atomic.failWrite(out);throw error;}
@@ -112,7 +117,7 @@ public final class ExternalControlPrefs147 implements SharedPreferences {
                     Map<String,Object> before=file.isFile()?read():new LinkedHashMap<>(data);
                     Map<String,Object> next=clear?new LinkedHashMap<>():new LinkedHashMap<>(before);
                     for(Map.Entry<String,Object> e:changes.entrySet()){if(e.getValue()==null)next.remove(e.getKey());else next.put(e.getKey(),e.getValue());}
-                    if(!next.equals(before)||!file.isFile())write(next);
+                    if(!next.equals(before))write(next);
                     data=next;
                     Set<String> keys=new HashSet<>(before.keySet());keys.addAll(next.keySet());
                     for(String k:keys)if(!Objects.equals(before.get(k),next.get(k)))for(OnSharedPreferenceChangeListener l:new ArrayList<>(listeners))l.onSharedPreferenceChanged(ExternalControlPrefs147.this,k);

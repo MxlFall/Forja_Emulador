@@ -46,8 +46,19 @@ public final class ForjaDiagnostics116 {
         File saves=root.getParentFile(),home=saves==null?null:saves.getParentFile();
         return saves!=null&&"Saves".equals(saves.getName())&&home!=null&&home.getParentFile()!=null&&
             "- Dados dos Jogos".equals(home.getParentFile().getName())&&
-            new File(home,"Confs/identidade.json").isFile()&&
-            new File(home,"Confs/identidade.json").equals(new File(home,"Confs/identidade.json").getCanonicalFile());
+            boundHome(home);
+    }
+    private static boolean boundHome(File home)throws IOException{
+        File old=new File(home,"Confs/identidade.json"),current=new File(home,".forja-meta/identidade.json");
+        if(old.exists()&&current.exists())return false;
+        File identity=old.exists()?old:current;
+        return identity.isFile()&&identity.equals(identity.getCanonicalFile());
+    }
+    public static boolean translationDirectory(File dir)throws IOException{
+        if(dir==null||!dir.isAbsolute()||!dir.equals(dir.getCanonicalFile())||!"Ativas".equals(dir.getName()))return false;
+        File parent=dir.getParentFile(),home=parent==null?null:parent.getParentFile();
+        return home!=null&&home.getParentFile()!=null&&"- Dados dos Jogos".equals(home.getParentFile().getName())&&
+            "Traduções".equals(parent.getName())&&(!dir.exists()||dir.isDirectory())&&boundHome(home);
     }
     public static boolean directVn110(File leaf,String engine,String name)throws IOException{
         if(leaf==null||!leaf.isAbsolute()||!leaf.equals(leaf.getCanonicalFile())||!name.equals(leaf.getName()))return false;

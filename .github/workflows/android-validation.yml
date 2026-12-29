@@ -130,12 +130,15 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
           javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/LocalGameDiscovery121.java app/src/main/java/com/mxlfall/forjaemulador/PspImage140.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java scripts/PspDiscovery149Test.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
-          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.PspDiscovery149Test
+          mkdir -p app/src/androidTest/assets/psp146
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.PspDiscovery149Test app/src/androidTest/assets/psp146/discovery.iso
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{LibraryData109,PcSaveImport109}.java scripts/LibraryData109Test.java scripts/PcSaveImport109Test.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.LibraryData109Test
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.PcSaveImport109Test
           javac -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/PortableState109.java scripts/PortableState109Test.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forja.PortableState109Test
+          javac -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/N64Pacing150.java scripts/N64Pacing150Test.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forja.N64Pacing150Test
           javac -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/RetroSlotIndex127.java scripts/RetroSlotIndex127Test.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forja.RetroSlotIndex127Test
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/RenPyOriginalSaves.java scripts/RenPyOriginalSavesTest.java

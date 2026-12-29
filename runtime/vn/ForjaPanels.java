@@ -186,9 +186,8 @@ public final class ForjaPanels {
         String path=a.getIntent().getStringExtra("forja_translation_dir");
         try{
             if(path==null)throw new IOException();
-            File dir=new File(path),base=new File(a.getFilesDir(),"translation-data");
-            if(!dir.equals(dir.getCanonicalFile())||!dir.getName().matches("[0-9a-f]{64}")||
-                !(new File(base,"vn").equals(dir.getParentFile())||new File(base,"rpgm").equals(dir.getParentFile())))throw new IOException();
+            File dir=new File(path);
+            if(!com.mxlfall.forjaemulador.ForjaDiagnostics116.translationDirectory(dir))throw new IOException();
             File flag=new File(dir,"enabled"),patch=new File(dir,"patch.json");
             if(!flag.equals(flag.getCanonicalFile())||!patch.equals(patch.getCanonicalFile()))throw new IOException();
             boolean enabled=flag.isFile();

@@ -20,6 +20,7 @@ final class LooseTranslation126 {
     }
     private Map<String,String> fingerprints()throws IOException{
         Map<String,String> result=new LinkedHashMap<>();
+        if(!external.exists())return result;
         if(!external.isDirectory()||!LocalGameDiscovery121.safe(external))throw new IOException("Pasta de tradução inválida.");
         for(String name:NAMES){
             check(vault.stop);

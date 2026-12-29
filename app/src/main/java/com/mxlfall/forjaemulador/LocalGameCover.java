@@ -118,7 +118,10 @@ final class LocalGameCover {
         GameTree106.atomic(GameTree106.child(covers,shape+".png"),bytes);
     }
     static void storeOriginal(File covers,String encoded)throws IOException{
-        File file=GameTree106.child(covers,"forja-original.webp");
+        storePreview150(covers,"forja-original.webp",encoded);
+    }
+    static void storePreview150(File covers,String name,String encoded)throws IOException{
+        File file=GameTree106.child(covers,name);
         if(file.exists()||encoded.length()>131072)return;
         byte[] bytes=Base64.decode(encoded,Base64.NO_WRAP);
         BitmapFactory.Options bounds=new BitmapFactory.Options();

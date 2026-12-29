@@ -310,13 +310,19 @@ final class LocalGameDiscovery121 {
             }
             return extensions.containsKey("ps1")?"ps1":"";
         }
+        // Prefer disc evidence to an unrelated category selected in the UI.
+        // A PSP ISO and a PS1 ISO have the same extension.
+        if(extensions.containsKey("psp")&&Arrays.asList("iso","cso","pbp").contains(ext)){
+            try{PspImage140.inspect(file);return "psp";}
+            catch(IOException invalid){
+                if("psp".equals(preferred))return "psp"; // surface the specific reason in localGroup121
+            }
+        }
         if(extensions.getOrDefault(preferred,Collections.emptySet()).contains(ext))return preferred;
         ArrayList<String> candidates=new ArrayList<>();
         for(Map.Entry<String,Set<String>> row:extensions.entrySet())
             if(!Arrays.asList("vn","rpgm","construct","tyrano","twine","html5","electron").contains(row.getKey())&&row.getValue().contains(ext))candidates.add(row.getKey());
-        if(preferred.isEmpty()&&candidates.contains("psp")&&Arrays.asList("iso","cso","pbp").contains(ext)){
-            try{PspImage140.inspect(file);return "psp";}catch(IOException invalid){candidates.remove("psp");}
-        }
+        candidates.remove("psp");
         if(preferred.isEmpty()&&candidates.contains("ps1")&&Arrays.asList("bin","iso","img").contains(ext)){
             try(java.io.RandomAccessFile in=new java.io.RandomAccessFile(file,"r")){
                 for(int offset:new int[]{32768,37648,37656}){
@@ -385,6 +391,13 @@ final class LocalGameDiscovery121 {
      */
     static Game manualSelection149(File chosen,File boundary,Map<String,Set<String>> extensions,Map<String,String> folders,String preferred)throws IOException{
         if(!safe(chosen)||!within(boundary,chosen))throw new IOException("Origem fora do armazenamento autorizado");
+        if(chosen.isFile()&&extensions.containsKey("psp")&&Arrays.asList("iso","cso","pbp").contains(extension(chosen))){
+            try{PspImage140.inspect(chosen);return new Game("psp","",chosen,chosen);}
+            catch(IOException invalid){
+                String folder=chosen.getParentFile().getName().toLowerCase(Locale.ROOT);
+                if("psp".equals(preferred)||"psp".equals(folders.get(folder))||extension(chosen).equals("cso"))throw invalid;
+            }
+        }
         if(preferred.isEmpty()||Arrays.asList("vn","rpgm","construct","tyrano","twine","html5","electron").contains(preferred)){
             Game pc=pcForSelection(chosen,boundary);
             if(pc!=null&&(preferred.isEmpty()||preferred.equals(pc.system)))return pc;

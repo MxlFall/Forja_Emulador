@@ -185,7 +185,7 @@ public final class Block7Instrumentation extends Instrumentation {
             String[][] platforms={{"vn","PC","Visual Novel"},{"rpgm","PC","RPG Maker"},{"nes","Nintendo","NES"},
                 {"snes","Nintendo","SNES"},{"n64","Nintendo","Nintendo 64"},{"gb","Nintendo","Game Boy"},
                 {"gbc","Nintendo","Game Boy Color"},{"gba","Nintendo","Game Boy Advance"},
-                {"ps1","Sony","PlayStation"},{"psp","Sony","PSP"}};
+                {"ps1","Sony","PlayStation"},{"psp","Sony","PlayStation Portable"}};
             for(String[] platform:platforms){
                 String sys=platform[0];
                 File brand=LocalGameDiscovery121.ensureDirectory139(root,platform[1]);
@@ -193,11 +193,29 @@ public final class Block7Instrumentation extends Instrumentation {
                 check(!new File(console,GameTree106.DATA).exists(),"Truly new game "+sys);
                 String id="saf53:"+sys+":content://fixture/first-launch/"+sys,hash=GameTree106.key(id);
                 String persistent=ScanRules.isPcSystem(sys)?"forja-"+UUID.randomUUID():null;
+                try{
+                    new GameVault106(sandbox,console,root,sys,id,hash,"First "+sys,persistent,false,true,()->false);
+                    throw new AssertionError("Lookup bound an unopened game "+sys);
+                }catch(GameVault106.Unopened expected){}
+                check(!new File(console,GameTree106.DATA).exists(),"Read-only lookup before launch "+sys);
                 GameVault106 first=new GameVault106(sandbox,console,root,sys,id,hash,"First "+sys,persistent,false,()->false);
                 first.restoreForLaunch113();
                 File nativeRoot=first.prepareEngineStorage139();
-                for(String sub:new String[]{"Confs","Capas","Saves","Slots","Controles","Traduções"})
+                for(String sub:new String[]{"Capas","Saves","Slots"})
                     check(new File(first.home,sub).isDirectory(),"First launch creates "+sub+" "+sys);
+                check(new File(first.home,".forja-meta/identidade.json").isFile(),"Independent identity "+sys);
+                android.content.SharedPreferences touch=ExternalControlPrefs147.openAt(sandbox,first.controlsDir147(),"forja-touch-v1-"+hash);
+                first.snapshotFile(new JSONObject().put("configuration",new JSONObject().put("preferences",new JSONObject())));
+                first.backup();
+                for(String sub:new String[]{"Confs","Controles","Traduções"})
+                    check(!new File(first.home,sub).exists(),"No unused "+sub+" "+sys);
+                check(touch.edit().putInt("x",42).commit()&&new File(first.home,"Controles/Ativos/touch.json").isFile(),"First control change "+sys);
+                JSONObject custom=new JSONObject().put("configuration",new JSONObject().put("mappings",new JSONObject().put("A","B")));
+                GameVault106.write(first.snapshotFile(custom),custom);
+                check(first.snapshotFile(null).equals(new File(first.home,"Confs/automatico.json")),"First custom configuration "+sys);
+                if(ScanRules.isPcSystem(sys)){
+                    check(first.prepareText147().equals(new File(first.home,"Traduções/Ativas"))&&first.roots.get("text").isDirectory(),"First translation action "+sys);
+                }
                 check(nativeRoot.isDirectory()&&LocalGameDiscovery121.within(root,nativeRoot),"Shared native path "+sys);
                 String relative="psp".equals(sys)?"MemoryStick/PSP/SAVEDATA/FORJA_TEST":sys.equals("vn")?"RenPy8/Saves":sys.equals("rpgm")?"Saves":"";
                 File saveParent=relative.isEmpty()?nativeRoot:VnLaunchSource.within(nativeRoot,relative);
@@ -303,7 +321,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 JSONObject cat=new JSONObject().put("entries",new JSONArray().put(new JSONObject()
                     .put("id",ForjaTranslations.digest(source)).put("source",source)));
                 JSONObject patch=new JSONObject().put(source,initial);
-                File external=new File(v.home,"Traduções"),rawCat=new File(external,"catalog.json"),rawPatch=new File(external,"patch.json");
+                File external=GameTree106.directory(v.home,"Traduções"),rawCat=new File(external,"catalog.json"),rawPatch=new File(external,"patch.json");
                 GameVault106.write(rawCat,cat);GameVault106.write(rawPatch,patch);
                 GameTree106.atomic(new File(external,"enabled"),"pt-BR".getBytes(StandardCharsets.UTF_8));
                 byte[] catBytes=Files.readAllBytes(rawCat.toPath()),patchBytes=Files.readAllBytes(rawPatch.toPath());
@@ -339,7 +357,7 @@ public final class Block7Instrumentation extends Instrumentation {
 
                 String badId="saf53:"+sys+":content://fixture/invalid/"+sys;
                 GameVault106 bad=new GameVault106(sandbox,console,root,sys,badId,GameTree106.key(badId),"Invalid",null,false,()->false);
-                File badExternal=new File(bad.home,"Traduções"),badPatch=new File(badExternal,"patch.json");
+                File badExternal=GameTree106.directory(bad.home,"Traduções"),badPatch=new File(badExternal,"patch.json");
                 GameVault106.write(new File(badExternal,"catalog.json"),cat);
                 GameVault106.write(badPatch,new JSONObject().put(source,"No required tag"));
                 check(bad.restoreForLaunch113() instanceof GameVault106.LooseTextWarning126,"Invalid tokens refused "+sys);
@@ -1059,6 +1077,29 @@ public final class Block7Instrumentation extends Instrumentation {
             check("primary:.Forja".equals(launcher.getPreferences(0).getString("forjaDirectRoot139","")),"Verified direct destination persisted");
             check(!new File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS),".Forja").exists(),"No duplicate .Forja in Documents");
             java.lang.reflect.Method prepare=ForjaFolders.class.getDeclaredMethod("prepareVault108",JSONObject.class);prepare.setAccessible(true);
+            java.lang.reflect.Method lookup=ForjaFolders.class.getDeclaredMethod("existingVault150",JSONObject.class);lookup.setAccessible(true);
+            java.lang.reflect.Method preview=ForjaFolders.class.getDeclaredMethod("unopenedCovers150",JSONObject.class);preview.setAccessible(true);
+            File portable=new File(root,"Sony/PlayStation Portable");
+            check(portable.isDirectory()||portable.mkdirs(),"PlayStation Portable folder");
+            File iso=new File(portable,"Discovery.ISO");
+            try(InputStream stream=getContext().getAssets().open("psp146/discovery.iso")){Files.copy(stream,iso.toPath());}
+            Class<?> limit=Class.forName(ForjaFolders.class.getName()+"$ScanLimit");
+            java.lang.reflect.Constructor<?> newLimit=limit.getDeclaredConstructor();newLimit.setAccessible(true);
+            java.lang.reflect.Method scan=ForjaFolders.class.getDeclaredMethod("scanManagedPc",android.net.Uri.class,String.class,JSONArray.class,JSONArray.class,limit,JSONArray.class);
+            scan.setAccessible(true);
+            for(boolean automatic:new boolean[]{true,false}){
+                JSONObject platform=new JSONObject().put("id","psp").put("brand","Sony").put("folder","PlayStation Portable")
+                    .put("automatic",automatic).put("ext",new JSONArray().put("iso").put("cso").put("pbp"));
+                JSONArray groups=new JSONArray();
+                worker.submit(()->scan.invoke(bridge,null,"",new JSONArray().put(platform),groups,newLimit.newInstance(),new JSONArray())).get(45,java.util.concurrent.TimeUnit.SECONDS);
+                boolean found=false;
+                for(int i=0;i<groups.length();i++){
+                    JSONObject game=groups.getJSONObject(i);
+                    if("psp".equals(game.optString("system"))&&iso.getName().equals(game.optString("name"))&&
+                        GameTree106.sha(iso,()->false).equals(game.optString("sha106")))found=true;
+                }
+                check(found&&!new File(portable,GameTree106.DATA).exists(),"ISO discovery without per-game folders, automatic="+automatic);
+            }
             String[][] systems={{"vn","PC","Visual Novel"},{"rpgm","PC","RPG Maker"},{"nes","Nintendo","Nintendo Entertainment System"},{"snes","Nintendo","Super Nintendo"},{"n64","Nintendo","Nintendo 64"},{"gb","Nintendo","Game Boy"},{"gbc","Nintendo","Game Boy Color"},{"gba","Nintendo","Game Boy Advance"},{"ps1","Sony PlayStation","PlayStation"},{"psp","Sony PlayStation","PlayStation Portable"}};
             for(String[] row:systems){
                 String sys=row[0],title="Route149 "+sys;
@@ -1073,6 +1114,10 @@ public final class Block7Instrumentation extends Instrumentation {
                     check(cover.getParentFile().mkdirs(),"Pre-existing user cover folder");
                     try(InputStream stream=context.getAssets().open("android-presplash.png")){Files.copy(stream,cover.toPath());}
                 }
+                check(worker.submit(()->lookup.invoke(bridge,data)).get(45,java.util.concurrent.TimeUnit.SECONDS)==null,"No bound game during scan "+sys);
+                JSONObject before=(JSONObject)worker.submit(()->preview.invoke(bridge,data)).get(45,java.util.concurrent.TimeUnit.SECONDS);
+                if("n64".equals(sys))check(!before.optString("1x1").isEmpty()&&!new File(expected,"Saves").exists(),"Read user cover before first launch");
+                else check(!expected.exists(),"Library preview never creates a game folder "+sys);
                 GameVault106 v=worker.submit(()->(GameVault106)prepare.invoke(bridge,data)).get(45,java.util.concurrent.TimeUnit.SECONDS);
                 check(v.home.equals(expected.getCanonicalFile()),"Existing or first-use vault path "+sys+" "+v.home);
                 File saves=v.prepareEngineStorage139();
@@ -1103,7 +1148,7 @@ public final class Block7Instrumentation extends Instrumentation {
             long[] counts=pspCounters146(psp);
             while((counts[0]!=1||counts[2]==0)&&android.os.SystemClock.elapsedRealtime()<end){android.os.SystemClock.sleep(150);counts=pspCounters146(psp);}
             pspCheck146(counts[0]==1&&counts[2]>0,"PSP gameplay through real launcher on Android 13",psp);
-            check(new File(root,"Sony PlayStation/PlayStation Portable/- Dados dos Jogos/Route149 launch/Confs/identidade.json").isFile(),"PSP launcher bound first-use external data");
+            check(new File(root,"Sony PlayStation/PlayStation Portable/- Dados dos Jogos/Route149 launch/.forja-meta/identidade.json").isFile(),"PSP launcher bound first-use external data");
             check("external-original".equals(new String(Files.readAllBytes(externalMarker.toPath()),StandardCharsets.UTF_8)),"No original external data overwritten");
             System.out.println("PASS Android 13 stale root, real update, all launch storage routes and real PSP launch");
         }finally{
