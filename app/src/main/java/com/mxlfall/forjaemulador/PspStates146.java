@@ -31,6 +31,13 @@ final class PspStates146 {
     void write(int slot,ByteBuffer data,boolean replace)throws IOException{
         String previous=state(slot);
         if(previous!=null&&!replace)throw new IOException("Slot ocupado");
+        // Keep the published pointer stable. The codec verifies the existing
+        // slot above and commits via fsync + atomic replacement, so an
+        // interrupted overwrite still leaves the previous state readable.
+        if(previous!=null){
+            codec.write(root,previous,data);
+            return;
+        }
         String base="slot-"+slot+"-"+UUID.randomUUID();
         codec.write(root,base+".state",data);
         Path temp=Files.createTempFile(root.toPath(),".forja-index-",".tmp");
@@ -42,8 +49,6 @@ final class PspStates146 {
             if(!java.util.Objects.equals(previous,state(slot)))throw new IOException("Slot alterado externamente");
             Files.move(temp,p.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
         }finally{Files.deleteIfExists(temp);}
-        // Older generation deliberately left intact until a validated
-        // maintenance pass; no automatic removal of an externally supplied state.
     }
     ByteBuffer read(int slot)throws IOException{
         String name=state(slot);

@@ -528,8 +528,13 @@ final class GameVault106 {
     }
     // A legacy manifest may already contain temporary files; keep it readable,
     // but do not admit new working files into the verified snapshot.
+    private static boolean sessionLog152(String scope,String rel){
+        return scope.equals("pc")&&rel.matches("RenPy[78]/logs/(startup|progress|traceback|error|log)\\.txt");
+    }
     private static boolean capturable109(String scope,String rel){
         if(!allowed(scope,rel)||rel.endsWith(".part"))return false;
+        // Session diagnostics are recreated on launch and do not carry progress.
+        if(sessionLog152(scope,rel))return false;
         for(String segment:rel.split("/"))if(segment.startsWith(".forja-")||segment.startsWith(".restore-"))return false;
         return true;
     }
@@ -650,13 +655,17 @@ final class GameVault106 {
         }
         return !occupied108(scope,target);
     }
+    private File stored152(JSONObject item)throws Exception{
+        String bucket=bucket(item.getString("scope"),item.getString("path"));
+        return VnLaunchSource.within(home,bucket+"/"+BackupNames152.leaf(item));
+    }
     private Map<String,String> expectedRestore108(JSONArray list,String scope,String prefix,boolean verify)throws Exception{
         Map<String,String> expected=new LinkedHashMap<>();
         for(int i=0;i<list.length();i++){
             JSONObject item=list.getJSONObject(i);if(!scope.equals(item.getString("scope")))continue;
             String rel=item.getString("path");if(!rel.startsWith(prefix))continue;
             String hash=item.getString("hash");if(!allowed(scope,rel)||!hash.matches("[a-f0-9]{64}"))throw new IOException();
-            if(verify){File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");if(!hash.equals(sha(stored,stop)))throw new IOException("Cópia externa inválida");}
+            if(verify){File stored=stored152(item);if(!hash.equals(sha(stored,stop)))throw new IOException("Cópia externa inválida");}
             String name=rel.substring(prefix.length());if(expected.containsKey(name))throw new IOException("Índice de restauração ambíguo");
             expected.put(name,hash);
         }
@@ -710,7 +719,7 @@ final class GameVault106 {
                 String rel=item.getString("path"),hash=item.getString("hash");
                 if(!rel.startsWith(prefix))continue;
                 if(!allowed(scope,rel)||!hash.matches("[a-f0-9]{64}"))throw new IOException();
-                File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");
+                File stored=stored152(item);
                 if(!hash.equals(sha(stored,stop)))throw new IOException("Cópia externa inválida");
                 File dst=VnLaunchSource.within(stage,rel.substring(prefix.length()));
                 if(!dst.getParentFile().isDirectory()&&!dst.getParentFile().mkdirs())throw new IOException();
@@ -759,7 +768,7 @@ final class GameVault106 {
                     // historical backup is missing. Full backup verification
                     // still requires the recorded blobs before replacing an index.
                     if(live.contains(generation108(scope,rel)))continue;
-                    File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");
+                    File stored=stored152(item);
                     if(!stored.isFile())throw new IOException("Arquivo de backup ausente");
                     // Verify blobs that will actually be restored before publishing
                     // any private scope. A corrupt current generation can fall
@@ -981,7 +990,7 @@ final class GameVault106 {
                 case "Confs":configs++;break;
             }
             if(sys.equals("vn")&&scope.equals("pc")&&rel.matches("RenPy[78]/Slots/forja-quick[^/]*\\.save")&&quick.length()<8)
-                quick.put(new JSONObject().put("engine",rel.substring(0,6)).put("file",hash+".data"));
+                quick.put(new JSONObject().put("engine",rel.substring(0,6)).put("file",BackupNames152.leaf(entry)));
         }
         JSONObject controls=doc.optJSONObject("controls");
         int conflicts=restoreConflictJournal108().getJSONArray("conflicts").length();
@@ -1008,7 +1017,7 @@ final class GameVault106 {
                 throw new IOException("Índice de dados inválido");
             VnLaunchSource.within(roots.get(scope),rel);
             if(scope.equals("profiles"))continue;
-            File stored=VnLaunchSource.within(home,bucket(scope,rel)+"/"+hash+".data");
+            File stored=stored152(item);
             if(!stored.isFile())throw new IOException("Arquivo de backup ausente");
         }
         return summary109(doc,"indexed");
@@ -1062,6 +1071,7 @@ final class GameVault106 {
         preferences(controls,false);
         Set<String> live=liveDirect123();
         Set<String> populated=new HashSet<>(live);
+        BackupNames152 names=new BackupNames152(this);
         List<File> newBlobs=new ArrayList<>();
         for(Map.Entry<String,File> root:roots.entrySet()){
             if(root.getKey().equals("profiles")||!root.getValue().isDirectory())continue;
@@ -1070,7 +1080,9 @@ final class GameVault106 {
                 String scope=root.getKey(),rel=tree.relative(src);
                 if(!capturable109(scope,rel))continue;
                 String hash=sha(src,stop);
-                File dir=directory(home,bucket(scope,rel)),dst=child(dir,hash+".data");
+                JSONObject entry=new JSONObject().put("scope",scope).put("path",rel).put("hash",hash);
+                if(live.contains(generation108(scope,rel)))names.describe(entry,scope,rel);
+                File dir=directory(home,bucket(scope,rel)),dst=child(dir,BackupNames152.leaf(entry));
                 if(!dst.exists()){
                     File stage=child(dir,".forja-"+UUID.randomUUID());
                     try{
@@ -1080,7 +1092,7 @@ final class GameVault106 {
                         publish(stage,dst,false);newBlobs.add(dst);
                     }finally{stage.delete();}
                 }else if(!hash.equals(sha(dst,stop)))throw new IOException("Cópia externa danificada");
-                list.put(new JSONObject().put("scope",scope).put("path",rel).put("hash",hash));
+                list.put(entry);
                 populated.add(generation108(scope,rel));
             }
         }
@@ -1109,11 +1121,11 @@ final class GameVault106 {
             Set<String> paths=new HashSet<>();
             for(int i=0;i<list.length();i++){
                 JSONObject item=list.getJSONObject(i);
-                paths.add(item.getString("scope")+"\n"+item.getString("path"));
+                paths.add(BackupNames152.logical(item));
             }
             for(int i=0;i<oldFiles.length();i++){
                 JSONObject item=oldFiles.getJSONObject(i);
-                if(!paths.contains(item.getString("scope")+"\n"+item.getString("path"))){
+                if(!sessionLog152(item.getString("scope"),item.getString("path"))&&!paths.contains(BackupNames152.logical(item))){
                     write(recovery,previous);break;
                 }
             }
@@ -1126,39 +1138,71 @@ final class GameVault106 {
         try{old=read(prior);}catch(Exception invalid){safeCleanup=false;}
         if(!previous.toString().equals(current.toString()))safeCleanup=false;
         verifyBinding125();
-        if(safeCleanup&&previous.toString().equals(next.toString())){
+        boolean unchanged=safeCleanup&&previous.toString().equals(next.toString());
+        // Only retire an overwritten generation for a stable direct snapshot.
+        // Keep a coherent manifest, never mix paths from different generations.
+        // Legacy migrations and changes to translations retain their fallback.
+        boolean compact=safeCleanup&&snapshot!=null&&oldFiles!=null&&!live.isEmpty();
+        if(compact){
+            Set<String> active=new HashSet<>();
+            for(int i=0;i<list.length();i++){
+                JSONObject entry=list.getJSONObject(i);
+                String scope=entry.getString("scope"),path=entry.getString("path");
+                active.add(BackupNames152.logical(entry)+
+                    (scope.equals("text")||!live.contains(generation108(scope,path))?"\n"+entry.getString("hash"):""));
+            }
+            for(int i=0;i<oldFiles.length();i++){
+                JSONObject entry=oldFiles.getJSONObject(i);
+                String scope=entry.getString("scope"),path=entry.getString("path");
+                if(sessionLog152(scope,path))continue;
+                if(!active.remove(BackupNames152.logical(entry)+
+                    (scope.equals("text")||!live.contains(generation108(scope,path))?"\n"+entry.getString("hash"):""))){
+                    compact=false;break;
+                }
+            }
+        }
+        JSONObject fallback=compact?next:previous;
+        if(unchanged&&(!compact||old.length()==0||old.toString().equals(fallback.toString()))){
             mirrorControls112(controls);
             return summary109(next,"verified");
         }
-        if(previous.length()>0)write(prior,previous);
+        if(previous.length()>0&&!previous.toString().equals(old.toString()))write(prior,previous);
         verifyBinding125();
         write(index,next);
         mirrorControls112(controls);
-        // Only retire blobs owned by our now obsolete generation, after both
-        // newer manifests have been published. Never traverse unknown files.
-        if(safeCleanup&&sha.equals(old.optString("sha256"))&&old.optJSONArray("files")!=null){
-            Set<String> keep=new HashSet<>();
-            JSONObject protectedCopy;
-            try{protectedCopy=read(recovery);}catch(Exception invalid){return summary109(next,"verified");}
-            // If the protected manifest is not understood, do not retire any blobs.
-            if(protectedCopy.length()>0&&(!sha.equals(protectedCopy.optString("sha256"))||protectedCopy.optJSONArray("files")==null))return summary109(next,"verified");
-            for(JSONObject active:new JSONObject[]{next,previous,protectedCopy}){
-                if(!sha.equals(active.optString("sha256"))||active.optJSONArray("files")==null)continue;
-                JSONArray files=active.getJSONArray("files");
-                for(int i=0;i<files.length();i++)keep.add(files.getJSONObject(i).getString("hash"));
-            }
-            JSONArray expired=old.optJSONArray("files");
-            for(int i=0;i<expired.length();i++){
-                JSONObject entry=expired.getJSONObject(i);
-                String digest=entry.getString("hash");
-                if(!digest.matches("[a-f0-9]{64}")||keep.contains(digest))continue;
-                String scope=entry.getString("scope"),path=entry.getString("path");
-                if(scope.equals("profiles")||!roots.containsKey(scope)||!allowed(scope,path))continue;
-                File file=child(directory(home,bucket(scope,path)),digest+".data");
+        if(compact){
+            verifyBinding125();
+            if(!next.toString().equals(read(index).toString()))throw new IOException("Índice de saves alterado");
+            write(prior,fallback);
+        }
+        if(safeCleanup)retire152(next,fallback,recovery,old,compact?previous:null);
+        return summary109(next,"verified");
+    }
+
+    // Never sweep the user's directory. Only retire verified files explicitly
+    // referenced by an expired manifest and absent from every retained index.
+    private void retire152(JSONObject next,JSONObject fallback,File recovery,JSONObject... expired)throws Exception{
+        Set<File> keep=new HashSet<>();
+        JSONObject protectedCopy;
+        try{protectedCopy=read(recovery);}catch(Exception invalid){return;}
+        for(JSONObject active:new JSONObject[]{next,fallback,protectedCopy}){
+            if(active.length()==0)continue;
+            if(!sha.equals(active.optString("sha256"))||active.optJSONArray("files")==null)return;
+            JSONArray files=active.getJSONArray("files");
+            for(int i=0;i<files.length();i++)keep.add(stored152(files.getJSONObject(i)));
+        }
+        for(JSONObject manifest:expired){
+            if(manifest==null||!sha.equals(manifest.optString("sha256"))||manifest.optJSONArray("files")==null)continue;
+            JSONArray files=manifest.getJSONArray("files");
+            for(int i=0;i<files.length();i++){
+                JSONObject entry=files.getJSONObject(i);
+                String scope=entry.getString("scope"),path=entry.getString("path"),digest=entry.getString("hash");
+                if(scope.equals("profiles")||!roots.containsKey(scope)||!allowed(scope,path)||!digest.matches("[a-f0-9]{64}"))continue;
+                File file=stored152(entry);
+                if(keep.contains(file)||!file.isFile()||!LocalGameDiscovery121.safe(file))continue;
                 verifyBinding125();
-                if(file.isFile()&&sha(file,stop).equals(digest))file.delete();
+                if(sha(file,stop).equals(digest))file.delete();
             }
         }
-        return summary109(next,"verified");
     }
 }

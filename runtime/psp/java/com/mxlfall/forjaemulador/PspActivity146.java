@@ -346,6 +346,10 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
             // a multi-megabyte state from the UI thread just to show a date.
             File pointer=new File(states.root,"slot-"+slot+".current");
             boolean used=pointer.isFile();
+            if(used)try(DataInputStream in=new DataInputStream(Files.newInputStream(pointer.toPath(),LinkOption.NOFOLLOW_LINKS))){
+                String base=pointer.length()<=128?in.readUTF():"";
+                if(base.matches("slot-"+slot+"-[0-9a-f-]{36}"))pointer=new File(states.root,base+".state");
+            }catch(IOException unavailable){ /* the load action reports invalid state */ }
             String when=used?java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(new java.util.Date(pointer.lastModified())):"";
             LinearLayout card=ForjaPanels.card(new ImageView(this),slot,"",when,used);
             card.setBackground(press(this,PANEL,4,0xff655a44));card.setFocusable(true);

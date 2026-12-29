@@ -636,6 +636,46 @@ public final class Block7Instrumentation extends Instrumentation {
                 check(new File(v.conf,"recuperacao.json").isFile(),"Prior generation protected "+sys);
                 check(v.restoreConflicts109().getJSONArray("conflicts").length()==0,"Normal writes not called conflicts "+sys);
             }
+            // Live overwrites should only leave a current, verifiable recovery
+            // file for each logical slot. Rename the display label, never the
+            // internal name expected by Ren'Py or the console core.
+            for(String sys:new String[]{"vn","rpgm","nes","snes","gb","gbc","gba","ps1","n64","psp"}){
+                String id="saf53:"+sys+":content://fixture/replacement/"+sys;
+                String hash=GameTree106.key(id);
+                File console=GameTree106.directory(brand,"overwrite-"+sys);
+                GameVault106 v=new GameVault106(sandbox,console,root,sys,id,hash,"Overwrite",null,false,()->false);
+                v.restore();
+                File target=v.prepareEngineStorage139();
+                String scope=sys.equals("psp")?"psp":ScanRules.isCartridgeSystem(sys)?"cart":"pc";
+                String rel=sys.equals("vn")?"RenPy8/Slots/forja-1-LT1.save":sys.equals("rpgm")?"Slots/forja-1.save":
+                    (sys.equals("psp")?"Slots/":"")+"slot-1-"+UUID.randomUUID()+".state";
+                File activeFile=new File(target,rel);
+                check(activeFile.getParentFile().isDirectory()||activeFile.getParentFile().mkdirs(),"Prepare active slot "+sys);
+                File backupRoot=new File(v.home,"Slots"),loose=new File(backupRoot,"manual.data");
+                GameTree106.atomic(loose,new byte[]{99});
+                for(int generation=0;generation<3;generation++){
+                    if(sys.equals("vn")){
+                        File labels=new File(GameTree106.directory(new File(target,"RenPy8"),"Saves"),"forja-slot-labels.json");
+                        GameVault106.write(labels,new JSONObject().put("forja-1",generation==0?"Início":"Ato 2"));
+                    }
+                    if(scope.equals("cart")&&generation>0){
+                        check(activeFile.delete(),"Replace old state fixture");
+                        rel="slot-1-"+UUID.randomUUID()+".state";
+                        activeFile=new File(target,rel);
+                    }
+                    GameTree106.atomic(activeFile,new byte[]{(byte)generation,9});
+                    v.backup109(v.snapshot109(null));
+                    JSONObject entry=indexedFile123(v,scope,rel);
+                    File published=new File(backupRoot,BackupNames152.leaf(entry));
+                    check(published.isFile()&&published.getParentFile().equals(backupRoot),"Missing recovery file "+sys);
+                    check(generation==0||!sys.equals("vn")||published.getName().contains("Ato 2"),"Renamed slot filename");
+                    check(backupRoot.listFiles(f->f.getName().endsWith(".data")).length==2&&loose.isFile(),"Obsolete backup or lost manual file "+sys);
+                    check(!new File(v.conf,"recuperacao.json").exists(),"Ordinary overwrite recorded as data loss "+sys);
+                }
+                ZipExtraction.remove(target);
+                v.restoreForUse123();
+                check(Arrays.equals(new byte[]{2,9},Files.readAllBytes(activeFile.toPath())),"Restore latest overwrite "+sys);
+            }
             // A PSP Memory Stick is a tree of normal saves, not Retro SRAM.
             File pspConsole=GameTree106.directory(brand,"psp");
             String pspId="saf53:psp:content://fixture/direct/psp",pspHash=GameTree106.key(pspId);
