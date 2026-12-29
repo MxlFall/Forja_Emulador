@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exercise the actual 1.1.2 and 1.1.9 application sources against the same
+# Exercise the actual archived application sources against the same
 # verified native engines as the current build. No signing secrets in CI.
 set -euo pipefail
 [[ "$GITHUB_ACTIONS" == true ]]
@@ -7,6 +7,10 @@ baseline="${2:-112}"
 case "$baseline" in
   112) previous=276c2d0593da5f76bee6728dd396ac7989dd38e8; previous_version=1.1.2 ;;
   119) previous=6aed192e7005b1f346dc1c9699e4c3cc7cac781e; previous_version=1.1.9 ;;
+  1112) # API 33 installation and data checks live in storage-route149.sh.
+    [[ "$1" == build ]]
+    previous=aa06f47050cb51c1aea0636e8f2ac793522e9f1e
+    previous_version=1.1.12 ;;
   *) echo "Baseline de atualização inválida"; exit 1 ;;
 esac
 old="$RUNNER_TEMP/forja-upgrade-$baseline"

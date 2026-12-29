@@ -1000,6 +1000,29 @@ public final class Block7Instrumentation extends Instrumentation {
         storageRoute149=arguments!=null&&"true".equals(arguments.getString("storageRoute149"));
         start();
     }
+    // Read the actual dialog on the UI thread. During cold boot the active
+    // accessibility window can still be the launcher or a system overlay.
+    private static boolean clickRoot149(android.view.View window,String path){
+        ArrayList<android.view.View> labels=new ArrayList<>();
+        window.findViewsWithText(labels,path,android.view.View.FIND_VIEWS_WITH_TEXT);
+        for(android.view.View label:labels){
+            if(!(label instanceof android.widget.TextView)||!path.contentEquals(((android.widget.TextView)label).getText())
+                ||!label.isShown()||!label.getGlobalVisibleRect(new android.graphics.Rect()))continue;
+            android.view.View row=label;
+            while(row.getParent() instanceof android.view.View){
+                android.view.View parent=(android.view.View)row.getParent();
+                if(parent instanceof android.widget.ListView){
+                    android.widget.ListView list=(android.widget.ListView)parent;
+                    int position=list.getPositionForView(row);
+                    if(position>=0&&list.isEnabled()&&row.isEnabled()&&path.equals(list.getItemAtPosition(position)))
+                        return list.performItemClick(row,position,list.getItemIdAtPosition(position));
+                    break;
+                }
+                row=parent;
+            }
+        }
+        return false;
+    }
     private void storageRoute149(Context context)throws Exception{
         check(android.os.Build.VERSION.SDK_INT>=33&&android.os.Environment.isExternalStorageManager(),"Real Android 13 all-files access required");
         File root=new File(android.os.Environment.getExternalStorageDirectory(),".Forja").getCanonicalFile();
@@ -1020,21 +1043,18 @@ public final class Block7Instrumentation extends Instrumentation {
             bridge.cancel106();
             java.util.concurrent.Future<File> repair=worker.submit(()->(File)rr.invoke(bridge));
             long deadline=android.os.SystemClock.elapsedRealtime()+30000;
-            boolean clicked=false;
-            while(!repair.isDone()&&android.os.SystemClock.elapsedRealtime()<deadline){
-                android.view.accessibility.AccessibilityNodeInfo window=getUiAutomation().getRootInActiveWindow();
-                if(window!=null){
-                    for(android.view.accessibility.AccessibilityNodeInfo match:window.findAccessibilityNodeInfosByText(root.getPath())){
-                        for(android.view.accessibility.AccessibilityNodeInfo node=match;node!=null;node=node.getParent()){
-                            if(node.isClickable()&&node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)){clicked=true;break;}
-                        }
-                        if(clicked)break;
+            java.util.concurrent.atomic.AtomicBoolean clicked=new java.util.concurrent.atomic.AtomicBoolean();
+            while(!repair.isDone()&&!clicked.get()&&android.os.SystemClock.elapsedRealtime()<deadline){
+                runOnMainSync(()->{
+                    for(android.view.View window:android.view.inspector.WindowInspector.getGlobalWindowViews()){
+                        if(window==launcher.getWindow().getDecorView())continue;
+                        if(clickRoot149(window,root.getPath())){clicked.set(true);break;}
                     }
-                }
-                if(clicked)break;
-                android.os.SystemClock.sleep(200);
+                });
+                if(!clicked.get())android.os.SystemClock.sleep(200);
             }
-            check(clicked,"Stale root must offer the actual existing .Forja");
+            if(repair.isDone())repair.get(); // Surface an early worker failure.
+            check(clicked.get(),"Stale root must offer the actual existing .Forja");
             check(root.equals(repair.get(30,java.util.concurrent.TimeUnit.SECONDS)),"Repair selected the original external directory");
             check("primary:.Forja".equals(launcher.getPreferences(0).getString("forjaDirectRoot139","")),"Verified direct destination persisted");
             check(!new File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS),".Forja").exists(),"No duplicate .Forja in Documents");

@@ -513,6 +513,15 @@ jobs:
         env:
           FORJA_DEBUG_APK: app/build/outputs/apk/debug/${{ steps.build-info.outputs.universal_name }}
         run: bash scripts/storage-route149.sh
+      - name: Android 13 — atualização direta da 1.1.12 com a biblioteca existente
+        if: github.ref == 'refs/heads/forja/storage-first-launch-111'
+        timeout-minutes: 30
+        shell: bash
+        env:
+          FORJA_DEBUG_APK: app/build/outputs/apk/debug/${{ steps.build-info.outputs.universal_name }}
+        run: |
+          bash scripts/upgrade113.sh build 1112
+          bash scripts/storage-route149.sh 1112
       - name: Medir o APK ARM e confirmar os mesmos motores nas duas arquiteturas
         run: |
           set -eo pipefail
