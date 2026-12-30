@@ -369,13 +369,44 @@ function fileActions121(){return item('Autorizar arquivos, mídia e cartão SD',
 function go(p){stack.push({page,manufacturer,category,selected,selectedCore,tab,scope4:typeof scope4==='undefined'?'global':scope4});page=p;modal=null;searching=false;search='';render()}
 function back(){if(modal){modal=null;render();return}if(searching){searching=false;search='';render();return}if(editMode){editMode=false;let s=stack.pop();if(s){page=s.page;manufacturer=s.manufacturer??null;category=s.category;selected=s.selected;selectedCore=s.selectedCore;tab=s.tab;if(s.scope4)scope4=s.scope4}else page='game';render();return}let s=stack.pop();if(s){Object.assign(window,{});page=s.page;manufacturer=s.manufacturer??null;category=s.category;selected=s.selected;selectedCore=s.selectedCore;tab=s.tab;if(s.scope4)scope4=s.scope4}else{page='home';manufacturer=null;category=null}render()}
 function show(type,data={}){modal={type,...data};renderModal()}
-function title(){return page==='home'?'Forja: Emulador':page==='manufacturer'?brandName(manufacturer):page==='category'?systems.find(x=>x.id===category)?.name||'Consoles':page==='core'?selectedCore||'Menu do núcleo':page==='cores'?'Núcleos':page==='gameOptions'?(selected?.name||'Opções do jogo'):page==='slots'?slotMode+' estado':page==='mapping'?mappingTitle:page==='browser'?'Arquivos':page==='library'?'Biblioteca de jogos':page}
+function title(){return page==='home'?'Forja: Emulador':page==='manufacturer'?brandName(manufacturer):page==='category'?(category==='android'?'Android antigo':systems.find(x=>x.id===category)?.name)||'Consoles':page==='core'?selectedCore||'Menu do núcleo':page==='cores'?'Núcleos':page==='gameOptions'?(selected?.name||'Opções do jogo'):page==='slots'?slotMode+' estado':page==='mapping'?mappingTitle:page==='browser'?'Arquivos':page==='library'?'Biblioteca de jogos':page}
 function top(){let isHome=page==='home';return '<header class="toolbar">'+icon(isHome?'menu':'back',isHome?'drawer':'back',isHome?'Menu':'Voltar')+(searching?'<input id="search" class="search" placeholder="Pesquisar..." value="'+esc(search)+'" autocomplete="off">':'<h1>'+esc(title())+'</h1>')+(['home','manufacturer','category','library','cores','browser'].includes(page)?icon(searching?'close':'search',searching?'endsearch':'search','Pesquisar'):'')+(['home','manufacturer','category','library'].includes(page)?icon('add','add','Adicionar jogos'):'')+icon('more','more','Mais opções')+'</header>'}
 function bottom(){return '<nav class="bottom">'+[['settings','Configurações','settings'],['library','Biblioteca','library'],['folder','Arquivos','browser']].map(([i,t,a])=>'<button data-act="'+a+'">'+I(i)+esc(t)+'</button>').join('')+'</nav>'}
 const brandOrder=['Nintendo','Sony','Atari','SEGA','PC','Celular antigo','Android','Arcade','SNK','NEC','Panasonic','Bandai','Coleco','Sharp'];
-function brandName(b){return b==='Sony'?'Sony PlayStation':b}
-function brandGrid(){let bs=[...new Set(systems.map(s=>s.brand))].sort((a,b)=>{let ia=brandOrder.indexOf(a),ib=brandOrder.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)}).filter(b=>(brandName(b)+' '+systems.filter(s=>s.brand===b).map(s=>s.name).join(' ')).toLowerCase().includes(search.toLowerCase()));return '<div class="category-grid brand-grid '+viewClass()+'">'+bs.map(b=>{let ss=systems.filter(s=>s.brand===b),label=brandName(b);return '<button class="category brand-card" data-act="manufacturer:'+esc(b)+'"><span class="card-info"><strong>'+esc(label)+'</strong><small><span>'+ss.length+' plataformas</span><span>'+games.filter(g=>ss.some(s=>s.id===g.system)).length+' jogos</span></small></span></button>'}).join('')+'</div>'}
-function catGrid(brand=null){let ss=systems.filter(s=>(!brand||s.brand===brand)&&s.name.toLowerCase().includes(search.toLowerCase()));return '<div class="category-grid '+viewClass()+'">'+ss.map(s=>'<button class="category" data-act="category:'+s.id+'"><span class="card-info"><strong>'+esc(s.name)+'</strong><small><span>'+games.filter(g=>g.system===s.id).length+' jogos</span></small></span></button>').join('')+'</div>'}
+// Forja — Dark Legacy. The display group is deliberately independent of the
+// storage catalogue. Android and Java ME retain their own IDs and paths.
+const artwork156={Nintendo:'nintendo',Sony:'sony_playstation',Atari:'atari',SEGA:'sega',PC:'pc',Celular:'celular',Arcade:'arcade',SNK:'snk',NEC:'nec',Panasonic:'panasonic',Bandai:'bandai',Coleco:'coleco',Sharp:'sharp'};
+function group156(b){return b==='Android'||b==='Celular antigo'?'Celular':b}
+function brandName(b){return b==='Sony'?'Sony PlayStation':group156(b)}
+function platform156(s){return s?.id==='android'?'Android antigo':s?.name}
+function displayGroups156(){
+  return Object.keys(artwork156).map(b=>[b,systems.filter(s=>group156(s.brand)===b)
+    .sort((a,c)=>platform156(a).localeCompare(platform156(c),'pt-BR'))]).filter(([,ss])=>ss.length);
+}
+function count156(n,one,many){return n+' '+(n===1?one:many)}
+function brandGrid(){
+  const counts=new Map();
+  for(const g of games)counts.set(g.system,(counts.get(g.system)||0)+1);
+  const cards=displayGroups156().filter(([b,ss])=>
+    [brandName(b),...ss.map(platform156)].join(' ').toLowerCase().includes(search.toLowerCase()));
+  return '<div class="category-grid brand-grid dark156">'+cards.map(([b,ss])=>{
+    const n=ss.reduce((m,s)=>m+(counts.get(s.id)||0),0);
+    return '<button class="category brand-card" data-act="manufacturer:'+esc(b)+'">'+
+      '<img class="face156" width="640" height="360" decoding="async" alt="'+esc(brandName(b))+'" src="/dark-legacy/'+artwork156[b]+'.webp">'+
+      '<small><span>'+count156(ss.length,'plataforma','plataformas')+'</span><span>'+count156(n,'jogo','jogos')+'</span></small></button>';
+  }).join('')+'</div>';
+}
+function catGrid(brand=null,occupied=false){
+  const counts=new Map();
+  for(const g of games)if(!occupied||!g.demo)counts.set(g.system,(counts.get(g.system)||0)+1);
+  const ss=systems.filter(s=>(!occupied||counts.has(s.id))&&(!brand||group156(s.brand)===group156(brand))&&
+    platform156(s).toLowerCase().includes(search.toLowerCase()));
+  if(brand&&group156(brand)==='Celular')ss.sort((a,b)=>platform156(a).localeCompare(platform156(b),'pt-BR'));
+  if(!ss.length)return '<div class="empty"><div>Nenhum console encontrado</div><small>Adicione jogos pelo botão + ou atualize a biblioteca.</small></div>';
+  return '<div class="category-grid dark156">'+ss.map(s=>
+    '<button class="category" data-act="category:'+s.id+'"><span class="face156"><strong>'+esc(platform156(s))+'</strong></span>'+
+    '<small>'+count156(counts.get(s.id)||0,'jogo','jogos')+'</small></button>').join('')+'</div>';
+}
 function manufacturerScreen(){return '<main>'+catGrid(manufacturer)+'</main>'}
 const viewModes=['Lista grande','Lista média','Lista pequena','Grade grande','Grade média','Grade pequena'];
 function viewKey(){if(page==='home')return 'home:'+tab;if(page==='manufacturer')return 'manufacturer:'+manufacturer;if(page==='category')return 'console:'+category;return page}
@@ -383,7 +414,7 @@ function viewMode(){let key=viewKey();return prefs['view.'+key]||((page==='manuf
 function viewClass(){let v=viewMode();return (v.startsWith('Grade')?'view-grid':'view-list')+' size-'+(v.endsWith('grande')?'large':v.endsWith('pequena')?'small':'medium')}
 function coverValid(v){return typeof v==='string'&&/^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(v)&&v.length<450000}
 function gameCover(g){return '<span class="thumb game-cover">'+(coverValid(g.cover)?'<img src="'+esc(g.cover)+'" alt="" loading="lazy" decoding="async">':'<span class="cover-fallback">'+I('game')+'<small>Sem capa</small></span>')+'</span>'}
-function listGames(gs){let filtered=gs.filter(g=>g.name.toLowerCase().includes(search.toLowerCase()));sortGames17(filtered);if(!filtered.length)return '<div class="empty">'+I(tab==='Favoritos'?'star':tab==='Histórico'?'history':'game')+'<div>Nenhum jogo encontrado</div><small>Toque em + para adicionar jogos.</small></div>';return '<div class="game-collection '+viewClass()+'">'+filtered.map(g=>'<button class="romrow" data-act="game:'+esc(g.id)+'">'+gameCover(g)+'<span class="info"><strong>'+esc(g.name)+'</strong><small>'+esc(systems.find(s=>s.id===g.system)?.name||'Sem categoria')+' · '+(g.version?'Versão '+esc(g.version)+' · ':'')+size106(g)+'</small></span>'+(g.favorite?'<span class="game-star">'+I('star')+'</span>':'')+'<span class="game-chevron">'+I('chev')+'</span></button>').join('')+'</div>'}
+function listGames(gs){let filtered=gs.filter(g=>match156(g,search));sortGames17(filtered);if(!filtered.length)return '<div class="empty">'+I(tab==='Favoritos'?'star':tab==='Histórico'?'history':'game')+'<div>Nenhum jogo encontrado</div><small>Toque em + para adicionar jogos.</small></div>';return '<div class="game-collection '+viewClass()+'">'+filtered.map(g=>'<button class="romrow" data-act="game:'+esc(g.id)+'">'+gameCover(g)+'<span class="info"><strong>'+esc(g.name)+'</strong><small>'+esc(systems.find(s=>s.id===g.system)?.name||'Sem categoria')+' · '+(g.version?'Versão '+esc(g.version)+' · ':'')+size106(g)+'</small></span>'+(g.favorite?'<span class="game-star">'+I('star')+'</span>':'')+'<span class="game-chevron">'+I('chev')+'</span></button>').join('')+'</div>'}
 function fab(){return '<button class="fab" data-act="add" aria-label="Adicionar jogos">'+I('add')+'</button>'}
 function home(){let content=tab==='Início'?brandGrid():tab==='Consoles'?catGrid():listGames(tab==='Favoritos'?games.filter(g=>g.favorite):tab==='Histórico'?games.filter(g=>g.last):games);return '<div class="tabs">'+tabs.map(t=>'<button class="'+(tab===t?'active':'')+'" data-act="tab:'+t+'">'+t+'</button>').join('')+'</div><main>'+content+'</main>'+bottom()}
 function categoryScreen(){let s=systems.find(x=>x.id===category);return '<main>'+listGames(games.filter(g=>g.system===category))+'<div class="pill"><button data-act="back" aria-label="Voltar">'+I('back')+'</button><span>'+esc(s?.name)+'</span><button data-act="consoleconfig" aria-label="Configurações do console">'+I('settings')+'</button></div></main>'}
@@ -398,7 +429,7 @@ function buttons(){let id=typeof system4==='function'?system4():selected?.system
 function mapKey(b){return (category||selected?.system||'global')+'|'+mappingTitle+'|'+b}
 function mapping(){return '<main class="prefs">'+group('Mapeamento de botões',buttons().map(b=>item(b,'game',mappings[mapKey(b)]||'Não atribuído','bind:'+b,I('chev'))).join(''))+group('Perfil',item('Limpar mapeamento','trash','','clearmap')+item('Restaurar padrão','restart','','defaultmap'))+'<div class="notice">Pressione uma tecla física ou digite um valor para testar a configuração. O protótipo não envia comandos a um motor.</div></main>'}
 function gameLayout(){let id=typeof system4==='function'?system4():selected?.system||category||'n64';let base=[['D-pad',17,77,'pad'],['L',12,12,'shoulder'],['R',88,12,'shoulder'],['Menu',50,94,'menub'],['Start',58,82,'menub']];let bs=buttons().filter(x=>!['L','R','↑','↓','←','→','Start','Select'].includes(x));if(id==='n64'){base.push(['B',73,83,''],['A',87,83,''],['Z',12,30,'shoulder'],['C↑',83,45,''],['C←',73,55,''],['C→',93,55,''],['C↓',83,65,''])}else{bs.slice(0,10).forEach((b,i)=>base.push([b,76+(i%2)*13,57+Math.floor(i/2)*13,'']));base.push(['Select',42,82,'menub'])}return layouts[id]||base}
-function renderGame(){let id=selected?.system||category||'n64',hidden=prefs['hidden:'+id]||[];return '<div class="game" id="gamezone"><div class="game-hint">'+(editMode?'Arraste os botões para editar o layout':'Motor de emulação ainda não integrado')+'</div><div class="game-screen">'+esc(selected?.name||systems.find(s=>s.id===category)?.name||'Forja')+'<br>Sem vídeo de jogo</div>'+(editMode?'<div class="editorbar"><button data-act="editorreset">REDEFINIR</button><button data-act="editoradd">+ BOTÃO</button><button data-act="editorfinish">SALVAR</button></div>':'')+((hideOverlay&&!editMode?'<button style="position:absolute;inset:0;width:100%;color:transparent" data-act="showoverlay" aria-label="Mostrar controles">Mostrar</button>':'')+gameLayout().filter(x=>editMode||x[0]==='Menu'||(!hideOverlay&&!hidden.includes(x[0]))).map(([b,x,y,cl],i)=>'<button class="ctrl '+cl+'" data-control="'+esc(b)+'" data-index="'+i+'" style="left:'+x+'%;top:'+y+'%" '+(b==='Menu'&&!editMode?'data-act="gamemenu"':'')+'>'+esc(b==='D-pad'?'↑\n←  →\n↓':b)+'</button>').join(''))+'</div>'}
+function renderGame(){let id=selected?.system||category||'n64',hidden=prefs['hidden:'+id]||[];return '<div class="game" id="gamezone"><div class="game-hint">'+(editMode?'Arraste os botões para editar o layout':'Motor de emulação ainda não integrado')+'</div><div class="game-screen">'+esc(selected?.name||(category==='android'?'Android antigo':systems.find(s=>s.id===category)?.name)||'Forja')+'<br>Sem vídeo de jogo</div>'+(editMode?'<div class="editorbar"><button data-act="editorreset">REDEFINIR</button><button data-act="editoradd">+ BOTÃO</button><button data-act="editorfinish">SALVAR</button></div>':'')+((hideOverlay&&!editMode?'<button style="position:absolute;inset:0;width:100%;color:transparent" data-act="showoverlay" aria-label="Mostrar controles">Mostrar</button>':'')+gameLayout().filter(x=>editMode||x[0]==='Menu'||(!hideOverlay&&!hidden.includes(x[0]))).map(([b,x,y,cl],i)=>'<button class="ctrl '+cl+'" data-control="'+esc(b)+'" data-index="'+i+'" style="left:'+x+'%;top:'+y+'%" '+(b==='Menu'&&!editMode?'data-act="gamemenu"':'')+'>'+esc(b==='D-pad'?'↑\n←  →\n↓':b)+'</button>').join(''))+'</div>'}
 function slotList(){let key=selected?.id||'preview';let ss=slots[key]||{};return '<main><div class="slotinfo">'+(Object.keys(ss).length?'Estados demonstrativos':'Nenhum estado salvo disponível!')+'</div>'+Array.from({length:7},(_,i)=>'<button class="slot" data-act="slot:'+i+'"><input type="radio" tabindex="-1" '+(chosenSlot===i?'checked':'')+'><span class="frame"><span class="shot">'+I('screen')+'</span><strong>'+(i===0?'Slot rápido':'Slot '+i)+'</strong><small>'+esc(ss[i]?new Date(ss[i]).toLocaleString('pt-BR')+' · Simulação':'Vazio')+'</small></span></button>').join('')+'<div class="dialog-actions"><button data-act="back">Cancelar</button><button data-act="slotconfirm">'+slotMode+'</button></div></main>'}
 function browser(){return '<main class="prefs">'+group('Armazenamento',item('Selecionar arquivo','folder','','pick')+item('Selecionar pasta','folderopen','','pickfolder'))+group('Biblioteca local',listGames(games))+'<div class="notice">O gerenciador de arquivos só pode acessar arquivos e pastas escolhidos por você. Nenhuma ROM é enviada ao servidor.</div></main>'}
 function render(){let main=page==='home'?home():page==='manufacturer'?manufacturerScreen():page==='category'?categoryScreen():page==='cores'?coreList():page==='core'?corePage():page==='gameOptions'?gameOptions():page==='mapping'?mapping():page==='slots'?slotList():page==='browser'?browser():page==='library'?'<main>'+listGames(games)+'</main>':settings();const old=app.querySelector('main'),key=JSON.stringify([page,manufacturer,category,tab,search,sort]);
@@ -444,7 +475,7 @@ function act(a){let [cmd,...parts]=a.split(':'),v=parts.join(':');switch(cmd){
 case'viewmenu':show('choice',{title:'Visualização',options:viewModes,kind:'view'});break;case'coverPick':if(selected){coverTarget=selected.id;modal=null;render();$('#coverInput').click()}break;case'coverRemove':if(selected){delete selected.cover;save();modal=null;render();toast('Capa removida')}break;case'back':back();break;case'dismiss':modal=null;render();break;case'drawer':show('drawer');break;case'more':show('more');break;case'tab':tab=v;search='';render();break;case'manufacturer':stack.push({page,manufacturer,category,selected,selectedCore,tab});manufacturer=v;category=null;selected=null;page='manufacturer';search='';searching=false;modal=null;render();break;case'category':stack.push({page,manufacturer,category,selected,selectedCore,tab});category=v;selected=null;page='category';search='';searching=false;modal=null;render();break;case'cores':go('cores');break;case'core':{let [id,c]=v.split('|');stack.push({page,manufacturer,category,selected,selectedCore,tab});category=id;selectedCore=c;page='core';modal=null;render();break}case'coreselect':show('coreselect');break;case'expand':expanded[v]=expanded[v]===false;render();break;case'settings':go('Configurações');break;case'page':go(v);break;case'library':go('library');break;case'browser':go('browser');break;case'search':modal=null;searching=true;render();break;case'endsearch':searching=false;search='';render();break;case'add':show('add');break;case'pick':importTarget=category;modal=null;render();$('#romInput').click();break;case'pickfolder':importTarget=category;modal=null;render();$('#folderInput').click();break;case'adddemo':{let id='demo-'+(category||'n64')+'-'+Date.now();games.push({id,name:'Jogo de demonstração',system:category||'n64',filename:'Exemplo visual',size:0});save();modal=null;render();toast('Demonstração adicionada');break}case'game':selected=games.find(g=>g.id===v);if(selected){selectedCore=systems.find(s=>s.id===selected.system)?defaultCore(systems.find(s=>s.id===selected.system)):'Núcleo';show('game')}break;case'gameOptions':go('gameOptions');break;case'play':startGame();break;case'favorite':if(selected){selected.favorite=!selected.favorite;save();toast(selected.favorite?'Adicionado aos favoritos':'Removido dos favoritos')}modal=null;render();break;case'details':show('message',{title:'Detalhes do jogo',message:(selected?.filename||'')+' · '+(systems.find(s=>s.id===selected?.system)?.name||'Sem categoria')});break;case'removegame':show('confirm',{title:'Remover jogo?',message:'Remove apenas da biblioteca visual, sem apagar o arquivo original.',action:'delete:'+selected?.id});break;case'delete':rememberRemovedGames(new Set([v]));games=games.filter(g=>g.id!==v);save();modal=null;if(page==='gameOptions')back();else render();break;case'removeRoms':show('removeRoms');break;case'sort':show('choice',{title:'Ordenar ROMs',options:['Nome (A–Z)','Nome (Z–A)','Recentes','Mais jogados'],kind:'sort'});break;case'filter':show('choice',{title:'Filtro de ROMs',options:['Todas as categorias',...systems.map(s=>s.name)],kind:'filter'});break;case'choice':{let row=settingsData[page]?.flatMap(x=>x[1]).find(r=>r[0]===v);if(row)show('choice',{title:v,options:row[4],key:prefKey(v)});break}case'choose':{let m=modal;if(m.kind==='view'){prefs['view.'+viewKey()]=v}else if(m.kind==='sort'){sort=v;prefs['game.sort']=v}else if(m.kind==='filter'){let s=systems.find(s=>s.name===v);if(s){modal=null;act('category:'+s.id);return}else{page='home';category=null;tab='Consoles'}}else if(m.key)prefs[m.key]=v;save();modal=null;render();break}case'text':show('text',{title:v,key:prefKey(v),value:prefs[prefKey(v)]});break;case'textconfirm':if(modal?.key)prefs[modal.key]=$('#dialogInput').value;save();modal=null;render();break;case'togglepref':{let ix=v.lastIndexOf('|'),k=v.slice(0,ix);prefs[k]=v.slice(ix+1)!=='true';save();render();break}case'toggle':prefs[v]=!prefs[v];save();toast('Preferência alterada');break;case'reset':show('confirm',{title:'Redefinir configurações',message:'Restaurar as preferências do protótipo?',action:'resetconfirm'});break;case'resetconfirm':prefs={};layouts={};mappings={};save();modal=null;render();break;case'export':modal=null;render();exportList();break;case'import':modal=null;render();$('#listInput').click();break;case'recent':tab='Histórico';go('home');break;case'mapping':mappingTitle=v||'Jogador 1';go('mapping');break;case'bind':show('bind',{button:v});break;case'bindconfirm':{let b=modal?.button,val=$('#bindInput')?.value?.trim();if(b&&val)mappings[mapKey(b)]=val;save();modal=null;render();break}case'clearmap':buttons().forEach(b=>delete mappings[mapKey(b)]);save();render();break;case'defaultmap':buttons().forEach((b,i)=>mappings[mapKey(b)]=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyZ','KeyX'][i]||'Button '+i);save();render();break;case'editor':editMode=true;go('editor');break;case'editorfinish':save();editMode=false;back();toast('Layout salvo');break;case'editorreset':delete layouts[selected?.system||category||'n64'];save();render();break;case'editoradd':show('text',{title:'Nome do botão',key:'new-button',value:''});break;case'hidebuttons':show('hidebuttons');break;case'gamemenu':show('gamemenu');break;case'hideoverlay':hideOverlay=true;modal=null;render();break;case'showoverlay':hideOverlay=false;if(isPC10())P10.showControls=true;render();break;case'saveSlot':slotMode='Salvar';chosenSlot=0;go('slots');break;case'loadSlot':slotMode='Carregar';chosenSlot=0;go('slots');break;case'slots':slotMode='Salvar';go('slots');break;case'slot':chosenSlot=Number(v);render();break;case'slotconfirm':{let key=selected?.id||'preview';slots[key]??={};if(slotMode==='Salvar'){slots[key][chosenSlot]=Date.now();save();toast('Estado demonstrativo salvo');back()}else if(slots[key][chosenSlot]){toast('Estado demonstrativo carregado');back()}else toast('Slot vazio');break}case'exitgame':modal=null;back();break;case'gamechoice':show('choice',{title:v,options:v==='Rotação'?['Automática','Bloqueada']:v==='D-pad'?['Analógico','Digital','Ambos']:v==='Áudio'?['Ligado','Desligado']:['0,5x','1x','2x','3x'],key:'game:'+v});break;case'privacy':show('message',{title:'Privacidade',message:'Os jogos, configurações e traduções ficam no armazenamento local do Forja. O tradutor Google ML Kit processa os textos no aparelho; os modelos são baixados pela internet e o SDK pode enviar métricas técnicas de uso e desempenho e consultar atualizações. Exportar textos para uma IA externa é opcional e depende dos termos do serviço escolhido. Termos: developers.google.com/ml-kit/terms · Privacidade: policies.google.com/privacy.'});break;case'demo':show('message',{title:'Demonstração',message:'Esta operação depende de um motor ou recurso nativo Android e não está implementada no protótipo web.'});break;default:toast('Recurso visual')}
 }
 document.addEventListener('click',e=>{let x=e.target.closest('[data-act]');if(x){e.preventDefault();if(x.dataset.act==='textconfirm'&&modal?.key==='new-button'){let b=$('#dialogInput').value.trim();if(b){let id=selected?.system||category||'n64';layouts[id]=gameLayout().concat([[b,50,50,'']]);save()}modal=null;render();return}act(x.dataset.act)}else if(e.target.classList.contains('shade')){modal=null;render()}});
-document.addEventListener('input',e=>{if(e.target.id==='search'){search=e.target.value;let pos=e.target.selectionStart;render();$('#search')?.setSelectionRange(pos,pos)}if(e.target.dataset.pref){prefs[e.target.dataset.pref]=Number(e.target.value);e.target.previousElementSibling.lastElementChild.textContent=e.target.value;save()}});
+document.addEventListener('input',e=>{if(e.target.id==='search'){const term=e.target.value;let pos=e.target.selectionStart;if(term.startsWith('#')&&librarySection18()&&!gameArea43()){homeJump17('Todos');searching=true}search=term;render();$('#search')?.setSelectionRange(pos,pos)}if(e.target.dataset.pref){prefs[e.target.dataset.pref]=Number(e.target.value);e.target.previousElementSibling.lastElementChild.textContent=e.target.value;save()}});
 document.addEventListener('change',e=>{if(e.target.dataset.core){enabled[e.target.dataset.core]=e.target.checked;save()}if(e.target.dataset.hide){let key='hidden:'+(selected?.system||category||'n64'),a=prefs[key]||[];prefs[key]=e.target.checked?[...new Set([...a,e.target.dataset.hide])]:a.filter(x=>x!==e.target.dataset.hide);save()}});
 document.addEventListener('keydown',e=>{if(modal?.type==='bind'&&e.key!=='Enter'&&e.key!=='Tab'&&e.key!=='Escape'&&$('#bindInput')){e.preventDefault();$('#bindInput').value=e.code||e.key}if(e.key==='Escape')back();if(e.key==='Enter'&&modal?.type==='bind')act('bindconfirm')});
 function bindDrag(){document.querySelectorAll('[data-control]').forEach(el=>{el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);let zone=$('#gamezone').getBoundingClientRect(),id=selected?.system||category||'n64',i=Number(el.dataset.index);layouts[id]=gameLayout().map(a=>[...a]);el.onpointermove=ev=>{let x=Math.max(5,Math.min(95,(ev.clientX-zone.left)/zone.width*100)),y=Math.max(5,Math.min(95,(ev.clientY-zone.top)/zone.height*100));el.style.left=x+'%';el.style.top=y+'%';layouts[id][i][1]=x;layouts[id][i][2]=y};el.onpointerup=()=>{el.onpointermove=null;save()}}})}
@@ -493,7 +524,7 @@ const oldButtons4=buttons;
 buttons=function(){if(mapMode4==='functions')return ['Salvar estado','Carregar estado','Slot seguinte','Slot anterior','Menu do jogo','Velocidade alternativa','Pausa','Captura de tela','Ocultar controles','Rebobinar'];return oldButtons4()};
 function mapping4(){return '<main class="prefs">'+scopedBar4()+group('Mapeamento',buttons().map(b=>{let v=mappings[mapKey(b)],a=Array.isArray(v)?v:v?[v]:[];return item(b,'game',a.length?a.join(' / '):'Não atribuído','v4bind:'+b,I('chev'))}).join(''))+group('Perfil',item('Perfis de controle','game','','profiles')+item('Combos','game','','combos')+item('Configurar automaticamente','game','Padrão de teclado demonstrativo','defaultmap')+item('Limpar mapeamento','trash','','clearmap')+item('Restaurar padrão','restart','','defaultmap'))+'</main>'}
 mapping=mapping4;
-function profiles4(){const k=scopeKey4(),all=V4.profiles[k]||{};return '<main class="prefs">'+scopedBar4()+group('Perfis de controle',item('Criar perfil','add','Salvar mapeamento e layout atuais','profileNew')+Object.keys(all).map(n=>item(n,'game',new Date(all[n].time).toLocaleString('pt-BR'),'profileOpen:'+n,I('chev'))).join(''))+'</main>'}
+function profiles4(){const k=scopeKey4(),all=V4.profiles[k]||{};return '<main class="prefs">'+scopedBar4()+group('Perfil universal',item('Mapeamento universal','globe',F11.universal?.active?'Ativo · sobrepõe os comandos compatíveis':'Desativado · usar mapeamentos locais','universal11'))+group('Perfis de controle',item('Criar perfil','add','Salvar mapeamento e layout atuais','profileNew')+Object.keys(all).map(n=>item(n,'game',new Date(all[n].time).toLocaleString('pt-BR'),'profileOpen:'+n,I('chev'))).join(''))+'</main>'}
 function combo4(){const k=scopeKey4(),cs=V4.combos[k]||[];return '<main class="prefs">'+scopedBar4()+group('Combos',item('Adicionar combo','add','Até seis comandos; simultâneo ou sequencial','comboNew')+cs.map((c,i)=>item(c.target,'game',c.inputs.join(c.mode==='Simultâneo'?' + ':' → ')+' · '+c.mode,'comboOpen:'+i,I('chev'))).join(''))+'<div class="notice">O combo é salvo como configuração de referência; não envia comandos a motores.</div></main>'}
 function comboForm4(existing,index){let c=existing||{target:'',mode:'Simultâneo',inputs:[]};let opts=['',...oldButtons4(),'L1','R1','L2','R2','L3','R3','D-pad','Analógico direita','Analógico esquerda','Menu','Start','Select'];let select=(id,value,items)=>'<select class="field" id="'+id+'">'+[...new Set(items)].map(v=>'<option '+(v===value?'selected':'')+' value="'+esc(v)+'">'+esc(v||'—')+'</option>').join('')+'</select>';let body='<p>Escolha o botão de ativação e os comandos executados por ele.</p>'+select('comboTarget',c.target,opts)+select('comboMode',c.mode,['Simultâneo','Sequencial (ordem estrita)'])+Array.from({length:6},(_,i)=>'<label class="v4input">Comando '+(i+1)+select('comboInput'+i,c.inputs[i]||'',opts)+'</label>').join('');show('v4html',{title:'Configurar combo',html:body,actions:'<button data-act="dismiss">Cancelar</button><button data-act="comboSave:'+index+'">Salvar</button>'})}
 const oldRenderModal4=renderModal;
@@ -650,6 +681,118 @@ else if(has(/\.rpyc?$/))hit('vn','Ren’Py (automático)',/\.rpyc?$/,'Script Ren
 if(!entry&&sys)entry=find(/\.exe$|index\.html$|\.rpyc?$|\.rpa$|\.ldb$/)||paths[0];
 return {system:sys,engine,entry,evidence,paths,folder:folder?paths[0]?.split('/')[0]||'':'',count:paths.length,size:files.reduce((n,f)=>n+(f.size||0),0),name:folder?paths[0]?.split('/')[0]||'Jogo':(paths[0]||'Jogo').split('/').pop().replace(/\.[^.]+$/,'')}}
 let candidate10=null,editGame10=null,restoreData10=null;
+// BEGIN catalogue 156
+const limits156={gb:4,gbc:4,gba:4,nes:4,snes:8,n64:4,ps1:8,psp:16,vn:1,rpgm:1};
+function fold156(s){return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
+function names156(raw){
+  const values=Array.isArray(raw)?raw:String(raw||'').split(/[;\n]/);
+  const out=[],seen=new Set();
+  for(const value of values){
+    if(typeof value!=='string')continue;
+    const v=value.trim(),k=fold156(v);
+    if(k&&!seen.has(k)&&v.length<=64&&!/[\x00-\x1f]/.test(v)){out.push(v);seen.add(k)}
+    if(out.length===24)break;
+  }
+  return out;
+}
+function metadata156(g){
+  const m=g.catalogue156||{},year=Number(m.year),players=Number(m.players);
+  return {year:Number.isInteger(year)&&year>=1950&&year<=new Date().getFullYear()?year:0,
+    players:Number.isInteger(players)&&players>0&&players<=(limits156[g.system]||1)?players:0,
+    developers:names156(m.developers),genres:names156(m.genres)};
+}
+function players156(n){return n+' '+(n===1?'jogador':'jogadores')}
+function tags156(m){return [m.year||'',...m.developers,...m.genres,m.players?players156(m.players):''].filter(Boolean)}
+function match156(g,term){
+  if(!term?.trim())return true;
+  const parts=fold156(term).split('|'),sys=systems.find(s=>s.id===g.system);
+  const values=[g.name,g.system,sys?.name,platform156(sys),...tags156(metadata156(g))].map(fold156);
+  return parts.filter(t=>t.trim()).some(part=>{
+    const [text,...tags]=part.split('#').map(t=>t.trim());
+    return (!text||values.some(v=>v.includes(text)))&&tags.filter(Boolean).every(t=>values.slice(1).includes(t));
+  });
+}
+function accept156(g,fields){
+  if(!fields||typeof fields!=='object'||g.pending156)return false;
+  const fresh=metadata156({system:g.system,catalogue156:fields});
+  if(JSON.stringify(g.catalogue156)===JSON.stringify(fresh))return false;
+  g.catalogue156=fresh;return true;
+}
+// END catalogue 156
+const pending156=new Map();
+let serial156=0;
+function write156(g){
+  if(!g.pending156||!window.ForjaFolders?.saveMetadata156||g.bindingUnavailable121||!g.sha106||!g.sourceUri53)return;
+  const id=String(++serial156),revision=g.pending156;
+  if([...pending156.values()].some(a=>a.g===g&&a.revision===revision))return;
+  const data=window.metadataPayload156(g);
+  pending156.set(id,{g,revision});
+  try{window.ForjaFolders.saveMetadata156(JSON.stringify({...data,fields:metadata156(g)}),id)}
+  catch(e){window.ForjaMetadata156(id,false)}
+  setTimeout(()=>{if(pending156.has(id))window.ForjaMetadata156(id,false)},45000);
+}
+window.ForjaMetadata156=(id,ok)=>{
+  const p=pending156.get(id);pending156.delete(id);
+  if(!p||!games.includes(p.g)||p.g.pending156!==p.revision)return;
+  if(ok){delete p.g.pending156;save()}
+  else toast('Tags mantidas na biblioteca. Gravação na .Forja pendente.');
+};
+function select156(id,label,entries,current){
+  return '<label class="v4input">'+label+'<select id="'+id+'" class="field"><option value="">Não informado</option>'+
+    entries.map(([v,t])=>'<option value="'+esc(v)+'"'+(String(v)===String(current)?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
+}
+const genres156=['Ação','Aventura','Corrida','Esporte','Estratégia','Luta','Plataforma','Quebra-cabeça','RPG','Simulação','Sobrevivência','Survival Horror','Terror','Tiro','Visual Novel'];
+function form156(g){
+  const m=metadata156(g),now=new Date().getFullYear(),capacity=limits156[g.system]||1;
+  const known=Number(g.originalPlayers156);
+  const max=Number.isInteger(known)&&known>=Math.max(1,m.players)&&known<capacity?known:capacity;
+  const list=(key,label,placeholder)=>'<label class="v4input">'+label+'<input class="field" id="'+key+'156" maxlength="1582" placeholder="'+placeholder+'" value="'+esc(m[key].join('; '))+'"></label>';
+  return '<section class="fields156"><h3>Informações do jogo</h3><div class="pair156">'+
+    select156('year156','Lançamento',Array.from({length:now-1949},(_,i)=>[now-i,now-i]),m.year)+
+    select156('players156','Jogadores',Array.from({length:max},(_,i)=>[i+1,players156(i+1)]),m.players)+'</div>'+
+    '<small>Informe a capacidade do jogo original, mesmo que o Forja aceite menos controles.</small>'+
+    (max<capacity?'<button type="button" id="adjustPlayers156">Corrigir limite do catálogo</button>':'')+
+    list('developers','Desenvolvedores','Separe os nomes com ponto e vírgula')+
+    list('genres','Gêneros','Separe com ponto e vírgula ou escolha abaixo')+
+    '<select class="field" id="addGenre156" aria-label="Adicionar gênero"><option value="">+ Adicionar gênero</option>'+
+    genres156.map(v=>'<option>'+v+'</option>').join('')+'</select><div class="tags156" id="tags156"></div></section>';
+}
+function formValue156(system){
+  return metadata156({system,catalogue156:{year:$('#year156').value,players:$('#players156').value,
+    developers:$('#developers156').value,genres:$('#genres156').value}});
+}
+function updatePlayers156(){
+  const field=$('#players156'),system=$('#pcSystem10').value;
+  if(!field)return;
+  const max=limits156[system]||1;
+  field.closest('label').outerHTML=select156('players156','Jogadores',Array.from({length:max},(_,i)=>[i+1,players156(i+1)]),field.value);
+  showTags156();
+}
+function showTags156(){
+  if(!$('#year156'))return;
+  const m=formValue156($('#pcSystem10').value);
+  $('#tags156').innerHTML=tags156(m).map(t=>'<span>#'+esc(t)+'</span>').join('');
+}
+function commit156(g){
+  if(!$('#year156'))return;
+  const fields=formValue156(g.system);
+  if(g.pending156||JSON.stringify(fields)!==JSON.stringify(metadata156(g))){
+    g.catalogue156=fields;g.catalogueEdited156=true;
+    if(g.sourceUri53){g.pending156=Date.now();write156(g)}
+  }
+}
+function filter156(){
+  const list=games.filter(g=>!g.demo),all=list.map(metadata156);
+  function unique(values){return [...new Set(values)].sort((a,b)=>String(a).localeCompare(String(b),'pt-BR',{numeric:true})).map(v=>[v,v])}
+  dlg10('Filtrar jogos', '<div class="fields156">'+
+    select156('systemFilter156','Plataforma',systems.filter(s=>list.some(g=>g.system===s.id)).map(s=>[platform156(s),platform156(s)]))+
+    select156('yearFilter156','Lançamento',unique(all.map(m=>m.year).filter(Boolean)).reverse())+
+    select156('devFilter156','Desenvolvedor',unique(all.flatMap(m=>m.developers)))+
+    select156('genreFilter156','Gênero',unique(all.flatMap(m=>m.genres)))+
+    select156('countFilter156','Jogadores',unique(all.map(m=>m.players).filter(Boolean)).map(([n])=>[players156(n),players156(n)]))+
+    '<label class="v4input">Combinar filtros<select class="field" id="combine156"><option value=" ">Todas as tags</option><option value=" | ">Qualquer tag</option></select></label></div>',
+    '<button data-act="clear156">Limpar</button><button data-act="apply156">Aplicar</button>');
+}
 function importForm10(c,editing=false){candidate10=c;editGame10=editing?selected?.id:null;let sys=c.system||'rpgm';let engines=PC10[sys]||systems.find(s=>s.id===sys)?.cores||['Automático'];let list=systems.map(s=>s.id);dlg10(editing?'Editar jogo':'Adicionar jogo de PC',field10('pcName10','Nome',c.name)+field10('pcVersion10','Versão do jogo',c.version||'')+'<label class="v4input">Plataforma'+select10('pcSystem10',list,sys)+'</label><label class="v4input">Motor'+select10('pcEngine10',[...new Set([...engines,c.engine].filter(Boolean))],c.engine||engines[0])+'</label>'+field10('pcEntry10','Executável / arquivo inicial',c.entry||c.filename||'')+field10('pcFolder10','Pasta de referência',c.folder||'')+note10(c.evidence?.length?'Detecção: '+c.evidence.join('; '):'Motor selecionado manualmente. Nenhum arquivo é enviado ao servidor.')+note10(c.sourceUri53?'A edição mantém o vínculo com os arquivos e salvamentos deste jogo.':'Selecione a pasta do jogo para verificar os arquivos.'),'<button data-act="dismiss">Cancelar</button><button data-act="pcImportSave">Salvar</button>');let sel=$('#pcSystem10');if(sel){sel.disabled=!!(editing&&c.sourceUri53);sel.innerHTML=platformOptions17(sys);sel.onchange=()=>{let opt=PC10[sel.value]||systems.find(s=>s.id===sel.value)?.cores||['Automático'];$('#pcEngine10').innerHTML=opt.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')}}}
 const importBefore10=importFiles;
 importFiles=function(files){let fs=Array.from(files);if(!fs.length)return;let folder=fs.some(f=>f.webkitRelativePath);let info=identify10(fs,folder),isPc=!!PC10[importTarget];if(info.system||isPc){if(!info.system){info.system=importTarget;info.engine=PC10[importTarget][0];info.entry=info.paths[0];info.evidence=[]}importForm10(info);return}importBefore10(fs)};
@@ -691,7 +834,7 @@ case'pcImportSave':{let name=$('#pcName10').value.trim(),sys=$('#pcSystem10').va
   if($('#pcVersion10').value.trim()!==(g.version||''))g.versionEdited=true;
   if(engine!==g.engine)g.engineEdited=true;
 }
-if(!g){let id='pc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);g={id,size:candidate10.size||0};games.push(g)}Object.assign(g,{name,system:sys,engine,version:$('#pcVersion10').value.trim(),entry,folder,filename:g.sourceUri53?g.filename:entry||name,fileCount:candidate10.count||candidate10.fileCount||0,evidence:candidate10.evidence||[],archive:candidate10.archive||g.archive||''});selected=g;save();modal=null;if(page==='home'&&tab==='Início')tab='Todos';render();toast(editGame10?'Jogo atualizado':'Jogo adicionado');editGame10=null;return}
+if(!g){let id='pc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);g={id,size:candidate10.size||0};games.push(g)}Object.assign(g,{name,system:sys,engine,version:$('#pcVersion10').value.trim(),entry,folder,filename:g.sourceUri53?g.filename:entry||name,fileCount:candidate10.count||candidate10.fileCount||0,evidence:candidate10.evidence||[],archive:candidate10.archive||g.archive||''});selected=g;commit156(g);save();modal=null;if(page==='home'&&tab==='Início')tab='Todos';render();toast(editGame10?'Jogo atualizado':'Jogo adicionado');editGame10=null;return}
 case'enginechoose':{let sys=system4();dlg10('Versão do motor',(PC10[sys]||[]).map(e=>item(e,'chip',engine10()===e?'Atual':'Referência','engineSet:'+e)).join(''));return}
 case'engineSet':if(selected&&scope4==='game'){selected.engine=v;selected.engineEdited=true;}else prefs['engine.default.'+system4()]=v;save();modal=null;render();return;
 case'locatePC':dlg10('Pasta do jogo',note10(selected?.folder||'Nenhuma pasta registrada')+note10('O navegador não pode abrir diretamente o gerenciador de arquivos do Android.'),'<button data-act="dismiss">Fechar</button><button data-act="verifyFolderPC">Selecionar pasta</button>');return;
@@ -953,7 +1096,15 @@ function liveAdjust13(type,value){let i=selectedIndex13();if(i<0)return;let st=s
 // BEGIN editor drag bounds
 function editorDrag74(x,y,dx,dy,w,h,dragged=false){if(!(w>0&&h>0)||(!dragged&&Math.hypot(dx,dy)<3))return null;return [Math.max(0,Math.min(100,x+dx/w*100)),Math.max(0,Math.min(100,y+dy/h*100))]}
 // END editor drag bounds
-function editorPanel13(){let zone=$('#gamezone');if(!zone||!editMode)return;zone.querySelector('.editorbar')?.remove();let old=zone.querySelector('.editor13');if(old)old.remove();let panel=document.createElement('div');panel.className='editor13'+(collapsed13?' collapsed13':'');panel.innerHTML='<div class="editor-top13"><span class="editor-handle13">⠿</span><div class="picked13"></div><button data-act="collapseEditor13" aria-label="Recolher ajustes">'+I('down')+'</button></div><div class="adjust13" hidden><label><span>Tamanho <b id="sizeLabel13"></b></span><input id="size13" type="range" min="40" max="200" step="1"></label><label><span>Opacidade <b id="opacityLabel13"></b></span><input id="opacity13" type="range" min="10" max="100" step="1"></label><div class="adjust-actions13"><button data-act="resetSelected13">'+I('restart')+' Padrão</button><button data-act="removeSelected13">'+I('trash')+' Remover</button></div></div><div class="editor-actions13"><button data-act="editoradd">'+I('add')+' Adicionar</button><button data-act="editorResetAsk13">'+I('restart')+' Redefinir</button><button data-act="editorfinish">'+I('check')+' Salvar</button></div>';zone.appendChild(panel);for(let type of ['size','opacity']){let input=$('#'+type+'13');input.oninput=()=>liveAdjust13(type,input.value);input.onchange=()=>save()}dragPanel11(panel,panel.querySelector('.editor-handle13'),editorPosition27,'position',zone);let arr=currentLayout4();document.querySelectorAll('.ctrl[data-control]').forEach(el=>{let b=el.dataset.control,ix=arr.findIndex(x=>x[0]===b);if(ix<0)return;el.onpointerdown=e=>{if((e.button!==undefined&&e.button!==0)||zone.dataset.editorPointer74!==undefined)return;e.preventDefault();selectedButton13=b;editIndex4=ix;applySelected13();let r=zone.getBoundingClientRect(),x0=e.clientX,y0=e.clientY,startX=arr[ix][1],startY=arr[ix][2],id=e.pointerId;let dragged=false;if(!r.width||!r.height)return;zone.dataset.editorPointer74=String(id);try{el.setPointerCapture(id)}catch{};el.onpointermove=ev=>{if(ev.pointerId!==id)return;let pos=editorDrag74(startX,startY,ev.clientX-x0,ev.clientY-y0,r.width,r.height,dragged);if(!pos)return;dragged=true;arr[ix][1]=pos[0];arr[ix][2]=pos[1];refreshControls33()};let done=ev=>{if(ev.pointerId!==id||zone.dataset.editorPointer74!==String(id))return;delete zone.dataset.editorPointer74;el.onpointermove=null;el.onpointerup=null;el.onpointercancel=null;el.onlostpointercapture=null;if(ev.type!=='pointerup'){arr[ix][1]=startX;arr[ix][2]=startY}refreshControls33();save()};el.onpointerup=done;el.onpointercancel=done;el.onlostpointercapture=done}});applySelected13()}
+function editorPanel13(){let zone=$('#gamezone');if(!zone||!editMode)return;zone.querySelector('.editorbar')?.remove();let old=zone.querySelector('.editor13');if(old)old.remove();let panel=document.createElement('div');panel.className='editor13'+(collapsed13?' collapsed13':'');panel.innerHTML='<div class="editor-top13"><span class="editor-handle13">⠿</span><div class="picked13"></div><button data-act="collapseEditor13" aria-label="Recolher ajustes">'+I('down')+'</button></div><div class="adjust13" hidden><label><span>Tamanho <b id="sizeLabel13"></b></span><input id="size13" type="range" min="40" max="200" step="1"></label><label><span>Opacidade <b id="opacityLabel13"></b></span><input id="opacity13" type="range" min="10" max="100" step="1"></label><div class="adjust-actions13"><button data-act="resetSelected13">'+I('restart')+' Padrão</button><button data-act="removeSelected13">'+I('trash')+' Remover</button></div></div><div class="editor-actions13"><button data-act="editoradd">'+I('add')+' Adicionar</button><button data-act="editorResetAsk13">'+I('restart')+' Redefinir</button><button data-act="editorfinish">'+I('check')+' Salvar</button></div>';zone.appendChild(panel);for(let type of ['size','opacity']){let input=$('#'+type+'13');
+const step=delta=>{
+ const b=document.createElement('button');b.type='button';b.className='step156';b.textContent=delta>0?'+':'−';
+ b.setAttribute('aria-label',(delta>0?'Aumentar ':'Diminuir ')+(type==='size'?'tamanho':'opacidade'));
+ b.onclick=e=>{e.preventDefault();input.value=String(+input.value+delta);liveAdjust13(type,input.value)};
+ return b;
+};
+const rail=document.createElement('div');rail.className='rail156';input.replaceWith(rail);rail.append(step(-1),input,step(1));
+input.oninput=()=>liveAdjust13(type,input.value);input.onchange=()=>save()}dragPanel11(panel,panel.querySelector('.editor-handle13'),editorPosition27,'position',zone);let arr=currentLayout4();document.querySelectorAll('.ctrl[data-control]').forEach(el=>{let b=el.dataset.control,ix=arr.findIndex(x=>x[0]===b);if(ix<0)return;el.onpointerdown=e=>{if((e.button!==undefined&&e.button!==0)||zone.dataset.editorPointer74!==undefined)return;e.preventDefault();selectedButton13=b;editIndex4=ix;applySelected13();let r=zone.getBoundingClientRect(),x0=e.clientX,y0=e.clientY,startX=arr[ix][1],startY=arr[ix][2],id=e.pointerId;let dragged=false;if(!r.width||!r.height)return;zone.dataset.editorPointer74=String(id);try{el.setPointerCapture(id)}catch{};el.onpointermove=ev=>{if(ev.pointerId!==id)return;let pos=editorDrag74(startX,startY,ev.clientX-x0,ev.clientY-y0,r.width,r.height,dragged);if(!pos)return;dragged=true;arr[ix][1]=pos[0];arr[ix][2]=pos[1];refreshControls33()};let done=ev=>{if(ev.pointerId!==id||zone.dataset.editorPointer74!==String(id))return;delete zone.dataset.editorPointer74;el.onpointermove=null;el.onpointerup=null;el.onpointercancel=null;el.onlostpointercapture=null;if(ev.type!=='pointerup'){arr[ix][1]=startX;arr[ix][2]=startY}refreshControls33();save()};el.onpointerup=done;el.onpointercancel=done;el.onlostpointercapture=done}});applySelected13()}
 function addGroups13(){let g=catalogGroups12(),specific=[...new Set([...buttons(),'D-pad',...(gameLayout().some(x=>family12(x[0])==='stick')?['Analógico 1','Analógico 2']:[])])];return [['Console',specific],...g.filter(x=>x[0]!=='Ação / PlayStation'||true)]}
 function pickRows13(){let arr=addGroups13().find(x=>x[0]===pickGroup13)?.[1]||[],active=new Set(gameLayout().map(x=>x[0])),q=pickQuery13.trim().toLowerCase();if(q)arr=[...new Set(addGroups13().flatMap(x=>x[1]))].filter(b=>b.toLowerCase().includes(q));return arr.filter(b=>b!=='Menu'&&b!=='Forja').map(b=>'<label class="add-row13 '+(active.has(b)?'already13':'')+'"><span class="add-icon13">'+iconFor11(b)+'</span><span>'+esc(b)+(active.has(b)?'<small>Já adicionado</small>':'')+'</span><input type="checkbox" data-pick13="'+esc(b)+'" '+(active.has(b)||pickSet13.has(b)?'checked':'')+' '+(active.has(b)?'disabled':'')+'></label>').join('')||note10('Nenhum botão disponível')}
 function bindPicker13(){let dialog=document.querySelector('.dialog');if(!dialog||!$('#pickRows13'))return;let refresh=()=>{let rows=$('#pickRows13');if(!rows)return;rows.innerHTML=pickRows13();rows.querySelectorAll('[data-pick13]').forEach(c=>c.onchange=()=>{if(c.checked)pickSet13.add(c.dataset.pick13);else pickSet13.delete(c.dataset.pick13);$('#addCount13').textContent='Adicionar ('+pickSet13.size+')'})};$('#group13').onchange=e=>{pickGroup13=e.target.value;pickQuery13='';$('#pickSearch13').value='';refresh()};$('#pickSearch13').oninput=e=>{pickQuery13=e.target.value;refresh()};refresh()}
@@ -1002,7 +1153,7 @@ editorPanel13=function(){oldPanel14();let panel=$('#gamezone .editor13');if(pane
 function orderedNames14(k){let all=V4.profiles[k]||{},a=(V4.profileOrder[k]||[]).filter(n=>Object.prototype.hasOwnProperty.call(all,n));for(let n of Object.keys(all))if(!a.includes(n))a.push(n);return a}
 function profileSystem14(p){return p?.system||originalSystem14()}
 function profileLabel14(p){return systems.find(s=>s.id===profileSystem14(p))?.name||profileSystem14(p)}
-profiles4=function(){let k=scopeKey4(),names=orderedNames14(k),all=V4.profiles[k]||{};return '<main class="prefs">'+scopedBar4()+group('Perfis de controle',item('Criar perfil','add','Organizar layout, mapeamentos e combos','profileNew')+names.map((n,i)=>'<div class="profile-row14"><button class="pref" data-act="profileOpen:'+esc(n)+'">'+I('game')+'<span class="info"><strong>'+esc(n)+(V4.activeProfiles[k]===n?' · Ativo':'')+'</strong><small>'+esc(profileLabel14(all[n]))+' · '+(all[n].layout?.length||0)+' botões</small></span>'+I('chev')+'</button><div class="profile-order14"><button data-act="profileMove14:up|'+esc(n)+'" aria-label="Mover para cima" '+(!i?'disabled':'')+'>↑</button><button data-act="profileMove14:down|'+esc(n)+'" aria-label="Mover para baixo" '+(i===names.length-1?'disabled':'')+'>↓</button></div></div>').join(''))+note10('Editar não altera o layout ativo. Use Aplicar quando quiser utilizar um perfil.')+'</main>'};
+profiles4=function(){let k=scopeKey4(),names=orderedNames14(k),all=V4.profiles[k]||{};return '<main class="prefs">'+scopedBar4()+group('Perfil universal',item('Mapeamento universal','globe',F11.universal?.active?'Ativo · sobrepõe os comandos compatíveis':'Desativado · usar mapeamentos locais','universal11'))+group('Perfis de controle',item('Criar perfil','add','Organizar layout, mapeamentos e combos','profileNew')+names.map((n,i)=>'<div class="profile-row14"><button class="pref" data-act="profileOpen:'+esc(n)+'">'+I('game')+'<span class="info"><strong>'+esc(n)+(V4.activeProfiles[k]===n?' · Ativo':'')+'</strong><small>'+esc(profileLabel14(all[n]))+' · '+(all[n].layout?.length||0)+' botões</small></span>'+I('chev')+'</button><div class="profile-order14"><button data-act="profileMove14:up|'+esc(n)+'" aria-label="Mover para cima" '+(!i?'disabled':'')+'>↑</button><button data-act="profileMove14:down|'+esc(n)+'" aria-label="Mover para baixo" '+(i===names.length-1?'disabled':'')+'>↓</button></div></div>').join(''))+note10('Editar não altera o layout ativo. Use Aplicar quando quiser utilizar um perfil.')+'</main>'};
 function profileOpen14(n){let p=V4.profiles[scopeKey4()]?.[n];if(!p)return;dlg10(n,item('Editar perfil','settings','Layout, mapeamentos, combos e aparência','profileEdit14:'+n)+item('Aplicar','check','','profileApply:'+n)+item('Duplicar','library','','profileDuplicate:'+n)+item('Renomear','key','','profileRename:'+n)+item('Excluir','trash','','profileDeleteAsk14:'+n))}
 function profileDefault14(sys){let old=profileDraft14,prevPage=page;profileDraft14={system:sys};page='profileEdit14';try{return clone14(gameLayout())}finally{profileDraft14=old;page=prevPage}}
 function openProfile14(n,sys,newName){let k=scopeKey4(),p=n==null?null:V4.profiles[k]?.[n];if(n!=null&&!p)return;let system=sys||profileSystem14(p),data=p?clone14(p):{time:Date.now(),layout:profileDefault14(system),styles:{},mappings:{},combos:[],appearance:{}};data.layout??=profileDefault14(system);data.styles??={};data.mappings??={};data.combos??=[];data.appearance??={};profileDraft14={scope:k,original:n,name:newName??n,system,data,dirty:n==null};profilePlayer14='Jogador 1';go('profileEdit14')}
@@ -1238,9 +1389,9 @@ bottom=function(){return '<nav class="bottom bottom17" aria-label="Atalhos princ
 home=function(){let content=tab==='Início'?brandGrid():tab==='Consoles'?catGrid():listGames(tab==='Favoritos'?games.filter(g=>g.favorite):tab==='Histórico'?games.filter(g=>g.last):games);return tabs17()+'<main>'+content+'</main>'+bottom()};
 function navigateRoot17(dest){if(editMode||page==='profileEdit14')return;modal=null;searching=false;search='';stack=page==='home'?[]:[{page:'home',manufacturer:null,category:null,selected:null,selectedCore:null,tab:'Início',scope4:'global'}];manufacturer=null;category=null;selected=null;selectedCore=null;scope4='global';chosenConsole4=null;page=dest;render()}
 function platformGroups17(){let rank=b=>{let i=brandOrder.indexOf(b);return i<0?999:i};return [...new Set(systems.map(s=>s.brand))].sort((a,b)=>rank(a)-rank(b)||brandName(a).localeCompare(brandName(b),'pt-BR')).map(b=>[b,systems.filter(s=>s.brand===b).sort((a,c)=>a.name.localeCompare(c.name,'pt-BR'))])}
-function platformOptions17(value){return platformGroups17().map(([b,ss])=>'<optgroup label="'+esc(brandName(b))+'">'+ss.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===value?'selected':'')+'>'+esc(s.name)+'</option>').join('')+'</optgroup>').join('')}
+function platformOptions17(value){return displayGroups156().map(([b,ss])=>'<optgroup label="'+esc(brandName(b))+'">'+ss.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===value?'selected':'')+'>'+esc(platform156(s))+'</option>').join('')+'</optgroup>').join('')}
 let platformQuery17='';
-function platformRows17(mode,q=''){let text=q.trim().toLocaleLowerCase('pt-BR');return (mode==='filter'&&!text?'<button class="pref platform-any17" data-act="filterAll17">'+I('grid')+'<span class="info"><strong>Todas as plataformas</strong></span></button>':'')+platformGroups17().map(([b,all])=>{let ss=all.filter(s=>(brandName(b)+' '+s.name+' '+s.id).toLocaleLowerCase('pt-BR').includes(text));return ss.length?'<section class="platform-group17"><h3>'+esc(brandName(b))+'</h3>'+ss.map(s=>'<button class="platform-row17" data-act="'+(mode==='filter'?'filterPlatform17:':'v4console:')+esc(s.id)+'"><span class="platform-icon17">'+I(b==='PC'?'screen':b==='Celular antigo'?'phone':'game')+'</span><span>'+esc(s.name)+'</span>'+(mode==='console'&&scope4==='console'&&system4()===s.id?'<span class="platform-selected17">'+I('check')+'</span>':I('chev'))+'</button>').join('')+'</section>':''}).join('')||note10('Nenhuma plataforma encontrada.') }
+function platformRows17(mode,q=''){let text=q.trim().toLocaleLowerCase('pt-BR');return (mode==='filter'&&!text?'<button class="pref platform-any17" data-act="filterAll17">'+I('grid')+'<span class="info"><strong>Todas as plataformas</strong></span></button>':'')+displayGroups156().map(([b,all])=>{let ss=all.filter(s=>(brandName(b)+' ' +platform156(s)+' '+s.id).toLocaleLowerCase('pt-BR').includes(text));return ss.length?'<section class="platform-group17"><h3>'+esc(brandName(b))+'</h3>'+ss.map(s=>'<button class="platform-row17" data-act="'+(mode==='filter'?'filterPlatform17:':'v4console:')+esc(s.id)+'"><span class="platform-icon17">'+I(b==='PC'?'screen':b==='Celular'?'phone':'game')+'</span><span>'+esc(platform156(s))+'</span>'+(mode==='console'&&scope4==='console'&&system4()===s.id?'<span class="platform-selected17">'+I('check')+'</span>':I('chev'))+'</button>').join('')+'</section>':''}).join('')||note10('Nenhuma plataforma encontrada.') }
 function platformDialog17(mode){platformQuery17='';dlg10(mode==='filter'?'Filtrar por plataforma':'Escolher console ou plataforma','<div class="platform-picker17"><input id="platformQuery17" class="field" placeholder="Pesquisar fabricante ou console" autocomplete="off"><div id="platformRows17" class="platform-list17">'+platformRows17(mode)+'</div></div>');let input=$('#platformQuery17');if(input)input.oninput=()=>{platformQuery17=input.value;$('#platformRows17').innerHTML=platformRows17(mode,platformQuery17)}}
 function viewPreview17(mode){let isGrid=mode.startsWith('Grade'),size=mode.endsWith('grande')?'large':mode.endsWith('pequena')?'small':'medium';if(isGrid){let cols=size==='large'?2:size==='medium'?3:4,rows=size==='large'?2:size==='medium'?2:3;return '<span class="view-mini17 grid-mini17" style="--mini-cols17:'+cols+'">'+Array.from({length:cols*rows},()=>'<i><b></b><em></em></i>').join('')+'</span>'}let n=size==='large'?2:size==='medium'?3:4;return '<span class="view-mini17 list-mini17 '+size+'">'+Array.from({length:n},()=>'<i><b></b><span><em></em><em></em></span></i>').join('')+'</span>'}
 let viewDraft17='';
@@ -1260,8 +1411,8 @@ function refreshSort17(){let e=$('#sortBody17');if(e)e.innerHTML=sortBody17()}
 function compare17(a,b,st){let d=typeof a==='number'&&typeof b==='number'?a-b:String(a??'').localeCompare(String(b??''),'pt-BR',{numeric:true,sensitivity:'base'});return st.direction==='desc'?-d:d}
 function sortGames17(gs){let st=sortState17();if(sortContext17()!=='games')st={field:'name',direction:'asc'};let value=g=>st.field==='platform'?(systems.find(s=>s.id===g.system)?.name||''):st.field==='size'?Number(g.size)||0:st.field==='recent'?Number(g.last)||0:st.field==='plays'?Number(g.playCount)||0:g.name;return gs.sort((a,b)=>compare17(value(a),value(b),st)||String(a.name).localeCompare(String(b.name),'pt-BR',{numeric:true}))}
 const prevBrand17=brandGrid;brandGrid=function(){let html=prevBrand17(),st=sortState17();if(st.original)return html;return reorderCards17(html,st,'manufacturer:')};
-const prevCat17=catGrid;catGrid=function(b=null){let html=prevCat17(b),st=sortState17();if(st.original)return html;return reorderCards17(html,st,'category:')};
-function reorderCards17(html,st,prefix){let tpl=document.createElement('template');tpl.innerHTML=html;let parent=tpl.content.firstElementChild;if(!parent)return html;let cards=[...parent.children];if(st.field==='default'){if(st.direction==='desc')cards.reverse();for(let c of cards)parent.appendChild(c);return parent.outerHTML}let key=e=>e.dataset.act?.slice(prefix.length),value=e=>{let k=key(e);return st.field==='name'?(prefix==='manufacturer:'?brandName(k):systems.find(s=>s.id===k)?.name||k):games.filter(g=>prefix==='manufacturer:'?systems.find(s=>s.id===g.system)?.brand===k:g.system===k).length};cards.sort((a,b)=>compare17(value(a),value(b),st));for(let c of cards)parent.appendChild(c);return parent.outerHTML}
+const prevCat17=catGrid;catGrid=function(b=null){let html=prevCat17(b,!b&&page==='home'&&tab==='Consoles'),st=sortState17();if(st.original)return html;return reorderCards17(html,st,'category:')};
+function reorderCards17(html,st,prefix){let tpl=document.createElement('template');tpl.innerHTML=html;let parent=tpl.content.firstElementChild;if(!parent)return html;let cards=[...parent.children];if(st.field==='default'){if(st.direction==='desc')cards.reverse();for(let c of cards)parent.appendChild(c);return parent.outerHTML}let key=e=>e.dataset.act?.slice(prefix.length),value=e=>{let k=key(e);return st.field==='name'?(prefix==='manufacturer:'?brandName(k):systems.find(s=>s.id===k)?.name||k):games.filter(g=>prefix==='manufacturer:'?group156(systems.find(s=>s.id===g.system)?.brand)===k:g.system===k).length};cards.sort((a,b)=>compare17(value(a),value(b),st));for(let c of cards)parent.appendChild(c);return parent.outerHTML}
 const prevModal17=renderModal;renderModal=function(){if(modal?.type==='drawer'){modal=null;return}prevModal17();for(let sel of [$('#newProfileSys14'),$('#pcSystem10')])if(sel&&!sel.querySelector('optgroup')){let value=sel.value;sel.innerHTML=platformOptions17(value)}};
 const prevRender17=render;render=function(){prevRender17();if(!rootPage17())return;let main=app.querySelector(':scope > main');if(['manufacturer','category','library'].includes(page)&&main&&!app.querySelector(':scope > .tabs'))main.insertAdjacentHTML('beforebegin',tabs17());if(!app.querySelector(':scope > .bottom'))app.insertAdjacentHTML('beforeend',bottom());ensureFocus15()};
 const oldAct17=act;act=function(a){let [cmd,...rest]=a.split(':'),v=rest.join(':');switch(cmd){
@@ -1288,12 +1439,12 @@ case'profileNew':oldAct17(a);{let sel=$('#newProfileSys14');if(sel){let v=sel.va
 
 // V18 — identidade visual original do Forja e barra contextual sem ações.
 function librarySection18(){return ['home','manufacturer','category','library'].includes(page)}
-function section18(){let label=title(),n=null;if(page==='home'){label=tab;if(tab==='Todos')n=games.length;else if(tab==='Favoritos')n=games.filter(g=>g.favorite).length;else if(tab==='Histórico')n=games.filter(g=>g.last).length}else if(page==='manufacturer'){label=brandName(manufacturer);let ids=new Set(systems.filter(s=>s.brand===manufacturer).map(s=>s.id));n=games.filter(g=>ids.has(g.system)).length}else if(page==='category'){label=systems.find(s=>s.id===category)?.name||'Console';n=games.filter(g=>g.system===category).length}else if(page==='library'){label='Todos os jogos';n=games.length}return label+(n===null?'':' ('+n+')')}
+function section18(){let label=title(),n=null;if(page==='home'){label=tab;if(tab==='Todos')n=games.length;else if(tab==='Favoritos')n=games.filter(g=>g.favorite).length;else if(tab==='Histórico')n=games.filter(g=>g.last).length}else if(page==='manufacturer'){label=brandName(manufacturer);let ids=new Set(systems.filter(s=>group156(s.brand)===group156(manufacturer)).map(s=>s.id));n=games.filter(g=>ids.has(g.system)).length}else if(page==='category'){label=(category==='android'?'Android antigo':systems.find(s=>s.id===category)?.name)||'Console';n=games.filter(g=>g.system===category).length}else if(page==='library'){label='Todos os jogos';n=games.length}return label+(n===null?'':' ('+n+')')}
 const installedVersion114=(()=>{try{return window.ForjaDisplay92?.installedVersion?.()||''}catch(e){return ''}})();
 top=function(){let root=(page==='home'||page==='library'),canSearch=browsing17(),left=root?icon('add','add','Adicionar jogos'):icon('back','back','Voltar'),word='<button class="forja-word18" data-act="home17" aria-label="Forja — voltar ao início"><svg style="display:block;width:4.5em;height:1.125em;max-width:100%" xmlns="http://www.w3.org/2000/svg" viewBox="520 124 611 241" fill="currentColor"><g transform="translate(0 480) scale(.1 -.1)"><path d="M6304 3479 c-48 -52 -78 -59 -241 -59 -98 0 -156 -5 -173 -13 -14 -7 -38 -37 -55 -68 -16 -30 -40 -69 -52 -85 l-21 -29 -81 87 c-46 49 -94 91 -112 97 -31 11 -33 10 -115 -77 -97 -101 -115 -129 -94 -142 9 -5 22 -2 38 11 32 25 36 24 52 -8 10 -21 15 -100 18 -298 3 -211 7 -276 19 -298 8 -16 12 -31 10 -34 -3 -2 -27 5 -52 16 -53 23 -92 26 -147 10 -45 -12 -50 -36 -10 -45 15 -3 34 -8 44 -10 9 -3 34 -24 56 -48 33 -36 43 -58 59 -122 16 -70 18 -121 17 -434 l-1 -356 -26 -49 c-14 -28 -59 -96 -101 -151 -42 -55 -76 -110 -76 -122 0 -29 6 -28 48 9 63 56 91 62 262 61 85 0 169 4 187 9 44 14 87 67 108 131 9 29 33 81 51 116 19 35 32 68 29 73 -9 14 -41 11 -56 -7 -18 -22 -64 -44 -94 -44 l-25 0 0 334 c0 184 3 341 6 350 5 13 25 16 118 16 74 0 118 4 129 13 9 7 23 45 32 92 9 44 26 105 36 135 31 84 33 100 17 100 -8 0 -25 -12 -39 -26 -40 -43 -78 -56 -174 -62 -69 -3 -95 -9 -110 -23 l-21 -18 3 192 c6 333 6 338 31 387 32 62 71 100 100 100 14 0 67 -13 119 -30 117 -37 190 -40 228 -7 21 18 32 46 55 145 16 67 36 135 45 152 33 63 8 81 -41 29z"/><path d="M9971 3502 c-8 -3 -34 -20 -57 -37 -53 -41 -134 -56 -281 -52 -81 2 -105 -1 -118 -14 -9 -9 -21 -52 -29 -105 -7 -50 -23 -112 -35 -138 -40 -91 -24 -99 56 -26 30 28 61 50 69 50 12 0 14 -42 14 -262 0 -247 1 -265 21 -297 11 -18 19 -37 17 -42 -2 -4 -23 1 -47 11 -49 23 -124 26 -160 7 -34 -17 -28 -29 22 -44 57 -17 110 -74 133 -145 15 -46 18 -104 22 -413 3 -316 1 -368 -14 -423 -22 -83 -66 -132 -118 -132 -93 0 -136 136 -135 430 0 95 5 125 34 193 4 9 3 17 -3 17 -5 0 -71 -41 -147 -92 l-137 -92 4 -151 c5 -193 21 -249 94 -321 64 -65 114 -91 202 -104 76 -12 125 -4 195 31 80 41 259 234 294 317 31 73 34 147 33 844 0 490 3 723 11 755 6 27 29 84 50 128 21 45 39 86 39 92 0 16 -12 21 -29 15z"/><path d="M7105 3420 c-57 -12 -121 -41 -241 -110 -131 -76 -175 -107 -244 -175 -70 -69 -109 -133 -162 -270 -41 -105 -43 -114 -41 -207 1 -54 -2 -98 -7 -98 -5 0 -31 14 -57 30 -33 21 -59 30 -89 30 -83 0 -99 -26 -34 -55 21 -10 51 -34 65 -54 22 -33 25 -47 25 -122 0 -145 48 -417 101 -570 60 -176 264 -453 363 -494 58 -25 107 -19 183 21 161 86 368 241 439 331 66 82 154 290 200 475 35 139 43 352 20 486 -26 147 -135 419 -222 552 -61 92 -150 198 -187 221 -34 20 -49 21 -112 9z m-177 -184 c53 -28 128 -124 245 -319 150 -247 205 -491 185 -822 -15 -248 -34 -314 -125 -435 -51 -68 -105 -110 -142 -110 -47 0 -110 42 -200 133 -103 105 -183 203 -211 256 -29 58 -49 147 -61 281 -20 222 1 399 86 693 50 175 88 275 117 312 22 29 64 33 106 11z"/><path d="M7899 3328 c-92 -97 -108 -123 -90 -141 8 -8 18 -4 36 13 24 23 26 23 43 7 15 -16 18 -53 25 -300 7 -213 12 -287 23 -304 21 -34 18 -35 -38 -13 -76 29 -179 23 -186 -11 -2 -10 12 -19 44 -27 58 -16 105 -63 129 -129 15 -41 19 -103 26 -428 4 -209 5 -396 2 -415 -7 -45 -49 -121 -129 -232 -79 -110 -89 -127 -76 -140 6 -6 22 1 45 21 64 57 96 64 267 63 85 0 169 4 187 9 44 14 87 66 108 131 10 29 31 79 46 110 16 32 29 64 29 73 0 23 -28 18 -62 -10 -33 -28 -75 -42 -88 -29 -5 5 -12 139 -16 298 -6 258 -9 291 -25 307 -17 17 -16 19 26 58 62 57 87 55 114 -9 35 -82 79 -205 147 -411 113 -347 122 -361 269 -471 92 -68 118 -71 150 -21 11 18 42 66 68 107 27 41 46 79 42 85 -9 16 -42 13 -49 -4 -8 -22 -33 -18 -50 8 -8 12 -38 90 -66 172 -29 83 -65 179 -80 215 -16 36 -54 138 -85 227 -82 238 -98 271 -140 289 -19 8 -35 18 -35 22 0 4 32 35 70 70 59 54 77 78 114 155 61 126 79 211 74 335 -5 140 -33 192 -148 285 -128 103 -168 127 -211 127 -35 0 -43 -7 -130 -105 -51 -58 -96 -105 -99 -105 -4 0 -20 30 -35 66 -35 83 -91 144 -130 144 -23 0 -46 -18 -116 -92z m468 -255 c56 -29 91 -79 104 -148 13 -69 6 -189 -16 -261 -27 -90 -208 -294 -262 -294 -16 0 -16 5 0 33 8 16 13 113 17 345 5 309 6 324 25 339 25 18 81 12 132 -14z"/><path d="M10462 3399 c-15 -9 -38 -29 -52 -44 -14 -15 -59 -53 -100 -85 -122 -94 -142 -128 -56 -95 30 12 57 15 81 11 33 -7 36 -10 31 -34 -3 -15 -24 -137 -46 -272 -31 -192 -38 -253 -30 -280 15 -52 10 -52 -80 0 -61 35 -176 20 -138 -18 7 -7 18 -12 24 -12 20 0 73 -49 91 -84 10 -19 18 -66 20 -121 5 -99 -7 -182 -83 -570 -56 -287 -56 -286 -262 -528 -11 -12 -12 -21 -5 -28 6 -6 23 1 49 22 78 62 84 64 262 62 189 -2 190 -2 218 94 9 32 32 88 50 125 19 37 34 72 34 78 0 16 -36 12 -51 -6 -17 -20 -65 -45 -73 -37 -11 11 -7 54 19 208 44 262 42 255 82 272 26 10 68 14 157 12 67 -2 127 0 133 4 14 9 14 13 57 -295 25 -175 39 -245 53 -268 27 -42 182 -179 212 -187 26 -7 28 -5 130 122 29 36 54 74 55 83 1 22 -42 29 -50 8 -3 -9 -14 -16 -24 -16 -26 0 -47 61 -70 207 -12 70 -32 165 -45 212 -17 56 -25 110 -25 159 0 42 -10 119 -24 180 -14 59 -27 134 -31 167 -25 233 -192 944 -228 967 -7 5 -67 7 -135 6 -95 -1 -129 -6 -150 -19z m158 -324 c0 -81 23 -260 55 -417 13 -68 27 -159 30 -203 3 -44 8 -90 11 -103 7 -35 -31 -44 -153 -36 -99 7 -104 8 -100 28 3 12 35 197 73 413 37 215 71 390 76 387 4 -3 8 -34 8 -69z"/></g></svg></button>';return '<header class="toolbar toolbar18"><div class="toolbar-left18"><div style="position:relative;display:flex;height:100%;align-items:center">'+(root&&installedVersion114?'<span style="position:absolute;top:2px;left:50%;transform:translateX(-50%);font:7px/9px sans-serif;white-space:nowrap;pointer-events:none">v '+esc(installedVersion114)+'</span>':'')+left+'</div></div><h1 class="brand-title18">'+word+'</h1><div class="toolbar-right18">'+(canSearch?icon(searching?'close':'search',searching?'endsearch':'search',searching?'Fechar pesquisa':'Pesquisar'):'')+icon('more','more','Opções')+'</div>'+(searching?'<div class="search18"><input id="search" class="search" placeholder="Pesquisar..." value="'+esc(search)+'" autocomplete="off"></div>':'')+'</header>'};
 home=function(){let content=tab==='Início'?brandGrid():tab==='Consoles'?catGrid():listGames(tab==='Favoritos'?games.filter(g=>g.favorite):tab==='Histórico'?games.filter(g=>g.last):games);return '<main>'+content+'</main>'+bottom()};
 categoryScreen=function(){return '<main>'+listGames(games.filter(g=>g.system===category))+'</main>'};
-function menu18(){let root=(page==='home'||page==='library'),browse=browsing17();let html='<div class="menu menu18">';if(librarySection18()){if(!root&&!sectionAdd19())html+=menuRow('Adicionar jogos','add','add');if(page==='category')html+=menuRow('Configurações do console','settings','consoleconfig');}if(browse)html+=menuRow('Visualização','grid','viewmenu')+menuRow('Ordenar','sort','sort')+menuRow('Filtrar plataformas','filter','filter')+(gameArea43()?menuRow('Selecionar jogos','check','selectGames43'):'');if(!browse)html+=menuRow('Configurações gerais','settings','settings');return html+'</div>'}
+function menu18(){let root=(page==='home'||page==='library'),browse=browsing17();let html='<div class="menu menu18">';if(librarySection18()){if(!root&&!sectionAdd19())html+=menuRow('Adicionar jogos','add','add');if(page==='category')html+=menuRow('Configurações do console','settings','consoleconfig');}if(browse)html+=(gameArea43()?menuRow('Visualização','grid','viewmenu'):'')+menuRow('Ordenar','sort','sort')+menuRow('Filtrar plataformas','filter','filter')+(gameArea43()?menuRow('Selecionar jogos','check','selectGames43'):'');if(!browse)html+=menuRow('Configurações gerais','settings','settings');return html+'</div>'}
 const priorModal18=renderModal;
 renderModal=function(){if(modal?.type==='more'){document.querySelector('.shade')?.remove();let shade=document.createElement('div');shade.className='shade';shade.innerHTML=menu18();document.body.appendChild(shade);ensureFocus15();return}priorModal18()};
 const priorRender18=render;
@@ -1441,7 +1592,7 @@ function compactPage24(){return !isLibrary24()&&page!=='browser'&&!inGame15()}
 function gameSession24(){return inGame15()||stack.some(s=>s.page==='game'||s.page==='editor')}
 const oldTop24=top;
 top=function(){if(!compactPage24())return oldTop24();return '<header class="toolbar compact-top24">'+icon('back','back','Voltar')+'<h1>'+esc(title())+'</h1>'+(page==='profileEdit14'?'':icon('more','more','Opções'))+'</header>'};
-function scopeCompact24(){let main=app.querySelector(':scope > main.prefs');if(!main)return;let header=app.querySelector(':scope > .compact-top24'),bar=main.querySelector(':scope > .scopebar')||header?.querySelector('.scope24'),label=main.querySelector(':scope > .scope-label');if(bar){bar.classList.add('scope24');if(label){let t=label.textContent;bar.setAttribute('aria-label',t);for(let b of bar.querySelectorAll('button.sel'))b.title=t;label.classList.add('scope-caption24')}if(header&&innerWidth>innerHeight&&innerHeight<=600){header.insertBefore(bar,header.querySelector('[data-act="more"]'));if(label)label.hidden=true}else{if(bar.parentElement!==main)main.prepend(bar);if(label)label.hidden=false}}}
+function scopeCompact24(){let main=app.querySelector(':scope > main.prefs');if(!main)return;let header=app.querySelector(':scope > .compact-top24'),bar=main.querySelector(':scope > .scopebar')||header?.querySelector('.scope24'),label=main.querySelector(':scope > .scope-label');if(bar){bar.classList.add('scope24');if(label){let t=label.textContent;bar.setAttribute('aria-label',t);for(let b of bar.querySelectorAll('button.sel'))b.title=t;label.classList.add('scope-caption24')}if(header&&innerWidth>innerHeight&&innerHeight<=600){header.insertBefore(bar,header.querySelector('[data-act="more"]'));}else if(bar.parentElement!==main)main.prepend(bar);if(label)label.hidden=false}}
 function layout24(){let root=document.documentElement;root.dataset.compact24=compactPage24()?'1':'0';root.dataset.session24=gameSession24()?'1':'0';if(inGame15())return;let h=app.querySelector(':scope > .toolbar');if(!h)return;
 if(compactPage24()){app.querySelector(':scope > .section18')?.remove();scopeCompact24();if(gameSession24())app.querySelector(':scope > .bottom')?.remove()}
 else if(isLibrary24()){app.querySelectorAll(':scope > .tabs').forEach(e=>e.remove());let section=app.querySelector(':scope > .section18');if(page==='home'||page==='library')section?.remove();let insert=app.querySelector(':scope > .section18')||h;insert.insertAdjacentHTML('afterend',tabs17());}
@@ -1587,7 +1738,7 @@ if(!Array.isArray(a))a=[];let seen=new Set(),out=[];for(let x of a){if(!Array.is
 const renderGamePrior29=renderGame;
 renderGame=function(){let h=renderGamePrior29();if(hideOverlay&&!editMode)h=h.replace(/<div class="game-hint">[\s\S]*?<\/div>/,'');return h};
 const currentStart29=startGame;
-startGame=function(){if(selected?.system==='android'||(!selected&&category==='android')){dlg10('Jogos Android',note10('A execução de aplicativos Android depende da integração nativa. Nesta versão web, a categoria serve para organizar os arquivos.'));return}if(selected){scope4='game';chosenConsole4=null}currentStart29()};
+startGame=function(){if(selected?.system==='android'||(!selected&&category==='android')){dlg10('Android antigo',note10('A execução de aplicativos Android depende da integração nativa. Nesta versão web, a categoria serve para organizar os arquivos.'));return}if(selected){scope4='game';chosenConsole4=null}currentStart29()};
 const oldMapValue29=mapValue11;
 mapKey=function(b){return scopeKey4()+'|'+mappingTitle+'|'+b};
 function localMap29(b,player=mappingTitle){for(let k of scopeChain29()){let val=mappings[k+'|'+player+'|'+b];if(val!==undefined)return {value:val,source:k==='global'?'Geral':k.startsWith('console:')?'Console':'Jogo'}}return {value:[],source:''}}
@@ -1687,16 +1838,28 @@ function frame116(g){
   const shape=shape38();
   return frameStyle116(prefs[frameKey116(g,customCover38(g,shape)?shape:'capa')]);
 }
+function facts156(g){
+  if(!g.catalogue156)return '';
+  const m=metadata156(g);
+  const facts=[m.year,m.genres[0],m.players?players156(m.players):''].filter(Boolean);
+  return facts.length?'<small class="facts156">'+esc(facts.join(' · '))+'</small>':'';
+}
 const oldCover38=gameCover;gameCover=function(g){let u=bestCover38(g);return u?'<span class="thumb game-cover" style="overflow:hidden"><img style="'+frame116(g)+'" src="'+esc(u)+'" alt="" loading="lazy" decoding="async" draggable="false"></span>':oldCover38(g)};
-listGames=function(gs){let filtered=gs.filter(g=>g.name.toLowerCase().includes(search.toLowerCase()));sortGames17(filtered);if(!filtered.length)return '<div class="empty">'+I(tab==='Favoritos'?'star':tab==='Histórico'?'history':'game')+'<div>Nenhum jogo encontrado</div><small>Toque em + para adicionar jogos.</small></div>';return '<div class="game-collection '+viewClass()+' cover-shape38-'+shape38()+'">'+filtered.map(g=>'<div class="romrow game-row38"><button class="game-open38" data-act="continue38:'+esc(g.id)+'" aria-label="Continuar '+esc(g.name)+'">'+gameCover(g)+'<span class="info"><strong>'+esc(g.name)+'</strong><small>'+esc(systems.find(s=>s.id===g.system)?.name||'Sem categoria')+' · '+(g.version?'Versão '+esc(g.version)+' · ':'')+size106(g)+'</small></span></button>'+(g.favorite?'<span class="game-star">'+I('star')+'</span>':'')+'<button class="game-more38" data-act="game:'+esc(g.id)+'" aria-label="Opções de '+esc(g.name)+'">'+I('more')+'</button></div>').join('')+'</div>'};
+listGames=function(gs){let filtered=gs.filter(g=>match156(g,search));sortGames17(filtered);if(!filtered.length)return '<div class="empty">'+I(tab==='Favoritos'?'star':tab==='Histórico'?'history':'game')+'<div>Nenhum jogo encontrado</div><small>Toque em + para adicionar jogos.</small></div>';return '<div class="game-collection '+viewClass()+' cover-shape38-'+shape38()+'">'+filtered.map(g=>'<div class="romrow game-row38"><button class="game-open38" data-act="continue38:'+esc(g.id)+'" aria-label="Continuar '+esc(g.name)+'">'+gameCover(g)+'<span class="info"><strong>'+esc(g.name)+'</strong><small>'+esc(platform156(systems.find(s=>s.id===g.system))||'Sem categoria')+' · '+(g.version?'Versão '+esc(g.version)+' · ':'')+size106(g)+'</small>'+facts156(g)+'</span></button>'+(g.favorite?'<span class="game-star">'+I('star')+'</span>':'')+'<button class="game-more38" data-act="game:'+esc(g.id)+'" aria-label="Opções de '+esc(g.name)+'">'+I('more')+'</button></div>').join('')+'</div>'};
 function viewChoices38(){let group=(title,options,key)=>'<section class="view-group38"><h3>'+title+'</h3><div class="view-buttons38" style="--count38:'+options.length+'">'+options.map(([v,label,mini])=>'<button data-act="viewSelect38:'+key+'|'+v+'" aria-pressed="'+(viewDraft38[key]===v)+'" class="'+(viewDraft38[key]===v?'active38':'')+'">'+(mini||'')+'<span>'+label+'</span></button>').join('')+'</div></section>';return '<div class="view-config38">'+group('Visualização',[['Lista','Lista',I('menu')],['Grade','Grade',I('grid')]],'mode')+group('Tamanho',[['pequena','Pequena'],['média','Média'],['grande','Grande']],'size')+group('Capa',shapes38.map(([id,label,ratio])=>[id,label+' ('+ratio+')','<i class="ratio-preview38 ratio-'+(id==='capa'?'1x1':id)+'"></i>']),'shape')+'</div>'}
-viewDialog17=function(){let [mode,size]=viewMode().split(' ');if(page==='browser'&&!prefs['view.'+viewKey()]){mode='Grade';size='média'}viewDraft38={key:viewKey(),mode,size,shape:shape38()};dlg10('Visualização',viewChoices38(),'<button data-act="dismiss">Cancelar</button>'+(page==='browser'?'':'<button data-act="viewAll106">Aplicar em todos</button>')+'<button data-act="viewApply38">Aplicar</button>')};
+viewDialog17=function(){let [mode,size]=viewMode().split(' ');if(page==='browser'&&!prefs['view.'+viewKey()]){mode='Grade';size='média'}viewDraft38={key:viewKey(),mode,size,shape:shape38()};dlg10('Visualização',viewChoices38(),'<button data-act="dismiss">Cancelar</button>'+(page==='browser'?'':'<button data-act="viewAll106">Aplicar a todos os jogos</button>')+'<button data-act="viewApply38">Aplicar</button>')};
 function updateView38(k,v){if(!viewDraft38)return;let valid={mode:['Lista','Grade'],size:['pequena','média','grande'],shape:shapes38.map(x=>x[0])};if(!valid[k]?.includes(v))return;viewDraft38[k]=v;document.querySelectorAll('[data-act^="viewSelect38:"]').forEach(e=>{let [a,b]=e.dataset.act.slice(13).split('|'),on=viewDraft38[a]===b;e.classList.toggle('active38',on);e.setAttribute('aria-pressed',String(on))})}
 function coverExt38(file){let ext=String(file.name||'').split('.').pop().toLowerCase();return ['jpg','jpeg','png','webp'].includes(ext)?ext:''}
 async function validateCover38(file){let ext=coverExt38(file);if(!ext||file.size>20*1024*1024)throw Error('Use JPG, JPEG, PNG ou WebP de até 20 MB.');let b=new Uint8Array(await file.slice(0,16).arrayBuffer()),jpg=b[0]===255&&b[1]===216&&b[2]===255,png=[137,80,78,71,13,10,26,10].every((n,i)=>b[i]===n),webp=String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP';if(!(ext==='png'?png:ext==='webp'?webp:jpg))throw Error('Formato de imagem não corresponde à extensão.');let url=URL.createObjectURL(file);try{let img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(Error('Imagem inválida'));img.src=url});if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>50000000)throw Error('Dimensão de imagem inválida ou muito grande.');return {blob:new Blob([file],{type:png?'image/png':webp?'image/webp':'image/jpeg'}),ext,width:img.naturalWidth,height:img.naturalHeight}}finally{URL.revokeObjectURL(url)}}
 function coverRows38(g){return '<section class="cover-edit38"><h3>Capas</h3>'+'<button class="cover-sync38" data-act="singleArt109">Gerenciar capas e alternativas</button>' +coverSlots38.map(([id,label,ratio])=>{let u=customCover38(g,id),r=exactCover38(g,id);return '<div class="cover-edit-row38"><div class="cover-preview38 ratio-'+(id==='capa'?'1x1':id)+'">'+(u?'<img src="'+esc(u)+'" alt="">':I('screen'))+'</div><span><strong>'+label+(ratio?' ('+ratio+')':'')+'</strong><small>'+esc(coverName38(id,window.writeExternal106?'png':r?.ext||'png'))+'</small></span><button data-act="pickCover38:'+id+'" aria-label="Adicionar capa '+(ratio||'geral')+'">'+I('add')+'</button>'+(customCover38(g,id)?'<button data-act="removeCover38:'+id+'" aria-label="Remover capa '+(ratio||'geral')+'">'+I('trash')+'</button>':'')+'</div>'}).join('')+'<button class="cover-sync38" data-act="syncCovers38">'+I('folder')+' Sincronizar pasta Capas</button><small class="cover-note38">JPG, JPEG, PNG ou WebP. Use os nomes indicados. A capa geral se adapta aos três formatos. Cada capa específica tem prioridade.</small></section>'}
 function updateCoverEditor38(g){let section=document.querySelector('.cover-edit38');if(section&&editGame10===g.id){section.outerHTML=coverRows38(g);ensureFocus15()}else if(!modal&&!inGame15())render()}
-const prevImportForm38=importForm10;importForm10=function(c,editing=false){prevImportForm38(c,editing);if(editing&&selected){let a=document.querySelector('.dialog .dialog-actions');a?.insertAdjacentHTML('beforebegin',coverRows38(selected));ensureFocus15()}};
+const prevImportForm38=importForm10;importForm10=function(c,editing=false){prevImportForm38(c,editing);if(editing&&selected){let a=document.querySelector('.dialog .dialog-actions');a?.insertAdjacentHTML('beforebegin',form156(selected)+coverRows38(selected));showTags156();
+const form=$('.fields156');if(form){
+  $('#pcSystem10').addEventListener('change',updatePlayers156);
+  $('#adjustPlayers156')?.addEventListener('click',e=>{updatePlayers156();e.currentTarget.remove()});
+  form.addEventListener('input',showTags156);$('#addGenre156').onchange=e=>{
+  const input=$('#genres156');input.value=names156(input.value+';'+e.target.value).join('; ');e.target.value='';showTags156()
+};$('.dialog').classList.add('edit156')}ensureFocus15()}};
 async function storeCovers38(next){await coverDB38('covers38',true,next);coverRecords38=next;refreshCoverUrls38()}
 async function writeCoverFolder38(g,shape,record){if(window.writeExternal106)return window.writeExternal106(g,shape,record);let h=coverFolderHandles38[coverFolderKey38(g)];if(!h)return false;try{if(h.queryPermission&&await h.queryPermission({mode:'readwrite'})!=='granted')return false;let f=await h.getFileHandle(coverName38(shape,record.ext),{create:true}),w=await f.createWritable();try{await w.write(record.blob);await w.close()}catch(e){await w.abort().catch(()=>{});throw e}return true}catch(e){console.warn('Pasta Capas:',e);return false}}
 function readyForCover150(g){return window.ForjaFolders&&window.hasVault150?.(g.id)}
@@ -1833,11 +1996,11 @@ function rememberRemovedGames(ids){
 let selection43=null;
 function gameArea43(){return page==='category'||page==='library'||page==='home'&&['Todos','Favoritos','Histórico'].includes(tab)}
 function gameContext43(){return gameArea43()?page==='category'?'console:'+category:page==='library'?'library':'home:'+tab:null}
-function visibleGames43(){if(!gameArea43())return [];let gs=page==='category'?games.filter(g=>g.system===category):page==='home'&&tab==='Favoritos'?games.filter(g=>g.favorite):page==='home'&&tab==='Histórico'?games.filter(g=>g.last):games;let q=String(search||'').toLowerCase();return gs.filter(g=>g.name.toLowerCase().includes(q))}
+function visibleGames43(){if(!gameArea43())return [];let gs=page==='category'?games.filter(g=>g.system===category):page==='home'&&tab==='Favoritos'?games.filter(g=>g.favorite):page==='home'&&tab==='Histórico'?games.filter(g=>g.last):games;return gs.filter(g=>match156(g,search))}
 function selectionActive43(){return !!selection43&&selection43.context===gameContext43()}
 function pruneSelection43(){if(!selectionActive43())return;let ids=new Set(visibleGames43().map(g=>g.id));for(let id of selection43.ids)if(!ids.has(id))selection43.ids.delete(id)}
 function allSelected43(){let a=visibleGames43();return a.length>0&&a.every(g=>selection43.ids.has(g.id))}
-const beforeList43=listGames;listGames=function(gs){if(!selectionActive43())return beforeList43(gs);let filtered=gs.filter(g=>g.name.toLowerCase().includes(search.toLowerCase()));sortGames17(filtered);if(!filtered.length)return beforeList43(gs);return '<div class="game-collection select-collection43 '+viewClass()+' cover-shape38-'+shape38()+'">'+filtered.map(g=>{let checked=selection43.ids.has(g.id);return '<div class="romrow game-row38 select-row43'+(checked?' selected43':'')+'"><button class="game-open38 select-open43" data-act="toggleGame43:'+esc(g.id)+'" aria-pressed="'+checked+'" aria-label="'+esc((checked?'Desmarcar ':'Selecionar ')+g.name)+'">'+gameCover(g)+'<span class="info"><strong>'+esc(g.name)+'</strong><small>'+esc(systems.find(s=>s.id===g.system)?.name||'Sem categoria')+'</small></span><span class="select-check43" aria-hidden="true">'+(checked?I('check'):'')+'</span></button></div>'}).join('')+'</div>'};
+const beforeList43=listGames;listGames=function(gs){if(!selectionActive43())return beforeList43(gs);let filtered=gs.filter(g=>match156(g,search));sortGames17(filtered);if(!filtered.length)return beforeList43(gs);return '<div class="game-collection select-collection43 '+viewClass()+' cover-shape38-'+shape38()+'">'+filtered.map(g=>{let checked=selection43.ids.has(g.id);return '<div class="romrow game-row38 select-row43'+(checked?' selected43':'')+'"><button class="game-open38 select-open43" data-act="toggleGame43:'+esc(g.id)+'" aria-pressed="'+checked+'" aria-label="'+esc((checked?'Desmarcar ':'Selecionar ')+g.name)+'">'+gameCover(g)+'<span class="info"><strong>'+esc(g.name)+'</strong><small>'+esc(systems.find(s=>s.id===g.system)?.name||'Sem categoria')+'</small></span><span class="select-check43" aria-hidden="true">'+(checked?I('check'):'')+'</span></button></div>'}).join('')+'</div>'};
 const beforeTop43=top;top=function(){if(!selectionActive43())return beforeTop43();let n=selection43.ids.size,total=visibleGames43().length;return '<header class="toolbar select-toolbar43"><div class="toolbar-left18">'+icon('close','cancelSelection43','Cancelar seleção')+'</div><h1 aria-live="polite">'+n+' / '+total+' selecionados</h1><div class="toolbar-right18">'+icon('check','toggleAll43',allSelected43()?'Desmarcar todos':'Selecionar todos')+'</div>'+(searching?'<div class="search18"><input id="search" class="search" placeholder="Pesquisar..." value="'+esc(search)+'" autocomplete="off"></div>':'')+'</header>'};
 const beforeRender43=render;render=function(){if(selection43&&!selectionActive43())selection43=null;if(selectionActive43())pruneSelection43();beforeRender43();app.classList.toggle('selecting43',selectionActive43());if(!selectionActive43())return;app.querySelectorAll(':scope > .bottom,:scope > .tabs,:scope > .section18').forEach(e=>e.remove());let footer=document.createElement('nav');footer.className='selection-footer43';footer.setAttribute('aria-label','Ações da seleção');footer.innerHTML='<button data-act="cancelSelection43">'+I('close')+'<span>Cancelar</span></button><button data-act="confirmRemove43" '+(selection43.ids.size?'':'disabled')+'>'+I('trash')+'<span>Remover da lista ('+selection43.ids.size+')</span></button>';app.appendChild(footer);ensureFocus15()};
 const beforeBack43=back;back=function(){if(selectionActive43()&&!modal){selection43=null;render();return}beforeBack43()};
@@ -1854,8 +2017,8 @@ function keep44(p,names,drop=[]){let keep=new Set(names),omit=new Set(drop),old=
 keep44('Aparência',['Tema','Tamanho dos ícones','Animações da interface','Cor de destaque','Navegação por controle físico'],['Colunas da biblioteca','Sons da interface','Fundo por jogo','Mostrar tempo de jogo','Seguir tema do sistema']);
 settingsData['Aparência'][0][1].find(r=>r[0]==='Tamanho dos ícones')[2]='Ícones dos menus e atalhos';settingsData['Aparência'][0][1].find(r=>r[0]==='Tamanho dos ícones')[4]=['Médio','Pequeno','Grande'];
 settingsData['Aparência'][0][1].find(r=>r[0]==='Animações da interface')[2]='Transições dos menus, sem afetar a pulsação dos controles';
-settingsData['Galeria de jogos']=[['Visualização padrão',[C('Fabricantes e consoles','grid',['Grade média','Grade pequena','Grade grande','Lista média','Lista pequena','Lista grande']),C('Jogos','game',['Lista média','Lista pequena','Lista grande','Grade média','Grade pequena','Grade grande']),C('Proporção padrão da capa','screen',['Retrato (3:4)','Quadrado (1:1)','Paisagem (4:3)'])]],['Preferências',[['Restaurar visualizações individuais','restart','Voltar aos padrões acima sem modificar jogos','resetViews44']]]];
-const priorView44=viewMode;viewMode=function(){if(prefs['view.'+viewKey()]||page==='browser')return priorView44();if(prefs['view.default106'])return prefs['view.default106'];let name=sortContext17()==='games'?'Jogos':'Fabricantes e consoles';return prefValue4(name,name==='Jogos'?'Lista média':'Grade média','Galeria de jogos')};
+settingsData['Galeria de jogos']=[['Visualização padrão',[C('Jogos','game',['Lista média','Lista pequena','Lista grande','Grade média','Grade pequena','Grade grande']),C('Proporção padrão da capa','screen',['Retrato (3:4)','Quadrado (1:1)','Paisagem (4:3)'])]],['Preferências',[['Restaurar visualizações individuais','restart','Voltar aos padrões acima sem modificar jogos','resetViews44']]]];
+const priorView44=viewMode;viewMode=function(){if(prefs['view.'+viewKey()]||page==='browser')return priorView44();if(prefs['view.default106'])return prefs['view.default106'];return prefValue4('Jogos','Lista média','Galeria de jogos')};
 const priorShape44=shape38;shape38=function(){if(prefs['cover.shape.'+viewKey()])return priorShape44();if(page!=='browser'&&prefs['cover.shape.default106'])return prefs['cover.shape.default106'];let v=prefValue4('Proporção padrão da capa','Retrato (3:4)','Galeria de jogos');return v.startsWith('Quadrado')?'1x1':v.startsWith('Paisagem')?'4x3':'3x4'};
 keep44('Biblioteca e importação',[],['Detectar motor automaticamente','Verificar arquivos necessários','Memorizar ordenação','Pesquisar subpastas','Ler informações de arquivos ZIP','Pasta padrão dos jogos','Backup geral','Restaurar backup']);
 settingsData['Biblioteca e importação'].unshift(['Biblioteca',[['Atualizar biblioteca','restart','Conferir jogos cadastrados, capas e dados','manualScan28']]]);
@@ -1900,7 +2063,10 @@ settingsData['Configurações'].find(g=>g[0]==='Emulação')[1].push(P('Rede e m
 globalPages44.delete('Ajuda');globalPages44.delete('Sobre');
 function nativeRows45(p){let groups=nativePrefs44[p]||[],seen=new Set((settingsData[p]||[]).flatMap(g=>g[1].map(r=>r[0])));return groups.map(([g,rows])=>[g,rows.filter(r=>{if(seen.has(r[0])||['Conquistas','Gravação'].includes(r[0]))return false;seen.add(r[0]);return true})]).filter(g=>g[1].length)}
 function nativeRow45(p,r){let [t,i,sub,type,val,min,max]=r,key=scopeKey4()+'|'+p+'|'+t,def=type==='choice'?val?.[0]:val,v=prefValue4(t,def,p),tail='';if(type==='toggle')tail='<span class="toggle '+(v?'on':'')+'"></span>';else if(type==='choice')tail='<small class="native-value45">'+esc(v??'')+'</small>'+I('chev');else if(type==='range')return '<div class="range native-row45" aria-disabled="true"><label>'+esc(t)+'<span>'+esc(v)+'</span></label><input type="range" min="'+min+'" max="'+max+'" value="'+esc(v)+'" disabled></div>';else if(type==='text')tail='<small class="native-value45">'+esc(prefs[key]||'')+'</small>'+I('chev');else tail=I('chev');return '<button class="pref native-row45" disabled>'+I(i)+'<span class="info"><strong>'+esc(t)+'</strong>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+tail+'</button>'}
-settings=function(){let html=beforeSettings44();if(!settingsData[page])return html;let groups=nativeRows45(page);if(!groups.length)return html;let pending=groups.map(([g,rows])=>group(g,rows.map(r=>nativeRow45(page,r)).join(''))).join('');return html.replace('</main>',note10('Opções indisponíveis até a integração do motor compatível.')+pending+'</main>')};
+settings=function(){let html=beforeSettings44();if(!settingsData[page])return html;let groups=nativeRows45(page);if(!groups.length)return html;let pending=groups.map(([g,rows])=>group(g,rows.map(r=>nativeRow45(page,r)).join(''))).join('');const active=html.includes('class="pref"')||html.includes('class="range"');
+  const message=note10('Estes ajustes dependem do suporte do motor. Os valores exibidos são apenas para consulta.');
+  const group156=active?'<details class="pending156"><summary>Opções indisponíveis neste menu</summary>'+message+pending+'</details>':'<section class="pending156">'+message+pending+'</section>';
+  return html.replace('</main>',group156+'</main>')};
 function settingsArea45(){return !!settingsData[page]||['gameconfig','mapping','combos','cheatlist','diagnosticsPC','resourcesPC','pluginsPC','translationPC'].includes(page)}
 const priorTop45=top;top=function(){let h=priorTop45();return settingsArea45()?h.replace(/<button\b[^>]*data-act="more"[^>]*>[\s\S]*?<\/button>/g,''):h};
 const priorModal45=renderModal;renderModal=function(){if(modal?.type==='more'&&settingsArea45()){modal=null;document.querySelector('.shade')?.remove();return}priorModal45()};
@@ -2301,6 +2467,8 @@ if(typeof window.ForjaFolders!=='undefined'){
         if(f==='engine'&&(old.engineEdited||old.system==='vn'&&['Ren’Py 7','Ren’Py 8'].includes(old.engine)))continue;
         if(JSON.stringify(old[f])!==JSON.stringify(g[f]))patch[f]=g[f];
       }
+      if(g.originalPlayers156&&g.originalPlayers156!==old.originalPlayers156)patch.originalPlayers156=g.originalPlayers156;
+      if(!old.catalogue156&&!old.catalogueEdited156&&g.catalogue156)patch.catalogue156=g.catalogue156;
       if(!old.nameEdited&&g.name&&(['Metadados internos','Catálogo ROM'].includes(g.metadataOrigin)||g.metadataOrigin?.startsWith('Nome do arquivo')&&old.metadataOrigin?.startsWith('Nome do arquivo'))&&!(old.metadataOrigin==='Catálogo ROM'&&g.metadataOrigin!=='Catálogo ROM')){
         if(g.name!==old.name)patch.name=g.name;
         if(old.metadataOrigin!==g.metadataOrigin)patch.metadataOrigin=g.metadataOrigin;
@@ -2391,7 +2559,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(group.archive)return archiveCandidate60(group,sys);
     const ext=f=>String(f.name).split('.').pop().toLowerCase();
     const pc=['vn','rpgm','construct','tyrano','twine','html5','electron'];
-    const build=(entry,name,uri,engine='',evidence=[])=>({id:'saf53:'+sys.id+':'+uri,name,system:sys.id,engine,filename:entry.name,entry:entry.path,folder:group.name,sourceUri53:uri,entryUri53:entry.uri,sha106:group.sha106,inside106:group.inside106,region106:group.region106,revision106:group.revision106,persistentId106:group.persistentId106||'',bindingUnavailable121:!!group.bindingUnavailable121,
+    const build=(entry,name,uri,engine='',evidence=[])=>({...(group.catalogue156?{catalogue156:group.catalogue156,originalPlayers156:group.catalogue156.players}:{}),id:'saf53:'+sys.id+':'+uri,name,system:sys.id,engine,filename:entry.name,entry:entry.path,folder:group.name,sourceUri53:uri,entryUri53:entry.uri,sha106:group.sha106,inside106:group.inside106,region106:group.region106,revision106:group.revision106,persistentId106:group.persistentId106||'',bindingUnavailable121:!!group.bindingUnavailable121,
       size:group.bytes106??(group.incomplete106||group.nativeValidated121&&group.dir?null:group.dir&&uri===group.uri?files.reduce((n,f)=>n+(Number(f.size)||0),0):Number(entry.size)||0),fileCount:group.count106??(group.nativeValidated121&&group.dir?null:group.dir&&uri===group.uri?files.length:1),evidence,storage28:'reference'});
     if(group.nativeValidated121===true&&['vn','rpgm'].includes(sys.id)){
       if(!group.dir||!files[0]?.uri)return [];
@@ -2631,7 +2799,7 @@ if(typeof window.ForjaFolders!=='undefined'){
       (Number.isSafeInteger(data.checked)?note10('Última conferência: '+new Date(data.checked).toLocaleString('pt-BR')):'')+
       (data.foreign||data.invalid?note10(data.foreign+' de outra ROM · '+data.invalid+' cabeçalho(s) inválido(s).'):'')+
       (data.partial?note10('Leitura parcial. Confira as permissões.'):'')+
-      (data.candidates?note10(['nes','snes','n64','gb','gbc','gba','ps1'].includes(g.system)?'Abra Salvar e carregar → Importados para validar e escolher um estado.':g.archiveMember60?'Cadastre uma pasta descompactada para importar saves nativos.':/2000|2003/.test(g.engine||'')?'Este motor ainda não está integrado.':'Use Importar saves em Gerenciamento para selecionar um arquivo confiável e um slot vazio.'):'');
+      (data.candidates?note10(['nes','snes','n64','gb','gbc','gba','ps1'].includes(g.system)?'Abra Salvar & Carregar → Importar para validar e escolher um estado.':g.archiveMember60?'Cadastre uma pasta descompactada para importar saves nativos.':/2000|2003/.test(g.engine||'')?'Este motor ainda não está integrado.':'Use Importar saves em Gerenciamento para selecionar um arquivo confiável e um slot vazio.'):'');
   };
   function paintLibrary109(phase){
     const b=libraryRefresh109,label=document.getElementById('scanPhase107'),bar=document.getElementById('scanBar108');
@@ -3353,8 +3521,9 @@ if(typeof window.ForjaFolders!=='undefined'){
     return {sha106:g.sha106,library106};
   }
   function payload106(g){
-    return {...nativeGamePayload55(g,systems.find(s=>s.id===g.system),null),sha106:g.sha106,uri:g.sourceUri53,root:g.extractedRoot61||'',member:g.archiveMember60||'',...( ['vn','rpgm'].includes(g.system)?{persistentId106:ensurePersistent106(g)}:{})};
+    return {...nativeGamePayload55(g,systems.find(s=>s.id===g.system),null),catalogue156:g.catalogue156,sha106:g.sha106,uri:g.sourceUri53,root:g.extractedRoot61||'',member:g.archiveMember60||'',...( ['vn','rpgm'].includes(g.system)?{persistentId106:ensurePersistent106(g)}:{})};
   }
+  window.metadataPayload156=payload106;
   function sync106(g,refresh,visible=false){
     if(rootMigrationBusy109)return;
     if(!g?.sha106||g.demo||g.bindingUnavailable121||!window.ForjaFolders.sync106)return;
@@ -3502,12 +3671,15 @@ if(typeof window.ForjaFolders!=='undefined'){
     }catch(e){console.warn('Migração de capas preservada:',e)}
     finally{migratingCovers147.delete(g.id)}
   }
-  window.ForjaSync106=(id,sha,covers,saved,refresh,bound=true)=>{
+  window.ForjaSync106=(id,sha,covers,saved,refresh,bound=true,fields=null)=>{
     finishSync108(id,sha);
     const g=games.find(x=>x.id===id&&x.sha106===sha);
     if(!g)return;
+    const restored156=!refresh&&fields&&accept156(g,fields);
+    if(restored156)previousSave59();
+    if(!refresh&&g.pending156)write156(g);
     const dirty=libraryDirtyCovers109.delete(id);
-    const changed=dirty||!external106.has(id)&&!Object.keys(covers).length&&warm151.has(originalKey38(g)+'|'+shape38())||JSON.stringify(covers)!==JSON.stringify(external106.get(id)||{});
+    const changed=restored156||dirty||!external106.has(id)&&!Object.keys(covers).length&&warm151.has(originalKey38(g)+'|'+shape38())||JSON.stringify(covers)!==JSON.stringify(external106.get(id)||{});
     external106.set(id,covers);
     if(bound)void migrateCovers147(g,covers);
     if(!bound){
@@ -3661,6 +3833,7 @@ if(typeof window.ForjaFolders!=='undefined'){
   function bindExtract61(g,expected,result){
     if(!g||g.id!==expected.id||g.sourceUri53!==expected.uri||g.archiveMember60!==expected.member||result.member!==expected.member||typeof result.root!=='string'||!/^game-[0-9a-f-]{36}$/.test(result.root)||!Number.isSafeInteger(result.bytes)||result.bytes<0||!Number.isSafeInteger(result.files)||result.files<1||result.files>12000)return false;
     if(['vn','rpgm'].includes(g.system)){
+      if(result.catalogue156&&!g.catalogueEdited156&&!g.catalogue156)accept156(g,result.catalogue156);
       if(!g.nameEdited&&validTitle118(result.nativeTitle122)&&(g.name===g.folder||g.name===String(g.filename||'').replace(/\.(zip|rar|7z)$/i,'')||g.metadataOrigin==='Metadados internos')){
         g.name=result.nativeTitle122;g.metadataOrigin='Metadados internos';
       }
@@ -3669,8 +3842,10 @@ if(typeof window.ForjaFolders!=='undefined'){
     }
     if(/^[a-f0-9]{64}$/.test(result.sha106||'')){
       g.sha106=result.sha106;
+      if(result.catalogue156?.players)g.originalPlayers156=result.catalogue156.players;
       if(['nes','snes','n64','gb','gbc','gba','ps1'].includes(g.system)){
         g.region106=result.region106;g.revision106=result.revision106;
+        if(result.catalogue156&&!g.catalogueEdited156&&!g.catalogue156)accept156(g,result.catalogue156);
         if(!g.nameEdited&&validTitle118(result.nativeTitle122)&&(result.catalog108||g.metadataOrigin!=='Catálogo ROM')){g.name=result.nativeTitle122;g.metadataOrigin=result.catalog108?'Catálogo ROM':'Metadados internos'}
         if(!g.versionEdited&&result.catalog108&&typeof result.nativeVersion122==='string'&&result.nativeVersion122.trim()&&result.nativeVersion122.length<=256)g.version=result.nativeVersion122;
       }
@@ -5010,7 +5185,7 @@ if(window.ForjaFolders){
     const request=String(Date.now())+String(++rpgSeq113);
     rpgPending113={request,id:g.id,uri:g.sourceUri53};
     modal={type:'gameLoading',request};render();
-    {Object.assign(data,{name:g.name,brand:'PC',console:'RPG Maker'});if(g.sha106)data.sha106=g.sha106}
+    {Object.assign(data,{name:g.name,brand:'PC',console:'RPG Maker',catalogue156:g.catalogue156});if(g.sha106)data.sha106=g.sha106}
     try{window.ForjaFolders.launchRpg113(JSON.stringify(data),request)}
     catch(e){window.ForjaRpgResult113(request,{launched:false,message:'Falha ao solicitar RPG Maker.'})}
   }
@@ -5066,7 +5241,7 @@ if(window.ForjaFolders){
     if(data.error){dlg10(g.system.toUpperCase(),note10(data.error),data.extract?'<button data-act="dismiss">Cancelar</button><button data-act="nativeExtract61">Extrair compactado</button>':undefined);return}
     const request=String(Date.now())+String(++serial);
     pending={request,id:g.id};modal={type:'gameLoading',request};render();
-    try{window.ForjaFolders.launchRetro105(JSON.stringify({...data,sha106:g.sha106||undefined,name:g.name,slots,restart128:restart128&&!slots,brand:['ps1','psp'].includes(g.system)?'Sony':'Nintendo',console:safeName21(systems.find(s=>s.id===g.system).name)}),request)}
+    try{window.ForjaFolders.launchRetro105(JSON.stringify({...data,catalogue156:g.catalogue156,sha106:g.sha106||undefined,name:g.name,slots,restart128:restart128&&!slots,brand:['ps1','psp'].includes(g.system)?'Sony':'Nintendo',console:safeName21(systems.find(s=>s.id===g.system).name)}),request)}
     catch(e){window.ForjaRetroResult105(request,false,'Motor indisponível nesta instalação.')}
   }
   startGame=function(){
@@ -5158,6 +5333,110 @@ renderModal=function(){
 const rootAct109=act,rootBack109=back;
 act=function(a){if(!rootMigrationBusy109)return rootAct109.apply(this,arguments)};
 back=function(){if(!rootMigrationBusy109)return rootBack109.apply(this,arguments)};
+const theme156=document.createElement("link");theme156.rel="stylesheet";theme156.href="/library156.css";document.head.appendChild(theme156);
+// Group rendered controls only. Setting names, action IDs and stored indices
+// remain owned by the existing per-scope settings and profile implementations.
+function organize156(container,groups,rows,anchor){
+  for(const [heading,belongs] of groups){
+    const section=rows.filter(el=>belongs(el.dataset.act||'',el.querySelector('strong')?.textContent||''));
+    if(!section.length)continue;
+    const title=document.createElement('h3');title.className='group-title';title.textContent=heading;
+    container.insertBefore(title,anchor);
+    for(const el of section){container.insertBefore(el,anchor);rows.splice(rows.indexOf(el),1)}
+  }
+}
+function organizeSettings156(main){
+  if(!main||main.dataset.arranged)return;
+  main.dataset.arranged='true';
+  const caption=main.querySelector('.scope-label');
+  if(caption){
+    const label=scope4==='global'?'Geral · padrão para todos os jogos':scopeLabel4()+(scope4==='game'?' · padrão do console se não definido':' · padrão geral se não definido');
+    caption.textContent=label;
+    caption.title=label;
+    app.querySelector('.scope24')?.setAttribute('aria-label',label);
+  }
+  if(!['Configurações','Controles','Configurações do jogo','Configurações do núcleo'].includes(page))return;
+  const children=[...main.children],rows=children.filter(el=>el.matches('.pref'));
+  if(!rows.length)return;
+  const heading=t=>(a,name)=>t.test(name);
+  const settings=[
+    ['Interface',heading(/Aparência|Galeria|Modo TV|Idioma|Nome do jogador/)],
+    ['Emulação',heading(/Desempenho|Vídeo|Áudio|Sistema|Motor|Salvamento|Velocidade/)],
+    ['Controles',heading(/Controles|Perfil|Layout|Mapeamento|Combos/)],
+    ['Biblioteca e dados',heading(/Biblioteca|dados|arquivos|pastas|Tradução|Backup/i)],
+    ['Recursos avançados',heading(/Rede|Ferramentas|Plugin|Diagnóstico|Cheats/)],
+    ['Personalização',heading(/individual|Herdar|padrão/)],
+    ['Outras opções',()=>true]];
+  const controls=[
+    ['Layout e aparência',heading(/layout|aparência|modelo|ocultar/i)],
+    ['Perfis',heading(/perfil|perfis|padrão/i)],
+    ['Comandos e mapeamento',heading(/analógico|combo|mapear|controle físico|funções/i)],
+    ['Outras ferramentas',()=>true]];
+  // Leave custom groups (e.g. keyboard settings, raw switches and notes) intact.
+  const movable=children.filter(el=>el.matches('.group-title')&&el.nextElementSibling?.matches('.pref'));
+  if(!movable.length)return;
+  const stop=children.find(el=>el.classList.contains('pending156'))||null;
+  for(const el of movable)el.remove();
+  organize156(main,page==='Controles'?controls:settings,rows,stop);
+}
+const render156=render;
+render=function(){
+  const result=render156.apply(this,arguments);
+  if(!inGame15()){
+    const main=app.querySelector(':scope > main');
+    if(main){
+      main.dataset.view=page;
+      if(main.matches('.prefs'))organizeSettings156(main);
+    }
+    if(searching&&librarySection18()){
+      const field=$('#search');
+      if(field&&!$('#filters156')){
+        field.placeholder=gameArea43()?'Nome, gênero, estúdio ou #tag':'Plataforma ou #tag';
+        field.insertAdjacentHTML('afterend','<button id="filters156" data-act="filters156" aria-label="Filtrar por tags">'+I('filter')+'</button>');
+      }
+    }
+  }
+  return result;
+};
+const modal156=renderModal;
+renderModal=function(){
+  modal156();
+  const dlg=$('.dialog');
+  if(!dlg||!modal)return;
+  dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');
+  if(modal.type!=='game'||!selected||dlg.dataset.grouped)return;
+  dlg.dataset.grouped='true';
+  const foot=dlg.querySelector('.dialog-actions');
+  const tags=tags156(metadata156(selected));
+  if(tags.length)dlg.querySelector('h2')?.insertAdjacentHTML('afterend','<div class="tags156">'+tags.map(t=>'<span>#'+esc(t)+'</span>').join('')+'</div>');
+  organize156(dlg,[
+    ['Jogar',a=>['resumeSelected38','play','loadSlot','restartSelected128','restart128'].includes(a)||a.toLowerCase().includes('restart')],
+    ['Personalizar',a=>['editPC','favorite','page:Configurações do jogo','gameOptions'].includes(a)],
+    ['Informações',a=>['details','refreshGame109'].includes(a)],
+    ['Arquivos e dados',a=>a!=='removegame'],
+    ['Biblioteca',()=>true]
+  ],[...dlg.querySelectorAll(':scope > .pref')],foot);
+};
+const action156=act;
+act=function(a){
+  if(rootMigrationBusy109)return;
+  if(a==='viewmenu'&&librarySection18()&&!gameArea43())return;
+  if(a==='filters156'){filter156();return}
+  if(a==='apply156'||a==='clear156'){
+    if(!gameArea43())homeJump17('Todos');
+    searching=true;
+    search=a==='clear156'?'':[...document.querySelectorAll('.fields156 select:not(#combine156)')].map(n=>n.value).filter(Boolean).map(v=>'#'+v).join($('#combine156').value);
+    modal=null;render();return;
+  }
+  if(a==='pcImportSave'&&$('#year156')){
+    for(const key of ['developers','genres']){
+      const v=$('#'+key+'156').value.split(/[;\n]/).map(s=>s.trim()).filter(Boolean);
+      if(v.length>24||v.some(s=>s.length>64)){toast('Use até 24 nomes por campo, com até 64 caracteres cada.');return}
+      if(v.some(s=>/[#|]/.test(s))){toast('Reserve # e | para a pesquisa por tags.');return}
+    }
+  }
+  return action156.apply(this,arguments);
+};
 loadAssets29();
 initCovers38();
 render();

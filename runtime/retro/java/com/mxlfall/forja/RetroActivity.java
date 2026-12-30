@@ -816,10 +816,18 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         if(scope.equals(game))rows.remove(names[17]);else rows.remove(names[20]);
         String[] symbols={"flash","screen","screen","screen","globe","sound","mute","flash","folderopen","key",
             "key","eye","eye","key","settings","screen","chip","settings","key","key","settings","screen","chip","key","settings","screen","screen"};
-        String[] rowIcons=new String[rows.size()];
-        for(int i=0;i<rows.size();i++)rowIcons[i]=symbols[Arrays.asList(names).indexOf(rows.get(i))];
+        // Presentation order is independent of the stable dispatch indices below.
+        int[][] sections={{0,7,25,26},{1,2,3,21,15},{5,6},{20,8,17,9,10,11,12,13,18,19,23,24},{4,16,22},{14}};
+        String[] titles={"Desempenho","Vídeo e tela","Áudio","Controles e perfis","Sistema","Suporte"};
+        ArrayList<String> visible=new ArrayList<>(rows);
+        rows.clear();
+        String[] rowIcons=new String[visible.size()],headers=new String[visible.size()];
+        for(int k=0;k<sections.length;k++)for(int index:sections[k]){
+            if(!visible.contains(names[index]))continue;
+            headers[rows.size()]=titles[k];rowIcons[rows.size()]=symbols[index];rows.add(names[index]);
+        }
         dialog(this).setTitle(scope.equals(game)?"Configurações do jogo":scope.equals(system)?system.toUpperCase(Locale.ROOT):"Configurações gerais")
-            .setAdapter(ForjaPanels.options(this,rows.toArray(new String[0]),rowIcons),(d,index)->{
+            .setAdapter(ForjaPanels.options(this,rows.toArray(new String[0]),rowIcons,headers),(d,index)->{
                 int i=Arrays.asList(names).indexOf(rows.get(index));
                 switch(i){
                     case 26:choice(scope,"n64Effect153",names[i],new String[]{

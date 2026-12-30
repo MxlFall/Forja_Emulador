@@ -251,6 +251,18 @@ def stage_java(java):
             timed.cancel(id);state.release(id);pendingLaunchers.remove(id);return true;
         }''')
         if name=="ForjaProfileMenu":
+            src=replace(src,'            .setItems(labels.toArray(new String[0]),(d,i)->actions.get(i).run())',"""
+            .setAdapter(profileRows156(labels,selected!=null),(d,i)->actions.get(i).run())""")
+            src=replace(src,'    private void defaultsMenu(', """    private android.widget.ListAdapter profileRows156(List<String> labels,boolean linked){
+        String[] icons=new String[labels.size()],sections=new String[labels.size()];
+        for(int i=0;i<labels.size();i++){
+            sections[i]=i==0?"Universal":i<3?"Padrões":i<5?"Criar":linked&&i==5?"Jogo atual":
+                labels.get(i).startsWith("Universal •")?"Perfis universais":"Perfis deste console";
+            icons[i]=i==0?"globe":i<3?"settings":i<5?"add":"game";
+        }
+        return ForjaPanels.options(activity,labels.toArray(new String[0]),icons,sections);
+    }
+    private void defaultsMenu(""")
             src=replace(src,'    void show(){',"""    void saveLayout(Runnable finish){
         if(busy||!alive())return;
         nameDialog("Salvar como perfil • "+system,"",name->{
@@ -308,7 +320,30 @@ def stage_java(java):
             }
             finish(true);saveCombo(null,binding);
         });
-        ForjaVisual.editorCollapse(heading,sliders,actions,this,toolbar);''')
+        Button anchor=ForjaVisual.editorAction(activity,"↔",()->{
+            if(toolbar==null)return;
+            float room=Math.max(0,getWidth()-toolbar.getWidth());
+            toolbar.setX(toolbar.getX()<room/2?room:0);
+            toolbar.setY(Math.max(0,(getHeight()-toolbar.getHeight())/2f));
+        });
+        anchor.setContentDescription("Ancorar à esquerda ou à direita");
+        heading.addView(anchor,new LinearLayout.LayoutParams(dp(34),dp(30)));
+        Button profile=ForjaVisual.editorAction(activity,"Perfil",()->profiles.saveLayout(()->finish(true)));
+        profile.setContentDescription("Salvar como perfil");
+        heading.addView(profile,new LinearLayout.LayoutParams(dp(48),dp(30)));
+        ForjaVisual.editorCollapse(heading,sliders,actions,this,toolbar);
+        // Scroll only the adjustment tools on short displays. Keep actions reachable.
+        int at=toolbar.indexOfChild(sliders);
+        toolbar.removeView(sliders);
+        android.widget.ScrollView tools156=ForjaPanels.scroll(activity);
+        tools156.addView(sliders);
+        toolbar.addView(tools156,at,new LinearLayout.LayoutParams(-1,-2,1));
+        toolbar.addOnLayoutChangeListener((view,left,top,right,bottom,ol,ot,or,ob)->{
+            view.setX(Math.max(0,Math.min(view.getX(),getWidth()-view.getWidth())));
+            view.setY(Math.max(0,Math.min(view.getY(),getHeight()-view.getHeight())));
+        });''')
+            src=replace(src,'FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(ForjaVisual.editorWidth(activity),-2,Gravity.CENTER);',
+                'FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(ForjaVisual.editorWidth(activity),-2,getWidth()>getHeight()?Gravity.CENTER_VERTICAL|Gravity.START:Gravity.TOP|Gravity.CENTER_HORIZONTAL);')
             src=replace(src,'return ForjaProfileRules.keyboardMode(setting);','return ForjaProfileRules.keyboardMode(setting==null?activity.getIntent().getStringExtra("forja_keyboard_mode"):setting);')
             # Native per-game edits and explicit native profiles override launcher defaults.
             src=replace(src,'inherited=state.inherited(system,id);','''java.util.Map<String,String> merged=new java.util.LinkedHashMap<>();

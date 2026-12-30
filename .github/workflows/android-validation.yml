@@ -94,6 +94,7 @@ jobs:
       - name: Validar interface e recursos
         run: |
           node scripts/validate-interface.mjs
+          node scripts/test-metadata156.mjs
           node scripts/test-stability117.mjs
           node scripts/test-identity-remap109.mjs
           node scripts/test-duplicate-reconcile109.mjs
@@ -346,6 +347,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Conferir Dark Legacy, biblioteca e configurações no launcher compilado
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp="$RUNNER_TEMP/forja-browser"
+          mkdir -p "$temp"
+          cp scripts/browser/package*.json "$temp/"
+          npm ci --prefix "$temp" --ignore-scripts --no-fund --no-audit
+          export NODE_PATH="$temp/node_modules"
+          export CHROMIUM="$(command -v google-chrome || command -v chromium)"
+          export TEST_LAUNCHER="$FORJA_VN_GENERATED/webview74/forja-start.js"
+          node scripts/browser/interface156.cjs "$RUNNER_TEMP/forja-library-"
       - name: Preparar núcleo PSP oficial e ponte para validação privada
         if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
         timeout-minutes: 100
@@ -480,7 +493,7 @@ jobs:
           # Run the actual launcher in a normal app process, outside instrumentation.
           phase=capturas-paineis
           pkg=com.mxlfall.forjaemulador
-          for panel in menu slots; do
+          for panel in menu menu-portrait slots; do
             "$adb" exec-out run-as "$pkg" cat "files/forja-panel-$panel.png" > "$RUNNER_TEMP/forja-panel-$panel.png"
           done
           "$adb" shell am force-stop "$pkg"
@@ -563,6 +576,7 @@ jobs:
             ${{ runner.temp }}/forja-runtime-smoke.txt
             ${{ runner.temp }}/forja-vn-*.png
             ${{ runner.temp }}/forja-panel-*.png
+            ${{ runner.temp }}/forja-library-*.png
           retention-days: 1
           if-no-files-found: error
   retention:

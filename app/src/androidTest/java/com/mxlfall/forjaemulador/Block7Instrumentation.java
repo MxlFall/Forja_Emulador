@@ -33,6 +33,18 @@ public final class Block7Instrumentation extends Instrumentation {
             String identity=GameTree106.key("106");
             GameVault106 vault=new GameVault106(context,console,"n64",gameId,identity,"Jogo Teste",()->false);
             check("Jogo Teste".equals(vault.home.getName()),"Readable identity folder");
+            JSONObject catalog=new GameMetadata156().lookup(context.getAssets(),"n64","00e594fa64da61c2ad3138a31a22b9854bb3fafa");
+            check(catalog!=null&&catalog.getInt("players")==4,"Exact N64 catalogue entry");
+            check(GameMetadata156.read(vault)==null,"Reading metadata creates no document");
+            JSONObject tags=new JSONObject().put("year",1999).put("players",2)
+                .put("genres",new org.json.JSONArray().put("Ação").put("RPG"))
+                .put("developers",new org.json.JSONArray().put("A").put("B"));
+            GameMetadata156.save(vault,tags);
+            boolean rejected156=false;
+            try{GameMetadata156.save(vault,new JSONObject(tags.toString()).put("players",5));}
+            catch(java.io.IOException invalid){rejected156=true;}
+            check(rejected156&&GameMetadata156.restore(vault,new JSONObject().put("catalogue156",catalog)).getInt("year")==1999,
+                "Invalid input and automatic matches cannot overwrite manual edits");
             File old=new File(vault.home,"Saves/cart.sram");
             byte[] data={42,22,89,14};
             GameTree106.atomic(old,data);
@@ -51,6 +63,8 @@ public final class Block7Instrumentation extends Instrumentation {
             check(Arrays.equals(newer,Files.readAllBytes(saveFile.toPath())),"Restore from latest verified blob, never resurrect old originals");
             check(Arrays.equals(data,Files.readAllBytes(old.toPath())),"Legacy original preserved");
             GameVault106 renamed=new GameVault106(context,console,"n64",gameId,identity,"Novo título",()->false);
+            check(GameMetadata156.read(renamed).getJSONArray("genres").length()==2&&
+                GameMetadata156.read(renamed).getJSONArray("developers").length()==2,"Portable tags after a new binding");
             check(vault.home.equals(renamed.home),"Display title cannot relocate existing game data");
             GameVault106 other=new GameVault106(context,console,"n64",gameId,GameTree106.key("modified"),"Jogo Teste",()->false);
             check(!vault.home.equals(other.home),"Same name different versions have independent folders");
@@ -1628,7 +1642,7 @@ public final class Block7Instrumentation extends Instrumentation {
         for(boolean muted:new boolean[]{false,true}){
             String[] menu=(String[])icons.invoke(null,muted);
             check(menu.length==16,"Incomplete game menu");
-            check(menu[11].equals(muted?"sound":"mute"),"Wrong audio icon next to settings");
+            check(menu[6].equals(muted?"sound":"mute"),"Wrong audio icon next to controls");
             for(String key:menu){
                 if(key.isEmpty())continue; // reserved, non-interactive grid positions
                 int resource=context.getResources().getIdentifier("forja_ui_"+key,"drawable",context.getPackageName());

@@ -87,6 +87,13 @@ def main():
             require(f"versionName='{version[1]}'" in badging and f"versionCode='{code[1]}'" in badging,"Versão incorreta")
             for name in ("metadata/rom-catalog-v1.tsv", "licenses/libretro-database-CC-BY-SA-4.0.txt"):
                 require(apk.read("assets/"+name)==(ROOT/"app/src/main/assets"/name).read_bytes(), "Catálogo incompleto")
+            assets=ROOT/"app/src/main/assets"
+            legacy=sorted((assets/"dark-legacy").glob("*.webp"))
+            tags=sorted((assets/"metadata").glob("tags-*.tsv"))
+            require(len(legacy)==13 and len(tags)==6,"Recursos da biblioteca incompletos")
+            for asset in [*legacy,*tags,assets/"library156.css"]:
+                name="assets/"+asset.relative_to(assets).as_posix()
+                require(apk.read(name)==asset.read_bytes(),"Recurso da biblioteca divergente: "+name)
             launcher=ROOT/"app/src/main/assets/forja-start.js"
             if os.environ.get("FORJA_VN_GENERATED"):
                 launcher=Path(os.environ["FORJA_VN_GENERATED"])/"webview74"/launcher.name

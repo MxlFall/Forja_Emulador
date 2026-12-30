@@ -43,6 +43,7 @@ final class RpgMetadata {
                 key="title";
             }
             Object value=object.opt(key);
+            if(value instanceof Integer&&(key.equals("releaseYear")||key.equals("players")))return value.toString();
             return value instanceof String?clean((String)value):"";
         }catch(IOException|org.json.JSONException|RuntimeException ignored){return "";}
     }
@@ -73,6 +74,25 @@ final class RpgMetadata {
     private static String windowTitle(File root){
         String name=field(root,"package.json","window.title",128*1024);
         return name.matches("(?i)(RPG Maker( MV| MZ)?|NW[.]js|Project[0-9]*)")?"":name;
+    }
+    // Only explicit game fields. Package authors, copyright and file dates
+    // can describe the runtime or the installer instead of the game.
+    static JSONObject catalogue156(File root){
+        try{
+            String dev=field(root,"package.json","developer",65536);
+            String genre=field(root,"package.json","genre",65536);
+            String date=field(root,"package.json","releaseYear",65536);
+            int year=date.matches("[0-9]{4}")?Integer.parseInt(date):0;
+            if(year<1950||year>java.util.Calendar.getInstance().get(java.util.Calendar.YEAR))year=0;
+            int players=field(root,"package.json","players",65536).equals("1")?1:0;
+            if(dev.length()>64)dev="";
+            if(genre.length()>64)genre="";
+            if(dev.isEmpty()&&genre.isEmpty()&&year==0&&players==0)return null;
+            org.json.JSONArray developers=new org.json.JSONArray(),genres=new org.json.JSONArray();
+            if(!dev.isEmpty())developers.put(dev);
+            if(!genre.isEmpty())genres.put(genre);
+            return new JSONObject().put("year",year).put("players",players).put("developers",developers).put("genres",genres);
+        }catch(Exception invalid){return null;}
     }
     static String[] read(File root){
         File base=PcGameValidator.modern(root).isEmpty()?PcGameValidator.directory(root,"www"):root;

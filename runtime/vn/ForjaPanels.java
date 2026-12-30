@@ -38,7 +38,10 @@ public final class ForjaPanels {
     }
     /** Native secondary menu rows use the same vector artwork as the grid. */
     public static ListAdapter options(Context c,String[] labels,String[] keys){
-        if(labels.length!=keys.length)throw new IllegalArgumentException("Menu inconsistente");
+        return options(c,labels,keys,null);
+    }
+    public static ListAdapter options(Context c,String[] labels,String[] keys,String[] sections){
+        if(labels.length!=keys.length||sections!=null&&sections.length!=labels.length)throw new IllegalArgumentException("Menu inconsistente");
         return new BaseAdapter(){
             @Override public int getCount(){return labels.length;}
             @Override public Object getItem(int i){return labels[i];}
@@ -54,17 +57,17 @@ public final class ForjaPanels {
                 TextView label=text(c,labels[i],14,FG);
                 label.setPadding(dp(c,12),0,0,0);
                 row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-                return row;
+                if(sections==null||i>0&&sections[i].equals(sections[i-1]))return row;
+                LinearLayout group=new LinearLayout(c);group.setOrientation(LinearLayout.VERTICAL);
+                TextView heading=text(c,sections[i],12,GOLD);
+                heading.setPadding(dp(c,16),dp(c,12),dp(c,8),dp(c,3));
+                group.addView(heading);group.addView(row);return group;
             }
         };
     }
     private static LinearLayout.LayoutParams weight(Context c,int h){
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(c,h),1);
         int gap=dp(c,2);p.setMargins(gap,gap,gap,gap);return p;
-    }
-    private static String[] menuIcons(boolean muted){
-        return new String[]{"play","save","folderopen","globe","screen","eye","key","flash",
-            "settings","chip","settings",muted?"sound":"mute","restart","close","",""};
     }
     public static void menu(LinearLayout parent,boolean controlsVisible,boolean muted,Runnable close,
             Runnable quick,Runnable slots,Runnable toggle,Runnable capture,Runnable speed,
@@ -77,19 +80,30 @@ public final class ForjaPanels {
             Runnable quick,Runnable slots,Runnable toggle,Runnable capture,Runnable speed,
             Runnable quickLoad,Runnable edit,Runnable game,Runnable console,Runnable general,Runnable sound,Runnable translation,
             Runnable keyboard,Runnable restart,Runnable exit){
+        session(parent,controlsVisible,muted,close,quick,quickLoad,slots,capture,toggle,sound,edit,
+            new String[]{"Config. jogo","Config. console","Config. geral",actualSpeed?"Velocidade":"Desempenho"},
+            new String[]{"settings","chip","settings","flash"},new Runnable[]{game,console,general,speed},
+            translation,keyboard,restart,exit);
+    }
+    private static String[] menuIcons(boolean muted){
+        return new String[]{"play","save","folderopen","save","screen","eye",muted?"sound":"mute","game",
+            "settings","chip","settings","flash","globe","key","restart","close"};
+    }
+    // The middle row carries engine-specific tools. Keep the frequent actions
+    // in the same order even on a narrow screen or without PC features.
+    public static void session(LinearLayout parent,boolean controlsVisible,boolean muted,
+            Runnable close,Runnable quick,Runnable quickLoad,Runnable slots,
+            Runnable capture,Runnable toggle,Runnable sound,Runnable edit,
+            String[] names,String[] symbols,Runnable[] tools,
+            Runnable translation,Runnable keyboard,Runnable restart,Runnable exit){
+        if(names.length!=4||symbols.length!=4||tools.length!=4)throw new IllegalArgumentException("Ferramentas do jogo");
+        String[] labels={"Continuar","Salvamento rápido","Carregar rápido","Salvar & Carregar",
+            "Captura de tela",controlsVisible?"Ocultar controle":"Mostrar controle",muted?"Ativar som":"Silenciar","Editar controles",
+            names[0],names[1],names[2],names[3],"Tradução","Teclado","Reiniciar","Sair"};
         String[] icons=menuIcons(muted);
-        // Preserve the approved 4-by-4 menu positions across all engines.
-        // Quick load is in the Load tab; layout editing is in game controls settings.
-        String[] labels={"Continuar","Salvamento rápido","Salvar & Carregar","Tradução",
-            "Captura de tela",controlsVisible?"Ocultar controle":"Mostrar controle","Teclado",actualSpeed?"Velocidade":"Desempenho",
-            "Config. jogo","Config. console","Config. geral",muted?"Ativar som":"Silenciar",
-            "Reiniciar","Sair","",""};
-        Runnable[] callbacks={close,quick,slots,translation,capture,toggle,keyboard,speed,game,console,general,sound,restart,exit,null,null};
-        // Keep the common positions. Restore both native shortcuts in the free cells.
-        if(translation==null&&keyboard==null){
-            labels[14]="Carregar rápido";icons[14]="folderopen";callbacks[14]=quickLoad;
-            labels[15]="Editar controles";icons[15]="settings";callbacks[15]=edit;
-        }
+        System.arraycopy(symbols,0,icons,8,4);
+        Runnable[] callbacks={close,quick,quickLoad,slots,capture,toggle,sound,edit,
+            tools[0],tools[1],tools[2],tools[3],translation,keyboard,restart,exit};
         menuGrid(parent,labels,icons,callbacks,close);
     }
     public static android.app.AlertDialog.Builder gameDialog(Context c){return dialog(c);}
@@ -104,20 +118,23 @@ public final class ForjaPanels {
         header.addView(title,new LinearLayout.LayoutParams(0,-1,1));
         header.addView(action(c,"Fechar",close,false),new LinearLayout.LayoutParams(dp(c,88),-1));
         parent.addView(header,new LinearLayout.LayoutParams(-1,dp(c,36)));
-        boolean small=compact(c);int n=0;
+        int width=c.getResources().getConfiguration().screenWidthDp;
+        int columns=width<420||c.getResources().getConfiguration().fontScale>1.45f?2:4;
+        boolean small=compact(c)&&columns==4;int n=0;
         while(n<labels.length){
+            if(columns==2&&callbacks[n]==null&&callbacks[n+1]==null){n+=2;continue;}
             LinearLayout row=new LinearLayout(c);
             parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
-            for(int i=0;i<4;i++,n++){
+            for(int i=0;i<columns;i++,n++){
                 // Unsupported actions occupy their grid position without a fake control.
                 if(callbacks[n]==null){
                     row.addView(new Space(c),weight(c,small?49:64));
                     continue;
                 }
                 LinearLayout cell=new LinearLayout(c);cell.setOrientation(LinearLayout.VERTICAL);
-                cell.setGravity(Gravity.CENTER);cell.setBackground(press(c,0xff2b2b2b,5,0xff766340));
+                cell.setGravity(Gravity.CENTER);cell.setBackground(press(c,n==0?0xff40361f:0xff282828,6,n==0?GOLD:0xff51472f));
                 int iconSize=dp(c,small?18:23);
-                cell.addView(icon(c,icons[n],FG),new LinearLayout.LayoutParams(iconSize,iconSize));
+                cell.addView(icon(c,icons[n],GOLD),new LinearLayout.LayoutParams(iconSize,iconSize));
                 TextView t=text(c,labels[n],12,FG);t.setGravity(Gravity.CENTER);t.setMaxLines(2);
                 t.setIncludeFontPadding(false);
                 t.setAutoSizeTextTypeUniformWithConfiguration(9,small?12:13,1,TypedValue.COMPLEX_UNIT_SP);
@@ -142,12 +159,12 @@ public final class ForjaPanels {
         LinearLayout tabs=new LinearLayout(c);
         tabs.addView(action(c,"Salvar",save,saving),weight(c,38));
         tabs.addView(action(c,"Carregar",load,!saving),weight(c,38));
-        if(imported!=null)tabs.addView(action(c,"Importados",imported,false),weight(c,38));
+        if(imported!=null)tabs.addView(action(c,"Importar",imported,false),weight(c,38));
         tabs.addView(action(c,"Voltar",back,false),new LinearLayout.LayoutParams(dp(c,74),dp(c,38)));
         panel.addView(tabs,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout row=null;
         for(int id:SLOTS){
-            if((id&1)==1){
+            if((id&1)==1||c.getResources().getConfiguration().screenWidthDp<360){
                 row=new LinearLayout(c);panel.addView(row,new LinearLayout.LayoutParams(-1,-2));
             }
             row.addView(factory.create(id,saving),weight(c,compact(c)?53:70));

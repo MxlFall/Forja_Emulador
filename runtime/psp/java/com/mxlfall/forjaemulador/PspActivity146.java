@@ -402,20 +402,30 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         if(!ready){if(!ending)diagnostic151();return;}
         if(busy||ending||editing)return;
         LinearLayout content=new LinearLayout(this);
-        String[] labels={"Continuar","Salvamento rápido","Salvar & Carregar","Diagnóstico",
-            "Captura de tela",controls?"Ocultar controle":"Mostrar controle","Controle físico","Perfis de controle",
-            software151?"Vídeo por GPU":"Vídeo por software","Reiniciar","Sair",muted?"Ativar som":"Silenciar",
-            "Carregar rápido","Editar controles","",""};
-        String[] icons={"play","save","folderopen","info","screen","eye","key","settings",
-            "chip","restart","close",muted?"sound":"mute","folderopen","settings","",""};
-        Runnable[] actions={this::resumeGame,()->saveSlot(7),()->slots(true),this::diagnostic151,
+        ForjaPanels.session(content,controls,muted,this::resumeGame,()->saveSlot(7),()->loadSlot(7),()->slots(true),
             ()->perform(this::capture,"Captura salva"),()->{controls=!controls;resumeGame();},
-            ()->{overlay.showGamepadMapping();resumeGame();},()->{overlay.showProfiles();resumeGame();},
-            ()->restart151(!software151),()->restart151(software151),()->gameDialog(this).setTitle("Sair do jogo?")
-                .setPositiveButton("Sair",(d,i)->leave()).setNegativeButton("Cancelar",null).show(),
-            ()->{muted=!muted;resumeGame();},()->loadSlot(7),()->{editing=true;resumeGame();overlay.edit();editing=overlay.editing();sync();},null,null};
-        ForjaPanels.menuGrid(content,labels,icons,actions,this::resumeGame);
+            ()->{muted=!muted;resumeGame();},this::edit156,
+            new String[]{"Controles","Perfis de controle","Diagnóstico",software151?"Vídeo por GPU":"Vídeo por software"},
+            new String[]{"game","settings","info","chip"},
+            new Runnable[]{this::controlTools156,overlay::showProfiles,this::diagnostic151,()->restart151(!software151)},
+            null,null,()->restart151(software151),()->gameDialog(this).setTitle("Sair do jogo?")
+                .setPositiveButton("Sair",(d,i)->leave()).setNegativeButton("Cancelar",null).show());
         display151(content,false);
+    }
+    private void edit156(){
+        editing=true;resumeGame();overlay.edit();editing=overlay.editing();sync();
+    }
+    private void controlTools156(){
+        String[] names={"Editar layout dos controles","Botões disponíveis","Artes dos botões","Direcional e joystick",
+            "Controle físico","Botões e combinações","Perfis de controle","Padrão do console","Padrão geral"};
+        String[] icons={"game","eye","screen","game","key","flash","settings","chip","settings"};
+        Runnable[] commands={this::edit156,overlay::showButtonVisibility,overlay::showSkins,overlay::showJoystickOptions,
+            overlay::showGamepadMapping,overlay::showTouchCombos,overlay::showProfiles,
+            ()->overlay.showControlDefaults(false),()->overlay.showControlDefaults(true)};
+        gameDialog(this).setTitle("Controles • PlayStation Portable")
+            .setAdapter(ForjaPanels.options(this,names,icons,new String[]{"Layout e aparência","Layout e aparência",
+                "Layout e aparência","Layout e aparência","Mapeamento","Mapeamento","Perfis e padrões","Perfis e padrões","Perfis e padrões"}),
+                (d,i)->commands[i].run()).setNegativeButton("Voltar",null).show();
     }
     private void restart151(boolean software){
         gameDialog(this).setTitle(software?"Reiniciar por software?":"Reiniciar com a GPU?")

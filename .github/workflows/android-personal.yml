@@ -122,8 +122,8 @@ jobs:
         if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
         uses: actions/download-artifact@v4
         with:
-          name: ${{ github.ref == 'refs/heads/forja/storage-first-launch-111' && 'Forja-v1.1.17-pessoal-protegido-ARM64' || 'Forja-v1.1.10-pessoal-protegido-ARM64' }}
-          run-id: ${{ github.ref == 'refs/heads/forja/storage-first-launch-111' && 52646868825 || 52132555528 }}
+          name: ${{ github.ref == 'refs/heads/forja/storage-first-launch-111' && 'Forja-v1.1.18-pessoal-protegido-ARM64' || 'Forja-v1.1.10-pessoal-protegido-ARM64' }}
+          run-id: ${{ github.ref == 'refs/heads/forja/storage-first-launch-111' && 52660981516 || 52132555528 }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/forja-previous-protected
       - uses: actions/setup-java@v4
@@ -141,6 +141,7 @@ jobs:
       - name: Validar interface e recursos
         run: |
           node scripts/validate-interface.mjs
+          node scripts/test-metadata156.mjs
           node scripts/test-stability117.mjs
           node scripts/test-identity-remap109.mjs
           node scripts/test-duplicate-reconcile109.mjs
@@ -229,7 +230,7 @@ jobs:
           tmp="$(mktemp -d "$RUNNER_TEMP/forja-previous-XXXXXXXX")"
           trap 'rm -rf "$tmp" "$RUNNER_TEMP/forja-previous-protected"' EXIT
           seven="$(command -v 7z || command -v 7zz)"
-          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous_version=1.1.17; previous_code=28; else previous_version=1.1.10; previous_code=21; fi
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous_version=1.1.18; previous_code=29; else previous_version=1.1.10; previous_code=21; fi
           "$seven" x -p"$FORJA_TEST_PASSWORD" -o"$tmp" "$RUNNER_TEMP/forja-previous-protected/Forja-v${previous_version}-pessoal-ARM64.zip" >/dev/null
           (cd "$tmp" && sha256sum -c SHA256SUMS.txt)
           apk="$tmp/Forja-v${previous_version}-pessoal-ARM64.apk"
@@ -410,7 +411,7 @@ jobs:
         run: |
           set -euo pipefail
           old="$RUNNER_TEMP/forja-upgrade-110"
-          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous=75eeae23ee854b7d8418bcd607eae7734f78f3a9; previous_version=1.1.17; else previous=5d081202f2c85413406a799c9fc4cc2ef2c2308e; previous_version=1.1.10; fi
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous=3c9bafdf21d4ca88a8092107766d2ed959e0cd05; previous_version=1.1.18; else previous=5d081202f2c85413406a799c9fc4cc2ef2c2308e; previous_version=1.1.10; fi
           mkdir "$old"
           git fetch --no-tags --depth=1 origin "$previous"
           git archive "$previous" | tar -xf - -C "$old"
@@ -482,7 +483,7 @@ jobs:
           pkg=com.mxlfall.forjaemulador
           [[ "$("$adb" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
           old="$RUNNER_TEMP/forja-upgrade-110"
-          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous_version=1.1.17; previous_code=28; else previous_version=1.1.10; previous_code=21; fi
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous_version=1.1.18; previous_code=29; else previous_version=1.1.10; previous_code=21; fi
           current_version=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2}' app/build.gradle)
           current_code=$(awk '$1 == "versionCode" {print $2}' app/build.gradle)
           [[ "$current_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$current_code" =~ ^[1-9][0-9]*$ ]]

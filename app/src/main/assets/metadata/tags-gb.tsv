@@ -1,0 +1,1626 @@
+# Libretro Database / No-Intro, adapted by Forja. CC BY-SA 4.0
+# https://github.com/libretro/libretro-database/tree/2e90a30e1d9c97d254d4a8cf1a73c0c92a33c6d8/metadat
+# SHA-1, year, players, developer, genre. - indicates missing or ambiguous data.
+00369c42d2c4be0506901b64f7d5424538574ce0	1995	1	Jupiter	Esporte
+004e540e8aed59e5aee1c88ef84975000a6efe6c	1995	1	Hudson Soft	Ação
+00745f75877423494679bbc3912e58238ac399c3	-	1	Tavex	Estratégia
+00d76805e1ef3fe0eb5e8fc045cc22decfbe216b	-	2	Image Works	Shoot'em Up
+0106c3dc8016398e9d24e2472c867487c3bd376f	-	2	Leaping Lizard Software	Ação
+0108d3b03232fdc57dd087f823b6f0c2c1669629	-	-	Virgin Games	-
+010eb2cbab987ec242cd0792c789a07c00106f48	-	2	Bits Studios	Beat'em Up
+010f512c53a84edbc38c817e7f556eb308834e29	1996	-	-	Jogos de azar
+0120d5097f06ea6e222e5ceb31484f3375af6f5b	-	1	Black Pearl Software	Plataforma
+019b4b0e76336e2613ae6e8b415b5c65f6d465a5	1993	1	Wisdom Tree	Quebra-cabeça
+01cc570a16bad4c2c33b393620ec9e25f131d1f4	-	2	Victor Entertainment	Ação
+01e923706486c75b2d0a438d968c5d571b2fdf1c	-	1	Sims	Esporte
+0206230b55c15a8c18fbb85f852967e44b33a0a4	-	2	Konami	Ação
+021c47f89fa975e4dc5cc32c61bf87b120a25c09	1999	1	Nintendo ???	Coletânea
+0256082f482af57e0472f5713a432a22bfa4d2fc	-	4	Nintendo ???	Corrida
+02b1d728a8c722bd2299c44b54beb4de6eb70e4f	1996	1	Tose	Coletânea
+031421f49f98a15187012dc3f15960b260b9979f	-	1	Factor 5	Plataforma
+03269715c9398659fa685830a6359caa3ffa3bbf	1993	-	-	Corrida
+037b677a369fc892e08c268a8334d7f48b1fa05c	-	-	-	Esportes com animais
+03848a74502f4571bec20b42adab86ded357af81	-	1	Kawada	Tabuleiro
+039da1616e1a179aeda7186d6cc1955149f49581	1991	2	Jaleco	Tiro
+03eb3a9a2af1e24e7de9de21a13dc677f46b06ce	-	2	Realtime Associates	Esporte
+04227fcd3e049465f4499fefe6519322ee492a82	1996	1	Black Pearl Software	Plataforma
+043d29ede2af013c000ff650231c10b3f62d7aca	-	1	Dark Technologies	Plataforma
+04aa9c515c2ede8fdf37b29e69c44481f8a8630c	1991	1	Capcom	Ação
+0506deffdf9fee21dda394e272c84fe8df2fbec0	1998	-	Jupiter	-
+05266f727879963a23dbbcd8c87c68597607f3b8	1990	2	Pack In Video	Ação
+0541161b4b93fffc3c75708aca86ea0873747ced	-	1	Spidersoft Limited	Pinball
+05490ab94ae5e01dd02b4a578bfccc5647816408	-	1	Tamtex	Plataforma
+05711638648654e75ca6a563411daec3251c2ef0	-	-	-	Luta
+057a3251bbb7eb4e04b01f786bd2986af5eabc58	1998	1	Hudson Soft	Aventura
+05bb8e99f24d498613930949730afa8024e77d08	-	2	-	RPG
+05bfa0c00e29fb8d69ef683eddec52e1de57a9ff	1994	2	Takara	Luta
+0623ad12f48c259447980d68bd85ddbf8204b2cd	-	1	Game Freak	RPG
+0638c6c66b94e70ba658240be457da5ce913bc8b	1994	-	-	Tabuleiro
+0646bff26350059224a5dca807218ff02a4704af	-	1	Tom Create	Beat'em Up
+0661ce04696ad0c1b70345c9e880a8b26cc1218a	1994	1	Midway	Luta
+0674abafb9de841d658d249d06a499c14484f72c	1992	-	Kindle Imagine Develop	-
+06a6ab3ba59286772f915053cfcd6e1e873358b1	1993	-	Sun L	Ação
+06efdb138ff56cd9522dece44adadd3fae169c76	-	1	HAL Laboratory	Pinball
+070d594fcd3637920234bf28206015287b97937e	-	1	Tiertex Design Studios	Esporte
+0729da81a62a1c30e34f5c3157de16fc014c52fe	1992	-	Tamtex	Quiz
+075512a3af4bc7c2da2d51d84df2d04c81b2a8ad	1994	1	Virgin	Plataforma
+07ae4a6437f00f6af462bf84fd0ac1cf345c8365	-	1	Konami	RPG
+07b6174a413858f84bfc480169945c7fd1a372b9	-	1	Nintendo ???	Coletânea
+07bf2dd8c1bebd40a63fb571c587f0e77286c6a0	1990	1	Kemco	Quebra-cabeça
+07c6a49f7c340d3cc78ca688eb1591853255a6c6	-	1	Ocean Software	Plataforma
+081a6f607c4a07fc0bab2f86cf0d1adff1173239	-	-	-	Luta
+089013eb2dac79c5525c442bfc9cda74e8660597	1994	-	Dice	Tabuleiro
+08948315649160c62546f541f173808595f75149	-	1	Konami	Plataforma
+08aabd7be3d4b78a8b124a58afae4fec758b225f	-	1	Konami	Plataforma
+08dad9ac1f045d1c9e403c4ea1368aee991e0094	1998	1	Tarantula Studios	Quebra-cabeça
+08f5cdbcb650be51fe3998a28174e40997618349	1991	2	Beam Software	Tiro
+090c88ae19892c35608f4fa844a6e9efcbe23893	1990	2	SibGame	Quebra-cabeça
+092d878bb8431ac1334dfa9cb91c4b12f1a4f365	1994	2	Park Place Productions	Tabuleiro
+095285ec078124e3a4cbbfa3ac0d7680ee491e2b	1993	1	Kemco	Quebra-cabeça
+0982bcc82deb9c4db08e602a22a2bb4f31e7e6ae	1994	1	Tom Create	Aventura
+0a45d1b98646fd7832b5119b04bc8d6d6d0f657a	1989	1	Absolute Entertainment	Plataforma
+0a4fef2a6a09bb66b1b34b5294ff737530cff4e1	1993	1	DMA Design	Estratégia
+0aac562f0f62916839cffe472aa21e0cee6269f0	-	1	SETA Corporation	Tiro
+0aceec0ef7aa2ca5aa831554598d91f61a925591	-	2	-	RPG
+0ad4a8f156bc6899e2337417cedf9e279f8abc08	1990	1	Konami	Shoot'em Up
+0b74e84ce50454057f78e4178be2599e57c91855	1990	1	SNK	Quebra-cabeça
+0b7723d1761a61dcf42fc93f134b59f2232d4c37	1991	-	Tose	-
+0ba051e85f793db4466f10ab7452c778c55337df	1991	-	-	RPG
+0ba32a4383f1ff89c8838d155cb672ff799f0687	1991	1	Outback	Quebra-cabeça
+0ba93965808f7a96c92a85289678e16b41cb09ec	1996	-	Betop	Luta
+0baa751363c05f9830656f98e77902d543822656	1995	1	Banpresto	RPG
+0bc9af06d21b01bbecbe616c57e9a22f51da3eff	1990	-	Hudson Soft	Quebra-cabeça
+0be0f2a952497b321655dbee5c89678f40bf0b5a	1990	2	Jaleco	Esporte
+0bf60583da14cd32947f8e8e6b995c2b176d95c5	1989	2	Shouei System	Ação
+0bf73ffa90fdba5a4ee4e2338bb2f0d01af6fb88	-	1	Arena Graphics	Shoot'em Up
+0c68250aadca89027b05659122c89682ff833298	1994	1	Irem	Ação
+0c74624f8d2f6f7f1a969c4fa9b621734877fbbd	-	1	Bits Studios	Ação
+0ca645c40ca8dc6102b4f3cf56f0e9ae5d1ffc03	1990	1	Kemco	Tiro
+0cb5adc9bdef5320f3f156efed0d47a618e2299f	-	2	Nintendo ???	Plataforma
+0cb722d9d4e349bea1b1afa85d8d3b93f2dc2aad	-	1	Sunsoft	Plataforma
+0ce98889e5d9d6167338e91119394537318810da	1992	1	Imagineering	Plataforma
+0cf2b8d0428f389f5361f67a0cd1ace05a1c75cc	-	1	Intelligent Systems	Ação
+0d1692ff60ef1f6a97bbfd2bf8c1548f1f7439ed	1993	2	Mitchell Corporation	Ação
+0d1a75cf0e6e7f6b106cfed7aa0b716daf5f9dc8	-	1	Konami	Ação
+0d6a0a95f4fc9f2c61e2fccee0321236d3a6f5e5	1990	1	Atlus	Ação
+0d6bd573ae696b337d107eff2aee502bb240a40c	-	-	-	Coletânea
+0d72e0310bbf0b23483f37688df61543048c4b31	1992	-	Agenda	Ação
+0d98dd2a489d0c26f153203e14d5997eb2365847	1992	1	Graphic Research	Esporte
+0da501e3e5c51ab8fef55b092dcdd7e6b050e424	1996	2	Game Freak	RPG
+0e0784c238b8a16666157e1ac99cee17feb52c63	-	1	Ukiyotei	Plataforma
+0e167c8ba379103775ae8e18ec9e0b819bdd5897	1991	2	Park Place Productions	Tabuleiro
+0e196236a21fc4558f3eab92ba38a574a1fde918	1992	2	-	Ação
+0e1b2f25c29ebabb1bc67737f3e47b263579423b	1991	-	Panther Software	Ação
+0e753ed48e28a0e6a820ac9b8403c50c004f22e2	-	1	Konami	Plataforma
+0e774a12ed2d99b5a62a5ad3f634f2c32da5929a	1995	1	Kindle Imagine Develop	Aventura
+0e9d907e9ebf8d69fb94133362590c8ac6aa6392	-	2	Data East	Simulação
+0ea5c37262ba60ef97dd14f8f673f951534ccd38	1994	2	Bullet Proof Software	Quebra-cabeça
+0eef7f3934508ab79e1cad4ddf3bfdb3216b6b4f	1992	2	Beam Software	Tabuleiro
+0effb4580efeaa323174a960bfd521fa28a18959	-	1	Rare	Plataforma
+0f46531204b6d4a5294734cc5f14b9f9d2179d03	1991	-	-	Esporte
+0f60ced77232215d86b9c4555caf9880cce008b7	1992	1	Interplay	Esporte
+0fa85af4827f141cf3e6788b3bfdbc134d1a80c5	-	1	ASK Kodansha	Aventura
+10372339db6d65210f7d04591d92c1889cef5133	1992	1	Konami	Esporte
+10577304fae59b9c5d8b72bbf710ba97ef85ac90	-	2	Software Creations	Quebra-cabeça
+106f9671e52d15dd06d614d87b4d690ab95d4131	-	4	Advance Communication Company	Tabuleiro
+1088817172c10a9080ab6859da85a074569e2cba	1991	1	Sigma Pro-Tech	Ação
+10a55c546c68cb117cc47d49304f807a7bb63687	-	-	Kindle Imagine Develop	RPG
+10a7d1491001657272755559ed593cc4400014ee	1992	1	Ocean Software	Plataforma
+1100f259fe30857d1103beb116b888497f6fbdaa	-	1	Game Over Production	Plataforma
+11255a24344e9fed53b8f1f6f894d21e161a0d5e	-	1	Capcom	Plataforma
+1139d6b799b8585bbb7868bd3bca5ba9dea4eef5	-	1	Titus	Plataforma
+11508d5834eea7352493d193a097c95e38ec4a55	-	1	Palcom	Esporte
+11b22799a4fe7a605c54c7d5fb9b9f61eceffd08	1991	1	Ocean Software	Plataforma
+125db863bad5d48033d0bf94ed808b2b8d34ca2f	-	-	Pixel	Aventura
+1262a3119e7d7cb724863afa0ac467756f2fe611	-	1	Ocean Software	Quebra-cabeça
+126e9ef9e975bbbc6303d5d62a379d4dbd404cf0	1991	1	Magnin & Associates	Jogos de azar
+127fa75126fbd45ea0e3f95f862fbd4f8182780e	1992	1	Kindle Imagine Develop	Ação
+12a2c76ec96cc94a4c7eead6536eddd5f3f9998f	1990	2	The Assembly Line	Quebra-cabeça
+12b9cb8d182d4f5ffa154d360fffc8c7a516d82b	1991	1	Square	RPG
+12dc5b05751214be3ce55da0fecaf23a41eb1881	1992	1	Minakuchi Engineering	Plataforma
+135d04cbaab6afd03997bceb6b1a2a8aa1dbc7e8	-	2	Konami	Esporte
+136cf97a8c3560ec9db3d8f354d91b7de27e0743	1996	2	Wisdom Tree	Various
+13f2fc0945fb7a90f4d87d8c4e310dec9af6b792	-	1	Major A	Esporte
+149586120c3ae9c9614fa6e6a5e298cceae16c4d	1992	1	Sunsoft	Plataforma
+14a8e39f1adfa6acce11f902eb6763c73ababa47	-	2	-	Ação
+14bc507f479e814b0131febfab19f2ef30eb23a5	-	2	Takara	Luta
+14de1e47820b8aef8475d1ba94ea3d49cc45d06c	-	2	Bullet Proof Software	Quebra-cabeça
+14f4f14caee081dceadb9d31ae26fd8968c432ea	1990	1	Systemsoft	Quebra-cabeça
+155eb5458c971a9a84e3be19711994ca2a4c24d8	-	1	Dual	Shoot'em Up
+15e325be6272281d74448936fee5179448ae480e	1991	1	Atlus	Estratégia
+15fd427b7ed6abe0b8d5685c17d01a96fa41de49	1993	1	Konami	Plataforma
+162b0ab1fcfcf9b7ac888f137fedc41264219cf9	1998	-	Outback	Estratégia
+168337cdd8e4d919ce3b62ea4802ec6b959c6893	-	1	Titus	Plataforma
+168583ea18e02647f0b35f9bd0365e37bec076cc	1990	2	Capcom	Quiz
+16b6355019e4e0eb8871d6cb16aabb971ab1b62a	1996	2	Nintendo EAD	Ação
+16d54de69814e1c9aae67a59bb0dcd2a1216395b	1990	1	Vic Tokai Corporation	Quebra-cabeça
+16dbf00df012c1216d9d4abec9abcd5512d053a3	1991	1	Taito	Plataforma
+170a9b400e7db3270883dbb58704fc141053faa9	1994	1	Halestorm	Esporte
+170c071db25da7a2b39dd1fb2675aceb8eeb87a1	-	1	Dark Technologies	Plataforma
+171e4d54f22f8dc137d12828fcc2da9874c56970	1990	1	ASK Kodansha	Quebra-cabeça
+1754fde0b1c40752a5716a291e842e38401baf08	1994	1	DMA Design	Estratégia
+178e18b7e6e65e726b4e06f80d89c55332ea868b	-	1	Kindle Imagine Develop	Shoot'em Up
+1790c7462907f803e9641a330df6f06aa5e4e985	-	1	Act Japan	Plataforma
+17d51f459b854d1911c48418ff1592b11981cc84	1990	1	A Wave	Quebra-cabeça
+1800ceeba6ed491e5f85997c945ab52b09f6e4ba	-	1	Torus Games	Aventura
+1810b088f5cb395512a04ba6a3c47d9ab74aa8cc	1990	1	Culture Brain	Aventura
+1852bd23644e28109b66fa937053c689a63f7729	-	1	Rare	Beat'em Up
+185b95313d437b9e4bed2d10a346d16c4640325c	-	1	Beam Software	Quebra-cabeça
+1899a1ee1a6d7b69e2697395ce23fc3ce1e88624	1994	-	-	-
+18b90172789c87819fe4d606aa7874109bcd8024	-	1	Funcom	Aventura
+18fd3fcf90e60122da92079669942b0363049d8f	1995	1	Rare	Plataforma
+1919495cc83c4126c90d6cfa2e14427b6364da3a	-	1	Ocean Software	Plataforma
+192ccf904e028a44d0d959bfae8fe4a9dcd4394e	1990	-	-	-
+193901223ffc89cf4f42a19e57447249affcc843	1990	1	-	Ação
+1964fd5708150aa9f71c0a79d552466fd5bf5bf8	-	1	Hudson Soft	Plataforma
+197e2d2980053104ecf1c0edbff9f4d235518320	-	-	Pandora Box	RPG
+1a1ae34a3ec668d9a69c9c851c0291752dc63238	1990	2	Software Creations	Quebra-cabeça
+1a377bb0571bbe48a58b5006ccb02046ec64b076	-	1	Capcom	Plataforma
+1a3d272d8afe81731862a240a77c0d3b80b1d62f	-	1	Funcom	Aventura
+1a55b76a4039fb6ff1ef0b1914dd9a7ccddde2b2	-	-	-	Ação
+1a819534e7e29a17d5644ef190998cea781a69a6	-	-	Hudson Soft	RPG
+1a84bb71a8e655f9741f825d515cb9ce02cfab9a	1992	2	First Star Software	Ação
+1aa4f93a4ad0e0a273a723c70e01494f04b1f214	1992	-	-	Estratégia
+1aafcef0dd5fbb8e95188631e0b2decdf84e9aed	-	2	Data East	Plataforma
+1ac9bf5043caf428994bca3e80158ca697e94c58	1994	1	Images Software	Plataforma
+1b18a74f1725c63153455656b5f7ba01d6abefef	-	1	Dual	Shoot'em Up
+1b3c4c1c4dfca46a009eb2e5cd45b343d7ee6681	-	1	MTO	Corrida
+1b510734463a5095fa94786fc233b57587ee402d	1990	1	Romstar Incorporated	Plataforma
+1b5a9b71bc14f9725b37fa0a166253f1047943b1	-	2	Data East	Plataforma
+1b5ac034b1333b3340fbdc5c128bc12abd310043	1998	1	Takara	Luta
+1b6838b9711ecbc6c09606da53d53309593103b2	1990	1	Kindle Imagine Develop	RPG
+1b6e41c2270ce67e6fe15cc4977ef2debdd6e6ce	-	2	Game Freak	Quebra-cabeça
+1b89db710c22c563c764b667c3897d817b05f18a	-	1	Spectrum Holobyte	Simulação
+1b8f59467ddce14db359e22567e29f6955c7c92a	1992	4	Technos Japan	Ação
+1ba1abc4db088cfc57bc733634c5b02308d132f4	1995	-	Bandai	Quebra-cabeça
+1bbc35ddf540f2ad9937f57184add528c2811a5d	1994	1	-	Esportes com animais
+1bd9910825a1ba3a9a9ad9084c8be0af04f2545f	-	1	Tiertex Design Studios	Esporte
+1bed2a9ac25ac2f88b4fc45e729122abcad962f3	-	-	-	Estratégia
+1bf54293a332fd822911218dcc4a94fcda949ccf	-	1	Argonaut Software	Corrida
+1bfbd1aa188cfa1a2168b5e245b87bd67090d810	1998	1	Fujicom	Educativo
+1c5a97aa3a09362c94fdd630456e5e59ae3af5fa	1994	-	-	Tabuleiro
+1cbc7ab5941dc27bc50699a00ef2b1beb930449d	-	-	-	RPG
+1ccec61dd26b163d921043893b1d2405e05ae3a2	1994	-	Nihon Bussan	Tabuleiro
+1cdcf9810e98ba04378b2d6b555654722cb0acf6	1990	1	Natsume	Ação
+1d1dfdab693fdb1a3a1388cae34af017f79c41ab	1994	2	Probe Software	Plataforma
+1d48763a64c127b7ecff9876f20ae0761347b4c7	1992	1	Graphic Research	Esporte
+1d6f1afed7ce7a90a07219449d4d3b679afeda6b	-	2	Tose	Esporte
+1da5834cd7cea711195cd8581614c5022da768b7	1990	1	Capcom	Plataforma
+1dbb26dd94c9710b029f2f88473aed0267db491c	1998	2	Konami	Ação
+1dbb3eb39e0a2d695136880e6dd0557eb48ebf21	-	1	Beam Software	Esporte
+1dbd23b639b8a4b20ed28c3637608e03ebf59dad	1996	1	-	Ação
+1dc242039218fba50928d1afb66b70565b6b9daf	-	2	-	RPG
+1dc3e1c62e62f77ac633408b544ac1d02b3761eb	1991	1	Konami	Tiro
+1df1f6e277bf6406b865dd5a3e12c0277c3c65f2	-	1	Square	RPG
+1e0390d456066b9fbe1faff5f7404d4593a2b839	-	2	Hookstone	Ação
+1e2aa42b7e0f974f45fbca35160cda6d5964f0ad	-	1	Kemco	Tiro
+1e34b7beee30e350087771b3a3e05a40e4a1ea84	1992	1	HAL Laboratory	Plataforma
+1e475cbd5fb7099df91155a103698e4e66da7a86	1992	1	Atlus	Estratégia
+1e4c8c8fe8b6c34f76cd0da876442f14299da725	1991	1	Kemco	Estratégia
+1f038df0b742a2d76d49eaefe7b753ed0dea3767	1998	-	-	Esporte
+1f17169d70365831537376beb2477374649f830b	1990	1	Ultra Games	Plataforma
+1f332d2494f831950b88ece02d296a4708e82807	-	1	Eurocom	Plataforma
+1f749b9a805b28ee2f130da9e0e941a0427683d4	-	1	Now Production	Plataforma
+1f7a08d2e51e90d770d9dbf4092166b2bfa5697e	1995	1	BEC	RPG
+1f88be9dea864eaa74c3b5ce3488e61139818e8d	-	2	Nintendo ???	Ação
+1f995332ae8a8832c178b22505d05080bf978aa8	-	1	A Wave	Plataforma
+1fb6c264e950d97ce3fd99b347e485b2150df4ff	1998	2	-	RPG
+1fb714757e9a0ad02c96feb57a0d04163e44dc74	1996	1	Hot-B	Caça e pesca
+1ff322b5f44d21c951dcdf8d062d99ffa65827e3	-	1	Imagineering	Plataforma
+1ffea01d8d91f026ce6677631bcb10991092ff13	1989	1	Tose	Luta
+2005e94222a1f0edd30903411343f9570a91d4f3	-	1	Titus	Plataforma
+201abc73cf669f71a477a431d387518f4b488c1f	1992	1	Capcom	Plataforma
+203a39b937e1900fa272f93830d3c6f825e67821	1998	1	-	Quebra-cabeça
+2075027f6a45d1d970908254680077f3d18a3b1f	1992	-	Absolute Entertainment	RPG
+20ba98670eb3bf18756f15e50b5fc65f58a15918	1998	-	-	Tabuleiro
+20c71f434ef093fac9361fa1db9c2282c938dd71	1996	2	Data Design Interactive	Quiz
+20e72dc6f41493eee1fdd0cef54214e6c3389688	-	2	Game Freak	RPG
+2107979104cff88bcd635215a936bbc44354ea7c	1992	2	Beam Software	Tabuleiro
+211221bd34b3ae86ce5d647a81caab8bb91bfa71	1990	1	Thinking Rabbit	Quebra-cabeça
+214d75221dbfb1a562740aa53e0239a73bee9a2d	1998	1	J-Wing	Estratégia
+215cceaccd4a33a2da6205f33a2803ff4004e2b1	-	1	Tiertex Design Studios	Plataforma
+218da72e38a847bc5152a226c98e843b4941a8a6	1991	1	Software Creations	Quebra-cabeça
+21b1e574a6f4543651e96de65994e7b0b7a6a0f6	1991	1	Aicom	Ação
+21fbe39014ffed80d0de2092517522d3cb9b03f9	1991	1	Capcom	Plataforma
+220f5b230559ae0c5742a31c59a90615c7fb8613	1992	-	Odyssey Software	Quebra-cabeça
+2246dbdb6c58c77814cf034ae9224be8e73c5084	-	1	Ocean Software	Plataforma
+225c25d94854f509611b8c0b4b415daf48d51310	1998	1	Visual Impact	Quebra-cabeça
+2262f69a89abe0f66dc1554c1ee470fd536130a3	-	1	Natsume	RPG
+22a514056e58263dc08602778bc3bf2c0ca6e681	-	1	Rare	Plataforma
+22d6bf37eb3a29aeb1f9969ec51537eca8036a4c	1998	1	Japan System Supply	Luta
+232d2f57ab4bef748eb832dfb4085cc3df1fd532	-	2	Jaleco	Tiro
+233dcc94d86951ddf167aaa82ec9b94b87b29e2d	-	4	Home Data	Quebra-cabeça
+23458fe9e811f2f9ade1acc527024bab0b892bac	-	1	Altron	Tabuleiro
+236420607be545e0156f2df0a5982c46bc6e10e3	1992	1	Realtime Associates	Plataforma
+237a08abe860bce316f1ce337afb11ee0e566037	-	2	NMS Software	Simulação
+238499f9fc98183e57222e8f1271b9bbad2af3ec	1994	1	NMS Software	Plataforma
+23c51363b64bd7ce2f2581e1fe9c5368fd8d8afb	1996	-	Tose	Coletânea
+23cff594ef4b0bb21883b422940526c7fe81f1fd	-	1	IZMA	Aventura
+2447006c578e1df0256e9155c8b65fa2a6b0004b	-	1	Tecmo	Ação
+248313851266fbe5f21b16f0e27c3fb19b796d28	-	1	Beam Software	Esporte
+24c58e7b4bcce704ab0976c18919066582e6daf2	1992	1	Imagineering	Plataforma
+24dd6ba6a82ca3e6aca44aa471cf03d08371dc80	1993	2	Imagesoft	Tabuleiro
+24fffa3db4153895546a346a38971b6946011679	-	2	Tose	Esporte
+2555e4b9426ff90efd431d46be5371d3e0a6dabf	1994	1	Sun L	Plataforma
+2569352ea796864fcd769cc9b25c6497516134c6	1989	2	HAL Laboratory	Tabuleiro
+257a73694a6535aafa58d346b06d2ee386989578	1994	-	C-Lab	Tabuleiro
+25bf89b112c9b134b2e4d07354d1a762ab0d4e92	1992	4	Kindle Imagine Develop	Corrida
+25bfdf9f60f551d8b819a3fff3d7cb9b71eebc63	-	2	Probe Entertainment	Quebra-cabeça
+25e5e07b4945145f2681f0c991583335826c4f82	1994	-	-	Tabuleiro
+260e8bdce496ce59eccc48431009839011c1f5bc	1992	1	Marionette	Jogos de azar
+26137ca97b840c63a462bcf85677a5f3db67fadf	-	2	Team 17	Estratégia
+261a6272560e04bef0819fd38e70607d7e23eea5	-	2	Equilibrium	Esporte
+261da795c7b4155f1b8083acc55da78699c8a0de	-	1	Tose	Ação
+267d77866c798d33c973fff25d246fff584bf9a3	1991	2	Winky Soft	RPG
+26f1d9cbb392ff07eafb8cd59526470849de9f38	-	2	Park Place Productions	Tabuleiro
+27121450bee04790e7a0d8a08086ad42302f17e9	1997	2	Hudson Soft	Estratégia
+277edb3c844e812ba4b3eb9a96c9c30414541858	1991	1	Capcom	Plataforma
+2787a3391ef8f29f653cbb9989fe05a58bcf8124	-	-	Sigma Enterprises	Ação
+279fb0223e362db553b739b1b8f9c18b81d92413	-	1	Hudson Soft	Ação
+27a8c04bf7126d2b9f564b5f8f709c08817d9692	-	1	Enigma Variations	Quebra-cabeça
+27b272aff632f7e8ca72e87627ce37336666c952	-	1	Sun L	Plataforma
+27e254854d72195de4bc5146d69d30cb3c10912a	1991	1	Konami	Plataforma
+27eeb37f7be07381b6e4e01b5ae0d32f2ec209c0	1997	1	SNK	Ação
+2813cf81a13d5a07a221320ba80da0d3e271d87c	-	1	Pandora Box	RPG
+282f9bbabd5a57d5e7755e5d00f4d65094f816d5	-	1	Atreid Concept	Plataforma
+28531a4eb668477df98caf0e87cedc0e5fdfe53b	-	1	Irem	Ação
+28bf175c8b3990f97039062c22d80bc7a524f060	1992	1	Imagineering	Simulação
+28ce08f67b4fb26e7a5a46f853b053d20ec9d7cd	1995	1	Banpresto	Ação
+28e13db505cbb5c178002acf02e5c0bfcfc6b08f	1992	1	Irem	Ação
+28e4b8531ea4ea1de5a396fccb0cfba51b06b149	1998	2	-	RPG
+28e6edff470613a2abf015c9795581e8e2822029	1990	2	Technos Japan	Beat'em Up
+293cb213992a367fd452c8c32a9839a2b3275862	-	1	Square	RPG
+298965bc2b99e49339618914114abfd0962560c1	1990	1	WinkySoft	RPG
+298b912dd8cddc078b60b75718eca25870142a18	-	-	Tose	Estratégia
+29f5de9e4c0f21bf8bffc721dacf1790446a5923	1993	1	Konami	Plataforma
+2a270597d7b814a1c8819a5698ab922200569206	-	1	Imagineering	Simulação
+2a32b1761f512616613e42daf700b9d718883eb6	1993	1	Konami	Plataforma
+2a399b0524e9983fd361a98ec4b99d562361223b	-	1	Tengen	Luta
+2a3e982e542a849f95b4497025ca5b04db2abe8c	-	1	Kemco	Estratégia
+2a6411daf6ff4bfe9d3c177ddb371a356fc4ae56	1993	1	Bits Studios	-
+2a974981cfaae8096f09b76d060ec06c696963ac	-	1	Teeny Weeny Games	Plataforma
+2ab6749d2abaf3fc3cb9317f64cec78e0184ff6b	-	-	Act Japan	Aventura
+2acee1a14ba611e73b0b7d6bce170107213fcc0c	1990	2	Intelligent Systems	Esporte
+2b136ef8e3dd082ccb4716035545fb2e03438c66	-	1	MotiveTime	Plataforma
+2b37b40ab05bee2b23b30b898af6197a35278c10	1992	2	Sculptured Software	Esporte
+2b502583aa73cb72557589791dec7e28a2d29969	1990	1	Coconuts Japan	Ação
+2b9bc1e7eadf90611112463053a9915c8159c3bc	-	1	Spidersoft	Esporte
+2baabb0b3e846e31188388e43ef822a03c777ead	1991	2	HAL Laboratory	Ação
+2bc2c3a95a49498347c49d5dd7182a1387ab531e	-	4	Sculptured Software	Esporte
+2c00f5678d55dcb865b596fcb1dbecd2c9213988	-	2	ASCII Corporation	Esporte
+2c25a15559e943841a0e3f4a95e85b7b210ab7a3	-	2	Hot-B	Quebra-cabeça
+2c2a1c2de0c2a88bc0a73b44f04f2ca434573d68	1996	-	-	Coletânea
+2c46c42be76eca134e188814345afa390e298811	1997	2	HAL Laboratory	Quebra-cabeça
+2cb0368452033029ef8b8d92698d95ed41114a73	1992	2	-	Estratégia
+2cb231e616008f2c809e0b2caf40f477689e6d07	-	1	Sigma Pro-Tech	Ação
+2cf0e21f7be55e3246d615550c8459a3659094ef	1992	1	Magnin & Associates	Jogos de azar
+2d0119ec7b44bb89964c98024c46afd39490b5c9	1994	1	-	Ação
+2d44566d2d74f573d2faf23988a3070abb47555d	1991	1	Kemco	Plataforma
+2d5a27b675a1f3c0be43e6f662f0159a3b3bf92b	1993	2	Konami	Ação
+2d67a97b4737b24ea0eff7a7c798b7d77e6a0724	1995	1	Tose	Coletânea
+2d6c460123886502e1590268ec5d8422c5375f7b	1994	1	Nichibutsu	Esportes com animais
+2e23477eb8738d7fb45e13b02f054422222c9c4f	1994	1	Konami	Tiro
+2e30d41e3783da4d3f6bb928c54c0e243f63e4ca	1997	-	C-Lab	Educativo
+2e54faf9f97b6e590caacb26294bdafe40ca7214	1994	-	-	Tabuleiro
+2e5e0610a7c535980b6a185cab83248f6d6096b3	1996	2	Vivid Image	Corrida
+2e71fde9958466f8b484c757f726bcdc5e1ae456	1993	1	Unexpected Development	Plataforma
+2e856de768c7cb442a206de8c94a23548027bb60	1992	2	Beam Software	Tabuleiro
+2f2d519e0c9acad3cf96546aebb04b8ff309ab1f	1997	-	-	Aventura
+2f4a4215e3c95f7f3646ad678c5cd191fce02515	1995	1	HAL Laboratory	Ação
+2fa95dfe097b31fc1a94a5e864308b417bf832d4	-	4	Pax Softnica	Esporte
+2fc86c0da3601e7b614290b30197aaae50ab510e	1998	-	-	Jogos de azar
+2fef16fac95ec4ffd252e9974eccfce538e5f797	-	1	Vic Tokai Corporation	Quebra-cabeça
+2ff6d0242d845669445e3d97fffae5c5f7943cfd	1992	1	T&E Soft	Shoot'em Up
+2ffbff6706047988468a7952de09c2720c3019ed	1996	-	Compile	Quebra-cabeça
+30042c3fc60df0da25fa3db3955a2e4657c1cccf	-	2	Beam Software	Plataforma
+301658fd29b1a9277690a3c6e43dc68c8a277c1d	1992	1	Imagineering	Plataforma
+30184de60214b8d16d044433cd92f0b2a975e9d6	1993	1	Tomy	Quiz
+3023b2b831be9fe7db62857f1b353700a1c31c75	-	1	Rainbow Arts	Plataforma
+306b85bec28fa6e4a47f9ccaa5384afd8547c7ea	1994	1	Citizen Software	Plataforma
+30aab6efed1cc00295d7a35ea8e9f3d809f96334	1994	1	-	Esportes com animais
+30be5422b15e1960d22dc77d646642d7365b243c	-	1	Tose	Esporte
+30edf17fc9ddd9db7613c8f78b0ebc340cc89eb0	-	-	Make	Cartas
+31186cff6bb548ecd0c91c07f16dc98de9c19ea2	1997	1	Nintendo ???	Coletânea
+3122b3c12c2580c3a81d70c5648f767bf3590aaf	1990	2	Naxat Soft	Ação
+312bc91b1b857cc7ec0cb8bc7cfa80bfe10d7b4b	1994	1	Sun L	RPG
+325ee739ecf5aa403741e8dad36abcfa441dd26b	1995	1	Electronic Arts	Tiro
+332517218856313559c483c57256977e0ce07ad7	-	1	Bit Managers	Plataforma
+334f1a93346d55e1be2967f0af952e37aa52fca7	1992	1	Capcom	Plataforma
+338070ed1ced15eaca02198ab32b9e82a92f77ee	1994	-	Electronics Application	Quebra-cabeça
+344613295d4b246b8873dde2951b323197d18db7	1998	-	Jupiter	Esporte
+344c3409410fe5f88796aafd125c522319b78012	-	1	Sunsoft	Ação
+345a332175f58304f91111a13b770662e5ea92c3	-	1	Sunsoft	Plataforma
+346ed92c1f56221d1feda2a008ead2e3940bcbcb	1992	1	Graphic Research	Esportes com animais
+34c417f6f9db7e8021fb1af6c12f22c9b48bb723	1991	2	Tomy	Quiz
+34f0a33f329915800ba681728c43d7451ff1f162	1992	1	Namco	Cartas
+34f377a6de2961fe16bfb854e0cebc7fdba7cf4b	-	1	Hudson Soft	Plataforma
+350fff58e59114ef37b232c8588a44910bd02d27	1992	1	Konami	Plataforma
+3513310426c6ae88f9beb588f71c666e003273be	-	1	Square	RPG
+351446b94176360c0d9ad3cee43166ffbd9a51fa	-	1	Loriciels	Esporte
+3532462be3ab1a569890261d20a1a37bfe79e1ea	-	2	Technos Japan	Beat'em Up
+35413f3d4b4e68f521a90c3a48d4bd2b5bf90e09	1990	1	Jaleco	Ação
+355fb7f220a0ba470011220282a59e707f168e1a	-	1	Denton Designs	Esporte
+35934633a9b301d734a6fced7c56d55eba0385aa	1996	2	Data Design Interactive	Quiz
+35bbde8934792588620d1c242dedef1da9097a2e	-	1	Lenar	Shoot'em Up
+36266c67c4fb095566401c25b11981785ac20a7d	-	1	Probe Entertainment	Plataforma
+36315dab12915d2d2fad7a37fcb5ce6809118c8a	-	1	Thinking Rabbit	Quebra-cabeça
+363edd30041b562ce522f68e451feee5e94ef03f	1994	1	LJN	Tiro
+3671335514b388ee08322416abd873f11a5e0b66	1989	2	Nintendo ???	Pinball
+36abf2be4a16df8e9fe30307cbd8cb949a9b9bdb	-	1	Graphic Research	Ação
+36eac648d0406c84d6708695f30bc8739d1bc648	1997	2	Amble	Ação
+37085973519d61e17797693b23016493da56a462	-	2	Nintendo EAD	Ação
+3751261d8113c7b937f9e077803af514f443afbc	1994	2	Eastridge Technology	Esporte
+3763313b9f371e5428a67b7461e4f6f2c1ab8422	1991	2	Technos Japan	Esporte
+3798924873d76952810b28925662f9cf805a17cc	1992	1	Toaplan	Ação
+37c0a74532ed283f56e940bb5c38e757a0eee6e0	-	4	Rare	Corrida
+37d0737be3773ad62664645d34505a136f0be99b	-	1	Now Production	Plataforma
+37d0f2cbac0f95af8b22dea0c882612681ec5cc8	1989	1	Tose	Ação
+382c346af83e3cb9f95192378843d4e15ef93716	-	2	Maxis Software	Ação
+3835a7821c11197fca87564b8d51a82c81fa7286	-	1	Atelier Double	RPG
+383ef07e04280f82da374852d04e7f98e9a00ae1	-	1	Seika Corporation	RPG
+385f8fafa53a83f8f65e1e619fe124bbf7db4a98	1996	2	Hudson Soft	Ação
+3864afa48a97db826ffda1d31a7ff9c6c315d5c9	1993	1	Square	RPG
+389cc31472b87ec70e3ea6487f8ad9198887bb89	1989	2	Graphic Research	Ação
+38b5ec2c74316696b7731cd88e56be4519084168	1992	1	Act Japan	Plataforma
+38b9fafd4604bd69a59f0445508f15bfbba459c6	1996	1	Fujicom	Educativo
+390addf6bb52452dc6370eb54c702972e51968a2	1990	1	Data East	Ação
+395c0c80ad5c9a24c00d6d8dfe5894e73e672639	1990	2	Copya System	Corrida
+39743e21935a9115fcb4ee86d67d51bdb4b5f6d6	1992	2	Beam Software	Tabuleiro
+39761cfedcfe4e5cf161f58a91f5fd364fc3ddb9	1994	2	Unexpected Development	Esporte
+397ad2ff25627b83e02c71b54c72bb4deb39e0c0	-	1	Nintendo ???	Plataforma
+3999993d31e457bb279efac3e4a65fe4967ba861	-	2	HAL Laboratory	Quebra-cabeça
+39abb312f304f9abf88f8e16283b5180c8f2720a	-	1	Iguana Entertainment	Esporte
+39b7f8f6abb213bb5727379b864106ca2947fe6f	1992	1	Imagitec Design	Estratégia
+39b92e019134dfd4480b957509c3eb64920cecb3	-	1	Ocean Software	Plataforma
+3a1d88736e13436cde15029dadd951b0b1c637e5	1991	2	Origin Systems	RPG
+3a4ddb39b234a67ffb361ee7abc3d23e0a8b1c89	-	1	Nintendo ???	Plataforma
+3a6028708d9fb23a27104201fa8725a5dfb3b161	-	1	NMS Software	Plataforma
+3a987cb4ba6f33717ea70d7388ec1dfe6ab934e8	-	1	Titus	Plataforma
+3b19c51b4e7e7275265b90e991faf6cf64a8085a	1992	4	Home Data	Quebra-cabeça
+3b28391763e43676389a97620e52908d02510e44	-	-	-	Ação
+3b38771e97eb6cd5e053ac8908482f59dc07248b	1992	2	Realtime Associates	Quebra-cabeça
+3b4922f8034877d1a5aca380f846a7cb6841f6ee	1995	2	Graphic Research	Esporte
+3b52fa182c42e3d058d341aee46fcfc63ae978eb	1994	-	Arcadia Systems	Esporte
+3b6ecf34043c0bcf2ac279eaf30b9d1b0d941e91	-	2	Capcom	Ação
+3b9f13100a797623d1700ccfeff0b31da52f5dc3	1994	-	-	Quebra-cabeça
+3be6c6b8cec80a0fe0f6edbbe40496f4d077c750	1992	-	Tom Create	-
+3c284831353be165e20b56f3728b0421eaea274a	1991	1	Hudson Soft	Quebra-cabeça
+3c5f213104e1bf968a01e0cffbe7b5b5120e0458	-	2	Takara	Luta
+3c6586f3d591cee7415ed76d92355a27ad42e1e3	-	-	-	Ação
+3c6c78f0a936dbc3f366a82c1eca8be0597d4d5b	-	1	Hudson Soft	-
+3ccb37fd8e6e39a9e8421ee6f1ae199b4586afc1	1996	1	Kemco	RPG
+3cdfcfb1a88d0cbfeb1c7b12751409faf69bba02	1994	1	BEC	Plataforma
+3ce39646bffe38a9c8fd4913f0e950bae061d094	-	1	Square	RPG
+3d0c52d7f566fd717e9117ca4b948174b7864769	1991	1	Konami	Plataforma
+3d2d65252fd57dc1d96c234a436fa377a769c708	-	2	Probe Entertainment	Quebra-cabeça
+3d4b301aab995bdf19b15ed5040df7426a2e8057	-	1	Capcom	Plataforma
+3d8a6fcc644290c9d88fe2918bfa6007ee811de8	1990	2	Graphic Research	Ação
+3db1e6333af2da6cd86bffd1afafc7ce96bf4b95	1990	-	Another	Corrida
+3de8d7f30322bc50008ab0d917acd0a934b5b195	-	2	Intelligent Systems	Ação
+3df1384e699b91689f015d7aba65ab42410e24f5	1993	1	Rare	Beat'em Up
+3e169f1db16cc1c3ffbc8645aa7ce28194033d26	-	1	Atelier Double	Estratégia
+3e53fd25f350c78a29e0642ee6de80208930d469	1990	1	Information Global Service	Plataforma
+3e9ae5693208b8c377792c0fb67d682c6158b14d	-	2	Konami	Ação
+3ee536ad6cee67db12de648b60e4e71e50a072ac	1993	1	Tom Create	-
+3f2a6407c9900ad5817ee1cfb3609c5ee17400fc	-	2	Nintendo ???	Quebra-cabeça
+3f2e741e0dbdcc65e960f44a322e85748272f3f3	1990	1	Taito	Plataforma
+3f3a31ed7e47319c5815dd6e31ca27a52377423c	-	2	HAL Laboratory	Ação
+3f49109296b4dc0006b4e8e68133992f5ca2b843	1994	-	-	Tabuleiro
+3fb6907d2352b34e0e60e3ae7b1d32f3e0c84fc9	1994	1	Namco	Quebra-cabeça
+3fdb9ea690c0f035dd0dcc98b1dcc83ac5154e17	-	2	Intelligent Systems	Tabuleiro
+3fecc964d2c13ad98abac1df49f05c488833ef5a	1995	1	Tose	Ação
+3feeba5c438880f70cdfdc4ea7e29f77e645e9be	-	1	IZMA	Aventura
+405bc3736cfbea3f2259ad3e53a9d64c6523de4a	-	1	The Code Monkeys	Coletânea
+408b19a92c73daa11b3b1a52aa6a987cc6615e97	-	1	A Wave	Plataforma
+40e278161a0268f00dcae5b7f16ae390d0400937	-	1	-	Plataforma
+40ff7865b543c9b6a3c2dde542819018e7f06fa8	-	1	Hudson Soft	Plataforma
+4103b51bbd75572181d407821890f167462a996b	-	1	-	Esporte
+4110bd38bde1d9a9a20c2a0c73a3e9f799a72847	1995	-	Culture Brain	Quebra-cabeça
+417c22bfd8dba5da00c207da7866d8d8e8b292d1	1992	1	Hudson Soft	Esporte
+4180a7a7f7e1f8de07875246a3079a6d1507fa06	1992	1	C-Lab	Esporte
+418203621b887caa090215d97e3f509b79affd3e	1989	1	Nintendo ???	Plataforma
+41a00b379864cc0be08de75ae0de5bb2c6fbb045	1990	2	Publishing International	Quebra-cabeça
+4235ecc5416a3fb0a455bec19bf26ecc9a12197b	1992	2	HAL Laboratory	Jogos de azar
+42450483c9894863c7543f9695c0cbaffdcb7e99	-	1	Square	RPG
+4249abe39285b02ccb0e739b5a2cf96ace1281ff	-	1	Shiny Entertainment	Plataforma
+42ec788b74b03000164533c87cab0292b0d37995	-	2	Tose	Esporte
+42f3714eec6eca25200d42461ff08d57c98f6d1d	-	2	-	RPG
+434d2acb7c2c23ae58222254f2e2ca2f4ceddc61	-	1	Imagineering	Various
+435dbdaa9b9d2e0d0bc7c1c010cdc5ec9bd9f359	-	1	Syrox Developments	Ação
+43ae08919dccb5129e17a3fdac553901fb6e3918	1993	2	Ubi Soft ???	Esporte
+43de94eda492bfabbdc6e232af9cbd9df080dfd5	1990	2	Data Design Interactive	Quiz
+440169376982aa89cedde08edbc9efdfafc6c7f1	1993	1	Saffire	Ação
+4403ddbc2faa6b540893814a7ecaafb218849ee9	1998	-	I'Max	-
+440573ce4ea3bab679e25315cd3f05c5530f6bd1	1991	1	Irem	Ação
+4418a8b2029f431efd8888817589af6c8b0e76cc	-	1	Beam Software	Jogos de azar
+44665169fdb96c685646613a82719276e7f07763	-	1	-	Quebra-cabeça
+4466b36294176b3e1fc1558cd00abdfa4247a75d	1991	-	Irem	Corrida
+4494a8a9f960c55b056b12d2d2760cc976e36e17	1992	-	-	Estratégia
+44b35ae3aa21d42d67b04a8581a0c83dc96521ce	1995	-	-	-
+44cafcb56f470881b67e57c0649afbc638cda136	1998	1	Birthday	RPG
+454726de3bf724b1cce8d99721bbaa48b5c2b2c6	-	2	Beam Software	Esporte
+45482a44ce0cdfa33fc58a8a8afe2d7284dfa498	1992	1	Konami	Tiro
+4576881ea25e29ebba91c49c89f8e70e105fbc60	-	1	Denton Designs	Esporte
+45963623bc09e0a132867e1a78173b2c747c3b6f	1992	1	Altus	Corrida
+459cb97524669b0de6cd7cfada61ad67339232f1	1990	1	Dual Corporation	Ação
+45b38a334481f620bb7165fee81391036a54a748	-	1	Hudson Soft	RPG
+461c3c37ed270681e3e94053efb21504b600aef5	-	1	-	Ação
+463036660b2739e450a7bdea68772c6738e04a53	-	1	Capcom	Plataforma
+465614bb236c507a5709ecab95827a8be4e2e6b8	-	1	Nintendo ???	Ação
+4695b50738add92926dc5d4b48568b037df7cdb9	1994	1	Ocean Software	Plataforma
+4710264c4837f44bd58673c53725976950de10e9	1993	2	Jaleco	Plataforma
+473d84e2bfdb2dc2615b2ea416188c62fedb4ecf	-	1	Eastridge Technology	Esporte
+475ecf3a537dc3c139969c148ee4423394fc247e	-	-	-	Plataforma
+47a7622fa30e6402a3891fe65b3a930bf9bd7aec	1999	2	Game Freak	RPG
+47af2970d4feada0b59db59af6130b1999bb5f3f	1995	1	Imagineering	Simulação
+47bbc472071770783b3d930141390f48741176af	-	1	Konami	Plataforma
+47faa910d0e073c600665bf9c83b6bd17babdf8a	1999	2	Game Freak	RPG
+4800e5d5a4230918ec751ceeae7ac9342e0b8d83	-	1	Absolute Entertainment	Plataforma
+481750149a0c4812128f0607a6da338cfddf2cea	-	2	Beam Software	Esporte
+4838c0baae82a9de62e70f2004d674b87caa2043	-	1	SPC Vision B.V.	Quebra-cabeça
+48564d29dd997878eb3165d7b40ac3fa8f287143	1995	-	-	Jogos de azar
+48775723113ac0e3d1cbcf7381ba876d6dc30a7c	1997	-	C-Lab	Educativo
+488e699490598234e762ecf864c75edcb1bc6066	-	1	Electronic Arts	Ação
+48a8f5c50a237f11c8e18efd03a5282f493312bc	1990	1	Atlus	Ação
+48d5f02a126c32423569065f31d2c5695e39fd2f	1992	1	HiTech Software	Ação
+48f225f86985d5fb09877e028baad8a6f3ee8d95	1993	1	Kindle Imagine Develop	Plataforma
+49176ced7152d6d411db1aa77d7a131f46e7a081	-	-	Sun L	RPG
+4931b578626abf8fd2e7b6e344234e7e688a1406	1994	2	Imagineering	Simulação
+493834db1c3c7859086a1c570a4bf5e5f6dd332b	-	2	Nintendo ???	Pinball
+4947f04548ddcf22a6f064601de48925099d1e1d	-	1	Realtime Associates	Plataforma
+4970bbf5456305f2bfdb27e3a0dc14be4a0e10b7	-	1	Taito	Plataforma
+4974d8e868cc359dca73312749b71b0f163df92e	-	-	-	Cartas
+49a07665695018b29def2cf3f843e10b88889775	1992	1	A Wave	Plataforma
+49d13eef514d26cee37b10ff602e21a92b87b69d	1998	1	Iguana Entertainment	Esporte
+49ea0fe865445bd09a835197c0cb0a060819e1d0	-	4	Spectrum Holobyte	Quebra-cabeça
+4a0eb686cbee455197e0890210fade5c21b4954b	-	-	-	Cartas
+4a3e7eb0edaefec096baa0019b3cba28b4796689	1993	1	Bits Studios	Tiro
+4a61945c1e3a37301748314777835c0e122a67e6	-	1	Hudson Soft	Plataforma
+4a8c1dd74b1279c0dc85ac2bebb5db2795cb67b0	-	1	Konami	Plataforma
+4ad83d6edc948cae10221b7aaf8fd8b999d4b489	1991	-	Technos Japan	Esporte
+4b364b4c12b83ab7adbec074fac951e2eb63dea8	1991	1	Hudson Soft	Quebra-cabeça
+4b97cd44aa3f0dd290bfe7b3ac17b7bd8270897b	1996	1	Game Freak	RPG
+4bbd38a4548e0c7922d0a6719ac5d16791e9535b	-	1	Nintendo ???	RPG
+4bd7e9944be0f71258b9955c77c0696484e9773a	-	-	-	Tabuleiro
+4c03da759e5fb2ec06d286d5f0b52d64621fea41	1990	2	Hudson Soft	Ação
+4c16e7298713de7741ceb6513fa50a8b12432578	1994	-	-	Tabuleiro
+4c22e06cb98119923126f6500568ce9f136a33c5	-	1	NMS Software	Shoot'em Up
+4c3647c79c97114bb7daf74b1a30f33fd989cf04	-	1	Rare	Ação
+4c738153a5c9f861117cc23cfedf2c37672e1097	1991	1	Cyclone System	Ação
+4c90e2c4a0b24983b339af8c0405cd5f4bf8881f	-	1	-	Tiro
+4c976fc98a85089cfae7e7af7de6baef31e39f92	-	1	Denton Designs	Esporte
+4ca2962c76f9015246663564b9c7006b5fa37a03	-	1	Dual	Shoot'em Up
+4ca8a77c95530879b175a2ec9a792485ae18e83c	1992	1	Sun L	Luta
+4cd1702228d3d82abda1672f21b79446385a2c68	1991	1	SETA Corporation	Tiro
+4d3a56c78ede434c55994b0452b74358fadf78fe	1991	-	NCS Corporation	Esportes com animais
+4d3b7d1a615c6783e741812a1b1de4467ed14eef	1992	1	Konami	Esporte
+4d3cb96da714d785dfbcc3ba242f9a7a221c9cbb	1998	1	Hot-B	Caça e pesca
+4d442bda629f64a277d0f6bcc7e7fa640294bd7e	-	1	Seika Corporation	RPG
+4d59882150fc28733902e5e6de8f19a751bd7913	-	1	Capcom	Aventura
+4de380b202e375761f9fe7fb13349f5b02e2dac2	-	-	Tose	Corrida
+4e06c18e90a4100f2776e4fffb5673e622bb8053	-	1	Sales Curve Interactive	Plataforma
+4e1d17772eb939cb0a3bce73e4378384d96836ce	-	2	Vivid Image	Corrida
+4e3976fe32f4db8f2e56eae539d7cae04d1b64cb	-	1	Bullfrog Productions	Estratégia
+4e4da0ed89c2baaed64600f7eaca90aeeadc084e	1997	1	Nintendo ???	Coletânea
+4e51919597aa72dd32182f9afee34f148036655f	1993	1	Capcom	Plataforma
+4e6d8f085ca197479d59912c1d58e4f3b40c28ac	-	1	Rare	Plataforma
+4e9452feaffa508cf40cd89fbc28f215060d28e5	1994	1	Entertainment Int	Plataforma
+4e947908fde7ef9892c59021c6eea0607771f6d2	2001	2	MotiveTime	Aventura
+4ea1609dc273623c677aaa0accd0cd8d4a03efca	-	1	Taito	Plataforma
+4f1f56b06364272033372230cfe0819cb3e25b50	1997	1	Kemco	Ação
+4f77031946e62772a241a9b5b046d7fcf6a28ea8	1995	1	Tomy	RPG
+4f8e8d2d079a0e3b76a67411d919297808f3849b	1989	2	Shouei System	Ação
+4f950151001c2c7e157bc407601d9a8eb9d2523c	1991	4	Konami	Corrida
+4fab046d18addafbc625fe4cefec37098747d716	-	1	Probe Entertainment	Beat'em Up
+4fd5eb092086ed62aa978eacc1c3904c921f9615	1991	1	Kindle Imagine Develop	Aventura
+5008699f7a31a1a0722114f83e94591e99b22cc0	1990	2	Quest	Esporte
+503a4cdd6d80ce779ba293022b21f98881af2ab6	1996	1	Starfish	Caça e pesca
+504d9096c9eace691ad23b2119749bc24f6e7d45	1992	1	Hudson Soft	Plataforma
+506a647137bcaad81589f1b3592884b3bbed8aa3	-	1	Ocean Software	Plataforma
+5077f422e513877e9c4e3497111f853376748826	-	1	Infogrames	Plataforma
+50fea244c7b8c982421fccd67bc8177cf510a306	-	2	Supersonic Software	Corrida
+5190b0ef6264e26af21dc0097fd5608cb619fb63	-	1	Square	RPG
+51b0ee5991d02cb70901a38de825219521894fef	-	4	Spectrum Holobyte	Quebra-cabeça
+51bdceed8fc384b593444a5306b6a46a4672c96b	-	2	Nintendo ???	Ação
+51e5408e5e8243c762f4218fd4138c849ee7d625	-	2	-	Ação
+51eab74e5d5180497d37fc642c585f202914d1f2	-	1	Software Creations	Plataforma
+51efa64a6047879b4b9e6e521e65c9d7f191556f	-	1	Virgin Interactive	Plataforma
+5220db2e87622648caeacdfb8d4f564c9bf479fc	1990	2	Tose	Esporte
+5239823f04da93fc6b8fcac48f0d0425f90972bc	1995	-	Culture Brain	Quebra-cabeça
+5259e68522225a7a830e29ea17dfddc33263ced5	-	1	Nintendo ???	RPG
+527aeaaa52722605c98314cb7e522bb3a95a3b29	1993	1	Locus	Cartas
+52d3ab8b84e3e825280c6b5db80933ace1aa5909	1995	-	Tose	-
+52fdac69097e9323ab867e0139e860b9ad55d500	1995	2	Capcom	Ação
+5312e1804848603c41ac804243e5b2b758c75d0d	-	1	Sun L	Ação
+535a85e3955ec58754395a8bf7c4f5b7d319e57f	1996	1	Kemco	Quebra-cabeça
+537b38234da5164335e98f6aee3b792048624626	-	1	Multimedia Intelligence Transfer	RPG
+53808f56fa68ad8094d0e4ff62e06887b439be9a	1998	1	Starfish	Caça e pesca
+53995f1b9c8a0bf8545414bd5e5defef617b7a55	-	1	Taito	Coletânea
+53a0dd6de3ebd0d3495f8bdc377ab08e5074c0ef	-	1	-	Ação
+54cd67ea3c3e7646fb5286a6274a40a77f0730cc	-	1	Infogrames	Plataforma
+54cf45a997d390729dd23b9ed46a967b77cb7664	1990	2	SibGame	Quebra-cabeça
+54d2672d9720fa4322a7a45244aa898d321c1dd1	1998	1	Alpha Unit	RPG
+551df2021d0e433e7f07cf881c7b1d534f54f6ad	1997	2	Victor Interactive	Simulação
+556f6bf41d671a80b0b71d5897c4d8a6ffc7b5b1	-	1	Atlus	Quebra-cabeça
+55aad975351670c3f632e1ebcc939c48410d29b3	1997	1	Japan System Supply	Plataforma
+56012e7f9150ec8f9117b0540dcbd2bf82c948bb	1995	1	J-Wing	Quebra-cabeça
+560d174d34b32a35e302297d1667cf67c3d4e8b8	1990	2	Naxat Soft	Ação
+560d62b96a1b9820e3fd953f76e33b4f5fdc9e2f	-	2	Bit Managers	Estratégia
+56271383f34a7709668a982df95ebd083831e30f	1993	1	-	Ação
+5634a05ea8e93af3dd0e41823576bf6295f8df1f	1991	1	Japan Art Media	RPG
+569881bea21cf5fd542ff3dfc40e1626c6748ceb	-	1	Taito	Plataforma
+5698fa095f737a4345f02649b4b0b96ad66660d0	-	1	Bitmasters	Esporte
+56ff8684284765a56918d14620ad38477aaaf0ad	-	1	Electro Brain	Quebra-cabeça
+570d7cc03e80e199e856160912431c21a6ca0f6c	1992	1	Ukiyotei	Plataforma
+5716f20e0726450a4ff7c9c6fd3fdc8004d38a77	1992	1	Varie	Corrida
+57347305ab297daa4332564623c4a098e6dbb1a3	1992	1	Capcom	Plataforma
+574cfb77817d3466672a9b39e6e8d467295ffd66	-	-	-	Estratégia
+5753310cb9fbe44efc2b27ce488cd069ef243199	1997	-	Tose	Coletânea
+5759394e2e8bfd68ccf5519362572daaba003573	1997	-	Freeqsoft	RPG
+5761f47a09f91a373bda96840fe2560bff1ffc97	1991	1	Lenar	Cartas
+57788519111cbe9e20b43d1935e9f52ae165e858	1996	1	Creatures	Quebra-cabeça
+577a9f03adda485855c9164b4b8a2a351c214e3b	-	1	Konami	Esporte
+579579d660cdc84af2428ccd1b30b40a2fb592fa	-	1	Probe Software	Ação
+57fd028fd44d6096967a3c80afd9e17c38c2513e	1993	1	Sun L	RPG
+58243f69598f2119f42dc4b35e89f04f92bb6d72	-	1	Digital Illusions	Pinball
+589eedd3919dd29cbdf6fd9c2fa6b4f1c258fc97	-	1	Sales Curve Interactive	Plataforma
+589efa9ef5a6ce38200a137083f856f75d75a8c6	-	1	Torus Games	Plataforma
+58c0c524b07018beb2d9178de53fe2f6cbb6670f	1998	-	-	RPG
+58d54cdc21c73661ccc0be22e8a40cef84861680	1994	-	-	Ação
+5960dc01e06f19e166646504bc3097248f4a22cb	-	1	Capcom	Plataforma
+59752879efaf2f271ce4b8a9d4a455056a2985d0	-	1	Midway	Ação
+59755c83dc26015c4084296ab06600ffc235f026	1991	2	Imagineering	Quebra-cabeça
+59c11dd527d47b24323f84fb8a1bb3d06a531f32	1997	1	SNK	Ação
+59d13714f8477db50cf164254480dd25959ecd23	1994	1	Capcom	Esporte
+59ea594af8520732f78c337f5c96a5ba2bddf1cb	1995	1	Tose	Coletânea
+5a2e27c74df619adf2c80964f9edcebd0d82c581	-	1	Mindscape	Plataforma
+5a510844bcd6adfe73694a4781e446bf87fdf674	1993	-	-	Jogos de azar
+5a74fc3b137986a3569158f3b0e99551a277069c	-	2	Konami	Esporte
+5a79f9d5d6b710216921a89450b727a9741e0d83	1989	1	Konami	Ação
+5a834e0dc81703906eb441555e1aa31de22d39d6	1993	1	Rare	Beat'em Up
+5ab5998a84eebc769f75c482cb0a5586ed97e888	-	1	Nintendo ???	Estratégia
+5ab63def958728933571c3b4f6af54db14f3f8b2	1993	1	Nintendo ???	RPG
+5aea023fd373643e55c7276b79a2d042302c3329	1997	1	-	Simulação
+5af3a0b6e54ca67c3a4cab8833368725cc68e99f	-	2	Tose	Esporte
+5af71863e48afe1fb5f16aee6fbe7f4e97ef54ce	-	1	Pandora Box	RPG
+5b21dc4a7b48e75da725657d1ccde868759e5699	1993	1	ASK Kodansha	Plataforma
+5b2fa3da4dcd8afcd88c00134a2bbc8942135897	1994	-	-	Esportes com animais
+5b3e522f92c87e67a6d6c1922ce8df4314f7f504	1994	2	Konami	Esporte
+5b58b4d02987ce3a16774bc4a6707d12ac404c1c	1993	1	Gremlin Interactive	Corrida
+5b85d2accd3877e80d73a7ad19d9f55c288f43cc	1997	2	Victor Interactive	Simulação
+5bc0aea0beb7c80f3d2bc650499a6c0e30006544	1998	-	-	Tabuleiro
+5bc39c44da587a89bef7478617c402855a1b5b24	-	2	Ubi Soft ???	Esporte
+5c1b1af8e70cd23f5f72848d03fcc56869d18be7	1993	1	Gremlin Graphics Software	Plataforma
+5c24d595401ce3d1bb4027d0bc12312dca275470	1993	1	Midway	Ação
+5c5162743546b258cc9c6316f1437137721f5e99	-	1	Tavex	Estratégia
+5c9a6077913b344c8889241ec5f9fdaac7f24c8b	1991	2	Namco	Ação
+5cb61dee0eb3f9d35775a607803d06c8cebcb842	1991	2	Game Freak	Quebra-cabeça
+5cb8e63906d32c5408b7f959a75c41578a444c3b	1990	2	Namco	Esporte
+5d0a22b99ffa528003997c59c54ac9d1c8920d6f	1998	1	Altron	Tabuleiro
+5d35baa2fadd07796ed8b441f82ed5b136a999c7	1991	1	Capcom	Plataforma
+5d6016b605ea22901150bc5735bc13ba64aaf3c6	1990	2	Nova	Shoot'em Up
+5db53a3a00da1a70e0205eeca4ccd20087d69e66	-	4	Spectrum Holobyte	Quebra-cabeça
+5e0004d7c87e49b3ed9e72cb292a967faad6ea6c	-	-	Sun L	Quiz
+5e13eeb635b41589689fc1b495ee077125b7e8c1	1990	1	Jaleco	Plataforma
+5e2423d1d4a1239af2ccafdd6c0a3f2316ae6b51	-	1	Infogrames	Plataforma
+5e89e34a2cec89e0aba4e12d18d96671151730ec	1991	1	SAS Sakata	Ação
+5e99ea51b383cdcd53874eb027ebd59d2a3156b9	-	1	Software Creations	Plataforma
+5e9e68d9235cf8149232b85fd6080ba8796cb85e	1995	2	Unexpected Development	Luta
+5ecb205b1b85f6c88d36386be071a6473de87221	-	1	Interplay	Esporte
+5eef57753b7faae2b9710e38be30662b0b77383a	-	1	Bit Managers	Plataforma
+5ef615a919ea967e749febb046f9d097d91fab0d	-	1	Tiertex Design Studios	Esporte
+5efeddce9e03ad56ee755c58fb658b045dc0fa53	-	2	Beam Software	Tabuleiro
+5f01016c06c7d52bb434540b9ca327abe5039936	1993	1	Konami	Plataforma
+5f30147162e2a38dbb90a233f22df0a6aa3d99fb	1991	1	Seika Corporation	RPG
+5f4e63796611a1ed72acd2a5bfe2e2ea3ba5b211	1990	2	SAS Sakata	Quebra-cabeça
+5f70ee1a1265536c6ed3657bfd5e54516add287d	-	1	Sonic World	Plataforma
+5f99c7767cbbf5ad9164805214875d7054f49f14	1990	1	Copya System	Ação
+5fd55a5d01817c770b251dbb9a0dc73a02d8c566	1996	2	Tamsoft	Ação
+5fe35fab25299b6c53b40decfe2b1827b4a64d2a	1992	1	HAL Laboratory	Plataforma
+60116a304e85f04209dc7eb64d9649dc41c963f6	1997	1	Beam Software	Plataforma
+601453f98ba7d92ebe71f3e86952a584cbea090c	-	2	Core Design	Plataforma
+602167f897b4f56fe8cee837933da3bed5882bbd	-	1	Nintendo ???	RPG
+602561d82cec7484e9509b5739be021f8a3f3449	1990	2	Live Planning	Estratégia
+6035ee9364413b9eac7eb2290a806ffb57dc25cc	-	1	Act Japan	Plataforma
+608092d4be5d32d5b8b4d50c2d9284a00ea885cb	1992	1	Ocean Software	Plataforma
+60a427c5dc6dad226c80b120aa2e52725d719d16	1990	1	Kawada	Tabuleiro
+60ecafdb13213b3ac2daa3d71431ef8a89754edb	1997	2	Victor Interactive	Simulação
+60fa3fb83910f548047bbac02627c914a9057372	1990	-	Use Corporation	Estratégia
+61acfb83a35b2d73fad607ddd7fc1ac49e41492e	1992	1	Tomy	Quiz
+61b99fbc4d56dad2e6002c7a8c6b5a1660a23137	1996	2	Tamsoft	Ação
+61d3579293bf07166402d11d891e14bfd6fef6b4	1993	1	Konami	RPG
+61fe27a4ce83bc6d9dba5d4d0652e83dbec45e6e	1993	1	Nichibutsu	Ação
+6269ca535eea41f4bcfef99f512f435daf06c6e3	1991	-	-	Luta
+62a5beea93d48445a0f16f5582fc4fc61ba9fc1b	1992	1	Capcom	Plataforma
+62bfbb19b825c3305c819da06332f731437c51f0	1992	1	R. Takahashi	Aventura
+62c07baa3ed0ccaf704399f05fe90569d90c6eff	-	2	Codemasters	Corrida
+62e1d4dc9f6fae94e981bdcf2fa4b65bb3949644	1994	-	Tom Create	RPG
+6303a5fb1d99ba8bad36437af5e2592fdecf0f72	1994	2	Takara	Luta
+632f0ccc2bcb1c33ad46724d7b1bc66b256303a2	1990	1	Lenar	Corrida
+63419fd7af5fe2ba2f26a6cdaad5ed9c399fe44a	-	1	Atreid Concept	Plataforma
+6344d6f2eefa56655c39c65c0595425799826498	1989	2	SETA Corporation	Estratégia
+63508a4cc76bf1de2125b1055c631d9edfc6e11b	1990	-	-	Aventura
+6350ec30e51f388e0e290f387989cb1c7a24a91c	1992	1	MotiveTime	Plataforma
+6362fde9dcb08242a64f2fbea33de93d1776a6e0	1994	1	Wisdom Tree	Various
+638cd5087b53b7fe7c6ece99fd973f98c0c09ebe	-	-	GameTek	-
+6395ca055de6b6538b915d0cb69bd829d7aa2e2a	-	2	Taito	Tiro
+63f25bff422a591907b83ab9f14709e938172839	1997	1	Takara	Luta
+642f4f6b043d8886d02552430bf3b3c87142ad2d	1995	-	Kan's	Jogos de azar
+643cbd566d35ce8dbe0f24627e4862c09805a04c	-	1	Data East	Ação
+64573cd6c4a26087485af540818c972cd256a881	1994	1	Now Production	Quebra-cabeça
+64a58aafecb0aceed2dde843a19a28b2bb000b2f	1990	2	The Assembly Line	Quebra-cabeça
+64a808f582afcbed6a3ce0263f1dae6fde57f30b	1990	1	Nintendo ???	Estratégia
+64b55f6fce16e80bdb9825b5246e7c05d76af7ae	1992	1	C.P. Brain	Plataforma
+6517aee7caa2fa60750005ef1dacaeaecee7c2f6	1990	1	DB Soft	Quebra-cabeça
+654e6f36c1260afba14640cf25c05c31a4075eb6	1991	1	Imagineering	Various
+6565a3d89827717d8e5d2e041c743266ba14b412	-	2	Technos Japan	Beat'em Up
+658120ff41a0fd4c2198f5618dd43a799958aa55	-	1	Sammy Studios	Cartas
+65ae38588abc0e699b244b0854f698ddf72c7b46	-	2	Rare	Ação
+65b91cc77b1971f8229d4caaf4feb89c64856c8b	1991	-	Tose	Esporte
+65b97cf8f2f1cff711a6d08c6c894c8ce65ce522	-	2	Game Freak	RPG
+65c80185c8948e1963509e13c40fb670ad6b64c5	1994	2	Compile	Quebra-cabeça
+65f063906680e65d8786e698bd51674268d7ae68	1994	1	Sunsoft	Ação
+65f73db2942d400a4c555fbcfd6313f07303d4e4	1993	2	Enigma Variations	Esporte
+66273f0b52f9ff2be875b1428add267a5f01adb0	1993	1	Ocean Software	Aventura
+66324a9b4d6f8782b706e0d3942d7efdb2b1f141	-	1	Bit Managers	Plataforma
+6660e4457a1de3de1947a90c5ea9ff012d50336e	-	1	Imagineering	Ação
+666ed5d34f508c8805a67f4400fc01a1f2817e03	-	1	Rare	Beat'em Up
+6674baaae85a8eb6e950f1ea30527321c942a9bc	-	1	Konami	RPG
+66dc27a6998031e78042fcd24fcc053d78aabd2d	-	2	Game Freak	RPG
+66e8df39ac137fe2b92581f2d88adfa0b0c3ac14	1997	-	Alpha Unit	RPG
+67111295fe2095861256b46e7417e4c1d115a6fe	-	1	Argonaut Software	Corrida
+6720d86d420831a0a4865d4a59c4ba6fe98fa34d	1991	1	Bits Studios	Plataforma
+678ca586f5a2e2fc894fb8e9f7b9efa54fabba44	1993	1	HAL Laboratory	Pinball
+678ea6ec765c467862be861d2c61fbb3a582c1f2	1992	2	Sculptured Software	Esporte
+67b9b01fbb58c69aad716bcc0409a9dba3bd92b5	1992	1	Bits Studios	Plataforma
+67cbf1efb8db55091d87eaee9942bc0d9d5291d4	1989	1	-	Quebra-cabeça
+67d2a6e41b6a1d8372808535ac8c8222d7c53480	-	1	Ocean Software	Corrida
+67e1796ed410ecc19efc2f73ef7f5226414cc8bb	-	1	Visual Impact	Quebra-cabeça
+67f8dea045bc2d01c00936a66cd4b56b10fa0f39	1992	-	SAS Sakata	Quebra-cabeça
+6808d5a5fba9b58d67e91f22a2860e4e72f6eec1	-	1	NMS Software	Plataforma
+68113dcd6482a8a54e48c69223fcf2e2dedea844	-	1	Capcom	Ação
+683fcb45cf98f8d84c221ffb180b06bf81c1cf74	-	2	ASCII Corporation	Esporte
+685c31496de738c27160d1f75408da6b95daaae8	1990	2	Tose	Corrida
+685d5a47a1fc386d7b451c8b2733e654b7779b71	1992	2	Wisdom Tree	Ação
+686c526a557065dc0005068eafdbc6736684f925	1993	1	Taito	Plataforma
+68bf63ba6a6c9f3a71a933d6f00e5212c66dcd03	-	1	Torus Games	Plataforma
+69235c3494ea650db3b66d6393264f03f0022194	-	1	Square	RPG
+696b9ad1e9cfb7112977c9a7c05cf64fe8423d8a	-	1	Konami	Plataforma
+69c2d689c52a3430a84aa8c9f020a2ce3d9a3c55	-	2	Eurocom	Quebra-cabeça
+69f08aa97b5b72e99c826c810fdaebd766c2b416	1997	-	Kindle Imagine Develop	Simulação
+6a128648584ae17ac6dee5a2bdba10b0bb220434	1990	1	Palcom	Esporte
+6a35bc2967f25fda0626b7a00a2cacfec9c53278	1998	-	Ocarina System	Tabuleiro
+6a47ec0c2a81741d93687b85f966c6bfca039770	-	1	Konami	RPG
+6a5d0da889247169135665dc91f153305e1c71b6	1995	1	Dice	RPG
+6a5e51bfb4d989fb31f5ed6572d08e5a8b703a8d	-	2	Rebellion	Quebra-cabeça
+6a60d5b550355e634ba54d8bd83b51ca55d6874b	-	2	Copya System	Estratégia
+6a67820ef648d2e24c1212079f5cac43e04cf0bf	1993	1	Sun L	Quiz
+6a6deae1942e7cf048ce35d18e9540363c226727	-	1	Aicom	Ação
+6ab5c2ee2157e81b5584562a5e386fb7434b3f80	-	4	Unexpected Development	Esporte
+6ab6890e8f688bcd87e97886a1748a4d9d341909	1991	1	Square	RPG
+6aca47dd2d9c57999a566903292af2601c832c9c	-	1	Konami	Esporte
+6acdf05aac8e3792a98a199cb6e90180e95230cd	1991	1	Konami	RPG
+6b01e78df8a7dc3fb171d488cae38501fce3b660	-	1	Torus Games	Aventura
+6b046ca1e15e6cecb29e086a5b23eb0019419936	-	2	Williams	Ação
+6b0942c231890d3e2f6c18e7804040eb4c66dcb3	-	1	-	Quebra-cabeça
+6b2f009b7a443e5ead48a2864bfb1d29096ed6a0	1992	2	Image Works	Shoot'em Up
+6b7ab5728973865f970cd676a4837e7f4c4128bb	1997	1	Atlus	Aventura
+6bc1010aad73d2cde677f897adb77684d9b508ed	-	1	Foley	Tiro
+6bf8f3400bf323edecc2152c4a86f6b0cae628fe	1994	1	-	RPG
+6c3ba1e407ff378dc004ac58d6a16180bd76a1b3	1991	2	Casady & Greene	Aventura
+6c7b6268e28281ae06fb621bf3cbbcbadc8e30e8	1994	1	A.I	Plataforma
+6d036755c55c84b05fe1c015cc567f1889d27576	1990	1	Pony Canyon	Plataforma
+6d19dfedf2c916f13a524acfd7c4e26de040e655	1991	1	Software Creations	Quebra-cabeça
+6d77ce1b212406ba9737dd99ffd9443a3887ef79	1991	1	Magnin & Associates	Jogos de azar
+6d8ef3fdd1702d629c679636698e1d483fc3723b	1995	1	-	RPG
+6d925762a46e1996cf3702dfb85be09f546b2137	-	1	Virgin	Plataforma
+6df1086910ae33d6a699df3ad428b901ab851bb4	1993	1	Gremlin Graphics Software	Plataforma
+6dfc4f8269dccec1653854b98fa5c8627cd50ce0	-	1	Ocean Software	Plataforma
+6e10f59bb4090c0d0e79b57a2e39d9577ce0282e	-	2	Graphic Research	Corrida
+6e1610450da0c836983a1c310524639fefcc304f	1991	2	Electronic Arts	Esporte
+6e2b9b21ea7d8d482be1f17722a579f720f2029d	1992	1	Graphic Research	Esportes com animais
+6e524d0894de0db1b3eb4ca0c1075f6ea1a2ffc1	-	1	Kemco	RPG
+6e63a725fc802966986e6ed6917a7b976794f403	-	1	Sales Curve Interactive	Plataforma
+6e641fee2628e98890e579e3ab6574b1757b8d08	1992	1	Kitty Group	Esporte
+6e6ae5dbd8ff8b8f41b8411ef119e96e4ecf763f	1994	1	Wisdom Tree	Aventura
+6e84a906f9e1ce43272db84c63f1b037096ac34f	1990	-	Tamtex	Quebra-cabeça
+6e8a43bc0c18129d74ff3322658a2ce8c24d201e	-	1	Ultra Games	Plataforma
+6ed661bd1d6d8cdd48e1c10f8ca4e8dcba49128e	1994	1	Nintendo ???	Plataforma
+6ef34105a8944e5aa8e44f3aebb68b9bb45e9105	-	1	Combat	Esporte
+6ef48e912a47c774048456aa870c7e810fd45685	-	1	-	Quebra-cabeça
+6f0901db2b5dcaace0215c0abdc21a914fa21b65	1993	1	Capcom	Plataforma
+6f0affdec339d7beb9c565dc51abe59ee0398b7b	-	1	Extended Play Productions	Esporte
+6f62bf7f88263470dfa61d6752b345573f10cd8f	1992	1	Big Five Software	Plataforma
+6f9fb96a4551b4c5b3c6d8928b9a561d1cc28acd	1994	1	Tiertex Design Studios	Esporte
+6fb48835e5401d7b559b7e97c020bc8c356dfa1f	1993	1	Loriciels	Esporte
+6fe738c80ecac86db44a032cb636abeb2b00c4cb	1992	1	Human Entertainment	Corrida
+6fea1350ac04f418095cca5f157a9c770a0505bc	1987	1	Konami	Tiro
+702981654640fe59c2f6b47c7191a58be0804a4d	1998	-	Coconuts Japan	Simulação
+7092afa1c1ea592bcd3afd185ae17a7b1cdf6800	-	-	-	Esporte
+70d99059ef780033cd0844ab724cb0c1b4b3c839	1990	-	-	RPG
+70e206bcd2c5c55ec1270bcb63cbfe8f5d049363	1991	1	Pony Canyon	Plataforma
+70e3cd1df16fbff644c32f588bf80a116b043bb2	1995	2	Kindle Imagine Develop	Ação
+714134877092ddb688ded5d3516d7db4b22e329e	1993	-	-	Estratégia
+7165b8f31f1c5f783c8cad0399a3d71e87091ba2	1993	1	Robert Fiorini & Associates	Plataforma
+717c65392a5ed9f19fce995be08685df5fa0978b	-	1	Lenar	RPG
+71e560dd2b5f5c4f4dcca0837c74bb1b843a15aa	1990	2	Copya System	Corrida
+71e605d62c80bd2905a5ed3ce6cc1590638f2f2f	1992	1	Natsume	Plataforma
+7200ac959877b4e4e423997d699a0e5c144f5b0b	1991	1	Natsume	Plataforma
+72213c5d8af05cad5f17a42566f7383066612eee	1994	1	Konami	Tiro
+723f34875166b73c95610a6c146eeac34dd90868	-	1	-	Ação
+72d11ae07b6701efe109d20dad6107ff6f603ea5	1991	1	Towa Chiki	Ação
+732c02f610d5614fce0a092d920cf3484d0cfd38	-	1	Beam Software	Plataforma
+7368ec190bed39429812a26e18b2d3e153cf4e81	-	1	-	Simulação
+7372e49dbe5cbb25b8201f52ca544737d06e0fb6	1990	2	Live Planning	Estratégia
+739671d6cf151fa5527d68f78345197d278cdf19	1995	1	Tose	Coletânea
+73d10c377eab9bf73b1824ac1fe4a1855dee7303	-	1	Midway	Ação
+73fd8b3caf2c9a50fd5a5fa4be56c50557095a60	1995	-	Aisystem Tokyo	Jogos de azar
+7447b3faa1d15e80815cdace3c6c0691bc28aa90	1991	-	Toka	Ação
+74591cc9501af93873f9a5d3eb12da12c0723bbc	1989	2	Nintendo ???	Quebra-cabeça
+74a2fad86b9a4c013149b1e214bc4600efb1066d	1991	1	Nintendo ???	Plataforma
+74b1e1b53235eb356ae1ef4bce940873a96bd076	1994	1	Sun L	Luta
+74b26b502c5c728bc7b99f387f1aaf817d22b55a	1990	2	Taito	Estratégia
+74ed574d2179bdf34a6e618a86be9b3e70155370	1990	2	Jorudan	Ação
+750143b2057b604123972a978a51a14a7e8621bf	-	2	Gremlin Interactive	Corrida
+7506c75fdfa29935afb1e85f5b6013516b2e9f92	1992	2	Beam Software	Tabuleiro
+75347d9f708da85487b779ed79b9c1e84954020d	-	1	DB Soft	Quebra-cabeça
+7540fe9af69d8c7d48f50c2d5fe6d3ce07421f74	1995	1	OeRSTED	Ação
+7554b42d1c38508fd615828c96ab58ea8f41de4d	1990	1	Kitty Group	Esporte
+75768fa6c719b96e6642bca5439a78cd3696761f	1990	2	Publishing International	Quebra-cabeça
+758ff1bf4fe54feba8750238cd062a1ad37843e7	-	-	Nova Games Ltd	Quebra-cabeça
+75b384222d07947baed2213c288385c4b91e1911	-	1	Sunsoft	Ação
+76261091adb7def20a4f76aa6c062c60c6d9761c	1990	2	Graphic Research	Corrida
+7632e23853dd2579012489f75bd370473f0f2c46	1992	1	NMK	RPG
+7636799f5a57d22cf579bb687be5bb9fedddd0ca	1994	1	Sammy Studios	Jogos de azar
+76643f3f3481f7e515a24482779870862dd8b373	1992	1	HectorSoft	Esportes com animais
+76be351eac00749553c942b6f8002e65d8a35986	1991	1	Irem	Plataforma
+76ccf9ac82faebc7f9c4a4c8b5cd47ddea46c486	-	1	Psygnosis	Quebra-cabeça
+76d5d8c622f62563e0ab1e242b924b24c8dc42f0	1989	-	-	Tabuleiro
+76e47ad844abdde9eff09ea29a014f9a1eae5093	1992	2	Akson Software	Ação
+76ef770b9c75485cc29869fca6118887aee208da	1991	2	Beam Software	Tiro
+7701f8c535f612943d736fef342973e9c77011df	1990	1	Tose	RPG
+7708270675979f25453e680bc8a6d45b5929afa8	-	1	Natsume	Plataforma
+770ac35c0780cf432235593bd5674e72edd6cf7d	1992	1	Realtime Associates	Ação
+7715e7b133e8634df48918b9138374110212a108	-	2	Game Freak	RPG
+7716809645e00be2fdbbbfd05823a14856f01183	-	1	NMS Software	Plataforma
+7747dc7e6beaf824c79dd4308735e259445d5e19	1998	2	Bottom Up Interactive	Esporte
+7756e8c955e3bd4fe9b007c9ea4c83f914a100ae	1989	2	HAL Laboratory	Tabuleiro
+775e1ceac81306f0198153920223fcebedfc6616	1993	2	Maxis Software	Ação
+7779a103a7ae3e382c8ffa3a6830160af36bb3b4	1998	1	Avit	Aventura
+781bb266b4c9aa59a2db4c278d2d2fe41a60ebb2	-	-	KAZe	Aventura
+7832fcc373ff752e757550079519b39583665c82	1998	1	-	Ação
+7865263ed508bff8298444ecabec55efbb64190f	1993	2	Jaleco	Plataforma
+789694fce114bf076f77dda4858c1ab53b35e6a4	1990	2	Hot-B	Quebra-cabeça
+78d014f8feb88cc8b509172c1a6fa48aa5eed67c	1991	1	Capcom	Esporte
+78d1fa0396a47707185043f7f272c09784d311a2	-	1	Athena	Esporte
+79600f8602ca33f2b39a9b8d9824dff55dfc1ef0	1991	1	Act Japan	Shoot'em Up
+799790fdf14c6202a44e5c9a18023fa4245243b8	-	1	Hudson Soft	RPG
+79e724619d21ebb3cd5de5438535a7ee25009de0	1991	2	Systemsoft	Estratégia
+79f978b9e85c675f7b54229a14d04926348bb70f	1991	1	Aicom	Ação
+7a2b9864bf2a93d271694d9bc7eedb55f0f15fad	-	1	Biox	Shoot'em Up
+7a50fdf0b8ad15556c933df0657fae0a2cd8bc92	1992	1	Konami	Shoot'em Up
+7a8f770a34207fee324431c47836f1ab317863f9	1989	1	Square	RPG
+7a9294de582f7d3ffd8d14a786774c56af7ce7bc	-	1	Vic Tokai Corporation	Quebra-cabeça
+7ac064a877ecc8247dfb7213722dbd0f4be665f0	1993	-	Now Production	Corrida
+7ad70061c8afbbe0890e3d50accd40b2a8cb9790	1998	1	Wizard	Ação
+7ad8cb997676b30befdebb7fae2a341d3712cef1	1994	2	Imagineering	Simulação
+7b088c7b3a0ad275d340ca27f64a99c1bd6c34e6	-	2	Software Creations	Esporte
+7b40a873249f8306ff6c0277492ed28250d87fcc	-	-	Pandora Box	RPG
+7b91447b2162154bc5882c86f2fad5fc414df506	-	1	Gremlin Interactive	Corrida
+7ba422f2b48ff09673f7f1a258be6ecc1ff6a8d7	1990	-	-	Esporte
+7baa81c93ea86a5ddb9b26545a446fe9b8979590	-	1	Konami	Plataforma
+7be5e001f60338fd605cb3cd918df66a9ebf2ad2	1996	1	Fujicom	Educativo
+7c4ac88e7a9f034da08ee84f299d9093e40213fd	-	2	Copya System	Plataforma
+7c6c71b52c62b814945ee102054a7a3210b1ecf3	1990	1	WinkySoft	RPG
+7c83b3c6cd9571c422e66e64e522a0416fa477b2	1991	1	Zener Works	Estratégia
+7c89b508b71569776c50256da350652657027cf2	1992	1	Tokuma Shoten	Esporte
+7c9ccfd9e98b30c33ff71b3ab3098c2afeb9037c	-	1	HiTech Software	Ação
+7ca64a45ea6a68770658ae39ef21c41f806988c5	-	2	Mitchell Corporation	Ação
+7cb65cb314e3f26b92549ddc7f4fc275186c6170	1993	1	Square	RPG
+7d3cdce222e27cb9ac958c590936d7b8270ba34d	1990	1	Lenar	Shoot'em Up
+7d4ca6925826c0ffca3e3004479b5e9a5b6b311b	-	1	Infogrames	Plataforma
+7d67aa8b17d7208d8ed234bd70b4def9582b362d	-	1	Infogrames	Plataforma
+7d72bc65297f21605521f7320a5b49193e584cd0	1993	2	-	Tabuleiro
+7d78b06ad896fb949e28858d141f73a37c550fe2	-	1	Solid Software	Ação
+7d8011636fe36266b5f716e78e3e29006f024992	-	-	-	Ação
+7d987446f67d8bee42482a4932d0fa60318238e4	1990	1	Falcom	RPG
+7dccd7d3ca7223815e7b00a3b664f5e7d7d433b2	1990	2	Technos Japan	Beat'em Up
+7e52d507b96fb06c46ef2c885fe58238a3bcf4a8	1991	1	Capcom	Aventura
+7e7b7508f810d0cab2d0873b7cb8dcb61f4b493a	1993	1	Bits Studios	Ação
+7eb044e49c370c8e85619cfe42a5b4fb41cbcf17	1991	1	Graphic Research	Estratégia
+7eea8a96bf64537b041b96ce2cb5dd13cdebb789	1992	1	Capcom	Plataforma
+7f0010677e3052c6b9caf41714e87d285ad45a91	1998	3	Jaleco	Quiz
+7f3408c951a161f93394812d34f6d2534658b7d3	1991	2	Copya System	Estratégia
+7f355e4a02fbefa3f539fa95f089c8a48508a937	1991	2	Culture Brain	Aventura
+7f3f6b1cc543228bcdd336dfcd1865a3c8d7d177	-	1	ASCII Corporation	Quebra-cabeça
+7f6ed21bf0cce0d524dcbce56af5cab61c85d729	1993	2	Imagesoft	Tabuleiro
+7fbf13dd0b5a4e7798724270a81006be9950f81a	1989	2	Pack In Video	Estratégia
+7fdd0855dce2c5bbd229c2ba8485a3a020b873a1	1996	1	Fujicom	Educativo
+7ff76205c59cd090fdc91b2d8c57cb44fd4b009b	-	-	-	Quebra-cabeça
+80094c524c8c9dd01d1402692837b4bc9701350f	-	1	Bit Managers	Ação
+80575304ccedbd26c0366d8f6f0f0faae09a4f13	-	2	Konami	Corrida
+805be36b4701dda53b967c0153b9bfcc2c059f75	-	1	Citizen Software	Plataforma
+80c39d93ca58d0d6144fe7f7bdd47c3a4fcf0438	1994	1	Twilight	Plataforma
+80ccbf87dcd4d4e76f1f6a7a94e00ec2857e530a	1997	1	Digital Kids	Simulação
+80f5d111c7e2d79d39f6c25a37b54c3196d2bd12	1993	1	Nintendo ???	RPG
+8125677ee63e9abb4b956ed0bee18fae3e04193b	-	1	Square	RPG
+81456302f06dd7b026854abbf8bb34804a14dfa1	-	-	Virgin Games	-
+819ada15faa7b5641285ed28ff3f9df549f384e4	-	4	Artech Digital Entertainment	Esporte
+81b4e56ae235fbb123d7ad4bd7c1d96c3b69eb72	-	1	NMS Software	Plataforma
+823e3c0f2de29f1f2548a9c4f74a956fb39dd3b8	-	1	Konami	Plataforma
+8245f9f91126faad1f30502e1fc8012cc26c43c1	1992	-	Atlus	Estratégia
+82761dbf5abe276f8e0c82f575356aed87155141	1991	1	Konami	Esporte
+82a6808f0c4cb1e05a4c2a38a39b0c37874b4211	-	1	Titus	Corrida
+82c0eef40a5e2423699d9fd8ba15dfaa8b51d196	1996	1	Game Freak	RPG
+82c1e3dd8b425fb49a1d1c25813002b23963a84a	1994	1	AI	Plataforma
+82c4114312efdc86c578e8683941a950fc2bb4c3	1991	1	NMS Software	Plataforma
+82fe97442aa625fd36cf865d82f78b07108ede7f	1998	2	Sunsoft	Tabuleiro
+83110ce7b82117069c9f147219fc2efbd1cdd103	1990	-	-	-
+833b20931f29b3bb16736d7d1a1bc98e9a540261	-	2	Culture Brain	Aventura
+835b3208458e8ca1956e27a693fab036d4b25974	1995	2	Software Creations	Esporte
+83663a2d49cfe41e6d9a6aad6157d7d8f024e969	-	1	Ocean Software	Quebra-cabeça
+83d1c2420ae69d2a7ca9880c9b84f0ba948e39eb	1997	1	Hudson Soft	Ação
+8450758a8338700468f862c73f344c63b921812f	-	1	Hudson Soft	Ação
+8487fcc3f9005f6c6819c3d5810f54e78b510d47	1995	1	HAL Laboratory	Plataforma
+84a97f2db289951cba2eb6f7369bd6629c2687b2	1992	2	Data East	Plataforma
+84cb709a3e66b8b5f8b9415bc3cd34bf8f7e7b12	1991	1	Shouei	Tabuleiro
+84cc6452823eb05ee38679aec86e3cc6e4a50e6f	-	1	Natsume	Ação
+84dc6269fbe4ee4c157f940b0a9630412e099cc6	-	1	Torus Games	Esporte
+8538358957b2f6d6c58e2ceb2c83cf82149985fd	1991	2	Arc System Works	Quebra-cabeça
+853e6f96bcba40bc4cfa72898b02aebc3f9d9498	-	1	Imagineering	Plataforma
+8561d62cd7df59082d6b3c048ca3b85a30d769b7	-	1	Probe Entertainment	Ação
+8566f5c09ccb682bbc74cadcbc9ffcc8fc349968	-	2	Unexpected Development	Esporte
+85b4b0d5a5a0417e10fed853419fe65975a6071f	-	2	Intelligent Systems	Ação
+85f0a9ff87ece93097a855d238bc6c7014893c08	-	1	SNK	Quebra-cabeça
+85f6b02815e7131fdd96f3802eb0a17d93277e75	1991	2	Atari Games	Quebra-cabeça
+861f1cd6ea513a003ab8364b37fa73c63b555e38	1990	2	Human Entertainment	Esporte
+86a57796557698def6ee760bfa03c8e3befcc4ef	-	-	-	Estratégia
+86a97ad95738bbcbbe94fc9911d6fd6a92a7a636	1994	1	Imagineering	Simulação
+86ec8d2e1a3151878b3d6a6c22d14a1ac7d26e39	-	-	-	Caça e pesca
+8710ceecbe3e7ade67c0362cc3b455aceb67a90d	-	1	Ocean Software	Plataforma
+87274e8c0d2daaac2e0dda94651c35d6a0617c0f	-	1	Tose	RPG
+8779a1557ba0de3c5c8b770413f30bd31717b2ef	1994	1	Tom Create	-
+87913e557dfb98c5f2a0f42ea074c36eca57a4f7	-	1	Kemco	Quebra-cabeça
+87d523fe1a0c548db7c5477b451ddec1eb083c06	-	2	Game Freak	RPG
+87ecdfe518f1707429fdbdc21d12bbfe1ff52252	-	4	Pax Softnica	Corrida
+88ae07382560825b7cf9307d224938d3a0a89f8d	-	1	Data East	Plataforma
+890ed0aa9453fd1a38eefe77f761155382471a56	-	1	Spectrum Holobyte	Simulação
+89448b17700a6016a3f81de09a15e097c060d103	-	2	Konami	Quebra-cabeça
+8982410ac627618628a8b823c0608cc8b5653f41	-	1	Blizzard Entertainment	RPG
+8992f55380b6ae7da14dcc3b3158c5c160953a1c	1994	-	-	Quebra-cabeça
+89a74970761700d591c2affc47c9306f49d22ba8	1997	2	Hookstone	Ação
+89b2306ad9c9e296884354ec3be039b944d52d13	-	1	Graphic Research	Estratégia
+89b7b2d4684d703ea5d323e3aaf4910dcdbc47d3	-	1	Imagineering	Plataforma
+89cc4f01653a6105ee5c00e10fc65aa1437fd320	-	1	Rare	Plataforma
+8a2898ffa17e25f43793f40c88421d840d372d3c	1995	1	HAL Laboratory	Plataforma
+8a50eb7863bf6abf329f218aea8bbd354a1bd970	-	1	Spectrum Holobyte	Simulação
+8aadd7dfb4add75d5ac5351658762e5f56e78c66	-	1	Natsume	Plataforma
+8b4621471b376a6262fbed70c1191416ab3be915	-	1	Eurocom Entertainment Software	Beat'em Up
+8b6d7db97da4664353241d67ea225e74dba6a170	1990	-	Ravensburger Interactive Media GmbH	-
+8b75bc3127862c8b38b7992d2560966982bbe2e0	1993	1	Source Research & Development	Quebra-cabeça
+8b93c55ee2660c60cf86dd70058f96ace98782c8	1991	1	Square	RPG
+8bbc798eb5b531f513ffa56f105983f19f9caa1e	1991	-	Marionette	Jogos de azar
+8bc5692de1850b68767bee01fe4506455aac8cc6	1997	1	Fujicom	Educativo
+8d1b81e456b271ad8f49a2c6efc9ca2504a24591	-	1	AI	Plataforma
+8d280e610a827e56864e6b99a637103a2d14f7bf	1992	-	-	-
+8d578ce74907131114279854a0dc376f4426120c	-	1	MotiveTime	Plataforma
+8d65a4f9f7b903d145fa863d09c8894db4fd742a	1998	-	Graphic Research	Esportes com animais
+8d8978fbd5a5634e2cce940122039d575e7b3646	1995	1	Infogrames	Plataforma
+8d911cbbc6bd1518a85282def7f01d3add16e596	-	2	Origin Systems	RPG
+8d9fda32419ca7030ba15f67ff8f857c1a119916	-	2	Namco	Ação
+8db8ad90505d9a2b4485e903b9f5d67bb9c0c149	1991	-	Graphic Research	RPG
+8dc0ab82462d4ab287d8155e8eab7e796eb7c766	1992	1	ASCII Corporation	RPG
+8dc3ab8f020e4377af1e1f636396cc3881268a1f	1998	1	Tiertex Design Studios	Esporte
+8dcecc535909ef9d1b6dac658fa41ddcbb75c208	-	1	Bit Managers	Plataforma
+8e2bce98cc840e52d47680f9b1e425bfc9102ac7	1993	1	Pixel	Quebra-cabeça
+8e7ab2d9477f58254db3dfea749e12f535dc104c	1995	1	Graphic Research	Ação
+8edb7e1a1a7289d4c393fba6d27776ab6af441ff	-	1	DMA Design	Estratégia
+8efe65d5deb4d0705bf6e11c6c6b97901ac1278a	-	1	Gremlin Graphics Software	Ação
+8f1c54d2116118ba085b384a01ea0c410ad2deac	1990	2	Konami	Ação
+8f319d3d1929d953934e32ce900249ecf6b55fbd	-	1	SAS Sakata	Ação
+8f448eab7e6a05266d62f3564a00813f79314736	-	1	Natsume	Plataforma
+8f44cd2d819a3cd0ab697e60939d5921e29609ac	1995	2	Bullet Proof Software	Quebra-cabeça
+8ffb79814859a705070a6612313e853dd452a9ff	1991	1	Graphic Research	Esporte
+901dfc83c72e172d35a376835807fc788444a9bb	1990	1	Square	RPG
+90574cc899210515e83dec714eb4d69416dcf3a3	1992	1	Tamtex	Plataforma
+906361b2066c2b48500b9b709f7b4ed1018309c0	-	1	Realtime Associates	Plataforma
+9073276d8adf1e59829ae48073b42ae19c9770ce	-	2	Culture Brain	Plataforma
+9087b44139ea56d85c8ecadb2603a2d599c2a00b	-	2	Rare	Plataforma
+90929296b16d89130969041271327bcaa2b6a73e	1997	-	-	Aventura
+90979baa1d0e24b41b5c304c5ddaf77450692d5a	1992	1	HAL Laboratory	Plataforma
+90a181ee7d42941bce3b425077d6570da0e2fb2c	-	1	Kemco	Quebra-cabeça
+90a29d7a56f64b596cda1c64c8998b63d12c321e	1991	1	Graphic Research	Quebra-cabeça
+90a40fc94709a3ec6945281bde2644d91bef28b5	-	1	Hudson Soft	RPG
+90eee3e0434bdf63d00b0e9c5cf6f62626974ca4	1992	1	Ukiyotei	Plataforma
+912205ea22e1dd735ed4f41d247039eebf39dddc	-	1	-	Ação
+91318509322fbcd1e1e05b98243227377d8f31d5	1991	1	Capcom	Plataforma
+91446b1cc6dbf3b98b81f13e35ffe7bfaaa027aa	-	1	Jaleco	Plataforma
+91864ecdf26d1c593bde4d9ed615520eb57d5e41	1998	2	-	RPG
+918e9cc878a61d8174918c897182604f0c27b1d9	-	1	Viacom New Media	Aventura
+91a8e49bf6eac5fe62ec2cc5e6decbd08ce9b515	-	1	Konami	Plataforma
+91afdbaceeac89e8e4b7c42316ea5f22820962ba	-	1	Irem	Ação
+920ef94c05ac741047a266cb1668c881eab2937c	-	1	Chunsoft	RPG
+92c042a1b3b9704736b6d8b19259efc5110c267d	-	2	Beam Software	Plataforma
+9308dadfeb1becb81fe35015397df6e8e8ead06e	-	2	Technos Japan	Esporte
+93460364e33e8fb09a0659738044d0297cd4df69	1990	1	Capcom	Ação
+9392ffc6831d5f029f5ad906af40b607b8eb221b	1991	2	Beam Software	Tiro
+93a8a28244461b564e828cca876821fb7a60fc89	1994	2	Equilibrium	Esporte
+93cdf04a473dcfd7f8f4fb06cc0af857d16d00f2	-	1	HAL Laboratory	Jogos de azar
+93edd0772a3a65df17ec5877e2bcfafda3020169	1998	1	Bit Managers	Plataforma
+9444196c413a13cf326c18c5aa457bcac92114a5	1998	-	-	Simulação
+946d25b62c6f4bea3214551260eb52ba68e23c8e	1994	2	Marionette	Quebra-cabeça
+9502181c62d8343b98cef9b881c29e4573e4fbc9	-	1	Electro Brain	Quebra-cabeça
+9506a7ea6664bb6c65dfcf0476f209b65d9306fb	-	2	Eurocom	Quebra-cabeça
+951753904389332412d4b0a80b48d7ac61a494fc	1992	1	Namco	Ação
+952a14298dcde28975f2cdd61f781000afb53125	1994	1	AI	Plataforma
+952d154dd2c6189ef4b786ae37bd7887c8ca9037	1999	1	Morning Star Multimedia	Esporte
+95574e1eef5fbebde6f068091bc7298000ea2397	-	-	-	Esporte
+956a12a65a1c39948c312303719895bd6f141a61	-	2	Konami	Corrida
+957a7d33a1569158f7b1882362262a6ab391ff5b	-	2	Rare	Esporte
+959f384998c43072ca154e531917e9aaa80a694d	1994	1	Angel	Aventura
+95d60b87862fccd914446e0581146142d19c76bd	-	1	Imagineering	Casual
+95d664a8a0b74d6993501847d4ce065913bd1e08	1994	4	Unexpected Development	Esporte
+95dda9821e6755c12fec9d4c0c9db8bb515843a6	-	1	Beam Software	Tiro
+95e6473824b7671140c738e0d3bfdbe2b1f39480	1993	1	Hudson Soft	Plataforma
+961d05e91288d7ad1f2e6a1c996059d7ab96fe98	1993	1	Sun L	Plataforma
+963222935becb2139fb0133fbd9b02a1e239bbf2	1995	1	Now Production	Quebra-cabeça
+96490be847aeeded0b635f45b05683a6defdf2e8	-	4	Nintendo ???	Corrida
+96cd454513dfb363cda20bf0e72c6d74132a9487	1993	1	Imagineering	Plataforma
+96d25741f02ea4744bb9ad81b32f04226847649c	-	1	Data East	Ação
+96e3a314561fb394cdf51101f9178a32713c2313	-	1	Nintendo ???	Plataforma
+96ef7d31ad098a620ba7ac57afef416972707ea3	1990	1	Square	RPG
+9712f37171b8a0cdc99a60170ea7b2aed161195e	-	1	Nintendo ???	Quebra-cabeça
+9761f22250faf9c241fd7f9e2d00436f3fd454e7	1990	4	Tomy	Quiz
+97d96f8ec66acba996c7bec0a713c84075f22680	-	1	Sunsoft	Plataforma
+97ff2392f126b195ac8a1700a9a91aa364549dfd	1993	-	Technos Japan	-
+981de2c70a2dfb5ae829d39cc5f302815780e771	-	1	Torus Games	Esporte
+984f4fd0127325311cad9fbceb5c71f305cb2b23	1993	2	Tose	Esporte
+988a40823f7db661bc91ffff8fc1bcd80e64f18d	1992	2	Gremlin Graphics Software	Corrida
+98a2d90717d8c9f7feb2d7653aaab6faa0f3ee64	-	1	Software Creations	Plataforma
+98a6327639833e1a6696e4acc5ca162388d5f6e1	1996	1	Hudson Soft	Ação
+98d0e39251413f2f3bf2f001c48ccf88f27190ba	1993	1	Pixel	Corrida
+98ea7eab4048cbd0e4aa5f88e9a831e522c493d5	1992	1	Electro Brain	Quebra-cabeça
+98fbe26f7c05121dd3a2c8f3cdc4add3e2f81bc1	-	1	Bits Studios	Ação
+991efd117dcb30ddf111bb4f6e46bdda1c811417	-	1	Graphic Research	Esportes com animais
+996a57958c9971070cf881f475cfa815361409c4	1997	1	Fujicom	Educativo
+998a5e6df52dff24ae686e287eed06f125940194	1991	1	Square	RPG
+9993242a8c9412a88b207a941531c0a5d0e4b8ec	1992	-	Sigma	Estratégia
+999bb7878472b657375e04b75ed86efa90933a55	1993	1	Bits Studios	Ação
+99c4fbf832edb9b58960ec744ae784b55c7d63d2	-	2	Origin Systems	RPG
+99eb275df25baa6d1b53f5518e93c5f5913a2b6a	-	1	Lenar	RPG
+9a7da0e4d3f49e4a0b94e85cd64e28a687d81260	1994	1	Capcom	Plataforma
+9a92ccc5758506a7ad07d251bf6c401fe33ad215	1991	1	Human Entertainment	RPG
+9aa2b4330a2b8ffd117a871660f2526c4b2b4753	1992	4	Konami	Corrida
+9ac64030c1e1ca89828ea54ac1fb0d884d6d92bb	1990	2	Marionette	Cartas
+9b026834756201ccc58988f1718c2380bd8f6326	-	-	Starfish	Quiz
+9b0daa79a455b46f13a7866b575cb229ec9dadf8	1993	2	Sculptured Software	Esporte
+9b3063350581cec9cf595a78faa8d415b75be399	-	2	Probe Software	Plataforma
+9b5c289f25829534020951f84732177036837aea	-	1	Ocean Software	Plataforma
+9bb15769b2674d41075b45256dbfffc18483fd84	1993	2	Tose	Esporte
+9bf642eabdb51625d1ef1ac470666ec8f5f10f77	-	2	Game Freak	Quebra-cabeça
+9c337d3f56938aa46cfc8b85c0db4631bcbe217c	1996	2	Tamsoft	Ação
+9c7d7a82d0eeb4d7b4f4b7ae35e5ebd80c93d780	1993	1	Capcom	Plataforma
+9ca1d6d479f5a3beb32f2461637b489f245323ff	-	1	Sculptured Software	Plataforma
+9cc2d0f5ec33ca5ebf382e68dd55503c75a889b5	1992	-	Zener Works	Estratégia
+9cf86669d784a724eeb3409df732ce84afd38942	1994	1	Denton Designs	Esporte
+9d53fbfeeec5a1a8352177c157ce615621c4b30c	1992	1	Ocean Software	Plataforma
+9d69d72b7de0377cb0439aa301b1fb82d3ce786a	1997	1	Kemco	Ação
+9d6deaafed4328e485d7a9368e0bb4859760edf7	1992	1	Brøderbund Software	Plataforma
+9d7de25431f3e31f244925e317e3d0933f5efa2e	1993	1	Namco	RPG
+9d85634232053a52b8d3bbca0f613337fcab32a8	-	1	B.I.T.S.	Plataforma
+9d9465486610ab470203236c614692bc7b86c328	1997	1	Nintendo ???	Coletânea
+9dc43a8636970dd6bf9d37943e3b1d7c2aa5d570	-	1	Gremlin Interactive	Corrida
+9dca8b83a5d73270319cf05396fcca8e6027e7b0	-	1	Titus	Plataforma
+9dcb5a95e808423e6bd1149319ca8eda069363c8	-	-	Shimada Kikaku	Quebra-cabeça
+9e008ee24c627309b22bf42ec5a3e08af0af8efe	1992	1	Namco	Ação
+9e4a1c2608da3e245fe3c35c8a9f626c1bd6152e	-	1	Graphic Research	Ação
+9e7002575177a5af87500c53afd6187da3923510	-	1	Park Place Productions	Esporte
+9e94553ecb76e95eb85a5f8fbbb201b96271710a	-	2	Taito	Tiro
+9ea125f907fa610205e9c09a08802b1a128e4ff7	-	1	Ocean Software	Plataforma
+9eb948563e05d6f242fb5bb4759856e8edf17da5	-	-	Virgin Games	-
+9ec7ef7f362cda3c28a727d2d8a8458ffd80cda0	-	1	Spidersoft	Esporte
+9eca6a5fd1e537085598e8b2903ad75fe9c0b785	-	1	Copya System	Ação
+9f65e16785e82fbddc27d811f051f60f4812fcb4	-	1	Imagineering	Various
+9f725d3cbbeb5e27b7ee36304f077f78d9ad074e	1991	2	Nintendo ???	Estratégia
+9f8adf286e5ce5868c758b1c2f195ef596a3df2b	-	1	Beam Software	Plataforma
+9fc50648c18f7f8f0e567ba8791b1d9a43c9f044	-	1	Infogrames	Plataforma
+a00346e49ef4d067865af8c2638cf7418f896b2e	-	-	Virgin Games	-
+a0087bd7421d73e1f8f339a266e62c2d03d081d6	-	1	Human Entertainment	Corrida
+a00a1adc326d368e9198c006d43c0fd1ab290219	-	1	Konami	Ação
+a0106f20aaf857a7ba033537821e31c6ec074dd6	1997	2	Hudson Soft	Estratégia
+a03982e2ffa9aa368fe11bc09f024207bada45eb	1991	1	Bits Studios	Plataforma
+a05f50d3571c0572eb0433474a99c966a67a2d1b	1991	2	Namco	Ação
+a067c4e20642a6c17f35a855e2d4815470fc6c6b	-	1	Data East	Beat'em Up
+a0732f81e0c4f1bba592563bdc0eaae9d759ef28	1995	1	Factor 5	Plataforma
+a07672471909cace9e9765bce6a05a8ab74d55d4	-	2	Beam Software	Esporte
+a0ca7187b55135150f348d44544d3a6e6d51394e	-	1	Unexpected Development	Pinball
+a0d6a85331fb034f68f05629a5ff85e13adab205	-	1	Infogrames	Plataforma
+a14cf8c28e8bcc573b7ed6543cb40d6b1467fa6b	-	2	Software Creations	Quebra-cabeça
+a15a05593bf9bdddb5826b148e25182e7b90f268	1993	1	Capcom	Plataforma
+a1637d7ba09335631eac1291803ade05adcf5fc7	1997	2	Victor Interactive	Simulação
+a175778faca00f096f0bfdbaa844a38816bbeb0f	-	1	Unexpected Development	Plataforma
+a19b5fcff89e5e58efb19449ace3d8f83a18ea78	1993	2	Beam Software	Esporte
+a20c0a995a91b20646564965705fad129474e9bf	1992	1	Capcom	Esporte
+a26a4f0a51fb3aad3f138eedfe326a04af9a1b56	-	1	Teeny Weeny Games	Plataforma
+a26a769aac6060705f24c3e0dde367b62962e921	1995	1	Bit Managers	Plataforma
+a2b2799e867777a5a19155ed1f2245630fc03560	-	4	Tehkan	Plataforma
+a3142c83f391eda6f445226f2d49bd8a384be411	-	1	Imagineering	Plataforma
+a33f10194b5b228863c04abd0e65c7cc5d73fc3e	-	1	Rare	Plataforma
+a34b7c4acc4454d96f93a7b04069adbcc3bc75a0	1997	1	J-Wing	Estratégia
+a362a05b2616bca1375d3f4f979d12bdb9bca53a	-	1	LJN	Tiro
+a368d20e2edcb8bc2745ae2c875505f45e40f4fb	1995	1	-	Esportes com animais
+a3927543ca471f479ba7aae7295788434672464e	1990	2	Hudson Soft	Quebra-cabeça
+a3a5755020c9cbe13fc1a815288830d2e143367f	1992	2	Leaping Lizard Software	Ação
+a3d7559db6aebf77ec6a682b7d39c1976f80c7a1	1991	1	Tecmo	Ação
+a40298a8123613ee60cd7aab204d788b8425976e	1998	2	-	RPG
+a40694a808c5a0d3eeb386f81ad5b0c11163238f	-	1	NMS Software	Plataforma
+a434f0f96d1aa3ec50d35f82eb5ef876bcd22115	-	1	Extended Play Productions	Simulação
+a43ee2c068053e49dfc6e22a0cd781df357905ec	-	2	Enigma Variations	Esporte
+a4524d11f2a86e28bc319335b5c05ea6550b26e1	-	-	BEC	RPG
+a480d3a205f4c6fe7da41637180459fb2cff9139	-	1	T&E Soft	Shoot'em Up
+a4849175191c44d878aff9ef1a86c3fe5e22e266	-	2	The Code Monkeys	Shoot'em Up
+a48d6b68d82b98e775c00366da544402d7c7ac0e	-	1	Yoshidayama Workshop	Estratégia
+a4b268924e2fb500b8b13461a9cb20aec648a52f	1992	1	Kindle Imagine Develop	Tabuleiro
+a4db4509382d8a65e8ba4b799add6f98dbd9bc01	-	2	Intelligent Systems	Tabuleiro
+a4ed60dd7354de12c4af04f874ac1fd648f6684b	1991	1	Athena	Esporte
+a4fbe124b257109ba9566fae59ac008f52317f2d	-	1	BEC	Luta
+a51dc3ea1961297a3056e0326c8a153f496dae8a	-	-	Jupiter	Estratégia
+a52a8dcd93c4fa4f020719c83780092b514d2b03	1989	-	Seika Corporation	-
+a52cc4167316683c7ddc0b6fb5370a05ab49dbbe	1997	-	C-lab.	Quebra-cabeça
+a553b2cf2a5d223b6ac8aca4e9fd65b65087a1f4	1991	2	Jorudan	Ação
+a566012977dbcede8066c06e445b6a346d158e53	1998	1	Koei	RPG
+a57e7919d962df82d77d39bf81dfcab124506aca	1995	-	Aisystem Tokyo	Jogos de azar
+a5abfff1026fc65c8da95b40423c4d136f4bcfba	-	1	Unexpected Development	Plataforma
+a5d405fe7b4ea23708acb3cb71104f63057df6d4	1990	2	HectorSoft	Jogos de azar
+a5e526b47e9295c7cbea21a84bef2c1658e6f87e	1991	1	Kemco	Plataforma
+a60f4f815467298bd3928fe4aee0edd763ebe85d	1991	1	NMK	RPG
+a698d4bccd69d2ca51cb48877bde5d1f83d4317f	1990	1	ASK Kodansha	Quebra-cabeça
+a69bee8c26a520b648a780c67e4a73d54e1bf812	-	1	Infogrames	Ação
+a6b90cc58aeb5b44ef674c503a55a58278b1b6fa	-	1	Utopia Technologies	Plataforma
+a6ce883727212e1afb45b48431a46cfbc6f7f6ef	-	1	Rare	Plataforma
+a6e24e442de0541c3f5ec4d28650256c5d25f751	1997	1	Digital Kids	Simulação
+a6fca2fd143c605dd166e7462729599ad0143457	1992	1	Imagitec Design	Plataforma
+a6fe59bcc29b6d9ae6712d99822a123d2434f3b3	1998	1	Tarantula Studios	Jogos de azar
+a735c8d212c5fcb47a1d25599edb1fb815593dd1	-	1	Midway	Tiro
+a777c399bb4b8d3e55ee0e8b29890e20b859d5e4	1992	4	Konami	Corrida
+a782f490ae8f7eb7140d9d23fd8bd181b1a916f4	1991	-	Birthday	-
+a790d96526972d7ceb026ca27ae41ff475ccb2c5	-	1	Tose	Ação
+a7d82002b2a263b2ce4c09417fc639713601aec1	1993	-	Soft Machine	Jogos de azar
+a84e46e6a102b9dd65c3156582c0b22b3d9d6832	-	1	Digital Illusions	Pinball
+a8902e4af858b28c1c934879718e8c971a2000bb	1997	1	Tose	Coletânea
+a8ab419b049aef5a04800efd6df58e4b3c3abbe3	-	1	Minakuchi Engineering	Plataforma
+a8bb9681dbf0700d64a88c7d9ad0093f08087046	1992	1	Rare	Plataforma
+a8d6acb026b0d0a8a2bcaea094951e915a3deb80	-	1	Minakuchi Engineering	Ação
+a8fbb8b189ad2b0e16cf3c950f1f50640679c3ea	-	4	Artech Digital Entertainment	Esporte
+a99d8a9880ed79b40766b3a532f8a165171ca450	-	1	Spidersoft	Coletânea
+a9baddfb693f20057b17c084422d7bfac590f2ba	1990	1	Hudson Soft	Quebra-cabeça
+a9bcb90df5b19a372ceed81c614bb7eb295ec74c	1994	-	Tomcat System	RPG
+a9f953e2a3680078e51cb42fac44edf81991737b	1996	1	Hudson Soft	Plataforma
+aa0cfcb8e049533bc4ae9afe4e97f5336425d5a7	1989	1	Atelier Double	Estratégia
+aa5fa94c51ce454d76faa8bf5b3729557d064904	1992	1	Painting by Numbers	Plataforma
+aa7f33113cabb0395848a237f819300b0f2e13db	1994	-	Aisystem Tokyo	Jogos de azar
+aaadb040ee6d85418e12f9993beb4f2cb8dc9953	1992	1	Nintendo ???	Plataforma
+aaccd5b75894916ef655082a4ab4e05cb3f6fee8	1992	1	Namco	Ação
+ab4d11eee7faea42c637505469e0671c9d4a83f8	-	1	Bits Studios	Tiro
+ab68498646fb2ca1df9443e6a80062c30b3ea4f9	1992	4	Spectrum Holobyte	Quebra-cabeça
+ab8272544d97b97d48420649070a927e6a0d2ac7	1993	2	Halestorm	Esporte
+ab8654013dc574538b815d8b15aa3cae66afc809	1991	1	Natsume	Plataforma
+abef454ba28d9a89cdeef53dc32549d7bd7d95bb	1991	-	Tose	Ação
+ac19d49906e72aaebeffa9ab7106eb346a5efa07	1992	1	Sunsoft	Plataforma
+ac2cdbd6ae42edcf407f02150add2c0442ec116c	1996	1	Black Pearl Software	Plataforma
+ac4b03e11e2ba135d0427c8b1da7de57c006b4a6	-	2	Namcot	Esporte
+ac4b1fe0e917298d81725d7a9bdf46c285502ac7	-	-	-	Simulação
+ac526cf1b1463b2af83e2b3eef3680caa5dae94f	1990	-	-	-
+ac60beecccea7537ad6c6779176d92056c1436fe	-	-	-	Luta
+ac792793b43cc8fae098df23e6aeb845f98199cd	1998	-	Ocarina System	Estratégia
+aca208dabd8d110cf0334103dcb8dd28b68e450d	1998	1	Major A	Esporte
+accba2abd506321934e5e7b49a14bbbfaa261171	-	1	Beam Software	Plataforma
+acd93f152574a47e2bef3ba739f722bec90badef	-	1	Culture Brain	Aventura
+acde7750bcf99d7bb76b895534fda43ece222dfa	-	2	NMS Software	Corrida
+ace72e1d6607b162bdaa88499db9828444ecd2c0	-	2	HectorSoft	Jogos de azar
+adc10a23dd33d40740f5c8c086dfcb97b8389286	-	1	Sunsoft	Plataforma
+adcf89690d0daf0d8e007b6b404305ef4dec689b	1994	1	Beam Software	Plataforma
+ae07172c69a7bdece4392016c6a6dd253623f5f8	1995	2	Sun L	Luta
+ae088bba7147780afaf5cff9e5b296f893db823b	1990	2	Namco	Ação
+ae26b9310ab41d94a73b807ef5f30e2d0e34d667	-	-	Natsume	RPG
+ae437d4fb39d7438fc9eb98c91820aa2b5161b4f	1992	1	Jaleco	Tiro
+ae534dcdeaa7138e1a0c775e0574c423a8c76dfb	1994	2	Data Design Interactive	Quiz
+ae65800302438e37a99e623a71d1c954d73c843e	-	1	Nintendo ???	Plataforma
+aecc8bd6cc649262ef4ee71d685bc08618ce5e69	-	1	Iguana Entertainment	Esporte
+af48f83d5dc319aa1e373b8e91ede45606bd867c	1996	1	SNK	Ação
+af66548c1a96468dae76e61823e9a9fe439c227c	1996	1	Rare	Plataforma
+af93e1b3140f61fcd614f1ef9266d6892224767f	1993	1	Nintendo ???	RPG
+afe76c2d6f796813f1803e8c542107bf0827f966	-	-	-	RPG
+b039f13d7a4eac290ab2d0bf4a4a740cfc517959	-	1	-	Ação
+b08b8a9bf742f7ca4b355a866b4167741252dcf6	-	1	Ere Informatique	Ação
+b0bb485e2b57793da9f153db074c13a060a1e0d4	-	1	Irem	Ação
+b0bc752e3ad25fcb83d8ca04a82a0f5e35381db2	1995	2	The Assembly Line	Estratégia
+b0bd15bace04e0a3eb89773f231ac3a532181a0a	1991	4	Xanth Software	Tiro
+b10bea6e0e57a19cde7f02c7e97227e002cfc6b3	1995	1	Atelier Double	Quebra-cabeça
+b1443c09ee3f2bee5437111a635b6d84155f600e	-	2	Beam Software	Tabuleiro
+b1bf86f4ffb9af9c5f1c592f0cabedb95b405437	1993	1	Graphic Research	Esportes com animais
+b1c5b60b82aaa0b824f7bf67fc8f111377ccfb6a	-	1	Argonaut Software	Ação
+b23f3259fdec43ce004e536d30255e1c2a642ffc	-	1	Virgin Interactive	Plataforma
+b26441e13b9dc806b182999ff8784cef46961010	1998	1	Tarantula Studios	Jogos de azar
+b35c25ae2a621748abb68a7c2fc7a3c7927467e8	1998	-	Kindle Imagine Develop	Simulação
+b365cd58d133c2b441bbf53c2e5ff9486bbf0bde	1993	1	Konami	RPG
+b3b46d61c49a22145ce57b881d355b86d5c5ecc1	1997	1	Kemco	Quebra-cabeça
+b3df5f3bf73b42696261247c4c9c425a81322bb0	-	1	Ocean Software	Plataforma
+b41a14394bbd890e341bf5d27f297cb5e906fd60	-	2	Halestorm	Esporte
+b43626e2f20fa865783892ab8a012aa86e1dcee2	1995	1	Midway	Ação
+b48eb2bdc34588847728936491dadda67394f9b7	1991	2	Tose	Esporte
+b49bc8f5d292f0e2b71957c8c4af37b20cfead80	-	1	Electronic Arts	Tiro
+b4b78cb9b606d64e8ebb80e047b3b4b4767c019c	-	1	Painting by Numbers	Plataforma
+b4c53804f6d7ed230c092232148e69b53f9eb597	-	1	Ocean Software	Tiro
+b50a35a605baefba743819c2f0f3a494eaec4e11	1993	-	Jaleco	Quebra-cabeça
+b5229f7263ed761fbf30e98d88192787e79bcc56	1995	-	Atelier Double	Jogos de azar
+b52d82248849f1ead9bf22954b3cbf7bf8e02907	1993	1	Square	RPG
+b535b2b78611ba1eb59e530456545fced0fddb76	-	1	A Wave	Plataforma
+b571d9051e3a9f1a55533b4f43941cae907aedff	1992	1	-	Plataforma
+b5a3ee09692476d801d873a703d508d17ee24fbd	-	2	Beam Software	Tabuleiro
+b5bb01ad7e25e9e83c564ccf604a59f8930cd0d5	1994	1	-	Plataforma
+b656ba6c03d0cb5c81c2ed8c5c64ea8e36660aaa	-	1	NMS Software	Plataforma
+b6cd446962357d0f560a5c9fae4c917e039fbb77	1995	1	Bit Managers	Plataforma
+b7265343bd77f966b31f871fd471559266e5fc82	1994	1	Koei	Estratégia
+b76aa64cc4123b7900569ff9db680935198db73f	-	1	Konami	Plataforma
+b7dac857947fce1069145a1f5d560c26aa3c8f42	1992	1	Tom Create	Plataforma
+b7e292cfd34d64546f158e548afa92efaf8c2acd	1993	1	Audio Visual Magic	Quebra-cabeça
+b7ffb77a5061c33b0bbe5b074c1526e46c5eb7c3	1993	2	Unexpected Development	Esporte
+b8223ce166121ae7224d4431fdf27750c737b3f2	-	2	-	Esporte
+b8537bef22696feadf51343b6e1697370c4a8d5a	1993	1	Kemco	Quebra-cabeça
+b858d597e5eea575c5baa953785c96459d9be593	1991	2	-	Estratégia
+b858e5a7b5b87578fb14a60a2d9a330a6c8a10eb	-	1	Ocean Software	Plataforma
+b8630f06e8b9682e667b7b1f2139162e2f022561	-	1	Graphic Research	Esporte
+b86474be139be4c7bd7aa8ad01c50d2c49f4b78b	1990	2	Koei	Estratégia
+b8799e2a7d6df8a41f0e8f8857885f7ccc3397b8	1999	-	-	Jogos de azar
+b8b7f4177d87124a5cd6c931fbc2ee3c6d97b3d4	1991	-	-	Esporte
+b8d400ee3d78a38f721f97e5222108d3586d2e63	-	1	Midway	Luta
+b8df59d63a2f836ef497f503b67a3401eae497a7	1998	1	Avit	Aventura
+b8e708dfe7496c712bd3ef171429d81cb6619252	-	1	Kemco	Plataforma
+b91f99408e4a6b69d505f304c176434321f837e7	-	1	Red Company	Plataforma
+b986ce8e1a6a4a1b22e0db5bf03b8b028cce9057	1996	-	Electronics Application	-
+ba0037aeb21de0bbba3f9294a7861d90aefa5008	-	2	Titus	Plataforma
+ba251bfef8162ef032da8d5c28fe693ede28f030	1998	1	TamTam	Estratégia
+ba5aaac92c4a2ca2d6a752c521e4d95108444a4e	1992	1	MotiveTime	Plataforma
+ba64940bce70de459fff84a16222481344749558	1994	1	Audiogenic Software	Quebra-cabeça
+ba7d64c606cc0f654217e54a0bd5b8dda455a060	1992	1	Loriciels	Esporte
+ba839bea8f76bf955e3edf7083d2cbe780244add	-	1	Rare	Beat'em Up
+baaa12be322adc005e51b43c73a352420d7cd034	-	1	Konami	Plataforma
+babc3c70d5b73df268cd5c9e5e841fe277b57003	-	2	MotiveTime	Aventura
+bac74527dbd276f395d5c89f14450bb5bc2baab1	-	4	Sculptured Software	Esporte
+baea6987f69b4c8792ff4e453ea88006803a3ef9	-	1	Malibu Games	Esporte
+baecee2dfd915a41363fef736f81853822d5dfcd	1993	2	Million	Esporte
+baf5c1019c9a3752543036dca0925d370aa20d45	1991	-	Tom Create	Corrida
+bafea45aedf20d2162941fcb3b5e315595e9f481	1994	-	Daft	Quebra-cabeça
+bb305ec61ec272a7a2fada1c03ba6784c5168f86	1998	1	Koei	RPG
+bb613ed8d492d49db35370bec38d9f2515dc24c9	-	2	Nintendo ???	Esporte
+bba408539ecbf8d322324956d859bc86e2a9977b	-	1	Nintendo ???	Plataforma
+bc21fb3aa1a58e2aef30fabe103b2e5bec02b535	-	1	Kemco	Quebra-cabeça
+bc58585f8a1b2e27712ae5d44e3d851f4535a53f	-	1	Konami	Tiro
+bc598168a70bbbc1b89b3de13086ec89e8ce9ded	-	-	Human Entertainment	RPG
+bc6ae2ade135ef59aa1a213df004252149937aa8	1994	-	-	Tabuleiro
+bc7327008de518ddfad0ad5c69896921dc2378e0	1993	1	Twilight	Plataforma
+bca2e328fe76d877f09251f2efd5438116f0648c	-	1	Visual Concepts	Aventura
+bca90edddbf50d0d05630852c092fc5d3e0df9d4	1991	1	Konami	Plataforma
+bcc923e6e73efe7e865625bb6ecf2ef08e380826	1993	1	Virgin	Plataforma
+bd0aecb9b752eef5a9628ac9c649cad1efb8cb62	1993	1	Konami	Plataforma
+bd336346982e33270128b74a7b356e9e6824e4a6	1998	1	Konami	RPG
+bd472ed88042e032a57041eb0a889da6aa3d1598	1992	1	NMK	RPG
+bd528f1b20051502e2b4418845e0c6698e1c5b4b	1987	1	Konami	Tiro
+bd56a1e96c3d310b522e25d7b72ceef26af87f2e	-	1	-	Quebra-cabeça
+bd8369977cfbbaf3cc57f6268b564d6b11c27d45	-	1	Square	RPG
+bd890e13f7518513178f324d6fc5d28bc22e5bfb	1992	1	Now Production	Plataforma
+be079a98f072c4b694a10154c351379529897ff6	1998	-	Ocarina System	Caça e pesca
+be3f69371b6959dab34014cb1d3672f4f3377c3a	-	1	Saffire	Plataforma
+bea9133cdbe8d96ee753a4f55cf5fa7bb80ff490	1995	1	-	Caça e pesca
+bedeb390391779400de14196d24f07a451184ece	1989	1	Konami	Ação
+beebc29ef505916a525fb9a5ab0d6d11bcbbfb47	1993	1	Gremlin Interactive	Corrida
+bf2a73f7adf200410038350c2c754a943d841681	-	1	-	Ação
+bf2b9d7a54ff0b80c2710f747f5457578caa0cd0	-	1	Bit Managers	Quebra-cabeça
+bf44f14a948e8816fb9deea229512d979cb42aec	1991	2	Namco	Esporte
+bf6ba87bbc9ce4252c91f0e72121ab7c496a7dec	-	1	Taito	Plataforma
+bfea17b22b3ac91366156d8db1a7dc619c7b5a28	1998	1	Tose	RPG
+c008913a9fbb395a7a504fe65d1d29c530755cb3	1992	1	Arc System Works	Beat'em Up
+c0660c1ba4b585617a5a8f32cafe37f43b8372f0	-	1	Gremlin Graphics Software	Plataforma
+c07fac4e1f29c4216ed94a2cdc7659dc3121b76e	-	2	Imagineering	Esporte
+c0c8f28a9b66b6c08a0ed4d31a186c3382160c3d	-	2	Graphic Research	Corrida
+c0c9de672a31f314e98392160fc343cf46ee98b9	-	1	Taito	Plataforma
+c0ca1948c4bfca795a29ce82aa5ab9215b9ed601	-	2	Infinity	Aventura
+c0d39ee87b908cdbd68c59f73e5dc2a7a6ccbedc	1993	1	ASK Kodansha	Plataforma
+c0fa19386aa1e325af42e8dd2caf8e66112b9578	-	2	Hudson Soft	Ação
+c111470fcdadf191cf843e50c8f3d3dbb995a5c5	1992	1	HectorSoft	Quebra-cabeça
+c12c60b0c0a2ee1aaded61020fa72b5b467459e1	1992	1	SAS Sakata	RPG
+c142845225145f1ece8aa4cdfd207402146edfc0	-	4	-	Tabuleiro
+c156d7ee57860a23754e87d42f952b17077994ad	-	1	DMA Design	Estratégia
+c178dafc472de4c8dcdbc8361ee078641ae61b84	-	1	Anco	Esporte
+c184e8e11ef2388c60b69d445a46fc22a11d175e	1994	1	David A. Palmer Productions	Plataforma
+c1ed80f33fc3603edaba1bdf5c317f1a205da3dc	1991	1	Magnin & Associates	Jogos de azar
+c2b71ceee21f66f462df18233f7622d8ec95fcca	1994	-	-	RPG
+c2e98c76e49155e7b9815e0c33ae6cf71daaee2c	1992	1	Red Company	Plataforma
+c3388250f3fd3e18289edbaf0063ac563e2dfec0	-	2	Midway	Ação
+c33ba418386b34b466b5dd28159ea76ca2db12f8	1998	-	Tose	Coletânea
+c368831c5468c3f03f3f38e4c2fa2bab9478fc4e	1990	2	Human Entertainment	Esporte
+c3dc8fa1aebc92b07eacd6c78aece7c6dd33429d	-	1	Ocean Software	Plataforma
+c40e35cf3c7af6cff9e079543650f51cf9777018	1991	1	ASCII Corporation	Quebra-cabeça
+c4a0d02d5964335a18839c7c30ac05b6f40c33b3	-	4	Hudson Soft	Plataforma
+c4f0428455c6a4772c2db7bab0132dca169e22c7	1990	2	Jaleco	Pinball
+c54d0a33a562c93b9e1243fd9c615b5f92671e58	1996	2	Intelligent Systems	Ação
+c567bdd1ca17750c853019f244e208fe812772fd	1994	1	Graphic Research	Esportes com animais
+c5690201f538d1f1d8bd3cece26042f0eb7334d4	-	2	-	RPG
+c5706e26f1cc591cd1fe762ace097df868703480	1994	-	-	-
+c59402eaf86fb8d52ddf81e3054ab78a06a07eb3	1998	-	-	Caça e pesca
+c596d069d9fbd6372757e5d669a5144e2eb9d8ff	-	2	Tecmo	Beat'em Up
+c59c44051e41dc6ac8c2f693cff2ba1feffd32f0	-	1	Virgin	Plataforma
+c5f73b09f001fc4d7eaa40ffee00234ca6a41a41	1992	1	Tamtex	Plataforma
+c5f885c9c6b7ab89646b4c17b6ff83b2dfe67a04	1996	1	C-Lab	Educativo
+c61050451f8731e35b1b983c610041cb59509ed2	1997	-	Freeqsoft	RPG
+c65820b2e52d00e6ce60e0a432fab002fec4386f	-	1	Nintendo ???	Plataforma
+c6689e9df7312ddff14f3e7b483fb02107c7b84b	1993	2	Taito	Esporte
+c6a69416d3f18071942d222d528b1c9d25f980b7	-	2	Dark Technologies	Esporte
+c6cbb08d3bb9a4deccf1df880465ce5d23907839	1991	4	Human Entertainment	Ação
+c6ec7aa3ad2b28ca43551cda3c0cfdbcb4377b45	1995	1	Kindle Imagine Develop	Estratégia
+c701ce4c62c414aada502f8c17aa9261dd635685	1994	1	Game Over Production	Plataforma
+c71d031da8206798a56beae6a90f143174a76947	1993	1	Enigma Variations	Quebra-cabeça
+c72f0b494ceba72db244266cb29e4d2b4d514263	1992	1	Argonaut Software	Ação
+c731f8be269d74748ae54fe5ce5faea89a825e0f	-	-	-	Ação
+c74f85035842f8a2d9560066d7065ff86d9107e2	-	2	Malibu Games	Plataforma
+c7b01ce2f83e00f6f3e0ca65ddedfb2435119ba2	2001	1	Beam Software	Tiro
+c8458c870e6ac535aaff6bf97ec47fb3cb0daa8a	-	1	Sculptured Software	Plataforma
+c869d7fc1fce8ea7ca534e29e8da826017f4ca4f	1990	2	Nova Games	Quebra-cabeça
+c8b34b5aba3d448e357b59cdf106ee9b134713db	1991	1	Konami	Tiro
+c8dcbefc0352b0590fd85a683d983b5510a63519	1991	1	Square	RPG
+c91507aa0e17580e8cf8f1901f328432c12ce2dd	-	-	-	Quiz
+c99595de26e63e65d61446dc0338256b9831601a	-	1	Athena	Esporte
+c9afa1afafb05289b5e26b2c3e3d9744067384e7	-	1	Bits Studios	Ação
+c9cb05557006b0f99790d19e3972258ab92da6cf	1990	1	Atelier Double	Plataforma
+c9d5b7a71badcc7b198897b4888482f663f03504	1991	1	Capcom	Ação
+c9eb687f6de7b821255fdd0cbf14f68ad789f97f	1992	2	First Star Software	Ação
+ca0484363d1d427474de028f037c7d566e9c1fea	-	1	Unexpected Development	Plataforma
+ca41cd69249a9ee703acfad044759baa42ef2c9a	-	1	-	Shoot'em Up
+ca586c59b2473a8bec2f0f37504cb74e3a1e4d11	-	1	Software Creations	Quebra-cabeça
+ca662cb506b553f1730c29c088e597bace1e0052	-	-	Jupiter	Estratégia
+ca69dde7b176d4bec9c51f92c37a5d68402af616	-	1	Eurocom	Plataforma
+ca7990dc03a3b3ada1dce37afc4490deaf872402	1992	2	Beam Software	Tabuleiro
+caabaa2e9cbab27859db80ef6b0e90e7b94b3bd0	1997	2	Fupac	Quebra-cabeça
+caae5811b2d2b884b691ea7d940ecb86647cd250	-	1	Bit Managers	Luta
+cacb8a79cf66dcb8c3d4f71c94d535cf9e5ad63b	-	1	Millenium Interactive	Plataforma
+cb256ee50fb5106c84d96f2f23cf18de3afbd276	1994	1	Sales Curve Interactive	Plataforma
+cb360f44a398ff5cd3818b0e244ffdf7019d85c7	1991	1	Equilibrium	Esporte
+cb3ed70f4d095405df2c322c528cab2a00d56557	1991	2	Tomy	Quiz
+cb5b7b05549e0eeddb820fa92cd46c3e3e28b760	-	2	Beam Software	Esporte
+cb5d6f34f5289c16782edee0257649bfcb82c096	-	1	Probe Entertainment	Plataforma
+cb76b6d3ec9903a734f70ff11195f40f13f4d83f	-	1	Probe Entertainment	Beat'em Up
+cbbba5d4f80f2b4ab3e882ceb4f79c293a17904f	-	1	Imagineering	Plataforma
+cbcd6254b1b0227ba6aa8d95c979abb7fe8e4d38	-	1	Taito	Corrida
+cbf480bc92bd98bae4fb79294b604d341fe58cbe	1989	1	Square	RPG
+cc1f12f3ec3852657a14d11c13d1ef91fbdda5bb	-	1	Capcom	Plataforma
+cc468442508a8ba6c4661238aa1925a3132f1630	-	1	Nintendo ???	RPG
+cc51ccc05897ec05b31270ef9f30bd8475d1cca0	1994	-	Affect	Tabuleiro
+cc55e811024f60c0097efdff5962d85830626ab0	1992	-	-	Esporte
+cc6cbbcaabce4a63106da3c9b5e4a761511cae38	1991	1	-	Esporte
+cc7d03262ebfaf2f06772c1a480c7d9d5f4a38e1	1999	2	-	RPG
+ccea5b85ed334a2bf7bd4449f07bbf3a86841dfd	-	1	Iguana Entertainment	Simulação
+ccf50ae867633f608ba38302c8561654223dc14b	1992	1	Anco	Esporte
+cd2695295831737d0f8a7eb825bbfe870b9c0bfd	-	1	Hookstone	Quebra-cabeça
+cd4317bbf8774370d7c84b216c950d4867342793	1991	1	Atlus	Quebra-cabeça
+cd7088d13f5b80f32c0fae95a57969f6f33a9a02	-	-	Hudson Soft	Coletânea
+ce1e4a788327f3099877c88cc848e48c1fd055ab	1992	1	Intelligent Systems	Ação
+ce68df4dc2d604625164430266017b237b72303d	1993	1	Rare	Beat'em Up
+ce734cc3548f1d5a0cb26017b29b714f23d80c0f	1990	1	Capcom	Ação
+cebdc7b9f5764aebab116ba0a5d06c67cd4bea84	-	1	Designer Software	Quebra-cabeça
+ceca1552909acaad74241cb3cef360ebb845ac3b	-	1	Midway	Ação
+ceca61f9ee1e549ca5b70bf620159cf2c2290423	1992	2	Sculptured Software	Estratégia
+cf1d432b93e6a606d95bf7397a088b79cd69e108	-	1	Ultra Games	Plataforma
+cf6ca53e1df526c73bab62743085257119865107	-	1	Probe Software	Coletânea
+cfa91da4120c6e1ee0f1f121d944d44532506cfa	1992	-	Graphic Research	RPG
+cfc54888f1ba368463009983f3cb3f6da66f3aec	1990	2	SETA Corporation	Estratégia
+cfe0c6619a28ddd535214c8f8c446081c0ed8194	1991	1	Konami	Ação
+d030c46bc225fc92aa431276d9ae5812a30d6007	-	1	Konami	Esporte
+d07970a7eae51aef8c4e8b4bcdd57aeed6360bdd	1995	-	Access Games	RPG
+d0835a9c5dc7fca4da4d62a9bc244525ecd76ee7	1993	1	Capcom	Plataforma
+d091d67890103ca97caf2c46d6bf4e2a85c92383	1993	1	Kemco	Plataforma
+d0b009bef968da587148623f9727128ce1aa80e8	1992	1	NMK	RPG
+d0bf6e71ddae1faff179309eaab554c2ae994de0	1991	2	Data Design Interactive	Quiz
+d0f18c97b48dd8b355d195d2ddaeee910c5fc2b1	-	1	Konami	Esporte
+d11d94fa3c36b9f72e925070b66bb4f16d31001e	1992	1	Nintendo ???	Plataforma
+d11e218eab9dcad681b74784e1c5bd8d9f72cf6d	-	1	Bits Studios	-
+d19993a4630e7f9450ff6469115f4095f6f29667	-	1	Capcom	Plataforma
+d1a10a3f129bf060f16d1fb5f991ef6e2f28b97c	-	1	Nintendo EAD	RPG
+d1b466b5a46de120d18309efade02d1745760d70	1990	1	Towa Chiki	Ação
+d1f93db9a95c9023241e72fe0d7f9848322b53aa	-	2	Ubi Soft ???	Esporte
+d21f2a4ddb69c408a370b6768f83914c11012c71	-	2	Konami	Corrida
+d22cca80a0855d7724539ef71f38e3f8f9656d6b	-	1	C.P. Brain	Plataforma
+d2b94304971900dc2ff4945ad5cb445bfe434a5c	-	1	Bits Studios	Plataforma
+d2d281da240779a3605356513132687a485c0b39	-	-	Jupiter Corporation	Cartas
+d2e8a9aceec8639b528f712532a38fe0c2b0edef	-	1	Tose	RPG
+d3059a96dcbce249de69a969003e3164a6896c5e	1991	1	Inter State	Quebra-cabeça
+d3078fceadf469ab976422707a24b396530aae05	-	2	Copya System	Plataforma
+d314dffcf5fb441d5d6d6419e01dc825e90cf0fc	-	1	ITE Media	Plataforma
+d31cb69613a6f0504b4f3f72c18e96b5827686b9	-	1	Psygnosis	Plataforma
+d31d67d0682515c7c85deaa1752b02231150e5bf	-	2	Nintendo ???	Quebra-cabeça
+d36d731bd2644ee84c7cf77a2c1d319851e4d6bb	-	1	David A. Palmer Productions	Plataforma
+d3ad43c40c21d9825b4879dbf28ca58835da658a	1994	1	Technos Japan	Esporte
+d3e747b341d76dc3582257fe53111ece385eb399	-	-	-	Luta
+d3eafed6727afd14bd30ffc31e2d3e4ee6cfc52e	-	1	Factor 5	Tiro
+d3efb4afebcf94b191a66797a6bae2c90ba92c6a	-	2	Pack In Video	Estratégia
+d3f9c5700389f7a876a4a821db1f99e7da4a6f68	1995	1	-	Esporte
+d4195257a2debe78aa4dd433a324aec335ad36d1	1992	1	Namco	RPG
+d448c5c63a0cca4f7c4ee806ff928c564d40d386	1991	1	Taito	Corrida
+d46e6bb01129f0725e73b6b9aca35a1aceb7e415	1991	1	Toaplan	Ação
+d4d200c152b9fa1af758333210bef2649f0271ec	1994	-	Use	Tabuleiro
+d4dd65535d2a15f177289b53a49f1bc9e9b739f3	1991	2	Koei	Estratégia
+d5184c1849d8e0addd4e1d31812068931bf98adc	-	2	ITL	Corrida
+d54888039344597fa038f2c5eedc0726dd35cc46	1990	1	Konami	Ação
+d56b59ad9e483f6912e8e5869c43e1771cf167c2	1992	2	Sculptured Software	Estratégia
+d59986195bd74dde865245fae9c4081a8a24efb0	-	2	Copya System	Plataforma
+d5cc81d0379982fe69e8fe30868fdcc621dd1bae	1989	2	HAL Laboratory	Tabuleiro
+d5d2a3f194af308a2e7fbbf0f893537bd9e44a68	1996	2	Natsu System	Tabuleiro
+d5eeb34b24691eb6895d3349a05e2a75d910cf16	1991	2	NMK	Ação
+d6265d74e0380a1656ad9b14971d5040c4cc20c5	-	1	Square	RPG
+d635761f247301fe6bae4d71ee67ceef384ca53a	-	2	Beam Software	Plataforma
+d67a26af79becdf957cca82bc472b188f5754cd2	1998	-	Gaibrain	Luta
+d696ba3562bed549a144ffe0b97fbf4c528f325f	-	2	Takara	Luta
+d6a59fc334f93ba0d17faa66542eb74dcc3e536b	1991	-	Graphic Research	Quebra-cabeça
+d6b3c5fdb4b710cb104d461faf3b57f6eec066c4	1996	1	Tose	Coletânea
+d6cf512f7301ccdc2d802f34fbbde2d0ba2cf3cd	1992	1	Sculptured Software	Tabuleiro
+d6fc45fd02e3d7c885c0e0244dc3c8073fb64ff4	1998	-	Tose	Caça e pesca
+d701b98b34c61ea230df1ca9561e1c9474928ebf	1994	1	Entertainment Int	Plataforma
+d7037c83e1ae5b39bde3c30787637ba1d4c48ce2	1998	2	Game Freak	RPG
+d7575f7f60c75dd71a7b5be071db57be13237d30	1993	1	Atlus	Tiro
+d7b744b84de2097fe77e55c76676256a14b20d74	1992	1	Jorudan	RPG
+d7bb71f20396b6e65e6396ca75a6d1f992a05b08	-	4	Sculptured Software	Tabuleiro
+d7c11d56a42ed7c4ef2fe3c752931a63160d7429	1992	2	Beam Software	Tabuleiro
+d7c33c30e9921d119c4f4c9a77be9406207368eb	1993	1	Capcom	Ação
+d7c4cfa460e65368477f9394164b67e03310fc69	-	-	Sigma Enterprises	Ação
+d831320bcec612c283afc2b6f194062cf98243dc	1997	-	Freeqsoft	Ação
+d858fcdfce099435fa632859a9f8e8c82823bbcb	-	-	Use Corporation	Esportes com animais
+d8704a68e1f3037c43e8987ca99f557ad6dbc0de	1995	1	Titus	Plataforma
+d8962cc3a8c4d11af236b2612db7ab3f29615435	1994	1	Koei	Estratégia
+d8dd3e1baa95d8bb0a4e6b4e97ea64b8ec34331a	1990	1	Onion Software	Tabuleiro
+d92515a09d78099238565bb0f1873f57f00b6728	-	1	Capcom	Aventura
+d9524ac9f7788172a55cc8ceb6e199f8a12e033d	1994	1	Hot-B	Caça e pesca
+d958c99ebe387b1ba489f4ffda943c00345d2f4e	-	1	Interplay	Esporte
+d9687896481316d873046daca43cc0e259c32929	1993	1	Bits Studios	Plataforma
+d9a49a71e6b554c2fccce08c446274e886225d50	1995	2	Zoo Corporation	Quebra-cabeça
+d9b2d7a30b68c8bbd4f91203a475b64b410a25ae	1994	-	Access Games	Quebra-cabeça
+d9cb1721854709be7667f5dbce0adf2488c0919b	1992	2	Beam Software	Tabuleiro
+da11b3909bef958abc9b3b184771f4f8fe498456	1998	1	Visual Impact	Quebra-cabeça
+da24ba642fc6ea91d0fb395481840cd9060a6de4	-	2	Nintendo ???	Esporte
+da48687f3a5ee547510a0ea9eb05859b4ea9531d	1994	2	Taito	Tiro
+da54433d91970421a87c6595e0f77eefed750ac1	1990	1	Konami	Shoot'em Up
+da6ebc9ad58b427a580f72233cb0364d039342a9	1994	-	Aisystem Tokyo	Jogos de azar
+da7634aa8e34be43d7dc89a572be2126795989af	1992	1	Imagineering	Plataforma
+daa810cf09eae39867339b7615c6ffcf4bfd701a	-	1	Imagitec Design	Estratégia
+daad5ec53da0e375cee3962c0a9031d8a67020fd	1997	1	Naxat Soft	Coletânea
+dad3ec1a054cbd092eedfdb1d742b811c105181a	1990	1	SETA Corporation	RPG
+db7919cd2e31084ae569821d5acb18140b3cfef4	-	1	Gremlin Interactive	Corrida
+db9f1192df7e186ea498c4f576fc016fdc339539	1998	1	Tose	Coletânea
+dbaf863d66a1e4c0a4f022bb2b228f0547674cde	-	1	The Code Monkeys	Plataforma
+dbb20951409739f1e11ffbcd8b0af1e802bf693a	1996	2	Jaleco	Ação
+dbd0fd8f870b883d19455f2d276edc1028c9d916	-	1	Seika Corporation	RPG
+dc2981baf1bb4d0a65ec45fb22d44a5ca4c06254	-	1	Tose	Esporte
+dc37df322b54a5df5d04bc637e26b011b84598bf	-	1	-	Ação
+dc410e83f06ebd63ae5bd97e1b9562f0c887be37	1992	1	Nintendo ???	Plataforma
+dc4dc933c3138a05ab1d11bf77b4c7405cdd524b	1993	1	Data East	Plataforma
+dc60824a69856a162aee6f7fa86bd2d283fadd32	1991	1	Graphic Research	Ação
+dc6b304ac4e9b679272f843411ba964b438a69b6	1994	-	-	Tabuleiro
+dcb42287ffdbc352cd954b28a797fcd3547730de	1992	-	Dual	Estratégia
+dd29da7d83ba9daebf16101e2ca8cc807eeca89d	1990	2	NMK	Ação
+dd2ddac2310409287299c287f1959196e0b4d14e	-	2	Argonaut Games	Quebra-cabeça
+dd38c2b305160b6bc7e1767a0e7de9850260779c	1991	1	Konami	Ação
+dd439b61beb6b5f4e6b3105ec321ecf0acf3919e	-	1	Millenium Interactive	Plataforma
+dd49a66372411da76023e993b3476190f76eeca8	1990	1	Capcom	Plataforma
+dd673ee4dd847a3a217f5f5b6e76ff4d418f2d41	1993	2	Copya System	Plataforma
+dd67d34b7801f31063df522c45349823713fe99b	-	2	Halestorm	Esporte
+dd9b9b99bd663cdf55187ff5867eccd52615f025	-	1	Tiertex Design Studios	Esporte
+dd9fd57dfa72e8818c553db553d9e598edb9d956	1990	1	-	Cartas
+dded3db8437ba2342599e9dbde3aa20ce83e15ca	1993	1	Imagitec Design	Plataforma
+ddf49bdc73c9b50045396915767c7610eeb296b5	1994	-	-	Estratégia
+de0310602e675924f393140b3fa66284870661dd	-	1	Tiertex Design Studios	Coletânea
+de0f86fdf63461ba0b01df3839416f834133f2c9	1990	2	Konami	Quebra-cabeça
+de3fbb541acac5e4fcd828e9cf4eef7541e95645	1989	2	Konami	Corrida
+de575df6a3752fe3a2013a752054b7b76975e367	1991	1	Kindle Imagine Develop	Plataforma
+de6109b643a97e7a96e55a6becfd7e61dfdc915e	1993	1	Graphic Research	Esporte
+de965fae7d1e744302e6a12656ebb8867ba9cfff	1993	1	-	Esportes com animais
+df121645c367d5809ed77bfe48aa537f0d61d276	1991	1	Jaleco	Plataforma
+dfab75ab6bdc0765ba9a5d33a93ffdb114a49cbf	-	2	Jaleco	Ação
+dfb86b1b2db29a7086d60dc143374ef27b130580	1997	1	Tose	Coletânea
+e03754173a5d62cb9da7d2306bc41b0e23e3d519	-	1	Saffire	Aventura
+e04ddf4df8b5ef70d85e0523d277abfc68c61496	1995	-	Twilight	Plataforma
+e07448143b82704fc142e7cce5ddb73866ef1d78	1991	4	Natsu System	Corrida
+e09277358a7fd4f3a6206464dd9d39f3abe66a53	-	1	HAL Laboratory	Ação
+e0ef47568a017ccdd3dbe0db5d7654822b4e5ce1	1992	1	Minakuchi Engineering	Plataforma
+e138c3ac1bc2e23091e71cc1aa90788770622458	1995	1	Virtual Studio	Plataforma
+e169014cf1f12b956f8dff040ddb063ea4f7cab9	1993	1	ASCII Corporation	RPG
+e17c15325a1eaf5bb365ae4923c660e8c98a1d6b	-	1	NMS Software	Plataforma
+e17fa516e0f85c6dd80f29573363e42528d88266	-	2	Scitron	Quebra-cabeça
+e19a7e5a5bd8fde0f31773c22dbebc9b4cf3824e	-	1	LJN	Aventura
+e1d92b6afdd7dc2254c895ad8a9a066262fb214b	1996	1	Tiertex Design Studios	Esporte
+e2319966ea5ebb99db6f6178bb927dc1c7f734b2	1990	-	Irem	Beat'em Up
+e250e681b26835ff60b5ef0d9ce4513d8caf59e5	1991	1	Nichibutsu	Tiro
+e258d852713f392454d4291032ce50ad325aba86	-	1	Taito	Plataforma
+e27d941af0a006c4f5ffd03914265146aa140e2c	1992	1	Red Company	Plataforma
+e295fce5531be0df7f5a10628608e0dcf54da71b	1991	2	SAS Sakata	Quebra-cabeça
+e2a75fc09d8f9e56325449ca91cda9a68d058c1f	-	4	Artech Digital Entertainment	Esporte
+e337489255b33367ce26194fc4038346d3388bd9	-	1	Probe Software	Coletânea
+e344b536e3edcf1628d09773f694e14ab2864b7a	1991	2	MotiveTime	Aventura
+e354310c9946f48eb325c070e9c2c5ccb2e9f429	1993	2	Tose	Esporte
+e354b0e78992f66bd598399998790231ff81b86f	1992	1	Random House	Cartas
+e391ea099ce371eef858d57e6c2da63a25944472	-	1	Irem	Tabuleiro
+e3cd09069ee59ed3f7915a79af0667de4ebd7d50	-	1	Spacebot Interactive	RPG
+e3d03144e4c15522a1469a87eb07130c1884e225	1991	1	ASCII Corporation	RPG
+e3fe857a1b7f00a6f7862d7dd401063f98fd0cb6	1993	1	Hudson Soft	Plataforma
+e413b0ab506cb12b68439ccc0a72e4664c112378	1998	-	Tose	-
+e4155270a59b0998b3eeffea779c33713eddf2e6	1991	1	Novalogic	Various
+e463999d178489e050504298f4a3ffe30b48494a	1991	2	Namco	Esportes com animais
+e498c76c6367daed183cc3b185557078832aa5d9	1993	2	Imagineering	Esporte
+e4a49a9ecd7a9ce8bb552981e90903f21c741428	1990	2	Tose	Esporte
+e4b08e702f3b6c575b31dbd62615619126e03af5	-	2	Shouei	Shoot'em Up
+e4b8d9bed45083472141f6856a13b04825164166	1994	2	Konami	Esporte
+e4bcd2875aecd45095ce47aae90bd87f7558bc0f	-	-	Tomy Corporation	Luta
+e58a1e143ec5b13d8196d64b0f73f2737505e37f	-	2	Taito	Estratégia
+e58d4dc3e8b5f0407f156c5d252d34b40e7dfec0	1997	-	C-Lab	Educativo
+e61039c52c053a8ae1bdfffa3f694934569bb570	-	1	Audiogenic Software	Quebra-cabeça
+e61f7faad888e5a1c56ffe66fa3c0330b5ee459b	1998	1	Tom Create	Estratégia
+e628b00e7f88742c99cbb51fae4be0d0cfa77405	-	4	Pax Softnica	Esporte
+e62b70188b146b82196f09720e99c7dd6f03036f	-	-	-	Luta
+e669d47b124a1e12d73f4ac80d8b4c0f917cb058	1995	1	Power and Magic	Aventura
+e6f4ca432c36ec421935e6d4ecfc65c46764bc9c	-	2	Namcot	Esporte
+e7cf9eabead0e5c0d3228871bb8219643e5bd7e0	-	-	-	RPG
+e7feccc615f71ebd7c3d61c3406ed63a894758f0	1992	1	Konami	Esporte
+e8002f226e90ed52e1675c003d3c8ce804b56b0e	-	2	Bullet Proof Software	Quebra-cabeça
+e89dc67087205c4113a4d152347eba38204e270b	-	1	Taito	Quebra-cabeça
+e8da27b1b782c154b65ba6cdc2e3915925a67566	1993	1	-	Plataforma
+e94128d58341caaee595ed75292908a9ac5a466d	1992	1	Koei	Estratégia
+e9572941b35f119746b995f7fe578c31ef778026	-	1	Sculptured Software	Tiro
+e95e7a476a160bc0a685112d80239a5d669fd192	1991	1	Konami	Shoot'em Up
+ea2445e062c535f8d8a3129d7016f5e8a7ac82cf	-	1	Lenar	Corrida
+ea77a00e9982ffa710ce9e179d4614419f9e1a35	-	-	Imagineering	-
+ea8b7a5d8d16b4448a3d758fff1f91f27db60292	1995	1	Ocean Software	Tiro
+ea9bcae617fdf159b045185467ae58b2e4a48b9a	1998	2	Game Freak	RPG
+eab8f13d110634f4ee750ac93e4f25d91a85000f	1990	2	Japan Art Media	RPG
+eadc06e71ea4f04700e2ed1ef232b6e57cb48725	-	1	Jupiter	Esporte
+eaff826c9256358d7920de3956a8ab563d004d51	-	1	Eurocom	Plataforma
+eb401c5ddff1488013ff032918ed365e82104ae0	-	1	Bonsai Entertainment	Plataforma
+eb9509415d08792a29712814a7887824f11624c0	1993	2	Taito	Esporte
+eb9f0c6d3c137be7991e9d28fe48d5026beb2f35	1993	1	Sensible Software	Esporte
+eba09c60cd60feba0a7a9e82597dad080ce78d22	-	1	Jaleco	Ação
+ebc2ca8b4503f0b05e00749d693462a54f2f95eb	1991	2	Distinctive Software	Corrida
+ebc68b180680c7037b151b9a1b511b681499ba30	1995	1	Bit Managers	Plataforma
+ebca3bce624d19a0fa3a92d30a5c543c12541ea4	-	2	Konami	Esporte
+ec23af3d5590b75b2a3b33708a4fe5cffe495a1f	1992	1	Tose	Ação
+ec45a932fb3fc21394fef5e27e7fe9eccd0c7f70	-	2	Nintendo ???	Esporte
+ec7b3419c08f1a5713afff2b26c1534d91602338	1993	2	Nintendo ???	Ação
+ecadbc9e273e4d99ccd87f98bbbd912aec43c077	-	1	Capcom	Plataforma
+ecdbe43db8714367bd606127e3276d8a3431841c	-	4	System 3 Software	Corrida
+ed26fd9d4011c286e2e6109967cad2564c17900b	-	1	Sunsoft	Plataforma
+ed3de869011ccf636a7be0949ca08d029c7873e2	1995	1	Torus Games	Esporte
+ed529062ae3d1feb4defbf54c2cc759211e3aeaa	-	2	Meyer Glass Interactive	Ação
+ed5f1110a9db4c48d26d53af0973e8b46fe7e4e1	-	1	Natsume	Plataforma
+ed63709af2dd22d2abaa7e99b9dd5373b6cc91c4	1992	2	Sun L	Esporte
+ed7370f4d59cce1edb76e28bdcbe5e79fa3c07c4	-	-	Sun L	Plataforma
+edd74afbfca5e3d3366fb231c4bedd80fcf8a81e	-	-	Natsume	RPG
+ee30c75e068aefe131b880d611d987c41a421470	1994	2	Nintendo ???	Ação
+ee59da08c23102ab99a28c5da9ceaf222e7fb461	-	1	Konami	Shoot'em Up
+eebcf67ab1455501f1b758ab71a8dc22808b34f1	-	-	Ocarina System	Estratégia
+eec1245abb1d97cd2df976fdf179c924a4efa720	-	-	Natsume	RPG
+eedf962d01b733b5eaf2413905e59e671e04a51c	-	1	Square	RPG
+eee5feb39af996804177f4a269d2a41f692120f9	1994	2	Gremlin Interactive	Corrida
+ef05ab17131030554e0d820dd0e602af82e1fe54	1994	2	Compile	Quebra-cabeça
+ef0e7c6b39744342397523e31e861ec09246613d	1989	-	Marionette	Jogos de azar
+ef150c97cb4e9a46f90d826b1aad208cbaa4410f	1998	-	Jupiter Corporation	-
+ef28356e7a3b82f64e62cb9a7b4c121aa626ff7c	-	1	Graphic Research	Estratégia
+ef3ef15b791ceff34d7d9bb5b3af2e05842c8323	1992	1	Brøderbund Software	Plataforma
+ef58063d896533398288a4f07245f23efa3aee4a	1992	1	Agenda	RPG
+ef58224f406cdf66bbe3797e2ef82a453fb1c18c	-	1	Beam Software	Plataforma
+ef74c79cded14204ac79e77f4964d9cb25003120	1996	2	Game Freak	RPG
+ef7d6684a0f737c01a1f2cc2c6609e0f3ac1310e	-	1	Sunsoft	Plataforma
+ef88476d9a1a26b67f3535ae7afcf5156578e38c	-	2	Natsume	Beat'em Up
+efbc4bc9714393d5f493ad653fc1fa2180b40892	1997	1	VD-Dev	Plataforma
+efbc825bae50c0498e56b53e9d02f00c400ff6d9	1993	1	Ocean Software	Aventura
+efdbb5f86d6ff3b3f248b0360ab548ac1ceb1e0e	-	1	Ocean Software	Plataforma
+f002564f9cd9edb704b9c64f889aea3e7836a712	-	1	Nintendo ???	Coletânea
+f034cc9c8b5962c548eba445033c8c912e3a19e2	1993	1	Bandai	Plataforma
+f0351faab8b912967552684d4160f5cf94540d41	-	2	Park Place Productions	Tabuleiro
+f050cc860e610a07a27c51ff873dd71aca9e23e6	-	-	-	Ação
+f064c897da11945287ed793fe041d75c1b536709	-	1	Teque	Quebra-cabeça
+f0d855bba656b628c7dd9ed9e586853be75b790f	1993	1	Imagineering	Plataforma
+f0d921d13689d2afe7838eee127bf670439c8d8d	1993	2	Sculptured Software	Esporte
+f0da6eced7492bf51ae5575522cca58726c34feb	-	-	-	Plataforma
+f0e63a0a4e7b576c7460e810eb6f50d4c5b68769	1993	1	Minato Giken	Quiz
+f0f320b9170501c762e724e9b22d37cb4d15d0a9	1990	-	Kemco	RPG
+f1006d6cf77469092f3b9f266d0a65da9c91ac42	-	2	Nintendo ???	Quebra-cabeça
+f1631e0a97fd60a285feba1b2fc9082bca3be829	-	2	Taito	Esporte
+f168733ddf4f083559e52198a503e4f295fabf0d	-	1	Ocean Software	Beat'em Up
+f186833a2ccec808210eb4ba669f08401f950e23	-	1	Konami	Aventura
+f19075aa787cce771077152f0d6c83527b9d7104	-	1	Natsume	Plataforma
+f1932d4a3f063c5395e8558a63c64e5840789ce6	1991	1	Loriciel	Plataforma
+f19436dfed41b9c2e94e070a76c5bdbcc7f993c3	-	1	Irem	Ação
+f19734b2cb19de0be2d9e80297f567806ce4cad5	1998	1	Epoch	Corrida
+f19e870e95c03288b019ef6bac3966bf74dd48fb	1990	2	ASCII Corporation	Esporte
+f1abe89a52e4f06e0479277d8681feaa09fcff2f	-	4	Kindle Imagine Develop	Corrida
+f1cf115df0246f08d4e886cb046ebd2aa431a6c9	-	2	Beam Software	Tabuleiro
+f1db92d8076237489aa1528141fe240843111a54	1990	1	Square	RPG
+f23604c43798c6066b1d34fa8168a26108c64731	-	1	Distinctive Software	Simulação
+f2797d5fa272cecc8ce89f6326a29cad332f72d1	1991	1	Konami	Shoot'em Up
+f2f15da8ed94bc8652c23965428f6d767e506e38	1993	1	Konami	Aventura
+f30108b8e422c4b9776c90c884710194508545ea	-	1	Atreid Concept	Plataforma
+f3101bb0f1fe3f9160e7892dfd70582325e1c44f	-	2	Rare	Esporte
+f3405ab4e07570db790850c928a2d338478b93ff	-	2	First Star Software	Ação
+f3904d2069a888e45ca44878461324e4c2a8b03d	1994	1	Capcom	Plataforma
+f44adc4a41331e31627d23305579bd4e493610de	1994	2	Konami	Esporte
+f470bf48b02e95b7f2c0d82b5c676bd298ab6d52	1993	1	Kemco	Plataforma
+f47114a20db53b8b789790ddcff1cd3105b35482	1994	-	-	Aventura
+f4746aace9190196ca82003b8e479a130926035e	1994	2	Bullet Proof Software	Quebra-cabeça
+f4cc9193ca0b98c69c966cc32e37eae444a8d53b	-	2	Tamsoft	Ação
+f4d13f947f7f8f074f7979a5889cc2c91c56f4ea	-	1	Tiertex Design Studios	Simulação
+f536d4d76a22668b8672bb291e4c738abc55d759	1992	1	Nintendo ???	Plataforma
+f559e999a9957d5804eab7a250cdcfef1708e7f7	1997	-	-	Tabuleiro
+f579890b04b33965c009dd3b7300623691ae206a	-	1	Athena	Esporte
+f57ff26d31283c88cc4c414b18ef6f182d07da9d	1992	2	Japan Art Media	RPG
+f59306da42c5d8bbf41c870828c83bbcf1e2f0ac	1994	1	Images Software	Plataforma
+f5a4a5ccda4f559ce85567c4b68f758216aee2d4	-	2	Victor Entertainment	Ação
+f5d3085de17a5181c07739e49be7637faa5ff932	1995	1	Shiny Entertainment	Plataforma
+f5e9ecd2f0d20b0d8d452a852c700a5223bdcb73	-	1	Argonaut Software	Ação
+f5f2a16a9ea5694e3198cb6a9a16bcbca75be12f	-	2	Sculptured Software	Esporte
+f62d369b576cfd2882f8e03a5a32238eb1599477	-	1	-	Ação
+f6563f526fc786c8666d75dfba9e6d42d787ea89	-	1	NMS Software	Plataforma
+f657f822ed15e459c4abcd171c9620cddbdfd022	-	1	Natsume	RPG
+f6930ea45b012ebd16c1d637ae763dfb94198623	-	1	Ocean Software	Plataforma
+f69ed1a1332f04c24c7db899a09019bb045fa8b3	-	2	Game Freak	RPG
+f6e72820e7d397528a1b225081de96f297e12093	1991	4	Sculptured Software	Tabuleiro
+f7058f31ddaec63f3b9c45ee9caf3c8e2cae1ca8	-	1	Hudson Soft	Ação
+f71a802596d2a56ee3e708ecac90735d42757e5b	-	1	Tiertex Design Studios	Esporte
+f73e5fda698e102d8cad610bd601c73f6ec6e51a	1994	1	Software Creations	Plataforma
+f7a101338c4eebcdcc1e5d9082a30caa2d706969	1993	1	Jorudan	Estratégia
+f7ac15b9b38027ae473120748e9686c985a40e87	-	1	Kindle Imagine Develop	RPG
+f7e5701e6fa8fe4440988d1207517668c35088c6	-	1	Equilibrium	Plataforma
+f7f5b71a8d3b393b0507eee75fbdaea7006f945f	1998	-	Konami	RPG
+f7fed41b98fc8bcdc8f72c470e20b8bab150ca33	1990	2	Tose	Esporte
+f83a209c29e324578e74fb1cc7b3c990dd5a67a9	-	2	Origin Systems	RPG
+f85022f21549349f95b58db57ab71998ab24c012	-	1	Sammy Studios	Cartas
+f8c17e07d25420b7717f4415820c09491bb6a04c	1990	1	Kindle Imagine Develop	Shoot'em Up
+f8c5ad6d6bf1a5a90dffebada1dbd69a93720c83	1997	1	Nintendo ???	Coletânea
+f9020e3d104cb5c5347e28f45ed9e24e6c0ebddd	-	1	Ocean Software	Plataforma
+f93e37b60025c67d7fbfc035ed727c9a39d8c9f1	1990	1	Ere Informatique	Ação
+f93f5b939985935b9cce1364119344b9dc236f57	-	2	Hot-B	Quebra-cabeça
+f983bd9b58ee07204e50c9fdd8a76ba57f2fb40c	1993	1	Bits Studios	-
+f9883af35e5f49736f9dc073ce00f3779e93cf3f	1992	4	System 3 Software	Corrida
+f98ff68b3004212d09904c5db5ccfcf1d20405c3	1998	2	-	Quebra-cabeça
+f9d5287bc9d6eda9ec36e9b5a8dbc38cf2cffecf	-	1	Atelier Double	Estratégia
+f9fd41616185ead719774acb2b826c5c7359cdb2	1991	1	Tose	Esporte
+fa38601c371ca327166bf52be1094697d41a80f3	1993	1	Nintendo ???	RPG
+fa52c8f0bb31e25be829c7d4f52a7f4db1d5ef5b	1996	1	Act Japan	RPG
+fac33654dc37c120674a8f9e20019dfcca72ebcd	1994	-	-	Jogos de azar
+fb1c83ee69fa32c26cdc7031733f17b90cdb0570	-	2	Ocean Software	Tiro
+fb3770e2da5c668d23e5f96a4806a6d3db24eaeb	-	1	Unexpected Development	Plataforma
+fb4133f25fa0b9eea75f2ec69b786fe2d20d537e	1990	2	Culture Brain	Plataforma
+fb9935ca821562966eafa8f60ec2f489ad33940a	-	2	Taito	Ação
+fbbdb1d2073bafa45943cb5f4d4aae5648120089	1995	1	Dark Technologies	Plataforma
+fbdf3744335297e64a1578e19d987b9dadb0e2f7	1998	-	Use	Estratégia
+fbe94c42a9bd7d5ebddb28382caf03ab2f9902d6	-	2	Graphic Research	Esporte
+fc17c5b904d551b1b908054ccd1c493f755f832a	-	2	Game Freak	RPG
+fc8ad749979702c3d52954ed5808065cde77fe38	1992	1	Hot-B	Caça e pesca
+fca5ebc5eebc20b0088423631719fb2dc862b276	1995	1	Rare	Plataforma
+fcc05f0625d52ace28d21fd8270e71246229cbad	1993	2	Midway	Ação
+fcd6ac8a0ad6eb1f5d9e00c877747521541204de	1990	1	Absolute Entertainment	Plataforma
+fce53aed026e3171ac5c26d21d5dbcbbb2c14968	-	2	Tiertex Design Studios	Plataforma
+fd11d61f961a7e3c69e272ef19eb243b7df89833	-	2	Nintendo ???	Plataforma
+fd17015d8f85f407427c8aa3e68fb0a32dc072a8	-	2	Eastridge Technology	Esporte
+fd4da10c0a7af510b026007fb66a22672634e2d4	1993	1	Brøderbund Software	Plataforma
+fd75d43258e79f14d104fb4756e219141882c837	1992	1	Japan Art Media	Shoot'em Up
+fd8af42fecef8d1c826df7fed7859e2b03d861ba	1997	-	-	-
+fd9116efcd8eb9698f483cc5745f83b3674d7d13	-	1	Konami	Ação
+fda0cc9b3c02f6dbc1fb44636c98dcc4dfbce5ec	-	1	Seika Corporation	RPG
+fde1789eb253309cae80faf4fe7241c6f9d72f29	1993	1	Bullfrog Productions	Estratégia
+fe6754976f6758a91d2594d7cb9781ca0a340a90	1992	1	Toaplan	Ação
+fea367a2fc321daeae59746ee2cb7ffafd51479a	1990	-	-	Quebra-cabeça
+febdf81662e04443a307ff25892997c8ddd4e041	-	2	Game Freak	RPG
+ff0fdf447e91af93fda6c1b6a1675986d798798a	-	2	Unexpected Development	Simulação
+ff12ed91aa5cb3216860e7c18ff523b9bcb6a76a	-	-	Marionette	Jogos de azar
+ff229bc70ef30154ef4b4d4f9a4f0eb86015682e	-	1	Imagineering	Various
+ff2eddbb7fc60efdcab60bad53d404768afc9f40	-	2	Beam Software	Esporte
+ff3565fcac22b44bf542732d1b0b20ba96a6c961	1993	2	SEGA	Ação
+ff54ef03cb4dda14890ae0394dd7ba5e00130d08	-	4	Sculptured Software	Tabuleiro
+ffac4e116cfe1c2d545c746640cc55e7df59101b	1993	-	-	RPG
+ffaff18cc2028ca7f823ed1c2a025ed5a61d1b9d	-	1	Tomy	RPG

@@ -1,0 +1,1514 @@
+# Libretro Database / No-Intro, adapted by Forja. CC BY-SA 4.0
+# https://github.com/libretro/libretro-database/tree/2e90a30e1d9c97d254d4a8cf1a73c0c92a33c6d8/metadat
+# SHA-1, year, players, developer, genre. - indicates missing or ambiguous data.
+001decc8331b4beb94a01a1b6ef08e1bf2920ece	-	1	Kalisto Entertainment SA / Psylogic	Corrida
+014b174f569984360442fb2142a0e4ae09366dc4	1998	1	Tarantula Studios	Ação
+01567d19fcbfeeae38df505ec689998936351380	2002	1	YoYo Games	Esporte
+0167b0d74004aa9ace10069c5d4bf51adfe7297b	1999	2	Kemco	Ação
+01ad2928e923c415671e6306d6d73016a1ca7bb9	1999	1	Imagineer	Ação
+01adf621d6e2cbfec46306d69882fc2eb3d92de5	1999	-	Natsume	RPG
+01c4e2145365a12560d162116378f1991807ef95	2000	1	Enix	RPG
+01e1bf3cea7ccd7b8853727ac252adddc540fa2f	-	1	Magic Pockets	Plataforma
+01f68a0a45408da9892b8cc0a4a9c688dcdd9618	2001	-	Eleven Strong	-
+023d4d9374e7fe9844f970dd0004c5d7eefd2d38	2000	1	Sennari Interactive	Beat'em Up
+026f031e1bb787a4390e7873227dcb52a069a6e0	-	2	Syrox Developments, Ltd.	Ação
+0296d0a60933c798b21399195789d10eb319872f	1999	-	Culture Brain	Luta
+02c18d98a07b3af9a1d26d0c3003f8e75c81f4d9	1999	-	Natsume	Esporte
+02c49003d5eb1498f239149089a517cdfb6bda0b	2000	2	Digital Eclipse	Plataforma
+02c7c61928ab82b4a8a07bb067d5f5ca32511df7	-	2	Tarantula Studios	Plataforma
+030b45eb8929c1512826f288e4ba035e0083505c	1999	2	Dreams Co., Ltd.	Corrida
+0318fa8930608cbf4dc69a8b6e2a41c96a51ea04	-	1	Banpresto	RPG
+031b00495b3700b2145a741f2d03cc820ffa6fde	-	-	MTO Co	Esporte
+032608fe8947b627584a4a0eccc7bf9ad3588426	-	1	Game Freak	RPG
+035e2284654751491fafb9d752740eefc2aa80cd	1999	2	M2TO	Corrida
+03901428fe3a791a0078c9295aa4e41994282013	2001	-	Studio Saizensen	Ação
+041c125115c83c6fef1b888761ba0b2b1f9bd291	1999	-	Starfish	RPG
+047d9dedb77a448d31cd5dce23f4c3dd8714dafe	2003	1	Nintendo	RPG
+049727b428b01c5309a86039007c97bed7bf856a	2001	1	Planet Interactive	Aventura
+054065759ff04c508378796ca12a4b578e1c174c	2001	-	-	-
+058c34bc2d86cc7d6a3f5263a21946661662f893	1999	4	Majesco	Tabuleiro
+059411b2c51fbc0c79d2b8911cbf313f14f15738	2000	-	Game Titan	Corrida
+05942143ac24489fc61ad9f8385e4d02e216804d	2000	1	Crawfish Interactive Ltd.	Beat'em Up
+05bd978ab2cb104b0aff3f696896e30885203a18	-	1	Game Freak	RPG
+06163acad95d6ab87ffcd56f18b37c8c9e37a6ec	2000	1	Game Boy World	RPG
+06385470bb0b4ef6c743ab6a5e7f8d7a97f6100b	2002	-	Cryo Interactive	-
+065851358f6720d4926faa42b015da68cafa6c28	2001	2	Conspiracy Entertainment	Plataforma
+06b0835c40d4f27ad45833d54f606a0964e09de0	-	1	Sennari Interactive	Plataforma
+06e57b38b7f9ec71809f309aa7d220af48ca96b6	-	1	Pixel	Plataforma
+07295cd60ae44183ebecb013930727e0404169d5	-	2	Nintendo	Plataforma
+07a0e1c0ddde6371dbaf25fd016bdc77c0eca090	-	1	Krisalis Software	Esporte
+07a197f0b5e2ab6379faa95eb1e7a519e1306e09	2000	-	Starfish	RPG
+07b071cbbca12234d9ee9bfb0a3f3a47aa2b0bfa	2001	1	7th Sense	Aventura
+07c1dc116c369b3ff73588251e0d09d50d040474	2001	1	Spike Co	Corrida
+0840846bd0a3956fc49b5c7aec598ade93e3ff77	-	-	-	Tabuleiro
+0841f55e18fe6e4a50df826703db22681169f2e7	1999	1	Tarantula Studios	Corrida
+0846545cebec8b376db9bdb0d3744c7d157ee980	2000	1	Pixel	Plataforma
+0854b7ea4791a460c75ce9096583934b1af053e8	1999	1	Birthday	RPG
+0858a619d716b0191713734d506d9f113f0d1c62	2001	-	Alpha-Unit	Aventura
+088ace0cfd6b3aa637b96c01106f6b1d88ba53fa	1999	2	Hudson	RPG
+08a112f0c3fdc4cd4c14cfb98683d25d5d8475de	1999	1	Bit Managers	Ação
+08bf49d7e225c695f64d38131cb720decb84b663	2001	1	Flagship Studios	RPG
+0940a1a86127cf8228a6a015035d8189218f57db	2000	1	Left Field Productions	Pinball
+096748f23f61e83837568c4070a34572d11ff48e	1999	2	Rebellion	Quebra-cabeça
+099e2ec855f47344f5d188cc57f540c88cdb33fd	-	1	Wayforward	Plataforma
+09a6363d98f441b57adb725cabde7feff74466e3	2001	1	Dreamcatcher	Plataforma
+09b217161ac326da63887693281b60751ca2dfcf	-	-	Compile	Quebra-cabeça
+09ca57fedc0c876f6c172e0dc73d616a6d66ea69	2002	1	M4 Ltd.	Ação
+0a721164053a8b2765ea9826a0958415701ca6f5	2001	-	Eleven Strong	Ação
+0a8560a35157dc5270309a7b4c0227e2f2a8c461	2000	1	Funcom	Aventura
+0aca4297ec6dc582b668681452f1805aab991bec	-	-	Bonsai Entertainment Corp	Educativo
+0ad803e30cd4653855a0c878e4c7a63f1183e369	2001	1	Multimedia Intelligence Transfer Co., Ltd.	RPG
+0adaeef76db5a6df2786a45231e0934840f6eb44	-	1	HAL Laboratory	Ação
+0af8ea56fcbf49c49d6815d316b1cd80cd8e1538	2000	1	Conspiracy Entertainment	Quebra-cabeça
+0b514e2b77b9da69d10fa1f3d79c0727f625de82	-	-	-	Educativo
+0b824ba294248c185967bc813eba1faa26a320cc	2001	1	Spellbound	Corrida
+0b9c99a614d31cc0cb4047deeee6de76b64a5f8b	2001	-	-	Simulação
+0bff9f46f2c455e98a5f0d9c0d560eda88d939de	1999	2	Infogrames	Estratégia
+0c03e241e2931a0e2e54de30678334999beacb48	2001	-	KAZe	RPG
+0c8506de2349ecf5241692da2aff239a0c40d862	-	1	Tiertex	Plataforma
+0c8da92984888a2c4eea29a3cb05dc75f35efaaa	2000	1	Graphic Research Co., Ltd.	Quebra-cabeça
+0d5028ca6fcc10df46d11cd4b56e5add1dc5e63e	-	1	Game Titan	Ação
+0da71536a3e92dd537c7067ec1014a262dbc3837	1999	1	David A. Palmer Productions	Plataforma
+0e3d3821710b07f68628edda071b928df0c6a2f2	1999	1	Konami	RPG
+0e806f0e6c1a41e764683850a3c15a80ac7fc9a5	2000	2	Vicarious Vision	Plataforma
+0e8d93cd183a53aba67780372c71cca71e92a9c1	-	1	Hot-B	Caça e pesca
+0ec92ea836c729efebcd76282f90dfb579396aa6	-	1	Realtime Associates	Simulação
+0f0410e2ee2ce1a9e6b12399492f8bd2ddf67406	1999	1	Pukka Games	Ação
+0f29818190ea9ce8c242b648ba64d50cc5408e5a	1998	-	Opera House	Corrida
+0f64c4afe74b6cfd693b6c65f0168dcb26224443	1999	-	KCEK	Simulação
+0f8670a583255cff3e5b7ca71b5d7454d928fc48	2000	1	Hudson	Cartas
+0fc2198938fcd259c525591f74c8aae4b048f298	2000	1	Sunrise Interactive	RPG
+0fe14ef81b11c854f080e804c5d3cb14601b2794	-	1	NEON Software	Quebra-cabeça
+1006b279eab113afe50f84e714a93c63de8cbfcf	-	2	Digital Eclipse	Ação
+102aa62c873b7316b1b019d895989dcdedb776a9	-	1	Kemco	Ação
+106cb59ac42c3573dcf27b448503ab4d3029d90a	2000	1	Graphic State Limited	Corrida
+10b3e69d19897fd233915e3949d02be71af0e521	2001	1	Natsume	RPG
+10c2ed4098a07979426d359da57a5289c6bc73fe	-	1	Infinite Ventures	Aventura
+10faaefba4c97d8392bb0231cf898a77db4f73f2	-	1	Neverland Co., Ltd.	RPG
+110ae6649b4264f88d82760ad6ae4ee7f07db9b2	2000	2	Intelligent Systems	Quebra-cabeça
+1155f2d5cc56c8275855b02a8b3826648cc5e904	-	2	Victor Interactive	Caça e pesca
+116020a7c2d87ed16436e7710cfed7a93e81289a	1999	1	Infogrames	Esporte
+117415d3620fab07066cd5a3ffb438d05bfd940a	-	1	Major A	Esporte
+119a0ab3d82fabbaff5949dacd6b77e20c7a8fb0	2000	-	Kuusou Kagaku	RPG
+11b2a52e19862a907d340a35a49d206059f21369	-	-	Crawfish Interactive	Plataforma
+11ee7ba924f80e1c546af4749ea46ac5c8c75a5d	2001	2	Aardvark Software	Esporte
+120c3888f7206ac8b06cea5e9b81dbcd87109ebf	2000	-	-	Esportes com animais
+12561be4c0979b9dc8ba22caff8ac3513e1611a6	-	1	Cryo Interactive	Ação
+12addfb8f890a44b87efb900e9d6ad5028b58936	1999	2	Hudson	Ação
+13092603ea1d54264bc48f02c2796947badb462c	2001	-	Red Company	RPG
+132b872391565d418ccc9d0e1c643510d778c066	-	-	-	RPG
+134c03f90b21facf8720783c5dcefb182e3839ec	2000	1	Ubisoft	Plataforma
+138472b98387169425b6a652be6cc8594e031bbe	-	1	Powerhead Games	Various
+140100d96d165ee399f5cd18f5aec962fde714b6	2000	1	Digital Kids	Simulação
+14649b51e40aeea24cb4d9cbc41b847cadf68067	1998	1	Digital Eclipse	Esporte
+146f336d16d165590d09f41f44ba52a81816a033	2001	-	Hudson	-
+1501ea3bb5aa70562306f6df40e5b61cea93de7e	-	-	Take 2 Interactive	Esporte
+15134178346c5209197f4847d7de5ef86be36b85	-	1	HotGen Ltd.	Esporte
+15383fdba1bca2c11ed00dc271b4a6f69d500f75	2001	1	Game Village	RPG
+153f8ffab32e78dd4a6c2eec4560b2cf6509774d	2001	1	Tiertex	Plataforma
+15426e79cf1c0cafbf8972501b8478951023c21a	-	2	Natsume	Esporte
+1546e2b676931c87b4a48e77c761f49a8e39b9e7	1999	-	Tomcat System	Tabuleiro
+154db731f5e1cda137eb0faf55a8e4458387485f	-	1	similis	Tiro
+157f15e601dfb858630a53313b71e4ecd0bb13e1	2001	-	DAG	Corrida
+15bf27a7847817fbbb9cb7729b8046a6d70164c5	-	1	Visual Impact	Corrida
+15c4a88e7fbbeed6f529b86601285794e92ccf0c	1999	1	Infinite Ventures	Aventura
+15dcf2f868686aea28611df69089e1929ac186f9	2001	1	Taito	Plataforma
+15f58d2647fd772c8d08e6c0a23911f1f486aee2	-	1	HotGen Ltd.	Esporte
+15fb0865314e43a83910d52cca7307502aab29fc	-	1	Digital Eclipse	Aventura
+162ea54c6a3cff374642e6dd842f9bffac847e7b	-	1	Game Freak	RPG
+167561998c356253c7092ad200dd1bc5386446a7	2000	1	Tiertex	Educativo
+167770befb087c0f95cfe3c3efa3540c5f55a799	-	2	Crawfish Interactive Ltd.	Luta
+16aa2e02e9b7f236f12a49c3224ca4cc89cdf98c	-	1	Video System	Corrida
+16b749d0c57c6d837364b3c55a353647304a55a0	-	1	Saffire	Simulação
+16f5d02e0272fbb2b0a3c219487484c7013ba4fb	2000	-	-	RPG
+172d7a7048851a2d0a0be1f21a2a60176f038e01	2000	1	-	Simulação
+176ec4347ce08b15214e68fcec39c9c4c57ad773	-	1	David A. Palmer Productions	Plataforma
+1773c4719c3134845a91fef3a897034d5a70825e	1999	1	Victor Interactive	Caça e pesca
+177cb46c44346eabbeb06f5d7929c77afc798db9	2001	1	Digital Kids	Simulação
+1809154979b289750b572a61da1dc93b1b76360f	2000	-	MTO Co	Esporte
+186f541e046c6223ef07defb3ba4e065262249b7	-	1	Game Brains	Plataforma
+1896ec1aa7edb56774afa5d8b93e941aa1e838eb	2001	-	-	-
+18b5c14ee3b3f3c16b9d641c3b3824b15c0a0c78	-	2	Codemasters	Corrida
+18c3e0a015fa79c8694b8554e3c46fd67f034c71	1999	1	Nintendo	Coletânea
+191a42e0eaf6afb58bc8aaca0ee8dad0641594d4	-	1	HotGen Studios	Various
+1952d343bdfb5625bd23a8569cde6fd61a911502	2002	2	Konami	Cartas
+19590017c888266c285360f824f5ef6cea166287	2000	1	Kemco	Estratégia
+196eff1c40b3dc552e6fac9e16cc0f5f0e293434	2001	-	Altron	Quebra-cabeça
+19c861e8ce24c18f8c625c8b920aad8a0acfce64	1999	2	Vision Works	Corrida
+19df06e2a8be1336a6aec8c86649b95b206dc54f	2001	1	Eurocom	Plataforma
+19e6fb8b61ec20025061b2703079db926be93c96	2002	-	Cosmigo	Estratégia
+1a2522d29cfbeb195488ed6ea79c36382b3b28be	-	-	Sachen	Plataforma
+1a964811c1d808403c4bae1adc7b7f78bf610399	2000	1	Funcom	Aventura
+1b029aa7097672c469e48179d45534ab33fcca1d	2000	-	Dream Japan	Esporte
+1b3e161dcde3709cc4b26d6d753cb879ab75c8c0	-	2	Kemco	Plataforma
+1b4627699b45af36a42e75c1a217b40fb5bec4ba	2000	-	-	RPG
+1b5037f53fb77dd2c9c359052d46e5362c6a9801	-	1	Sennari Interactive	Plataforma
+1c091225688d966928cc74336dbef2e07d12a47c	-	1	Nintendo EAD	RPG
+1c1d74c810b90cf4d2ee32859eaea569a5b45c3f	2000	-	-	RPG
+1c273f9078c580e85e5c49e7114058f3e0fe5cca	2000	2	Natsume	RPG
+1ccb07d705ef68e078440118c178b87646e9b724	2001	2	Capcom	RPG
+1cfe1c97c50155844a349b7ca4ef8c77985adac2	-	-	-	Shoot'em Up
+1d06b1b563ec34014a8eabfd557e20ee03154ff9	2001	1	Tiertex	Corrida
+1d0d3512f32176b7035f9c2a77d4636b1d08b349	1999	1	Bit Managers	Plataforma
+1d0edb87404409f1e4c124503be4cc59165c01da	2001	4	Dice	Educativo
+1d49232763c1422a00cbb893d0f900c44a2ccf54	2000	1	Mebius	Quebra-cabeça
+1d6ae18073c8b789c288039b0f579ebf15d1f03c	2000	1	KnowWonder, Inc.	Estratégia
+1d8970ed5aacadd0bdb7e4d78a7eb70a2d0f9650	-	1	YoYo Games	Esporte
+1dbfa27ebc11c63b86cb36075b807b24426dcfd5	1999	-	Tarantula Studios	Plataforma
+1de0fa5b1dcac8c8b188fd141e889461317dc28d	-	-	-	Tiro
+1de53d445d898aa25b0472c604d5cfb052812070	-	1	Titus	Aventura
+1e26308ba5ee640540430a0b02d5f30e3be38832	-	1	BVM Produktion GmbH	Aventura
+1e39a4ea0a8c7322a2e0653e522e0e486aa1ac36	2001	-	Tell-Tale Production	Plataforma
+1ebc365058dbb4d4f7ccad6185f4364d584bf250	-	1	Konami	RPG
+1f30968a5ebd32643acd32351e78e68cfffb8ae9	2000	1	Enix	RPG
+1f8088a739df180ecceaff1b37ed5c1a50772405	1999	2	Capcom	RPG
+1f8aad0fc2a8d03244c69f3a6d80af1a21164ddc	2001	-	-	-
+1f90e982ead050796722d98f94e31a836945f84d	-	1	NEON Software	Aventura
+1fb01a4a492243c1768bdbf5db88fd95d0cc4f59	2001	-	-	RPG
+1fd2c608231e6f919fee05da91418e05c502ef61	2000	-	Valleycrest Productions	Quiz
+2025275bb55710594e990ab61cde622947a2fa8d	-	1	Two Tribes B.V.	Ação
+2058964274d8bd596bb81bc24e9cfe306411c803	-	2	Sunsoft	Tabuleiro
+20868148461618d1195570775b183a065781ce35	1999	2	HotGen Ltd.	Cartas
+208b054ca63c43f32befa989c75e8de96847f4fe	-	1	Core Design	Ação
+209d8a9cdd240a8c73d03d8575373bfa53948869	2000	1	KnowWonder, Inc.	RPG
+20fd1b3ed55a21fd6bf62a29ef8b57ddf1c0c73e	2000	1	Ubisoft	Plataforma
+2106b22776a87825d3edb408503e719f4927c3e6	2000	1	Virgin	Quebra-cabeça
+21141e9e0302ead50456af7b55a1391679455662	-	1	BVM Produktion GmbH	Esporte
+2116120a930bd93d5e32cc588acadb559b0d65e8	-	1	M4 Ltd.	Ação
+2138a422d135a13c49fce71229ae36bc1dc4fbb5	2000	1	Hudson	Cartas
+21644c1ef67bdd6038686d8522e957e3de803237	1999	-	KCEK	Ação
+217faaf8e7d60545bd07f818a3b3373843e6318d	-	2	Enix	RPG
+21e386f60fcd3694c4a308de9e178762c5175b6c	-	-	Graphic Research	RPG
+222487f14aaaa8f0bb536a09238e63ac95636208	1999	1	-	Tabuleiro
+2225da8a68e489c0f562afcb8e90fc9387321af0	-	1	Torus Games	Quebra-cabeça
+22433fae69d7dd5b1ff351db579a1ee9e883f06f	2000	1	Major A	Esporte
+2266499cfa10351b23fefd2216308867d1f1558b	2000	2	Konami	Ação
+2287627c5b4d56bd9a01aab83408c301b9cf1a6c	1998	1	Hudson	Cartas
+22c63fa198df68edb9cbe22e35cbd307174c9eb9	-	1	Torus Games	Plataforma
+22e06880afe664051498714b3edb2e18f26f7961	-	2	Victor Interactive	Simulação
+23067c8b37f283facc5c3a8e96c804ddd53aeaf4	1999	-	-	Tabuleiro
+23335b9654766275831115a54f5142c4cb9183fe	2000	1	Virgin	Plataforma
+2362bdd8c26f30adb871259ce2d909ac6d505e36	1999	1	Software Creations	Esporte
+23842b7ad88a051b14c1676b1f561b933177f150	2002	-	-	Estratégia
+23b031d03a139c4d963099070b0b290f5f806a6d	2001	-	Stunt Puppy Entertainment, Inc.	Casual
+23b5601748bda8e0dba69e589fa2b6d2d79781b3	-	1	Atari Games	Estratégia
+23b612ab97b9d5e0454f9ae91b7bdbd50df91131	1999	1	Bit Managers	Quebra-cabeça
+24673a0d0c274d8eda3b3952d63772c65778b8c3	2000	1	Suntek	Esporte
+2489b5c2572246edf3f28f9d62abcda9d63b62bf	1999	-	Visual Impact	Corrida
+249759398fb9e484b00e0d5416da2411c79d2d39	2000	1	Xantera	Corrida
+249e4c0370961eaff6bdcff20a0bd8e42aba2393	-	1	David A. Palmer Productions	Plataforma
+24b8f400d74e9f0aa82d27d82a3b15db3e743240	2000	1	LiveMedia UK	Esporte
+24b9bea003a5653ff592d3d63f5ac116c1de2d60	2000	-	Kuusou Kagaku	RPG
+24c693b8048594e2bf61ec1dc2182e75d81e532d	2000	1	Jupiter Corporation	Pinball
+24cac6ab0151b33d2b1fd06ee01931802fb98267	1999	1	Tarantula Studios	Corrida
+24e116249e569d79a280c8f4104934b369c32d79	2000	-	-	Tabuleiro
+254f2254e9d54e2501e3e4ebe09491e03573a6a4	-	2	Nintendo	Plataforma
+2552c1f0e864e1689e59f8d80837bffdffa211fa	2001	1	Xantera	Corrida
+25877740f157db965a2caf30f081a89b6c13df23	2000	1	Climax Studios	Corrida
+25abda13f97140d412bb00e109baca8574d5af6e	2000	-	Eon Digital Entertainment	Quebra-cabeça
+25d063b151c2d45a14d6952196490615b7e341c5	2000	-	Konami Computer Entertainment Nagoya	Ação
+263d8612ecdf651115df6f896737b8c498c970c0	2000	2	Natsume	Esporte
+264c19ab212d938839306f7e8230d5caee3cf3e7	-	2	Natsume	Esporte
+26601cd806c588b232ea1275b2bcb434ccd81e6d	2001	-	-	-
+2662b9fdfb243392ec1268feea993ed36ac840b1	2000	1	Presage Software	Quebra-cabeça
+268aef9fa88a4921bdc10c1828cd88b49d65635e	2001	1	Will	RPG
+26a357b6df4484d8f98f9c89a0b1b0357df5cf88	1999	2	Vision Works	Corrida
+26b5516170ea0fa1669cafb9484e1aeb5d2cae6c	2000	-	TOSE	Estratégia
+26e60d551b71ac65feef7882062a61c0bad03664	1998	-	Digital Eclipse	Esporte
+271782de2566fb0c36c96d7def5f439009371870	2000	-	Konami	Esporte
+27773b6396ccb55051227ce7ce81d01c33ea75d1	-	2	Wayforward	Beat'em Up
+27a96410b38e695d9b80ae861af3b472f0e84c60	1998	-	Will	RPG
+27b1839deb7fbf384539b3686ba029ca54637196	1999	1	Titus	Aventura
+286cabc9ea92d1866e59748a788658c5e3d32a35	-	1	Sennari Interactive	Plataforma
+286d16d697caa2dfc1ebcad88a9633dd45c20e67	-	4	Dice	Educativo
+28d245a6504694443ddff5f85ba2bfaecf794ff1	-	-	Visual Impact	Corrida
+28dfdc00ec7e353f4aae4c65d671300c0b97ab90	1999	2	Mitchell Corporation	Estratégia
+2922d99b87497d1519fb4fde707b4dfd0b2e24e3	-	1	Handheld Games	Esporte
+29953d2d41fcb6ba4a78853a328dd01a6918ef8f	-	1	Software Creations	Plataforma
+2a0d0b7aa3b96b05bc020da496f2ce08e8fac190	2000	1	Pipe Dream Interactive	Plataforma
+2a7f422bf9af9aff126e47ede8b5ceec0630eb08	2001	-	-	Aventura
+2ac27b1f9b8821fcf1cb4bf347156e29dcde689c	2000	-	-	RPG
+2ad31a64d113909180fd85dc6707a3c487ec2bfb	-	1	KnowWonder, Inc.	RPG
+2b403fc1c01aa82645960df4fe7e93801ef735a3	2001	1	Aqua Pacific	Esporte
+2b4b8c3a4a74fdf7acc4138125fea5d8f5a9a093	2001	1	Witan Entertainment BV	Ação
+2b51f52560226dec0467e5bf4897cd12e8453888	2000	1	Konami	Esporte
+2b704415803cf6172a1d07912b1155c51576a511	2001	4	Left Field Productions	Pinball
+2be58ee1a3a76d1259a044c6c7c9dcd6dacf8405	-	1	NEON Software	Ação
+2c14b4c82072f2a55f9f699956f71071481808ec	-	2	Dreams Co., Ltd.	Quebra-cabeça
+2c72cfaa3cb1080ed4393e961bf2990a7df79cbe	2000	-	TOSE	RPG
+2c8630324767675e7f3da67e3a3071c73174a47d	2000	-	Kouyousha	Quebra-cabeça
+2c9c2967400ab9bad95ffe104763b3190f28aa39	1999	-	Athena	Tabuleiro
+2c9d8994635957f1080d785f47a596e02880be6c	2001	1	Game Village	RPG
+2caf47c20d8632e47c4426dd3564e76415139973	-	1	Lost Boys Games	Aventura
+2cba2b024edb4b702d2acabefbcb310f4d6e2075	-	1	Light & Shadow Productions (LSP)	Plataforma
+2cc7337a2b6ac37238ac1cdaf8e7966bd9493295	1999	-	Kaga Tech	RPG
+2cf168dbaa51c1a0d49e6ab776872a0d2d5ced42	-	-	Bonsai Interactive	Esporte
+2d179e034dbd19e48aee31ffdc504305444cc84a	-	-	Tarantula Studios	Pinball
+2d1e47bf3fb4a28ffb82a4fd2ae779ec99aaa87d	-	2	Rareware	Aventura
+2d52551fce2cb6d246c6296beeb6a8a3dfbc2159	2000	1	Sennari Interactive	Beat'em Up
+2d7d6cdc49ec71e20be9c752ceaf38c5e2c29c5f	-	-	Sachen	Coletânea
+2d961353e7242babce49dda8d017a459f4ef7609	2000	1	Biox	Plataforma
+2dbe45e3d5912b270b8bfacc5d9ffc836fe74284	2001	-	Jupiter Corporation	Pinball
+2dd29d52972948724f989008f7896d0adcba67c4	1999	1	Left Field Productions	Tabuleiro
+2e1b822afa8537cd7b2be8d608c4c000b5b59d46	2000	1	Digital Eclipse	Corrida
+2e2d674426f2d29195a4bfbd82dca4c25416e475	2000	1	Ubisoft	Plataforma
+2e5d5adcdbedf45c6ebda0f90ccfa787a24c24d0	2001	-	-	Esporte
+2e6f44bddfffad5defbcf45cf489151ffe43bcdb	2000	-	-	Estratégia
+2ebb428a53acbcbc215f37bb263e44d94f547473	2000	1	Presage Software	Quebra-cabeça
+2ebfcf6de50f1dea2b96730967b2351e5aa58be9	2001	1	ASCII Corporation	RPG
+2f53318aa7f1c82df95bf3da6b29701a2c563d13	-	1	Sandbox Studios	Plataforma
+2f7854cfc227ecc395551ea4c0b62256f0757514	2001	1	J-Wing	RPG
+2f7fb1afedd6c9657715b45397dc5492e40dfe45	2000	2	Conspiracy Entertainment	Plataforma
+2f82dd4a1537111d14f11eb13c7ce6fc748e83fe	1998	-	Will	RPG
+2f9c05f74476368bd6dbba7d675e7870cf8ca27c	2000	2	Bits Studios	Estratégia
+2fa6767632e37dc70d97061cbece2cdbace7ab1c	2002	1	NEON Studios	Aventura
+2fdf56c2b52ba83fee778f3c2961a90ab69ea899	2000	1	Konami	Cartas
+300fe89f98711853bee86ccd81481d55b5097b2d	-	1	Natsume	Esporte
+307b5d80fd7def049d446bf3406ec8d57dfee93d	1999	1	Ubisoft	Plataforma
+30a28cd5e020e98b0e7016b5ccda5bc0972a0ac9	-	-	-	Corrida
+30e779f19cd8f8c979bda38dd90e9798c742a66c	2000	1	Vicarious Vision	Aventura
+30ea96ba1f4ffbe2546eac86f57827138c5d676e	1999	1	Crawfish Interactive Ltd.	Esporte
+314dacd9a5d60769105f2cde60a245074cb51c15	-	1	Travellers Tales	Plataforma
+3152a167021ff536186051c42c6e8f131d72ad41	2000	-	SAS Sakata	Plataforma
+3163071800753f29f2ce6142931356d8d6dfbe68	1999	1	Conspiracy Entertainment	Quebra-cabeça
+3199283039089fdf1e1b3cbb5b95fe7b26c6765f	2000	1	Konami	Cartas
+31a0e557b36382f260a8297226e14737217c9763	2001	-	-	-
+31a289823468285ac786afe7de38201235983e35	1999	2	Konami	Corrida
+31a5a32625532ded19d6eccfc283c4f049ae31b5	2000	1	Victor Interactive	Caça e pesca
+31e64a1cdd25cdc4413e0a1bc15dc22017e881e4	2002	1	Vicarious Vision	Plataforma
+320524e7ee7061af3bb6e89a0c4b68c517a75752	2001	1	Eclipse Entertainment Ltd.	Plataforma
+32522dfce902d564e69348541348afc054307f65	-	2	Rareware	Plataforma
+326841285c54476c1fc231886a8cbd9c00e0195c	-	-	Handheld Games	Esporte
+32c63be36093db84fb5fec110ad5af49be78c4af	2000	-	KnowWonder	Corrida
+32c84b75b10bd00812589f3c8cfd537518f021c6	-	1	Atari	Ação
+32dc01db6a5af637e96a6d83895c352d920fba04	2000	1	Graphic State Limited	Corrida
+3310a9cfcad457a6d4d31b63d8258313051c581e	-	1	Game Brains	Ação
+33350360394904a03c069261cc53ab1381f326b7	-	-	Bit Managers	Esporte
+33412209ef2b952e82f5d0b3f7bb035efebcf480	-	1	Konami	Quebra-cabeça
+3354d6e79b8094bbaa4ef48eb8bd2b0774c46e1a	2000	-	Cryo Interactive	Corrida
+337cbcbd185a74c6fd5b10823fda3dcf8dca30e4	1999	-	TOSE	RPG
+339e97a223da844efe889e18eaced20756b0ba28	1999	-	-	Tabuleiro
+33c28a2183f8b95cc2d8e0b6a0b005bfc230f1fc	2000	1	Nintendo	Ação
+340201c045c020be6de3504fdecbce1ff07a2139	2001	-	DAG	Esporte
+3431247ffae511b6c2a836759e5ed0545d11ba05	1998	-	Tomy	-
+34463c99193e4cf99aa1833242fa2b30db9fe522	-	1	Sennari Interactive	Beat'em Up
+349509af42df8b8c5797838c5cda4bbae8643017	2000	1	Kouyousha	Estratégia
+34ab01951490a9510a3e0d3493d25a2547761aea	2000	1	Infogrames	Plataforma
+34ab1e38f34287f022c871b6ed2116ded6d4b60d	2002	1	Vicarious Vision	Plataforma
+353eb6aaf40a78ebf1bca9298726d068a5986efa	2000	1	Broadsword Interactive	Esporte
+3563d3085198bf40ba92c4de40093e5fa2d422d5	2001	-	ITL Co., Ltd.	Esporte
+35b10f392d514bce858c8c64f9c489500466d0ff	2000	1	Konami	Plataforma
+35d242fbbde2f6f1fb869fd68396e6be4aad8f9b	-	-	Natsume	-
+35ee6e33b11ba8c02f1bf2dcdaf96c1e135982ab	2000	-	-	Jogos de azar
+360b9408e569ba826212eac1ebea1b09573cb48c	2001	1	Flagship Studios	RPG
+361d05119aa6671415a8c583150dbfa4dfd93e5e	-	1	Will	RPG
+363111c56bd301a4a4f3b921b5d1ddc65b856699	2001	1	Dreamcatcher	Plataforma
+363b284e18a303d1dd3c2affc967fcd6912594d8	1999	1	Taito	Quebra-cabeça
+363d184d9b1e9faa5a2facd80897b7e118446164	1998	1	Nintendo EAD	RPG
+3654f532a77035b3fc5bf7b0e1ae6941fc649b6a	2000	1	Kemco	Estratégia
+369ce985157c55bbad6c24f49a0ad4009dec5f56	2000	2	Hudson	Ação
+369e359d1b9a80fdda756411a395594b3d955100	-	2	Infogrames	Corrida
+369f53d1a8bc7e6f2d1ccd101e648c2744c39fc5	2000	-	Pax Softnica	Ação
+36b59251751a55285dbedc3bd4b33b2c73b811c9	1999	1	Infogrames	Plataforma
+3701028d66564625933a3868340813e6d7c36b7b	2001	-	Rocket Games	Coletânea
+3712801102df2b17d1deb75fbe7fda0c1a596db0	-	-	Tiertex	Corrida
+373166bc65dd9b6c5734add30a8d278986fc9c98	1999	1	-	Quebra-cabeça
+376bcd39491fe275a3773716ffaf0259e4852340	-	1	Travellers Tales	Plataforma
+3777b4f69d6af13b3fd94caadad4661d5904399e	2000	-	Canopy Games	Corrida
+378794e041f2eb286f2d5243a3cada2faf265bb5	-	1	Enix	RPG
+37d3ffb5ae9bcf4c1cab7cece0a19d6b0b45c3a2	-	2	Software Creations	Corrida
+3876d5f64113e5365b42d30945f51f40b1d22d47	1999	-	-	-
+38b4814afd24bf1fffa382ed3396b6413abc5616	2001	1	Saffire	Coletânea
+38dd0c729c0d878ea05df7de0b3aba2d098d2975	-	2	Kemco	Ação
+392a8087633969ed0be05e7da628d6e92befb711	-	2	Z-Axis	Tiro
+3939bd5c3ba034ebb19395d4292f82b703629468	1999	-	Natsume	Corrida
+397d76c85859d0fa9b58b49f7eae16f76ad45a17	-	-	KCEO	Esporte
+399c928a38a3901b7a1093bd61f5a4d8c05b9771	2000	1	Will	RPG
+3a2718efa3d1cac7345fbbcddb7c3f666fc6c70c	1999	-	-	RPG
+3a30dc722739fbaa9924c855c83be311befc8ff2	2001	1	Warthog	Plataforma
+3ab49ce8aa69013c1b2d9427926513e21d5efe1d	1998	-	-	Tabuleiro
+3aecac0876dac69e9e1fb6f6c311d0af050f1f48	1999	2	Konami	Esporte
+3b13fc974d68a8b057ab8133a0ba7e3fbac23f11	2000	-	Quest	Shoot'em Up
+3bfda5edb7d125ee99b9235434488876dc6d8245	2000	1	Namco	Estratégia
+3c06fe05909ad632b761c6a1c00bc69da81aa358	1999	-	-	Quebra-cabeça
+3c0a54fba91a6df88c152a824d192e05c0a68250	-	-	Titus	Corrida
+3c315f3f77002456f09df9643be323608ae72088	-	2	Capcom	Quebra-cabeça
+3c337b71aeba3b937caada4c84f2b29add517d03	2001	-	Capcom	-
+3c473f1e5e849d42e5412dc968d0514f1d85855f	1999	-	-	Jogos de azar
+3c52b09072077c210af93e4b13c3ee0886676f83	-	1	Taito	Plataforma
+3c7024086f9bedc223c7d482c309336c250ed039	2000	-	Electronics Application	Corrida
+3d07ae53ba21eda4923bf4da6c938e2a407c990c	2001	1	Tri-Ace	RPG
+3d52805f712e6d1ce22b88dfebfcac2a31743ff3	-	-	Compile	Quebra-cabeça
+3d538b78ef5f1238f47531c069921056b00e33b3	2001	1	Planet Interactive	Plataforma
+3d6ea44dd8426e3d7bf87a8778dd91e8095ddd35	-	2	Capcom	RPG
+3d90946a2cbe503d040b10958301587998d4e86f	2001	1	Sennari Interactive	Plataforma
+3daa96d9d66f686077f03f0820c63f751047e791	-	1	Handheld Games	Plataforma
+3ddf8cf9afe08c6079737a232ea071cedafeaa14	-	-	Konami	Esporte
+3de082556a1ddd99149fa10ce4e219d64caf98f3	2001	2	Crawfish Interactive Ltd.	Luta
+3e49a76d36c39e9a4248a12f88a08ab3e30c96ba	2000	-	Culture Brain	Tabuleiro
+3e93df9512819679deac989895de398a6159645c	-	1	Realtime Associates	Ação
+3e964fb53517c286b97375e6988208987f7bfa21	1998	2	Morning Star Multimedia	Tiro
+3eb14447bd2a349be16eb6e51066c65a51b35e69	-	-	Xantera	Esporte
+3ec148027d0e5a075d7a4597232e64215c060fa7	-	1	Velez & Dubail	Corrida
+3ec16a3ce1cfdc03b6f3b04a455c8b5c54a37eee	2000	2	Titus	Plataforma
+3ecff5c68e457ee34c42af6349f9ab2a6845b5de	2001	1	Planet Interactive	Corrida
+3ef4adaff3a9d36dc6986a5944280162768c441d	-	1	Major A	Esporte
+3f13ced98ee7edf3504559c111825c6f0997f3d9	2000	-	Natsume	RPG
+3f42d9b423c15b4c1b997c7a2292ab2cba1ab23f	1998	4	Majesco	Tabuleiro
+3fcc292449da992f04c61d9117f3d5cc1bef446f	2001	1	Natsume	RPG
+3fe3eb99ee818c94e9a07e19640af6a2aad33903	2000	1	Planet Interactive	Casual
+403356d76a267d79fa5b72158de4e280b970160b	1999	1	Kemco	Estratégia
+4066434fe741a071e2072aee44fdf1b5eecde258	2001	-	-	Estratégia
+408fda7442f00a315e6b1f39963b00bc4264a142	2000	-	Now Production	Simulação
+40b4f3147ee7f79dbd64a862074ce50a7b4445ec	-	-	Sachen	Coletânea
+40cef7a1af53d2da5cd7b9d7927f1f64399e69dc	1999	2	Atari	Estratégia
+40d16062bf170647cdf060359fc65ff02350f40a	2000	2	Z-Axis	Tiro
+4137c24412deb560f2dab36f55c89253ca750b26	2000	1	Crawfish Interactive	Beat'em Up
+4141887f0b152f8592b905355e11cf43147128c2	2002	1	Digital Eclipse	Plataforma
+414ba58340a27fc27b127bc01455b32764151ff0	2000	2	Camelot Software	Esporte
+419c5afdbc9b59e05e7861de8cc59ee367cd29f0	1999	-	Atlus	RPG
+421d20bf556e28d07801d808ecfef45daf86a974	-	1	Access Games	RPG
+422c5f48f307820ee7c610e761a30a8cab85aed9	2000	1	Dupuis	Plataforma
+42721b99b427e51f7e815c852bf53e807c52dd65	2002	-	-	Quebra-cabeça
+4282d0d76af3d022f9e76082be17522ce5699e54	1999	-	Morning Star Multimedia	Corrida
+42834c6a1ea9a0e1d73bb01ac83a4bc504c86c4e	2001	1	Biox	Ação
+42d841bdead319aa43d6bc09d88b4c32b4304ced	2001	2	Konami	Corrida
+433e7991b706baedf59af8b91bc142ba2f72112f	-	1	Smilesoft	RPG
+436bed2117772f4632a37d54a83e2310dddf1121	-	1	Vicarious Vision	Corrida
+43bb8621e3d05e81a7faa63cd76b0757f3954ba1	1999	1	Planet Interactive	Plataforma
+43ea5758fc6747014f024b567f5768ef43d5c841	1999	1	Xantera	Corrida
+43ebf78cf1ce4024d23a211a8dfb006b16c1a168	-	1	Taito	Quebra-cabeça
+44070e77eb2b56b67f979e444d404e56b67edbb0	1999	-	TOSE	Quebra-cabeça
+440d0010386f3f2d658740cc6584558f546482a6	1999	-	-	Aventura
+44236627939371a6db564852f0536f969b21595e	-	2	Natsume	Esporte
+4436f6ee03f7a8b2f235b64e26400c0e951d8a3a	1999	2	Hudson	RPG
+450e43cf2d9cfa18856b3f3312e2194f132dbb1b	2001	2	Infogrames	Ação
+4558565434fb3527178a183d6c4c4fb1a132e3d2	2001	-	Bit Managers	Esporte
+459f1ae41f6c5c6464745a23ea42bbba5385a83b	2001	-	Alpha Unit	Estratégia
+45bf50f9ff80df20d25d40cc8f78d829d6a8fab7	2000	-	-	RPG
+45db3e3c0752c59fc20803945593fd8b9264240e	2001	-	-	Tabuleiro
+45fb176d539ae4a65af1f6340a9bd398dd7956d2	-	1	Atari	Shoot'em Up
+462e5120831c2298bb5138bf25b4c8c72b372407	1999	-	Atelier Double	Quebra-cabeça
+468ea148eb15eac3b771a2520e0b5248ea5085a1	2000	-	Aspect	Aventura
+46dba4b01cc71f07ceb6472064e0312ca70b31bd	1999	1	Crawfish Interactive Ltd.	Esporte
+46e81d5e7d4f41b3b0a0ab8b55a3592abe6911f3	-	4	Xantera	Esporte
+46ecfe890cb225563bcd45f8607962840b5fd587	2000	1	Ubisoft	Plataforma
+4731a7442bbff31c6d470b84938a3f148a4f1f6c	-	-	Tiertex	Corrida
+47391ca3d68c41a627e1bb5cf987425ce391abf0	-	1	Smilesoft	RPG
+476c75cbc05431e692dec8f4e10bcee9d3f5431a	2000	1	Tiertex	Educativo
+47c8a56fa67d4982ed36fca56ef0f33c451a0c49	2001	1	Kemco	Ação
+47e5c4c7fa447efc8a0abf019e8d2cd227c5e0e3	-	1	Planet Interactive	Casual
+47fbfbfb8af15ae388e8dbe2ac521960c2f835ae	-	2	Konami	Corrida
+488bff9c4cee9e692a05b3938fd7b2014e743eac	2000	2	Konami	Ação
+48943f0f5d47444889f78da7ee0472d9b42dbc89	2000	1	RFX Interactive	Plataforma
+48a6cc9c5695378a118deb6b1035c15a26d476d7	-	1	Pack In Video	Estratégia
+48fc8c6e84c63ee47f5a2c5e99dc1666d6e9f496	1999	-	Natsume	RPG
+4904102846a5fd0176c6f4bfd421f86fb1fab45b	1999	2	C.P. Brain	RPG
+493e37dac6d8b037e44e64f9f31dba7f08a89e08	1999	-	C.P. Brain	RPG
+498308efb907c8dc79c9699d27ff349941fac23a	-	1	Altron	Plataforma
+4990b427f1b85ceca9646b3edfa921ed160a55a9	-	2	Rebellion	Quebra-cabeça
+49a63339bc253d1bd55f6db75f7324980572925a	-	-	-	Quebra-cabeça
+49b163f7e57702bc939d642a18f591de55d92dae	2000	1	Game Freak	RPG
+49e4156716a47d46006ad287ec46c28c573a74a5	2000	-	-	Aventura
+4a3c1c84a486864b84e110456e4b9a4e582fdbb8	2001	-	Natsume	-
+4b12589fb14932381afa8433130d684120c5e3cd	-	-	Natsume	-
+4b240f6b8e3648f2cbafa2fd6ee4e5b508950122	-	1	Bit Managers	Ação
+4b2767ca512228b7db0f814f31ca45c4b92d349b	2000	2	Pipe Dream Interactive	Plataforma
+4b62b0344b8fed07ceb967f9a9c45bbeed3dc592	-	1	Natsume	Plataforma
+4b7ec303305daed053243b125a9aebc44f3e221e	2003	-	-	-
+4b96d2447b763f08d079eb07b95b6627d3fc120b	2000	-	-	-
+4bc3928f3528a2c566b09613e538253dd128864c	1999	-	KCEK	-
+4bd3bf401e861fe9991a58b523622c68138274e6	2000	1	Climax Studios	Ação
+4bff8a1324c6530b719e99f91bf6d46b2483c9e9	2000	1	Vicarious Vision	Plataforma
+4c0c9e9cba36bfe5588e2a2dc799d207afd1321e	2000	1	Konami	Coletânea
+4c4c51883b6c73627ca9b04bb0b24e6bab072f29	-	1	Travellers Tales	Plataforma
+4c5bd67eee82a36cf695db12169bc4393225faa0	-	1	G3 Interactive Ltd.	Simulação
+4c689ce3b99a5b585a452b095d72a688391ea0eb	1998	1	Tiertex	Plataforma
+4c98beab325cd058445102c85d30b3724325f2ce	2000	-	J-Wing	Estratégia
+4cd610be44a9fbfde9de81167f1e4051a62b01a9	1999	-	Altron	Quebra-cabeça
+4d06ea937a02a8f458186a9382994b09a97481a4	-	-	Game-Play Studios	Esporte
+4d382de7fd6912c0cd8ca15032e6f75409d0a97b	2000	-	-	Quebra-cabeça
+4d7884e985a07ac640c3ddd1b9b482c205c5a709	-	1	Crawfish Interactive Ltd.	Aventura
+4d8fa4d930f7f2ba7d674eed1c5a284f20c434ca	1999	1	Infogrames	Plataforma
+4d9a17deefaf03532e952cd909584fca2d3cdd09	-	-	-	Demo
+4da103b9a5c9e9649b26876fcbd70555bd8fd042	-	1	Planet Interactive	Corrida
+4dc14fb6a6057b7fabbcf29bd21f331170f84420	2001	1	Natsume	Estratégia
+4ddb1d66d909d453374bd195a4a7dbe328ed41be	2000	-	Will	RPG
+4df8353cbb74d368cc139899eabe5288e59adaeb	2000	2	Pukka Games	Corrida
+4e0c0e15beac73913320f8ab68001f90f52beb92	-	1	Infinite Ventures	Aventura
+4e1d964d31013e79ecae4a49dcd3777cc7e06af2	-	1	Fluid Studios	Tiro
+4e30a9b06b5048449057376c8f37b3f687fabd18	2000	-	Jupiter Corporation	Aventura
+4e40ecd30a4e9c367f31cf5367c279f88b7df11c	2001	1	Elo Interactive Media GmbH	Estratégia
+4e4ce54c06e8f71ba6e0d8fc8550c177dcf660fd	1999	2	Vicarious Vision	Corrida
+4e6f676ec15e0e6238cb81853b5a74bbb20657a1	-	1	Griptonite Games	RPG
+4eb0359a278173ae6c12e9452a7a2a9573a58c77	-	1	Formula	Aventura
+4ed5607dd83ebe7975c492b08d36870f8dd6e302	2000	1	Konami	RPG
+4f141e012fc46cab0dd36655c2548dfaed0a862f	-	2	AKI Corporation	RPG
+4f3af0a47de674531c0fede3783f8c6cc7f31cca	1999	1	Infinite Ventures	Aventura
+4f4aa8353d230e3a65a7e68dbb3312ad871894df	2000	1	Velez & Dubail	Corrida
+4f6f14588e385357206f52e2c74b07b44d16f78f	-	2	Digital Eclipse	Ação
+4f745ffa0146e21bb26408cf7431376887499919	1999	1	Infogrames	Esporte
+4f816eec1b5dc79928ade9f3a3c687b8aa5b2f87	1999	1	Konami	Plataforma
+4fbbc6bd6a1631b92218632540e242820ec889ca	2000	-	Pixel	Esporte
+4fcb6698e4fd6bb03812a35ed545ec68b7c11fa7	-	2	Torus Games	Plataforma
+5001f0f4904ca4fb6ab287b52136d00ac94b49d7	-	2	Crawfish Interactive	Corrida
+500439c5e14400ef2bc45cacf5ff834b70c2acd4	-	-	Natsume	-
+5036626b97238e17b8fc203c44453e79b108cd2e	2001	1	Fluid Studios	Luta
+505b29e070ce034b179169d834abb3969e84c7e0	-	1	Aqua Pacific	Corrida
+505ffc930057719cf28560333342dfd6944c15da	-	-	Konami	RPG
+5064f76557ce4235c8d1d4da7bac94e3af352126	-	1	Game Refuge Inc.	Ação
+5078584e86c0b6f4687c424cc00bbd762ba6573a	2000	1	Lucky Chicken Games, Inc.	Ação
+50b115869bb9c488b3766c58ee44de63a84ba489	-	-	Kid	Corrida
+50f99b0fc5c2f5edc2e76ba973cc42fb0a1a02c8	1999	2	Smart Dog	Esporte
+515477a2695f89827b2dc5495d9d43ec79a6cc09	2000	1	Studio 3	Ação
+5195f55ad6aaa302c0a0e11c0ec6ecad4efe0e27	-	-	-	Estratégia
+5198a1c3a2bb2cfd6d5986a71e322cb6f43609bb	2001	-	-	Aventura
+51a4fd838903039b60bf5c13677cbea6bbb7d368	-	1	Aqua Pacific	Estratégia
+51da92005e63c427f5edf030c8a35b33b5e07cfc	2000	-	Morning Star Multimedia	Esporte
+5207698702d206046dd105b07e0c0bbdbc6ed39c	2000	-	Natsume	RPG
+520e48c50f6e997fcd841ca368fc9abc1dbddec1	2002	1	Wayforward	Plataforma
+522d7f33fd39bd00f48208743fb2246ef0bd3ff1	2000	1	Crawfish Interactive Ltd.	Estratégia
+52354d36a301b26895eb26ecf152bf696656f4b2	-	2	Vision Works	Corrida
+524d9459d357e209d64a2ef17b4072478f290806	2000	-	OeRSTED	Tabuleiro
+5264f6d0c4f12c9144de1d12fddadbadd82b3e33	2001	1	Chunsoft	RPG
+529289ccfd21397405d08305409c5d9b2119505e	-	1	Crystal Dynamics	Corrida
+52a560185b7e77e5286771f7851f69323512658e	-	1	Aqua Pacific	Estratégia
+530aecae5b89e580be8a8d4827be95522d8319c4	-	-	Morning Star Multimedia	Simulação
+5313c62c51b9b5417f764fe67b687f403f9765bb	2001	1	Victor Interactive	Simulação
+534fc9ae5800eb935460f145e1bbc57f77ab2555	1999	-	Studio VeX	Quebra-cabeça
+53773090e44e0a24a4481249541d48ea1432e83d	2001	4	Hyperion Studios	Corrida
+538d2fa68e2e877a80bbdf4d58b2b4dcf051c17c	1997	2	Konami	Ação
+539772ed4ed2a579453dc57ba06e5aaeda1b4981	-	1	Visual Impact	Corrida
+539ddbe7f73b33ffb886143dd14869d486f3fecf	1999	-	-	Quebra-cabeça
+53d7fa6fdac65519f8a78f4a42e79e56162589ad	-	1	Altron	Tiro
+53da28b16a4bf0efab1f65c21f7931ce4948865b	2001	-	Alpha Unit	Estratégia
+53e158cb23fa79026345dae775d9f020218f8bb2	-	2	Konami	Esporte
+5435ccec39ef27d9cab626425671bd81e7fa4d55	1999	2	Athena	Esporte
+5447f2c317deee8ca6da8f098a7d78f52b87e0cb	1999	1	Velez & Dubail	Corrida
+5478069c840b5b13e2413771f35fdc844d1974f1	2000	-	Natsume	RPG
+54a72ed5ef210b947a97e81208752c4431ef715c	-	-	Vicarious Vision	Esporte
+54c4f732a8c328a9331a8a500438b1b1e9472b39	2000	2	Infogrames	Ação
+550dcc99d0a56bbb13ae3abb2a4193b830e54970	2001	2	Camelot Software	Esporte
+55230e865958f7301076a4354b6b8b083a494bae	2000	-	Natsume	Música e dança
+55391ae4c27efc4efe0a43bda8e791bbbb888dd8	-	2	Konami	Cartas
+5578b7973a65eea2f09c6150b9154377d237da75	2000	1	Sunsoft	Plataforma
+55b133b739a5472d477336647cb9ec97b7fa85a2	2000	1	Rareware	Plataforma
+55c02b81fa854938ca3cb3e5b725a6a72f711e7b	2000	1	RFX Interactive	Estratégia
+560fc8468ed559a72087f630eff015ffb8de22ca	2001	-	BVM Produktion GmbH	Plataforma
+5617ca94d3c909beaccad4702e52ffaaa0279add	1999	-	Magical Company	Estratégia
+5658666a30288c6104f01985018a213e851067de	1999	2	Camelot Software	Esporte
+5665f54d1ce0b1e0ef72d8f71a14594920adf81d	2000	1	RFX Interactive	Plataforma
+566e0afb3a6f25342399a3e39f3fbcacef68eb72	-	1	Game Titan	Ação
+566e9c4a02efd2e15c8758d0a6aab4519b6af102	2002	2	Konami	Cartas
+56dee34337a8893097cbffd7ea8aff76caef92d0	-	1	Banpresto	RPG
+56e5f0e62b65a265c85e1a88882b18139f26b94d	-	4	Bit Managers	Esporte
+56ec20cf1f2613bc2dcdf88d27e8af7378f7d334	-	1	Crawfish Interactive Ltd.	Beat'em Up
+574c90cc4ef318d76a76392e5165351dbc9a1ab0	1999	2	Kemco	Ação
+575c02f73a0bdc357289073f053d8a3969927880	-	1	Blade Interactive Studios	Esporte
+576d4338665f159a88875819f0681fdc49443fe4	-	-	-	Quebra-cabeça
+57c29638d77e8a1589c411085aa2c99108d96bf2	-	-	-	Quebra-cabeça
+57cd13938fb394752f1e070026df716771561cc2	2000	1	Konami	Esporte
+581a12695ae42becaa078ac2694a11767a96dc61	2001	1	Enix	RPG
+5874cc64b184692ed03fb860de058fa3475b1d5c	-	2	Imaginative Technology Land	Quebra-cabeça
+58befa4dbe7dac79bfadcaf259999cdcddf4f2c8	-	1	Vicarious Vision	Plataforma
+58bf5df55d2bab8877f7ec43110339ebe1a5d4c5	-	-	Natsume	-
+58ea410ebbee5edc18644c0467fe9ea03d179b1c	2000	-	Taito	RPG
+593df751cc6b1a7af7f50a9c9cfcedf8287384dc	2000	2	Climax Studios	Simulação
+596aa066ccee9fae71643576f7526baa22d26d6d	2001	1	Flagship Studios	RPG
+59fa1707247f12b0c48eeb2e8fec274b9231d968	-	-	J-Wing	RPG
+5a0ac4ace1d5c2b6dfc0bdd20d6f88f319493558	2000	2	Vision Works	Corrida
+5a0e7a9a71a88ee79529531274eb3696cf0fa42c	1999	2	Konami	Corrida
+5a476f79db61aa8c6f32bbabd82fade5cde811d2	2001	-	GAME STUDIO Inc.	Quebra-cabeça
+5a6999c0ca4be80a6259664fdffbc79fd4bb1ed6	2000	1	Ubisoft	Plataforma
+5aa140068f3460f027f155566534b19500ad30e9	-	1	Software Creations	Plataforma
+5abaac9c4cb3d06e20fcb4c9985a6c4b52e62871	2000	-	KCEO	Esporte
+5b48252bde9f47d0ffd33f0e84cf30ec769946e7	-	1	M4 Ltd.	Corrida
+5b6f268d945bcdb070195459582f01b434c01495	1999	-	Koei	Estratégia
+5b71c264a69902d77888243df92e8c93ace6732b	2000	1	Culture Brain	Tabuleiro
+5b7c097a12a8408fd20b81289e03ad9ea2fd2691	1998	2	Konami	Ação
+5b8ed6b038084890ce198133a7ae8ca93257d0f8	1999	1	David A. Palmer Productions	Plataforma
+5b9325b6e322a806677c6ea37a0054381609b99e	-	1	Core Design	Plataforma
+5bd06600b35cd2b2e8d51ede6f79db76ba97e78e	-	2	Morning Star Multimedia	Ação
+5be4cc1a810b48b843b60b5b37b2012a47e5742b	2000	-	Now Production	Música e dança
+5be5500d9ff9c4416df77816ebd21cca7a0b19de	2001	2	Rareware	Plataforma
+5c0ba404cf30296dceeb427a54e3644415c9e8db	2000	-	Diamond Head	Esporte
+5c1c53b9c002680c2da8b24aa31d4a247586263d	-	1	Sennari Interactive	Plataforma
+5c1d738f23a68cce8d2561f91f06c9998e0fe5a9	1999	1	Konami	RPG
+5c3c9a4d85a92779c7e8304f2c122296f62f9a9c	1999	1	Saffire	Simulação
+5c7207137ab422d3326d183d3433db161d8ecbc5	2000	1	Rebellion	Plataforma
+5ccaf8450862dab90b45b06ab2df291d72ea6033	-	-	TOSE	RPG
+5d2daec53938805236328a0f8a614debffa34048	2001	2	Enix	RPG
+5d2ea0b976833f2e3866214e602993ee4653ab96	-	2	Vision Works	Corrida
+5d89a8b4de6e6b2ba5be3434f0a1eee03077eeda	-	-	-	Plataforma
+5d9373d934dc3c672ff426960d565d8cf635925b	-	1	Sunsoft	Plataforma
+5deb31321a86b260aa84cab5e45a3fa36ce5efbd	-	1	Tiertex	Corrida
+5e423dfab8221b69a641d2e535ebfe1e3759a2e4	1998	1	Tarantula Studios	Plataforma
+5ea438c5b52696255e8df74eb19e3cac1427a14a	2001	1	Ubisoft	Plataforma
+5ea803b820ff865a4470d7f82b36da6b82f3caec	2000	-	-	Esporte
+5eb733fa50e21f124a5362287da439dc199e3773	2000	2	Sandbox Studios	Estratégia
+5eb8dad248ff23809016a2515657089116e8df33	-	1	Rebellion	Plataforma
+5f36071df7be289c169768b1683947e972d26996	1999	1	Bit Managers	Plataforma
+5f7c156b7a141a8f373d626f53c9ce8b95cec880	2000	2	3d6 Games	Esporte
+5fdffae3caef63a9fb295bcbd38f923190254e01	1998	1	Nintendo EAD	RPG
+5ff68bc5ec735d090b24aab79a787f77f26afb08	2000	1	Ubisoft	Aventura
+5ff7f6f2a1911e97eb71a3b3788a89745cfa5d31	2000	1	Pony Canyon	Tabuleiro
+60a13fc904100655a52dfb61d9abe77cc126e58c	2001	-	-	Estratégia
+60a89486f747e7440a79774b280b24b6498ef5ea	2002	-	Vicarious Vision	Esporte
+60f240476d2fac81b1efb83e1128e6223c766f15	1999	1	Bonsai Entertainment Corp.	Plataforma
+6163cc65e7697ef77075a3665a234ce5d720ad9c	2000	1	Namco	Estratégia
+616bb04e0254ef2ba9e1ea629493efdcc37d807c	1998	1	Tarantula Studios	Ação
+617752e18894590b5959f565f1cdbfd218141e7d	1999	-	Alpha-Unit	-
+61e08f96261b5f85c65c70db5464b4298f9f2cf8	2001	-	Hudson	Estratégia
+62e6e2800025918a0df9ceb31418dcbfe9e64289	1999	-	Natsume	RPG
+62f431d8e1efdc93a36751ce5f4740d05d999348	1999	-	Aisystem Tokyo	Estratégia
+63266fc1f0a14678d5cd5dd1c5e3658ef4a944c3	1999	1	Infinite Ventures	Aventura
+637827a89a0948f6561bf2a018de6244e2811a99	-	2	Eastridge Technology / Morning Star Multimedia	Quebra-cabeça
+638266c9d2d16486c2ed00510176112071b05e2c	1999	1	Velez & Dubail	Corrida
+63bcca7177712a9bc6f032c83c2e129d9b9af0fa	2000	2	Taito	Simulação
+640c4633fe8ec60b767c15a094c87ab7e113d555	1999	-	KCEK	Música e dança
+6436b152924a8612d7cd28fef09f10a81ec91ad7	1998	2	Sunsoft	Tabuleiro
+645c4cf67faf33248d2102f137a605de94305796	2000	2	Infogrames	Ação
+647b7cc5fa415ef7081aa37cd787eb41d2a3e574	2000	1	Game Arts	RPG
+649fec320d3bafd7a03670ee435a419d2a86c12b	2000	1	Graphic Research Co., Ltd.	Quebra-cabeça
+64c8a9459d7c80e297774dab7775b5edf59432cc	1999	-	Kindle Imagine Develop	Corrida
+64ccb3b41715080a9aa13970678aa9047fc7a9fd	-	2	TOSE	Coletânea
+6509f46a2f32df697d966bcafd72ec3d631a3ac5	-	2	Crawfish Interactive Ltd.	Luta
+6522029f585c6ab4b5ca342e2127f6403e735222	-	1	Sennari Interactive	Beat'em Up
+658cc13bc436a9ec613400b91288831900e3443e	-	-	Digital Eclipse	Jogos de azar
+65c4113401336784be4c53a51fe8d9b4b3d287da	1998	-	TOSE	RPG
+66349abf080e85738875f22a86e0453e5b68f425	-	1	Vatical Entertainment	Tiro
+665961e875350d9335e467c2ad752a4dd3dcaef4	1999	1	Torus Games	Plataforma
+665d34621b4d51d4f1cee882a453f5e278e2b5da	2000	1	Sunset Entertainment	Estratégia
+66988a201f77cd4c33fb0a9b3981ff5831206c9d	2001	-	GAME STUDIO Inc.	Aventura
+66b69cba0705f0670759f01cfd586a50c47c7c89	-	1	Digital Eclipse	Esporte
+66b78ec7de2d407b3b4fac0323ad6c6df223c744	2001	1	Mermaid Studios	Esporte
+66d87a06d4d951e7695df73f53793a462509e4d0	2000	-	-	Tabuleiro
+676b5f0a304fb83bc04921bc617b7485af529b38	-	1	Sachen	Plataforma
+67bcac922b14a6fde311ca693f297248ceebbea6	2000	2	Konami	Corrida
+67daaf5aad65d91109b122e61c1eb3a864437fd4	2001	1	Enterbrain	RPG
+6803617abc46db83dbec08d10e03b9f9297f260e	2000	-	-	Estratégia
+680b38692f9cbd1e9e37ccfe45c5f65817164ec2	-	1	Software Creations	Ação
+68bd9a1932d4e5333ab5b4dfe0d28f126e5d470f	2001	1	Tiertex	Educativo
+68d41bca8d2ac8e9a6855460b15e6045acd341a1	2001	-	Rokumendo	-
+68f2326f7fa70d0ed0207bd087c6fe26ec6f9a53	2000	-	-	Tabuleiro
+69109b87dae04fcb9b65374165527d03845a2dc3	-	1	Crystal Dynamics	Plataforma
+6927c466f838a913850a7eecb86fe75840f1cf09	2001	-	-	Tabuleiro
+692a583da5890e83da5a5eac8d0d31315da316df	-	-	Engine Software	Quebra-cabeça
+697179ecbfb138f1ceff5dd3ff414de06e12ad80	-	1	Natsume	Estratégia
+69b5106a124bde38184875c0dd08de437360bc14	2000	2	Tarantula Studios	Plataforma
+69e56fd73eb365dba87713c2a3ea2e74bd63f63c	-	2	Victor Interactive	Caça e pesca
+69eaf53eccdaf98cd7cc0d436209f511b558d761	1999	1	Tamsoft	Estratégia
+6a30d328417e085dcd10588d0a5af90ff4bfa40d	2000	1	Taito	Plataforma
+6a39dfbce8b86db84615cdb5fb24012cbbac7b36	2000	1	Spellbound	Corrida
+6a86b7172c53a8e67f3d72f953116991640f6e71	1999	2	Morning Star Multimedia	Corrida
+6a96c30c1f9ecc207f962ec156f6d22a652ae41d	1999	-	Konami	Cartas
+6a972325c07687b51fe6dbb3813bf54e1721668f	1999	-	Red 5 Software	RPG
+6ab81c4dec3263502a1781b600218285836c5302	1999	-	Nekogumi	Estratégia
+6ab8d666e2bebbb3fee7796c8968aab2ea21b8f9	2001	1	Nintendo	Ação
+6ba2a43d6975340852eb2ce85f36f35855b36eaf	-	1	Multimedia Intelligence Transfer Co., Ltd.	RPG
+6bf1d7517c762a8b692e149529d826504b8f483e	2001	-	-	-
+6c924f693e08e32c0e59f386cd728beb32d00105	2001	1	Bit Managers	Plataforma
+6cee05e5b95beeae74b8365ad18ec4a07a8c4af8	-	1	Game Freak	RPG
+6d14bf255eb042e7185da32137f679f4e2c24ce5	-	-	Conspiracy Entertainment	Plataforma
+6d389c7aff887d7ffe3739e78753cf81cc71d04c	1999	1	Left Field Productions	Tabuleiro
+6d568438aa3b9b67c55aded582cec136b15c46d7	-	1	LucasArts	Ação
+6dabafe260b53e61a810cbae2f14287adafffd8e	1999	-	Konami Computer Entertainment Nagoya	Esporte
+6de683dc99feaf7fb0440046668d36a229513ab5	2000	1	Zed Two	Quebra-cabeça
+6dfd1724110f1abff48ab349f89ae11fd201609a	2001	1	Game Brains	Plataforma
+6e042fc6029493a429557a6fdce111c03f9ede1b	2000	1	Tarantula Studios	Plataforma
+6e21a85257361be76914f418409124c5bc315429	2000	1	G3 Interactive Ltd.	Simulação
+6e3739c0538467c220750f2e8d474433692bac09	1999	1	Taito	Plataforma
+6e420ef902a52a5a932e0932d0aeb11c3d71fda2	2000	1	Infogrames	Ação
+6e52dcaca1a97ae557c4c87e4281667a9d9b14c5	-	2	Digital Eclipse	Estratégia
+6eb56b61b8a77ce1060343f2c99f18c3271fa5f5	-	-	Konami	Esporte
+6eeef0a72a453c26fa8c772c4036004986dc68f2	2001	1	Digital Eclipse	Ação
+6eef48f4d467596ff3734bb9ac12db392170eb14	-	1	Will	RPG
+6f15379553a0ec8a8174b85a35eaa4085dec6b43	1999	1	Torus Games	Quebra-cabeça
+6f44a817c7424a5b24919b01e1e868d2c2650341	-	1	Funcom	Aventura
+6f491e6f919a677627090f949b8e69abb8bfd1db	-	1	Konami	Esporte
+6f837075d7493adcbd5b18ba1e27386b6fc31e62	-	1	Conspiracy Entertainment	Ação
+6fca09dabfcf087156263f656b80ff57065bcbfe	2000	-	-	Esporte
+6fd4b31d410ca98452ada0a1f3c0e2590e7df099	2000	1	Tarantula Studios	Corrida
+6fd97e1f75570e7568b3dc4ab28834813afb4484	-	1	Red Orb Entertainment	Plataforma
+71072a7f0165769649bce8c31c36f67bb0e02963	2000	1	Biox	Simulação
+7156ac04b7d249007f62b4b509b4661190977908	-	1	Realtime Associates	Esporte
+71797aa125b88614182ce3d0f8252d6ed8cfa08e	1999	-	C.P. Brain	RPG
+7183bcb54dd35f3a07d8fe63339b768f13b8168d	-	2	Nintendo	Quebra-cabeça
+71b425cbc02fa20b1f28a7612e7ac259bd1338b0	1999	2	Infogrames	Corrida
+7249cdaf769f959f527a6e01435420bb8102df7a	1999	2	Kemco	Ação
+724aa0f905d7a6e7b9b2b01a477f424ac95eadf9	2000	1	LiveMedia UK	Esporte
+728e458d4b13cdc8a0026dc28c5a14f1d72d9da4	2000	1	Enix	RPG
+73b95f3b92c2d48a2580f7ac10950d56aeffb94d	2000	1	Ubisoft	Aventura
+73bc0b9ce57ac806bfefcd830c44eec42a3e7adf	-	2	Konami	Cartas
+73c6b524136ef7e5318f526561b99dd0488cf36e	1999	1	Bits Studios	Shoot'em Up
+7416d9430a8163cd2f953c990ef8ad325725e53a	1999	2	Vatical Entertainment	RPG
+7425bd94790866bf716fd3c23886a5cdc06f1aad	2001	-	Game Studios	Quebra-cabeça
+7456b221f95a64f36a70d024477032a4b6615948	2001	1	Altron	Tiro
+74573ebe3196e600fb180bc4aedafddea4060a2c	2000	2	Natsume	Esporte
+745a6d813ba561b53379a718312e7e8b6730c15f	2000	-	Tiertex Design Studios	Estratégia
+748248b0f837b89f00a8af868f2262d27302eb5c	2000	1	Konami	Coletânea
+74dc5efab773fde400304d3df8034a095af8a742	2002	-	Jester Interactive	Música e dança
+75d7e35fea257d8da4c1efcdd6ebdca020c648a6	1999	-	KCE Sapporo	Esporte
+75db7acdfa206e539c385b928da07c6b0c776308	2000	-	-	Ação
+760abb9e3950f39bf01320e414a4f4d516e04c83	2000	1	TOSE	Coletânea
+766ab65d9420f361d8d9a4754ea8c6b692e34c36	2000	-	Halloween	RPG
+76901b7e5cadf9611dd4fac52e8501155c1e33a2	2001	2	Enix	RPG
+76927fbf52a4c53dcd58208439eb3f285ec568fb	2000	-	Visual Impact	Corrida
+76c0f2e1559ffec3c77043a6df08b6e7240854e2	2001	-	Kouyousha	Aventura
+76cdbd2fe7a2ad49c22083cd49f444ee51c4d140	-	2	M2TO	Corrida
+76dc291937adbe7ebab4c1681ecf1fc7ea3a6074	2000	-	Taito	RPG
+76de183317c952276dbdad9d8f0592493652f31e	-	2	Natsume	Ação
+76e898c00f47628710eaef7551a7d1fe04e2a2bc	-	-	Planet Interactive	Esporte
+76f708659d790e1a2bf3915591499a4a8904974b	1999	-	Art	Esporte
+773a303c25bc907476bee20064f2c1f154361d82	2000	1	Konami	Esporte
+7765398db980c145062f2c0ac92b1f8f4ba40236	-	1	Morning Star Multimedia	Tiro
+777088b9a3963e55dd6f90a523a84ed58a008149	1999	-	-	Tabuleiro
+77ad190ad107c57b167e3837757a4c7f990a867e	2000	1	Tarantula Studios	Plataforma
+77ccf3a535e21e28d73059d3bfe42b58fee17d2a	2001	1	Velez & Dubail	Corrida
+7810ea39edd661d2a9e95f57c9847d7e5a172ff6	2002	-	Will	Aventura
+782337f5338a242bc8cbaeb69ce7f1e87bb0f6b9	-	1	Spellbound	Corrida
+7862be5efe19d84b205062a7e77e5a317f7e17fc	2001	-	-	Esporte
+78c0117c8ee32cfa605ac34eedf707cc535b3987	-	1	Atari	Esporte
+78db482d1d12b4556b6a5b995ce37a2435236a06	2001	-	-	Quebra-cabeça
+78f9bd7f8c40274cf7282892a45e814103944060	-	1	David A. Palmer Productions	Aventura
+7919c5e6aa8d040b1f7953345b376d999cf22b18	2000	1	Infogrames	Aventura
+791ea554de774de622bb4fb6bc2bf42955a201b3	1999	2	Konami	Estratégia
+7933fe70912ee74f14199a149ede69bdb153f4ad	2000	2	Mirai-Keikaku	Estratégia
+79a4faddfd1aca397e56d7895e45b1bc12900dab	-	-	Sachen	Coletânea
+79c38bc527c9da2c27d1d9dc85924360d7cd66d3	2000	1	Konami	Plataforma
+79c774ab9999cec95087ebe0982b6abba8f4ab91	-	-	Kritzelkratz	Plataforma
+79d1eda07e792497506ff1494e5222db2a52702f	1999	-	Hudson	RPG
+79ea73d94d2402525c718563b5613bee71b69b44	-	1	Realtime Associates	Ação
+7a219159ef46c5ef88eb6b478667c2ec80194edc	-	1	Wayforward	Plataforma
+7a38195842e536581fdcea42e4ebe50967581736	2000	1	Tarantula Studios	Corrida
+7a726cac1d459986edebd2cc8f4a84d7369353dd	2000	1	Konami	Coletânea
+7aa55d3cdd7ab505c62f4e3654256391f3590bf6	2001	-	-	Estratégia
+7aa7073b7b494522f7cfcd268aa066b7fe52c671	-	1	Tarantula Studios	Corrida
+7b342745f14f0a2245b961cfd6e23d1b2e98c249	-	1	Realtime Associates	Ação
+7b5aabc533784634ca210a2ed2b44ba136dc7276	2000	1	Studio Saizensen	Ação
+7bd68586df8754cbc81b2dcbb6e2b5de43f812e8	1999	2	Atari	Shoot'em Up
+7bf6e2d7fc58e8abe61785e413bcf4150fa8bee5	1999	-	-	-
+7c1b43ac8f1e136b159f957613c1d4cda8a9360a	2000	1	Spike Co	Corrida
+7c7dca7c48dc478d0278c273ba37723b9e9dce5b	-	2	Planet Interactive	Aventura
+7c89cebc4dfcf8713c94b0553e4f4d4f8945052f	1999	-	-	Tabuleiro
+7cc20e133a66163c6dec140e960b5be3848ccd44	2000	1	Pipe Dream Interactive	Plataforma
+7cdb0bf463ad87ec8a68a564c3f03dbc890edd7e	2000	2	Capcom	Quebra-cabeça
+7ceb1c82bdd185546c3dd5d2653788d74d811f7a	-	1	Tiertex	Plataforma
+7d03bbc95a6d0e67186ab110266e8eeb0066d16b	-	1	NEON Software	Esporte
+7d13220593c8d89af1b4cae955caacff7df3817a	1998	2	Gu, Inc.	Quebra-cabeça
+7d2f568887449d7d34e82022007568c035949539	1999	-	-	Esporte
+7d6424bfecfeb17aee9f779dcb9bac47114730cd	1999	-	Hudson	RPG
+7dd940c8044ccc0e18a511fa32c73551ce30463e	-	-	Powerhead Games	Various
+7e036e175c9e865572ab613ae0f8e6d3642ffb0e	1999	2	Tecmo	RPG
+7e037008eabf01fa647cdfb0d5c88766a6f77423	2001	1	Codemasters	Shoot'em Up
+7e493878e0b755df3c6d6ab93c7b15b4b10a0896	-	-	GAME STUDIO Inc.	Quebra-cabeça
+7e9e21db84d1bfdab3c604c9e3328f624f86a9b1	-	1	Crawfish Interactive Ltd.	Simulação
+7ee86635f9d9735cc57673b08995be7003ff6082	1998	1	Tarantula Studios	Plataforma
+7f0d5a37956ae58077656a42b26629784c203038	-	2	KCEK	Esporte
+7f2062e51b4fc87378c1d5e6b9578c9277b94e0b	1999	2	Camelot Software	Esporte
+7f3f408f3835bc8aa9312ba76374436bfbe136fe	1999	-	Studio Saizensen	Tabuleiro
+7f52ecb2a057d99b0448d82e3b5263eb92c2396c	2001	1	Natsume	RPG
+7f5c39fa297cb17abf51c6f91fbdebc9f07e3de8	-	1	Nintendo EAD	RPG
+7fa5fbb94390876dee807216c2097cdb42510efe	2002	-	Alpha Unit	RPG
+7fdedfe8acde9557a5ff57661ed17082813e09a1	-	1	Vicarious Vision	Educativo
+7fe6da989e95a6e228c8d01ad650ed26ee42551b	1999	-	Studio VeX	Quebra-cabeça
+806e641b911b302f5be2a80b6003f473d1a10a88	2001	1	RFX Interactive	Corrida
+8072c36e198bd5d102052d5175b88e1a45cca9e8	-	-	-	Demo
+80a0e66754ce81a01385941459b9ea15a450b2b6	1998	1	Sunsoft	Plataforma
+80b7591470d0a26fe7cf5c80c8bff5d34f79f569	2000	2	Konami	Esporte
+813b97785076d2a17b19fa48ee2e0047c54259e0	2000	-	Athena	Tabuleiro
+815f252f761e0fd3f29b7acf32b2360264aefab1	2001	1	Planet Interactive	Aventura
+818259159b5e7d3775584b478d4fd36f6a25fcaa	-	1	Pocket Studios	Ação
+818804e3bc300b0a027a4e34055412c58d73f05e	2001	1	NewKidCo	Aventura
+819efde3ebd0f52b080a8307979803914d029035	2001	-	Mobile21	-
+81c1acf0e87755a8c16f0beeb3524b3ec04455ea	2000	1	Mobius Entertainment	Aventura
+81d9acd0e27639f90e38e918a4b0a96fa565d1d9	-	1	Konami	RPG
+82530325b940e14edea459879289b4dce1818066	2000	2	Climax Studios	Simulação
+827efa6d7b56e919b95ae52c451be2a40d870822	2000	2	Pulsar Interactive	Simulação
+829c7efb45a9e32ee63cd6c9fe5716e457be7222	2000	1	Crawfish Interactive	Beat'em Up
+82ac50380c3ed39fad13cc0bbe35e6457806a294	2000	1	Funcom	Aventura
+82e7c25bdee895a6dfdc01ad3e94138bf7b98e59	2000	-	Aqua Pacific	Esporte
+8392eccbac1d8ae23782c6d29d3ee604a03b5c05	1999	-	-	RPG
+83f1791b5fc7d7e589c105d87a14abb8087edaed	-	1	Video System	Corrida
+841bda2e2c1542c44b45c98a390ba3320ef735cc	-	-	Bonsai Entertainment Corp	Educativo
+8421e0d0fc356b25df62cde1967e7775a91983c2	1998	-	TOSE	RPG
+8465423089e87bc5a8f3485403c1b8a9b32915a1	2001	-	-	Estratégia
+84930fa75eccc34a8e9fb6a0387791d437d1a442	-	2	Park Place Productions	Estratégia
+84b616c937b9dcc7cdcb05f583a4d60467ede385	2001	1	Torus Games	Aventura
+84c2397fe07011511225b9d9f442f16c026576d3	2000	1	Konami	Quebra-cabeça
+84d243c64f98731965ca78b75ad48f8787d3c907	1999	2	Natsume	Ação
+84df9508bdd8b24dfb19a74744fec492fffee56d	1999	1	Access Games	RPG
+84e6c93daf1ab6c59bd23c0358a0704a663556b5	-	1	Altron	Tabuleiro
+85684d5891e4ec0f9fdf61b644bdf0ffbf1ba219	1999	1	Light & Shadow Productions (LSP)	Plataforma
+857dda99bdb15c49918c633dbcb73bd96ef7bae9	2000	1	Infogrames	Aventura
+857fb62dc310268e0b92e9383c6b6fd61aa33fa0	1999	-	Starfish	RPG
+859331f57a964197f271acafa7e8dc586e598cf5	1999	-	Coconuts Japan	Estratégia
+8598594285f0342b3d93c447b475fadd4722c6cb	2000	2	TOSE	Aventura
+85d9cfaae2ae4995d834cc9b95ec3126707a6332	2000	1	Nintendo	RPG
+864bbf4437ea1210e9e3012b290659af765c87b4	2000	-	Xantera	Caça e pesca
+865e5bd17e336b4696fb891bc21c966ef2e186c9	2001	1	Disney Interactive	Plataforma
+86812b2cd4304dc7ee2dd3faf16737b0414aaffb	1999	1	Imagineer	Ação
+868e7b376e39f7d65a735538d90fbe6bbc99d198	2000	1	Hudson	Cartas
+8697a1a2d3575527c06114b422bd855384cf8905	-	1	Lucky Chicken Games, Inc.	Corrida
+86ab2d43e62f8a765992bdebe38b41a8d95ef5cb	2000	-	Cryo Interactive	Esporte
+86cb1f29e5d061431978d6dc48d7278b9c290cda	-	-	Altron	Quebra-cabeça
+86d3dfc1b852c34df1be90a24a41b5d4d5c4ca54	-	2	Konami	Cartas
+86d841e84c68e4d15f4bbf72f1aa0fddc86dcd34	-	2	Morning Star Multimedia	Plataforma
+86e2b619976d22818e4a7c23d7f8a97e9358e51e	-	-	KCEK	Simulação
+86fea7dd8d815a51c1b75b816125ab4ba731dba1	1999	1	Multimedia Intelligence Transfer	RPG
+8713b1d51ce33a761f64455b59cd49952b7f7cd1	2002	1	Vicarious Vision	Plataforma
+87a012e82f2361760ae337b30e9d41ef2245419a	-	-	Morning Star Multimedia	Caça e pesca
+87af7b26281adc9efb8b5b5e31a13b8f6be16042	2002	1	7th Sense	Aventura
+87ebc7e0cfb0803e6e14da7eec1b2fad51c83ba0	1999	1	Shimada Kikaku	Simulação
+87f08f8adc8db96ce396bd21f33a804f63826bf3	2000	2	Taito	Estratégia
+87f8b1bad965bc9214ccd2932020163418a4e8f1	-	1	-	Aventura
+880374fb978b18af4aa529e2e32f7ffb4d7dd2f4	2001	1	Flagship Studios	RPG
+8814f1039450a5d3684b1389f588ccd7ee7c3436	1999	1	Game Freak	RPG
+88746c361cfbdac49e5d72807b396a6667c42229	2000	1	Aisystem Tokyo	Shoot'em Up
+889a06fc0bb863666865aa69def0adf97945ac2a	-	1	Game Freak	RPG
+89374d81045a3bedf24e42b58ce403b0a5fbcddb	-	1	Warthog	Plataforma
+89487f0b06a261bb2d3dd64d2a40c42ed9b4f63f	-	1	Planet Interactive	Plataforma
+89695361ccbca372662f6634678a40ea676076a7	2000	2	2n Productions	Coletânea
+8999a54b27b51a078fb3776ec7842c56287f05df	-	1	Bit Managers	Plataforma
+8a02015e399a0311c15f0a8ca31744aa0be0f5e6	2000	1	Fluid Studios	Luta
+8a04a1c6374df1d6393a8af395422b63aad2e3d1	1999	-	-	Aventura
+8a11954329dcabe4bb39cb522505545a41da5356	1999	1	MTO Co	Aventura
+8a19713515c4cd6983da57f76924babc090af654	1999	-	Natsume	Esporte
+8a29e82be027a82030c1dc7f7cf9bc9ecf010e64	1998	2	Athena	Esporte
+8a759a627b436c2b3941c3aa480e38488ad16197	-	-	Codemasters	Corrida
+8abd4406ec19bfecd6d675285fa73ef2d5ea622e	2001	-	-	-
+8af215c632599aaab9bc4614194ac45802407bbc	1999	-	Eleca	RPG
+8b023f596d9b37ae442578c02c6ba859bc81c5c6	2000	4	Pipedream Interactive, Inc.	Corrida
+8b1396cf9dbc77246b3443810282b8b9bcb65a67	2000	2	Kindle Imagine Develop	RPG
+8b2e83d7f2b7d72d5cc1ac81c28c2173ad2fc9ba	-	1	Sunsoft	Plataforma
+8b34597b90d048c3d483acba60ebb49f86bd93cc	2000	1	Xantera	Corrida
+8ba0973997bdaeecdf23c45a4fb7e18e06132dfb	2001	2	-	Quebra-cabeça
+8baad8f1fe999d1ee352d534b1dbe6e10c0281fe	-	2	Capcom	Ação
+8bb171b72c3bb761de07954299b5aa379145e8f1	2002	-	Digital Kids	RPG
+8bdd3bd414da91c6ea05bc29435e09b0b72e3790	1999	-	-	RPG
+8becf5a8834285f2aff42812c8e44d864ee46d02	2000	-	-	-
+8c587086f3dec061027322da305081e3aa06ff60	1999	-	Hot-B	Caça e pesca
+8c69eb7ec5bc809edc8caa255576f919ea722dad	2000	1	Kemco	Ação
+8c7585e41b8e38f4bc76ba315dc5e7a768c0c516	2000	2	Pukka Games	Corrida
+8c795b6d8ebc3a796821a6b2879f3e5cebf9215c	1998	2	Morning Star Multimedia	Ação
+8ca45ed882c23df714bda46b227a857deddc899f	-	1	Wayforward	Estratégia
+8cc512784d323f7c0bfe36848c5f7fdc49257285	2001	-	-	Quebra-cabeça
+8cd9d786547bfb3ddbe16ad2a84a36cf895ac16e	-	1	Nintendo EAD	RPG
+8ce6261de9dc2ae1a02a2ac00fa45b855fae34a2	2000	1	ITL	-
+8cfdfb7a76dd0012af3b441e162fcd37e4370958	1999	1	Enix	RPG
+8d4a6b4cdaa37b9daaff5a05ac5926a407bacce3	1999	1	Koei	RPG
+8d60e4af5504fe68277e1da162e6352d8438900e	2001	-	Prime System	-
+8dc667e7d44b46ad42ec7e465091cfacc0009974	-	1	Digital Eclipse	Coletânea
+8dd46f6d34c831c910c4574f252fa47ce6f67261	2000	1	Nintendo	Ação
+8dfd72e622c39ed8fd03046253474f38fb482c77	-	2	Blitz Games	Estratégia
+8e26e7e2e64d4bf866b67387586fc5c4a9c56855	2000	2	Planet Interactive	Aventura
+8e46d2920bccc9a67fcfed404d0f8dd1bd9cb807	2000	1	Climax Studios	Corrida
+8e84f233279c543799663bd7c62b4f2fb84e5dff	2000	-	-	Tabuleiro
+8e9efbe195bcecfec4b233921b22b2e7fce38d3a	-	4	Novalicious	Corrida
+8eb99e87c58a471b9af5f91b2aeab2bf4ec516d9	-	1	Banpresto	RPG
+8ecc58d621faaedf2a934bd2583d527220df7bb9	-	1	Game Freak	RPG
+8ef276f9c6a64d7cec527bcba8d1b7223de0e01c	-	1	Virgin	Quebra-cabeça
+8f22b2cd9552eb1146f0a78a9c9242c031046e1c	2001	1	Sennari Interactive	Plataforma
+8f7cb463a1438c70310f319e602df4b13530d96f	-	1	Tiertex	Esporte
+8f8d1a33a71b22c9359ddc1aae0bd9cad4cc7456	1999	2	Left Field Productions	Esporte
+8fa0d40dc4c239108304e8799413a69a5668404c	-	-	Sachen	Coletânea
+8fd66d88174e429e9b909796745c74640de7db29	2001	1	Elo Interactive Media GmbH	Estratégia
+8fd720d5b035939b553910a3ec45c1bd052484eb	2000	-	Konami	RPG
+906f886c19c4800a7ac2612951e03a092665b22c	2000	2	Vision Works	Corrida
+90a9b368bca0f47fe72028ff4d50fb3d3060c32f	-	-	-	Coletânea
+90c0ab55136235d75a4e35bd5b0d90a99d2a42c4	-	2	Spark	Esporte
+90d78bf2f51eed998002d8733d6e223b6478f487	1999	1	Morning Star Multimedia	Esporte
+9123d3528bf295c5cba4284ca276af23a32ec725	-	1	Ubisoft	Aventura
+912c09f99bdae6e7fcd62d0c6f727e5fff93db70	2000	1	Marvelous Interactive	Aventura
+9159b2ffe1ecf2a1a8f6af976e2737c0b22cea6d	1999	2	Morning Star Multimedia	Corrida
+916bb8c06539cfcf6b4499a2046ea89e17a8874c	2001	-	Polygon Magic	-
+9193778b28e2e4a6303e09cb4170ca00d0058ae5	2001	2	Enix	RPG
+91ab908fddebd926e7db8d61295a40955b2adc39	2000	-	KAZe	RPG
+91b6e99a68293d72df74528e8077fae58d9c33c3	-	1	Darkblack Ltd	Esporte
+91c653d792ddaadf6cab9f6b1d62d4194cd23c1a	2001	-	Now Production	Música e dança
+920c9aa99a6dd0ca53694e2553de6388b2d22eac	2000	1	Digital Eclipse	Plataforma
+9217169dc3f42562d71a7edabc3b42e36ec8304b	2000	-	Starfish	Quebra-cabeça
+9226b76621495ae0fc893c0a835973605414638f	2001	-	-	RPG
+9254195d461ea942eaaa08cc4b83de3cf82aea0d	-	1	Game Freak	RPG
+92944052b6e4448abf0103f085998662e0140825	1999	1	Zed Two	Quebra-cabeça
+92d86ec01e8669bbb8d26a5ec51efc0f761eeaf4	2000	1	Sennari Interactive	Plataforma
+92e5b9911032e0b810fcb0b76a94bb117bcf107e	2000	1	Xantera	Corrida
+9331fb3103a23340192968715adaa1e4ef140329	-	1	Saffire	Caça e pesca
+934918da6249723760a356748bf240f57262bd77	2001	1	Digital Eclipse	Plataforma
+9360aa3e7062399527686ed55b06faeaa388178c	-	2	Crawfish Interactive	Esporte
+9380ad9ccc193682eb98be7d7447dabadd67beae	-	2	Gu, Inc.	Quebra-cabeça
+9402014d14969432142abfde728c6f1a10ee4dac	1999	1	Jupiter Corporation	Pinball
+94466f48d8b4f811608ce8641de5f82315cd60b5	2000	2	Nintendo	Plataforma
+946e473ad7f363295f2c4bb488618f2325f51004	-	1	Ubisoft	Plataforma
+948d2015c29342fdb6052940a5d65e771b0a81d0	-	-	-	Tabuleiro
+94b4e1953b230d862e8f6173e82c822acb7ff02e	2000	2	Kemco	Plataforma
+95057addec90061cfab3e5c5c56d4f87ffc9d00e	2000	1	Sunsoft	Plataforma
+950b30b267b0f0b79d7e85e91b8536b096b6a1b2	-	2	Capcom	Quebra-cabeça
+95127b901bbce2407daf43cce9f45d4c27ef635d	2000	1	Game Freak	RPG
+95287b440139e88d90700f892d1da60aaa4da778	2001	-	Rocket Games	Coletânea
+952933a658f0b4182619e7184f49aa4a47fc5f84	-	-	Alpha Unit	-
+952b9e16a938b986a6216b8db6d62f71c4f853fa	2001	1	Takara	RPG
+95406795e7e1cc5207ecccac57d6b77bd0c575a1	2000	1	Taito	Quebra-cabeça
+95797142058700b13577c21ed118b6508b84c8a6	2000	1	TOSE	RPG
+9587eb9c373399401bdd2208d22425999956733d	-	1	Software Creations	Ação
+95dbef19504368e73b97cd785e2b19e3c71710f4	2000	1	Crystal Dynamics	Corrida
+95f868358979c5bbdfa70920fb35b7d4e00bf8cc	-	1	Natsume	Plataforma
+95fd6b8f5b4f550d6e28f21f23e2e0794176d9b7	2002	1	Saffire	Aventura
+960f8e7e7c72f3466eed4ebfa87fbf3b18053745	2000	1	Ubisoft	Corrida
+9661a5cfa2dc4fedbca1f15b69cf81a3fc7fc097	1999	2	Cyberfront Corporation	Simulação
+96918cbd3648b227eb43e5a9711d1a9939541bea	2001	-	-	Coletânea
+969d5352c15e3e5daa891edcda91bd48a8380308	1999	-	-	Jogos de azar
+96d0d854b9b49d724cd1dcbacd6313f0fc6c1c10	1999	1	Jupiter Corporation	Pinball
+96ee6a40abf4bcbb90f3ea7c232fb3866333a202	2001	1	RFX Interactive	Plataforma
+9702aeea4a92625d2c19aa7f606b589cb7531613	2000	2	Kemco	Plataforma
+9770bf59e932b41882839ce9eec033f576094fee	2002	1	Nintendo	RPG
+9787a4583899720ff80a9e478ca096ba5df38fb3	2000	-	Intelligent Systems	Estratégia
+978d68300b625d8e375571475b4f2c2c1a65fd60	-	1	Sennari Interactive	Beat'em Up
+97b46bf9862c9a1ef73d41f18b3693c6d9c73c06	-	1	Virgin	Plataforma
+97bf75afa0089ddb342ea7046b7cd113ba2c6fec	2000	-	-	Simulação
+97d328c36fcb17a65d398f0696c819136d1b03dc	2001	1	Dice	Educativo
+9803734c45fa54463f7e2b8ce3eea3ca4d4ebdf4	-	1	Krisalis Software	Esporte
+9822fecf183d3d0a6e9af80696463b09e1f31a60	2001	-	-	Quebra-cabeça
+98f46abbd8792bf716928bf2e28af94af467ef51	2000	1	Sennari Interactive	Plataforma
+9972a7bca43210b4b6c0b3f6ee5d1957a865e12d	2001	1	Interactive Imagination	Estratégia
+99c71a51921d802a0fcaea1f67b54ef4ec653900	2001	1	Conspiracy Entertainment	Ação
+9a2adb5639c80282d7465f9c5d30acb669991d8e	-	1	3d6 Games	Ação
+9a2b381a134bb7ed1b566bb6f94596b57e690a4e	-	1	Game Freak	RPG
+9a35dbd3d474f838e21584c249232ff8905b14c0	2000	-	-	Simulação
+9a403476fa3325d5d48ad0686727b9c715ebaef9	2001	-	-	-
+9a4821570f565f7a1b3c7aba3c7cd2e1c1a0b570	1999	1	Digital Eclipse	Plataforma
+9a679e30b03e119a21ae7daac65e73e0ef4e0894	1998	1	Nintendo EAD	RPG
+9a6901cad65e6d0ce89af8442688fec6a9fedd43	-	1	Sensible Software	Estratégia
+9a93f90645b929ff0344fd256815f02b3bf33a99	1999	2	Konami	Esporte
+9add1e67f39f900f2c004e4d8bbd1fec368eef4c	2000	2	Crawfish Interactive	Corrida
+9ae754470a116555373a47eae0fe611160219925	2001	4	Dice	Educativo
+9b110d6ee12241aa5c061a1bb5f66e9cab93842f	-	-	Digital Eclipse	Jogos de azar
+9b5c8b89b6e69d3803fbd43b2fe5130ad6d2f50b	2000	-	-	-
+9b6c536b403c62af102e3800658c9dec258be249	1999	1	Vicarious Vision	Caça e pesca
+9b73a9dc4424029261579193fdbd5a30ca84052b	2001	-	Agatsuma	Simulação
+9ba368431d307ff4c4455f9befee2ac9b1efb64a	1999	-	-	Jogos de azar
+9c1e0055c2067688e066079778a795dbfa70c565	2000	2	Taito	Quebra-cabeça
+9c38166e83e45707cbc2e0aff38fd4590dce7c3f	1999	2	Hudson	Ação
+9c383013c5ec0e1f2c33b95d66cd93a3d0743928	-	1	Natsume	Plataforma
+9c436bb4e2c666a92d4f695c776c2751cd3eb3b6	-	-	Sachen	Coletânea
+9c60c858f647b42007fc27c5d21f3f57923c4cda	-	2	Rebellion	Quebra-cabeça
+9ccc1f1f0b6bd65913e60e2f9b7d5f9859b46535	-	1	Pipe Dream Interactive	Plataforma
+9d155a4dd73785c2cc725184954fc2d44b4d6f34	2000	-	MTO Co	-
+9d2cbe85c7c0da6ea4354822f85cd597bfaff1c5	2001	1	Sennari Interactive	Plataforma
+9d662a4b95f8b562406eb89fad8cade1edaca954	2001	-	-	RPG
+9d7a8b923116093b9ee9415603a4ac9d15dcf8e3	2001	1	Eclipse Entertainment Ltd.	Plataforma
+9d8e482afad5b8786bf289640fc275b7787fbea3	2000	1	Digital Kids	Simulação
+9db01baf9aec2dd3df8ddc583694b1b7aa85ac2c	2000	-	Tiertex Design Studios	Plataforma
+9e0a431d3b9d046cc9e2339624631f756e2bc68e	2001	1	Crawfish Interactive	Aventura
+9e17af53ef89e2d436096c88dd293b838026b75f	2000	1	Infogrames	Ação
+9e203f04857cd84ec49b0e6c6d4917b1a5cc199e	-	2	Kemco	Ação
+9e473df09e962a9accc3f6446140b0333f6a088e	1999	1	Konami	RPG
+9eb52c525620e7bda619f2161961071e8996c0db	-	1	Neverland Co., Ltd.	RPG
+9f0f45d84e60e9c6f52fde14e1c0a49992aed025	-	1	Crystal Dynamics	Plataforma
+9f2dff3c46406839f839a8d535353dfc1e3e8670	2001	1	Flagship Studios	RPG
+9fee426307ebfc373ab60a17f8f2f08d2ff8661c	2001	1	Krisalis Software	Esporte
+a00b7bdaaedeb67ad7e7555139301c8b4c92edea	-	1	David A. Palmer Productions	Aventura
+a00f5eac5e6d50cf38bc3114a9d0d30a02d93e7c	-	1	Tiertex	Quebra-cabeça
+a04285ae27def1e0b808561099cc2cb86ba94f07	2000	1	Tiertex	Quebra-cabeça
+a04d86a384c5c417bf9f1219eb14829d0459f469	-	2	Digital Eclipse	Esporte
+a05a530b3272634c8d3fedb6fd6eaf8b00b5cf9c	-	1	David A. Palmer Productions	Aventura
+a05a67f2d29bf29c56c9533c172da02ee0ad26b1	-	-	Natsume	-
+a07b8fe92b4fee98586a09fdd5a8dd4c8345bf16	2001	1	Mermaid Studios	Esporte
+a0a6f55c15dca60350b3a74b1973cc13ff328730	1999	2	Namco	Ação
+a0bbbb00f0ad1c62ad766b378c9a6c15fbd54991	2001	1	Karma Studios	Quebra-cabeça
+a0bef7df1ba3d75e7958763f0cec9c76428415df	2001	2	Torus Games	Plataforma
+a0c9d9a95bf2cceca7922f4375555b8edee9ea6b	-	1	Tarantula Studios	Corrida
+a0e5a6b00cc31670949f7d8cdeec2486d0ec986f	1998	-	Warashi	Tabuleiro
+a0f108d3838ac820b2ee3167e93886b979115006	2000	-	-	Quebra-cabeça
+a0fc810f1d4e124434f7be2c989ab5b5892ddf36	-	1	Game Freak	RPG
+a11d5ddc26eb826086593f82370b15d16404d33e	1999	1	Game Freak	RPG
+a16c065525f52a90d7081f253e613452f7ed757a	-	-	Hitek	-
+a1a912851bf265d6228dc807c58339cd51ec9d44	-	1	The Code Monkeys	Estratégia
+a222402235d484ee8e39f3f31bae57cf13daf585	1999	1	Game Freak	RPG
+a22b9765e901b2a23a48c44b0b829ab73b9c1a82	2000	1	Kemco	Estratégia
+a27b498c6170b4136d2ca8a75c3d529dd6c06639	1998	-	TOSE	-
+a28bfabc4db62ad5aa6bfe29114b0878429586cc	2000	2	Natsume	Ação
+a2b1268df08b583d033999b894638dadf32e37f4	2001	-	DAG	Esporte
+a302cddc085d65ca778153e2a591bd648ce963c9	-	1	M4 Ltd.	Ação
+a32198d1645741979e24956afd6479b64c258647	1998	1	Enix	RPG
+a332817b9561dcab7d1f3dc0cf300e1656b253c3	1999	-	-	Tabuleiro
+a348aeac500d0d8fdaf90f5277631a026504ff44	2001	1	Pocket Studios	Ação
+a35ccdf0789ce84df3c12cfe7c4b9b98af08ca9a	-	1	Saffire	Plataforma
+a3953e9ade5367558f7d430d2dfb83d06c361170	2001	1	Warthog	Plataforma
+a3b140586aac09f959260c5673dfed2ed58c1469	1999	1	Kindle Imagine Develop	Ação
+a3ddd9794e05f2962481b802f84e783495e853b2	-	-	-	Quebra-cabeça
+a418ff2f97536e105b4f0a1bd4bb3fa31f911a7d	2000	-	Alpha Unit	Aventura
+a468f7ad011c1b42ea3144e65607694493e7e4a7	1999	1	Namco	Ação
+a4728de2368561ffeb8ecec6077494df64b463d4	-	1	Core Design	Ação
+a4a7e8079b7a53e4d9ef43382bbb1090b9d45d1a	-	1	Game Freak	RPG
+a4b892d269957d84570c07856c81f48f037b5a03	2000	1	Tek 5	Aventura
+a4fb5a1f3cdebd989617a1964ada8df4ab491e36	2001	1	Griptonite Games	RPG
+a53e7f8d95375aea144e870977b0966cc1fd4b94	1999	1	MTO Co	Aventura
+a5623ab4e026aa546b345f2bd5638cfdfed68c04	2001	-	Tomy	RPG
+a56e2a42d4a0b21e656bc928e4451cf0623486cf	1999	-	-	RPG
+a57aeb43ef88ffd09f5028368a3142c3e9f5e792	2001	1	Vicarious Vision	Ação
+a58215e2c6240b42779665d85484f02b79a0f9d8	2000	1	Warthog	Plataforma
+a5b2d892568bc44424577f0a62228d05aa355efd	-	1	Microïds	Plataforma
+a5ba3e762a56801e997335eaf1f0b614ec54400c	2000	2	Natsume	Esporte
+a5be079336e48552e53706f0380f35829d91b3c0	-	1	Software Creations	Plataforma
+a5be33b3cefa2af0865caddb287814c8cca19edd	2001	-	KAZe	RPG
+a5bf26ed894576dada84f6925cc659980cf150a0	2001	-	-	Coletânea
+a5c2bb5244fe0fd6d2710c832f66f8f8b8c2bbab	-	1	DC Studios	Educativo
+a5c5b52247b2ab78cd9cad19aa752e07c3df86ef	2000	1	Will	RPG
+a5d29d48b9bc3e1fa476e475da24c2d80985188d	2000	2	Tarantula Studios	Plataforma
+a61e35306405e41c03b98b162ee14442e77c0da1	1999	-	Koei	Estratégia
+a62a00ee6095b3dcdf347fbb7c536b51976a109f	2001	1	Natsume	RPG
+a677bf07c67925ded32799d6a8eb63ec99c01bb7	1999	-	Magical Company LTD	Simulação
+a68451e7d3accd81b240c4b60a1f552e39211ede	2001	2	Enix	RPG
+a724c6dd33b84ae9120d041fc49d66692c798dd0	2002	-	-	Quebra-cabeça
+a726c5847112289720d6587bf63778c839245c49	2001	1	TOSE	Ação
+a72cd784883f2299b8b51d763ff4f8cf99a103bd	2000	1	Torus Games	Esporte
+a7577d81de3ab03b93b364f9e775c303c842dad2	2000	1	Tarantula Studios	Corrida
+a76a8692246893545663be9d1e4a6f2c1370ed09	2000	1	Ubisoft	Corrida
+a7a2cd7bbb4cae171b5f2c798293afefe2882afc	1999	-	Natsume	Esporte
+a7e12bcc5f514e3aad8de570fd511aab0a308822	2001	2	Hudson	Cartas
+a7efd41d0ad17892132788bd90cdfb9df6806a78	-	-	-	Aventura
+a7faa970e71d38c68948b646d3dcb9cbea1df995	2002	-	-	Quebra-cabeça
+a8347366f15c0e454fa253bad5b4053d2a9613aa	2001	1	Handheld Games	Aventura
+a85a113bc266325f807f110daaf30feeea4b2738	2001	1	Vicarious Vision	Plataforma
+a86d4a24b5da3444b1967362b13d321b5c4f7a64	1991	-	Compile	Quebra-cabeça
+a8842e85f2c6de4db40b47c9640dad59ae9d1c51	-	2	Capcom	Quebra-cabeça
+a89304600330a62800751f16e231924fa9cf6e4d	1999	-	KCEK	RPG
+a8c6b7ca2e4ed75cf037625b603cfc8ab67c0aef	2001	1	Cryo Interactive	Ação
+a8d9a6631f1d203d99be38fb90135c10e5f0c880	1999	2	GAME STUDIO Inc.	Estratégia
+a987998cf57d2eb2275de94cd0e81254b711ccac	2000	1	Rebellion	Plataforma
+a9e2d5e1fd5d3993acb87888d287612a09ecaa8b	2001	1	Cryo Interactive	Ação
+a9f67640d20771e64b1474144fcca9beebdde85d	-	1	Spike Co	Corrida
+aa090449e93e4dcfa0437e7cdba695e90cfa9509	2001	-	-	RPG
+aa1447d78e380d2a936fb5f713521e34420fe68c	-	1	Digital Kids	Esporte
+aa4669d5a6d1c3a53de889543d8477adae6f3ed4	2001	-	-	RPG
+aa6cb6ab4fe083cbe0274c40bd30e0013a2f7645	2000	2	Tarantula Studios	Plataforma
+aa7dd2044a7e1535da67d7b9439e9771f736086a	1999	2	Capcom	Quebra-cabeça
+aa9118da41e7d29385352f29593aed8c016329d1	2000	2	Climax Studios	Simulação
+aaa59f2500aa82454cb74aeafa342f8907c82aaf	2000	-	MTO Co	-
+aaad2f4ed8dbb4455704896f8ff0bc70e7d50b65	-	1	HAL Laboratory	Beat'em Up
+aac9d4d1869fd1374ec7b7a9de47575f7e5f54b6	1998	1	Titus	Aventura
+ab0a9630c16407549da28ff47ac4da33579975e4	2000	-	-	RPG
+ab12770558fb95434bba0da0d3b8a91e2d9179fb	2001	-	-	Estratégia
+ab279c72758cd2ca41a5f41ce3c9cad9490aaca3	2001	-	-	RPG
+ab5dd8efa36b33ce9aa090b3d990e8fc8828f7e2	-	1	Eurocom	Plataforma
+ab74474cd63a2c74bf9617907270d26b5d183b89	2001	1	NEON Software	Ação
+aba65e7eca59f6fd90d4266df1478bad68d1e74e	-	-	Take 2 Interactive	Esporte
+ac09080efb22ed401ddc827045e72ab054da1763	2000	2	Konami	Corrida
+ac30025352026b34a0d9ccede82862f6e04aaf00	2001	-	AlphaDream	RPG
+ac8fc45cddb749b471a9b3f234b72731363c3b14	-	1	Digital Eclipse	Plataforma
+aca5562c6747bc2f127ada53f853b099ed6e12cd	2000	-	Rokumendo	-
+acb2e549fb7d107d20507af88c36f40234f74958	-	1	Victor Interactive	Simulação
+accb584293ba056152f1fd908439b019017ff2fe	-	1	Game Freak	RPG
+acfe7c9edd20f7d6b155deebc9428703edf28978	-	-	Starfish	Caça e pesca
+acffa3417c85be574aa28432e29e1d40f28a565b	2001	-	TamTam	RPG
+ad003d51b5a7adb7beb8b946cdf467db6d940204	2000	2	Camelot Software	Esporte
+ad1e238f180eaa55b4c76cd39a03a88f28dc9649	-	1	Mindscape	Simulação
+ad4148b716f8a379578e6d862b06d435396faccc	2000	-	Nekogumi	-
+ad547a79af864eb56a18e1c2ad4346eb35df41ed	-	-	Jester Interactive	Música e dança
+ad9240b30e381cd7b260f5fc78aaaeed00c6b43d	-	1	Crawfish Interactive	Plataforma
+adb1d5242a62d41c6e435b31082685ea4eec651a	2001	1	Nintendo	RPG
+adbb7b1544cf26e017053137ed7e9668f442e608	2000	2	Dreams Co., Ltd.	Quebra-cabeça
+adbf1a18dea69e46c3dbccec03e09668912f12a7	-	2	Sunsoft	Tabuleiro
+ae07e529f1c98432f37fa674ee4de6305807a92b	-	2	Mirage Media	Aventura
+ae145f2de0d53c19b973c71baaf3f2cca2ca395a	1999	-	Diamond Head	Esporte
+ae217bd12f42ce6297282227b7e2d21e6337420c	1999	1	Ed Magnin and Associates	Ação
+ae24e07e8906bae07661cf5b8f50cd9b86a5c94d	2001	-	Ubisoft	Thinking
+ae37915058035df4ceedd72d709f91efb4878eff	1999	1	Nintendo	Plataforma
+ae3aec0d376c1bc5b83ae4c4c1e245c3ab2b9392	1999	2	Camelot Software	Esporte
+ae46ebe1d5a8bd13e9d7533b1fe3b04392630e41	-	1	Planet Interactive	Plataforma
+ae48f07e608d76143a4a51f18f9454cd990d766a	2000	-	Epoch	-
+ae521e5011b2b67de489374c3e9c5ec8ad8c0ee6	2001	1	Titus	Aventura
+ae8a05d616785391ba4bbdca4c408d4a641c6683	-	1	Enix	RPG
+ae8ee704b968576cf2cd0a93dc5b42f8f63c48eb	-	2	Victor Interactive	Caça e pesca
+aefb746984b3450b90bbfaa5de21a252685ddabb	2001	-	DAG	Coletânea
+af1c3912da946d858f9eeb10a3b9d95cbb6a00d8	2000	1	Bonsai Entertainment Corp.	Plataforma
+af9e69fc65fbe0d4fabe145472c1340e9f541a7b	-	1	Capcom	Ação
+afe20aa46ff136c0ddf6f2692b1bbde9c30e71f6	-	1	Vicarious Vision	Plataforma
+b047db711bbef8f8d32fb64aa8e120fc01d1fb76	2001	1	Wanadoo Edition	Plataforma
+b094ae04fe665371cf0f5cb6942a67a379e8e645	2002	1	Banpresto	RPG
+b0ae803600e06cd1cc9a0d801f2511c9ecc50584	-	1	Hudson	Ação
+b0d725dacea717be7109bd6a81817e717641da86	2000	1	Namco	Estratégia
+b0f009023a25e575b59e55dec07cda2826f48b65	2001	1	Atelier Double	RPG
+b0fa81a35e605948df3b7f1fcb5893bab99d9d6a	-	1	RFX Interactive	Estratégia
+b1187036734c40606cb1d5e35a6c120ee618e491	1998	2	Hudson	RPG
+b12133af5ea63d05c2625cc46d1ffa55d19054fc	-	1	M4 Ltd.	Corrida
+b14cc1e8aca284517d964a909736da6b4540de85	2001	-	ASCII Corporation	Caça e pesca
+b15cbd01a21048d0fd022f0e023ab5d91faaf442	2000	1	Access Games	RPG
+b1802797e892d09e4da53304d096bdf35bac1118	1999	-	Compile	Estratégia
+b1bd238640e99e3584c8c4e4fa174ff144b600d6	-	1	Natsume	Caça e pesca
+b1f7230dcccaecb7ae9b2a0e786effac2fc24497	-	2	Digital Creations	Esporte
+b25681defda961837a28be1432076b65574fd1be	2000	-	Digital Kids	Simulação
+b2816e8585e03b7d547e8acfda716b7adddf3b41	-	-	Visual Impact	Corrida
+b29695b9944c030c518140341d748d1a1f21f982	1999	-	Epoch	Corrida
+b29abee319ccb223e5d1a4f88982fb53e538d527	-	1	Marvelous Interactive	Aventura
+b3300b1df2cd6a42f112624d5eb2803d45eb3054	2002	-	-	-
+b33214a4cd05f58dd019a77b1260bf557293c826	2000	2	HotGen Ltd.	Cartas
+b3329c0f92c1a6a6cfa894f487f68a7fcceb5844	-	2	3d6 Games	Corrida
+b36edbb0721fb71aafecd6f48609c14c1107e3f0	-	2	Sunsoft	Tabuleiro
+b3926ac213b9f88f570b0587fae89e3151018d63	1999	1	MTO Co	Aventura
+b3b80b4a48faec9cc71d80a6b08b12b3541b4c1b	-	-	TOSE	RPG
+b3c6c2970c3bfa95fb2eef10e2160f55f52d8e1a	2001	-	-	Corrida
+b3e5b34d5e97c49720861fabb6a29d557029279c	2000	1	Run and Gun!	RPG
+b416f8fe1d229bd4e90259f2e6a7d78dd1f7bf3e	1998	-	Starfish	Caça e pesca
+b4d5e42c10c2bcd9204d282e9d91312f34ff768a	2000	2	ITL	Corrida
+b51a62358c37539021bc980c1699825596b118ef	-	-	Natsume	-
+b544d1a49128bc5ab3664ced872d2d1dcc51b667	2000	1	KCEN	-
+b54fcdebd54484113923b899eed7c63550609f74	2001	1	Game Village	RPG
+b58c969510aab4930a1846d857f58d57ed342592	1999	1	Konami	Esporte
+b595c2e0a11bf843e91e9128e38252222133659b	-	2	Titus	Plataforma
+b5cbabec048e1f77fee7830bdb564f21369faeef	2002	-	-	Various
+b5d521d5b7504442c886944a6fb7dd830a28b496	2000	1	Climax Studios	Ação
+b5e4df1a67432c609fa0f23519315297c6dcdc1d	1998	1	Nintendo EAD	RPG
+b6177175ab34b8301ce146306dc95c3702b38ca6	2000	1	Access Games	RPG
+b6273c434e880d6f9b5f4f6f53307bda9902fff1	1999	1	Konami	Música e dança
+b62f8e56b995874c0e1a2533df5a37f6996df12e	-	2	-	Quebra-cabeça
+b634a2980efe1378ecb26a761241d48f4604e5f0	-	1	Altron	Tabuleiro
+b65cd4a60014ecef55b1daca7e17379987f1d983	-	1	Natsume	Plataforma
+b699fc3bc587e5df25235a6c7f74fec307f476fe	2000	1	Will	RPG
+b6b9b7b2fb2ff11d41c6531fe21bfd5aa89f7ab4	-	-	Tiertex	Esporte
+b6c1693ba5bf2c914d910e94286bda8f3fbd100e	1999	1	Tarantula Studios	Corrida
+b70a22669256735abae16a32bb5f8944cff4a37c	2001	1	Crawfish Interactive Ltd.	Aventura
+b7143367d71932ad525c5db94f5295686e6c58e5	2001	1	Digital Eclipse	Ação
+b716720f25ec84fa51181125494a009345d0b20f	2000	1	Video System	-
+b72e885baeeb27cb32de5b5dcedb632537898c33	2001	-	-	RPG
+b7308301706c5414bb75f33232042124d9a608f1	2001	1	Capcom	Plataforma
+b7343c9ce3343fa618a6c208969446b964dde5f5	-	1	Infinite Ventures	Aventura
+b7520b3c91813df9a447c11ccc4d4381f106ca52	-	1	Runecraft	Jogos de azar
+b783b770e6680745dcc0b599199a4429957c874e	-	1	Atari	Corrida
+b78d832e5d39180d84bf13dde81b923717cb35aa	1999	2	Rebellion	Quebra-cabeça
+b7a02cee93169f73675b562d09d10175684ec77f	2000	-	TOSE	Estratégia
+b7c04a24e7f0355a0113109b5e97ad044057a006	-	2	Capcom	Ação
+b810925bf9d9f4f6cd97c5e46c94c1a9dd61a113	1998	1	Nintendo EAD	RPG
+b880f5cfde3724da3ff932bf766cee470c4f664c	1999	2	Vision Works	Corrida
+b8b0ea6e8a1093e7171ffe0eff73967a6cc00bce	2000	1	Konami	Esporte
+b8cc2f1d3a8d40c7588d5c535f28e2f80446a793	-	2	Torus Games	Plataforma
+b8f911e6d6dc37b9bbfd565f6919a94f17bf3073	2000	1	Metro3D	Corrida
+b91750cc805beb753e3c61a99c256d9cc006d3b8	-	-	-	Aventura
+b96acf81c82286148c3a2154715aa043e2612a36	-	1	Digital Eclipse	Ação
+b97b33e7423a712b3f77a2bf9a419f78ec5d30be	-	1	Ubisoft	Aventura
+b9b41a90baba13888ac8f3788b96935f4d394c2c	1999	1	Japan System Supply	RPG
+b9bd0cfe64a7f40c243bc65e0489b5187ad11560	1999	1	Torus Games	Plataforma
+b9e7cd7e53fda3db329c57971a47d35255bd0b34	1999	-	-	-
+ba004fac4524b82fd74a9037a37734d0aba07e50	-	1	Infogrames	Plataforma
+ba028395de3456dc232bac24eda84a30e15f5550	2001	1	Crystal Dynamics	Plataforma
+ba1268290fb2b1b70505d2d7b5825fc8a4816a4b	2001	1	Flagship Studios	RPG
+ba4c1c10cfeb74584338d49a64f835995af734fd	1999	2	Atari	Shoot'em Up
+ba5a1889f63ac13a1081885f0fcbe4c351c63fea	2000	1	Atari	Esporte
+ba663289bd5d9d09bc8b9ac2c1d38293dcba9c02	2000	1	Sandbox Studios	Plataforma
+baaf7fb9f9958ca22982ba0600bc0cb8a7fc4764	2000	-	Smilesoft	RPG
+bad3f0770e7595ad7b4fd68d8212a902974fe1e1	-	1	Fluid Studios	Ação
+bb00ff88af717b45e08ef421ac77e0546870b1f4	-	2	Gu, Inc.	Quebra-cabeça
+bb1120b0116eda3fc157c66766beffcc7a04f826	2000	2	Hudson	Ação
+bb2721dd0866b9b7f41e590287569fc09339cc6a	2001	1	ITE Media	Plataforma
+bb76bc7ea3482e775efdbbf112455921d11ac317	-	1	-	Ação
+bb7877309834441fd03adb7fa65738e5d5b2d7ba	2000	1	Nintendo	Plataforma
+bbf952412250ae511b3b862566e424ce6a672f99	2000	2	Intelligent Systems	Quebra-cabeça
+bc44d39cce1f3143e9fa830ede2b4126a4d61b54	-	1	Realtime Associates	Ação
+bc7847dee730ba274f3c3ccb511f1dad6b6a93c7	1998	-	Graphic Research	RPG
+bc9e760dcc851a01240b49b28cde8fe5ab18df91	2001	-	Octopus Studios	Beat'em Up
+bca594d5d90219b263638dd86a96e3e9a64ce71e	-	2	Denki Ltd.	Estratégia
+bcb5f2141bdfa0bd055e7e94301cf0aff00971a0	2001	1	Disney Interactive	Plataforma
+bcf0940375a23bca6957eec2ab8e49af695aeb32	2001	1	Thalamus	Shoot'em Up
+bd210707df413d97eaa1d5b050f3a1b859c30c5e	-	1	HotGen Ltd.	Esporte
+bd684074944ccc02b5f997e7ab95d0b03327773d	1999	1	Access Games	RPG
+bda5a658631a5714e761ee1805baaa0008ee8cdf	-	1	-	Aventura
+bdbb64d13c3c40992d923829a92d7a15a15aabea	2000	2	Vision Works	Corrida
+be0703ee2667ddc53cff9d6c7d22b30d272c0738	2000	-	Exient Entertainment	Esporte
+be52fa14e66f4b35c66f434db61da4cfcec71762	2001	1	Saffire	Coletânea
+be8b0f966a43954084244ccd636ad3bb5a8b721c	2000	1	NewKidCo	Aventura
+be98d0a54aedcf59cddc111c72db66105aea1375	2000	2	Konami	Corrida
+bec623a9f0d4ca75905bb23595b17d9c33ff0775	2001	-	Now Production	Música e dança
+bed7b913a395ae4b62eac39ff8d6b3093529ed45	1999	-	-	-
+bf007bf9c22633d67b7b46aef656d136dd2d9b25	2000	-	Velez & Dubail	Corrida
+bf2162f970a9dbb658afbdd7354155768daa96b1	2000	1	Vistec	Estratégia
+bf4d4e4450fbbc97efface042684341947e626a9	-	2	Konami	Cartas
+bf5faf4c5c2aabe9636f8f5afbbf526aba59e21d	-	1	Conspiracy Entertainment	Ação
+bfcc97d28a0fe90521258de9cdf75a8abb5fbd0b	-	1	Conspiracy Entertainment	Quebra-cabeça
+bfe8cdb8a8da37d5c8d9db57e8a5eeedee24d4cc	2000	-	Will	RPG
+bffe5fdb803f0872d1c0de9d152eb626c5b36147	2001	-	Boom	Esporte
+c0086c92381b1561153fbe97fa455fc8c6573c1d	2001	2	Capcom	Ação
+c05473dcf45fd4e185f9f3aec3f4e429e4f12bbd	1999	1	Velez & Dubail	Corrida
+c054abfea01a3ceb7b20b27e7ea937abe5157834	2002	-	D-1000 Project	Simulação
+c055992b16b7399c687647725cdd1f4f13a2f75c	-	1	Game Freak	RPG
+c0582e350ade53908a9f091a4796d58b3c1806f8	-	1	7th Sense	Aventura
+c0613d654a4382f0c50fd4d389d3a6aeef4d5207	-	2	Pax Softnica	Corrida
+c07c9fc27e0c2cab09a55cd7c6a3ecc06da13aec	2000	-	Graphic Research	Jogos de azar
+c0c2a65b1485a2768962cb97ba2f9b668528453a	-	-	Sachen	Coletânea
+c0c37864e17f11fffa8b8a61a0abe4b2b80c235c	1999	1	Realtime Associates	Ação
+c0ff3999e1093e1af59ef3eea3f1bfd7c1f18a65	-	1	Game Freak	RPG
+c10249ef96a1989c3532a48917862b4dd8bad12a	2000	-	-	RPG
+c147c0d8c2b71b7628a7233436f5c052b5b17081	-	1	Game Freak	RPG
+c190d34beac5157e98076d6a94ffa3033579b7a2	-	1	Banpresto	RPG
+c23d8276c3766d4265ac017bfada04a664ee4e8f	2001	1	Torus Games	Esporte
+c290dbd29a6246eb001f35f973c0e664af2c97b1	2000	-	TOSE	Ação
+c2d9548e845ed9a76a0e6dae81bb80023564a9f2	2000	1	Atelier Double	RPG
+c2f72fad1a26ad765eb3036f0c9e9e8945133d3a	1998	2	Compile	Quebra-cabeça
+c337d0480e84f5e2b7e28b13c3667b8cf92d9649	-	1	Crawfish Interactive Ltd.	Esporte
+c392aefb3d657cae6602e285f5fb57ec079a818e	-	1	Realtime Associates	Ação
+c39e33fd9d5f06bc8f0f74eafb45fa0c254f9c84	-	2	ITL	Corrida
+c3ba0d2b82d66ef1b5c0dee8813a5f965631ed75	1999	-	-	Tabuleiro
+c3c608f1b3581a070c9b7eb65b6fb6d1b72d98d3	2000	-	-	RPG
+c40dd26a6d600818eca960bade3afa374a19bc12	-	1	Tiertex Design Studios	Esporte
+c43daa82286d3a910a6a922d4ea722c594a2cde0	-	-	Take 2 Interactive	Esporte
+c47d50814489b7426ce110d35d1c059d0c24af21	2000	1	Capcom	Plataforma
+c48f302009c405aa379ebf048bc46a284a74c84c	-	2	M2TO	Corrida
+c49569e4453f18b00bcf5ea3de43dee9ba3b4499	2000	-	-	Quebra-cabeça
+c4f4179f391fc57ea4db3688d95f2d53533db995	-	1	Zed Two	Estratégia
+c54b81e638b0c45d3569f9f5f0345df9e95ce975	2000	1	Hudson	Cartas
+c5e93f04cc41404320aaf70eb10b55465edb1083	-	-	Halloween	RPG
+c5f4d432f37a261da5d11426a36893718ef94b86	2001	-	Bonsai Interactive	Esporte
+c625608b5165e971827af8434e72d8ca8d200ab8	1999	2	Konami	Corrida
+c63ea7ff94250f1f7514a01250bbd5f04a5d2037	-	-	Bonsai Entertainment Corp	Educativo
+c64ddf11c12d34f13d86e4a468b1eedacb698081	1999	1	Software Creations	Plataforma
+c681530a49a5287ef59b4bae02cb1f9e82c72386	-	-	-	Quebra-cabeça
+c6b5ffc4b8f7c106807ed7e2c72e37090d3faa97	2002	-	Epoch	-
+c6c1e0365166b53d25a1f84bc380948a9661df30	-	-	Intelligent Systems	Estratégia
+c6f364d15fe9c0982b6a03ee67fd463dc32e7ed0	1999	1	Kemco	Ação
+c73423444cc5900518fbd163ec7421dc3e5a7ca2	2000	-	Digital Eclipse	Jogos de azar
+c7423c03e5976f85de361fe1b83dfee11e75a60f	1998	1	Tarantula Studios	Jogos de azar
+c84c653eada20161c8d0aa966303b378fe5feef1	-	1	Left Field Productions	Pinball
+c84db1eaf7403ba292be020d410ab453342ab737	-	1	Core Design	Plataforma
+c85e514c24c82071907c6495243dae448b46c2b2	-	1	Blade Interactive Studios	Esporte
+c86420aba490db1e0bfdda7a4b5db7f5777c509b	2001	-	-	-
+c877449ba0889fdcacf23c49b0611d0ca57283c5	2001	1	Capcom	Plataforma
+c88ae04f7adbec5ad40edec650198cbe58a561bd	2001	-	-	Quebra-cabeça
+c8cf0523c2cf562d2b2e79b2fe8845e6943a0be4	2000	-	-	Ação
+c936a5b3c005f72de5032c4a067a7d95ab2735fa	2000	1	Run and Gun!	RPG
+c96044d57a2367ffb7b2325aa8d0c9b659e0aaba	-	-	-	RPG
+c9d4d1dd1c33a9fa9b54e9f2a7a5f6dd90069b91	2000	1	Saffire	Plataforma
+c9db40e3e348668fe6fc41d031263acbe9041a67	-	2	Smart Dog	Esporte
+c9eca9d0a837beb9137bb7d779e469c54e9f8d77	-	1	Game Freak	RPG
+c9fa1b1a24a0098eadd7e3fa4ee19f1b615a618f	1999	-	Red 5 Software	RPG
+ca26852ee2c0e691cd0fc30a44de84fd1465b4de	2000	2	Capcom	Ação
+ca9c35b578171f7ac4957ebb838195e806b5c1e8	2000	2	Konami	Ação
+cb14866337caecd5458edc72f2d56f2c8c028411	2001	-	-	Quebra-cabeça
+cb1811ac8969f6b683df954b57138dd28ebb40ff	-	1	Capcom	Plataforma
+cb22d7e03a74dc3a563fde6be8626626b2b392e7	-	1	Game Freak	RPG
+cb249bd50dc8c7d503544383af6fb5df0e874ae5	1999	-	-	Ação
+cb4847cd63c8cc52f04bf4d86d54954be3d8fc1a	-	-	Infogrames	Corrida
+cb6079dc290ace0daafdd40353e4477e4a37c8f7	1998	-	-	-
+cb812599f23f8812ff756e269a621de39b1b1def	-	2	Kindle Imagine Develop	RPG
+cbaccc88628194c82e115a8127ceeb035cd9c0a0	1999	1	Metro 3D	Quebra-cabeça
+cbd6ca89332ee11f89b580e53b53285760dd025a	1999	-	-	Caça e pesca
+cbedd34a0c6a2f4e58d05f0bb6d54f7cbcda815c	2000	1	Paragon 5	Shoot'em Up
+cbf7377e2dfea331f983b34486ab7761ac75e3ac	2000	-	Spark	Esporte
+cc601984a2b52b44cf135e42bcac1bec44b7a6a3	2000	1	Sensible Software	Estratégia
+ccfb89824e81d128a26a38f3e2c49aae1e9752ed	2000	1	David A. Palmer Productions	Plataforma
+cd14fe4e7c7a8a4c6af76682a954ef24919d89ad	2001	-	-	Tabuleiro
+cd3f8015e5b708f1eb14c374042a1701eeaafc4f	2000	-	Alpha-Unit	Aventura
+cd49bde3c3641e34cfbc1d55fd08d54ccc5b099b	2001	1	Crawfish Interactive Ltd.	Aventura
+cd6266e48df816219fb38d223b0ec6760259616d	1998	1	Nintendo	Plataforma
+cd8d7f3eea5df5dcc257d07932c453303d0c64e1	-	1	Handheld Games	Esporte
+ce114896da10c8a0a14164cd9958922523491a59	-	2	ITL	Corrida
+ce23eaa9aef5909883252d1340cf94e3483652b3	-	1	Digital Eclipse	Plataforma
+ce39fcf903bb3b0529205cab4a412bfa0e8a2ebf	1999	-	KCEK	Simulação
+ce81d3260e8c5e1dd241caf6de315eb3e63dbc15	-	1	Nintendo	Coletânea
+ce95e00b6e9d7dfb952e8cdf590a4c6948a6340e	-	4	Bit Managers	Tiro
+ceb6679568dca09212e758cbf76a170c4719aae1	2001	-	-	Estratégia
+cf04dac11119c9be4ca6e247e33b935bd0cdc62d	2000	2	Kemco	Plataforma
+cf1323cfd3fbe8ba8c9766a87a7c68d8b7e729f9	2000	1	Ed Magnin and Associates	Casual
+cf19fd582d8881779e7e34e1d6cd8fd5b7129f53	2000	1	Digital Kids	Simulação
+cf1b69a198c8d95f95bc99eb9fb1f3caed4b961d	2001	-	-	Estratégia
+cf31b713b6039ba18675fa5d4caa83934ae1f216	2000	-	-	Estratégia
+cf4037db23525937e6dceea7343a9ea7a22f928d	2001	2	Denki Ltd.	Estratégia
+cf4801c7f82519344a50a25e35b1f5c7ee45c9a6	1998	2	Konami	Ação
+cf6ae174584bbfb5ae30478841114443adc00245	-	2	Crawfish Interactive	Esporte
+cf8948c148af76c00e7b6b557c5451d9be364f55	2001	1	Formula	Aventura
+cffa029b5aa51b2ce1c192e66bd2881eddd532fd	-	1	Sennari Interactive	Plataforma
+d02e09251e7c5078e4b641e6d334958c2c814285	-	1	Digital Kids	Esporte
+d04c3578f3abed229c9bc44f55fc3a2154e15429	2001	-	Codemasters	Esporte
+d07b600cc9af8cadc2581a6ac19aadea79313d69	1998	-	TOSE	-
+d0b18a3acf9495db5af52b5c28df4129f48010bf	2001	1	Pipe Dream Interactive	Plataforma
+d0c2fb49177bc1cf145503eb48bde3bd196ea1d9	-	-	Natsume	Esporte
+d0caf4b5172651aee2bbe38efdae084ce3d7a7ff	-	-	Electronic Arts	Plataforma
+d0d4c661e2ced3664ff07b15f2fb2c57a63d2dad	1999	1	Mindscape	Simulação
+d0f831165dc9a24e46fed26f90507dadeb5f1e0e	1999	1	Namco	Ação
+d116a77c501d5e553d1490993f8c0a9a92c3ea0c	1998	1	Tarantula Studios	Jogos de azar
+d147400bb9831b30a4e75f3570a1844f674e866c	2001	-	-	-
+d1665784a007c122d65f43bd2751db6b395ff3cd	1998	1	Japan System Supply	RPG
+d18e30a434262f7bf46a8db2e5f62ce19b7ecfaa	2001	1	Planet Interactive	Plataforma
+d196af0aaf77ca67f9784d0ccd1ef4b25abed5c2	1999	1	Digital Kids	Esporte
+d1ff6fd8772dbc2038af7220845e817396664ae3	2001	-	Tell-Tale Production	Plataforma
+d23fe68a0d95a8efb5d4536b03c0a3fc250e8258	1999	1	NEON Software	Aventura
+d245a267b1b1d056e0f5af4ba732c66c8deadde2	1999	-	Kindle Imagine Develop	Esporte
+d2ae9bc5709aa60dd5d433cd353dbb171db2ef28	1999	1	Natsume	Estratégia
+d2c4ae3808d9a24cbd4c6c8e43184ca0ef2d8373	1999	1	Alpha Unit	Tabuleiro
+d2d424bdd151222aa8316db1fd1df2cafcb3a15d	2001	-	-	Aventura
+d2e207a07ffa7cd0cc5b168c95ad409cd3df3fa3	2000	1	Wayforward	Plataforma
+d305a76307bf05f4d31d395785784ba317a9689f	2001	2	Natsume	Esporte
+d3551d99bb03e7945862cc8f1c3c095477119cf2	2001	1	Marvelous Interactive	Aventura
+d3bea58987c9904056587242bf3ad26f91b4ef34	-	1	Vicarious Vision	Aventura
+d3c31e41709c54af328787036db1b98997f508ea	-	1	Tiertex	Plataforma
+d3de302d44bdb240bcf55a5dc70f491f5456d721	1998	1	Nintendo EAD	RPG
+d3ea57e8df8f8d3a80581eaf8e807e359c9059df	-	1	Yong Yong	Plataforma
+d3f21ea1a1d83546dffcd63ec089cfac04212a03	1999	1	Ed Magnin and Associates	Ação
+d3f74815bec29ae7d580b112a1c1f913c19ac89e	2000	1	Sennari Interactive	Plataforma
+d407b9c20c5381f46ec460858539a5b6f559e04f	1998	2	Victor Interactive	Simulação
+d42515a16143319afac0d980e9cb080103085f5c	-	-	Crawfish Interactive	Plataforma
+d4396a974aee16f74a5a80f4845c24dde5a083d6	-	1	Tiertex	Quebra-cabeça
+d44e2905b9436be7b278bc30816023375a677ea1	2000	-	Now Production	Música e dança
+d47519a0295c3a76bc68c54ae94ccce039bcd3ee	2001	1	Vicarious Vision	Aventura
+d4f3fe5bdeed4bbf40d3f1eb6eab7a69676c6138	-	-	similis	Tiro
+d5c37eabe3311666123b22f44a973c06d96bfce0	-	2	Crawfish Interactive Ltd.	Esporte
+d60dffc330f25a61ac1b0b4ba078178585da6fc6	1999	1	Planet Interactive	Plataforma
+d62b85c664e0a42c84e56b939a201fe90d05a360	2001	-	Blitz Games	Corrida
+d6471849187edcf68e61ed98558d9326a44cf2dc	2000	1	KnowWonder, Inc.	RPG
+d66f728006aaa37c2776b6ade7d1c8cdc2101a57	2002	-	-	Estratégia
+d6d4eb47595b72c9c3ad77b5f9fa85b76f0acf4c	-	2	Tarantula Studios	Esporte
+d6d90667ebf295016f01b4604ab03ab5b1876d00	2000	2	Dreams Co., Ltd.	Corrida
+d78b266757f8c2f53b0e8679161b1bf7828d9045	2000	1	Planet Interactive	Plataforma
+d80a9d8ba18d5cecff332bab48afdd00bf30df25	1999	2	Namco	Ação
+d8b8a3600a465308c9953dfa04f0081c05bdcb94	2000	1	Game Freak	RPG
+d8ddf04baad3beadedf85847964f986ba89bc5ee	2001	1	M4 Ltd.	Esporte
+d90ac17e9bf17b6c61624ad9f05447bdb5efc01a	-	1	Nintendo EAD	RPG
+d90e6a76a6cadc4b364f36c01345a26e086adb73	2001	1	Saffire	Aventura
+d9502543c6cd05c7e06a3b89286eec155aff83a0	-	-	Natsume	-
+d960e951b18d07e79d046313df49c18313664224	-	2	Capcom	Ação
+d984deaf66933571404eb5be754972d73ec7fbd5	2002	1	Ubisoft	Plataforma
+d9c490af97c08ac7053bbb9f7ae06d3501035127	-	1	Chunsoft	RPG
+d9c5c22f1f5a2a922cb2b39d5e8f3df31c1155d7	-	-	Tiertex	Esporte
+d9d9fffb463d4c35f8a1a753908cddfbe17fc671	-	1	Konami	Esporte
+d9dd4196a85bceee6e77a317a357e9e0b14d26eb	2000	-	-	Tabuleiro
+d9ed647746cf23f2f9c7448d682ac34bb7f2ec1c	2000	1	RFX Interactive	Plataforma
+d9f52594f79257dc616428a694c1f2c808797361	-	1	Lucky Chicken Games, Inc.	Ação
+da06158a4d3aed781e77a5f69faaf522b0a98cbd	2001	1	TOSE	Ação
+da4593edb37be892374e00d0174e45ff6301c907	2001	1	Saffire	Pinball
+da71b581f7415b6535ac4af2e8fccd2040c54215	2002	1	Zed Two	Estratégia
+da745aa63684f53fb3ee6c19463ed4c132441ccb	2000	1	Natsume	Estratégia
+da80a5110913422d48dd8d316fcfb9c8310e4501	-	-	-	Demo
+dac6de548743c6b51a3daa5903c28b7fccdb6cb2	-	1	Virtucraft	Plataforma
+db107af55df07fb8c771c712b05d6aebb175e3c5	-	1	Altron	Plataforma
+db3d21977c17a505936d1e2fc3626a0b43addf16	1998	2	Konami	Ação
+db511650fdc9a6c130add7eada9562b6443b565d	-	-	Hudson	Estratégia
+db690f46d37e0273c69f24badbb44588a363a84f	1999	-	Gaibrain	Luta
+db7cc42b4e2a181c31caa4ae8635ec33b5a09f73	2000	2	Taito	Estratégia
+db91028de0a07479f53f7449d0a6794d295e0b97	2000	1	Altron	Plataforma
+dba18064c886cebe4c4be80f941622f377adab98	-	1	Velez & Dubail	Corrida
+dbaa1bf9061de0f052704d6a33892341a38f2152	2000	2	Pax Softonica	Plataforma
+dbc6c729dde21abf324e2a055d819f088e696c0c	2001	1	Digital Eclipse	Plataforma
+dbdac654d4056ade51a139614192742ce8800d7e	2001	2	Victor Interactive	Caça e pesca
+dc4753a2f12360d921a147287673b4448394a9d3	2000	2	Konami	Cartas
+dc4d0f608354e7cc32df7501dbacf8c50d70e728	2001	1	Paragon Five, Inc.	Quebra-cabeça
+dc566028e0e86f32d99d5b0846d4b113525be0a2	-	-	Tiertex	Corrida
+dc9288bc4b2a2093ea298514a91c3b2b4101691b	2000	1	Tarantula Studios	Plataforma
+dcd054d461cde099df09ed61a77b05fbacd7af0b	2000	-	KCEJ	Música e dança
+dcef750a73d813841cfcb871b5bb5f021a7b7285	2000	-	Nekogumi	Estratégia
+dd01d68bab2d3615f173e4c9c94da56248fab580	-	-	-	Plataforma
+dd204c1d47290f52ef264ce32d59cb5f58a2701d	-	1	M4 Ltd.	Corrida
+dd6e952b730c4bd85f8734156d43a2616b68c053	-	2	2n Productions	Tiro
+ddc9846964a19e8702f226ffd9060b94a60011c3	1999	-	-	-
+dde3b4fbbef61b1e20abc1d71408f59e6c90e79a	2001	1	Neverland Co., Ltd.	RPG
+de220565bfdd27e48de4ba886cd3c135953140e5	2000	1	Zed Two	Quebra-cabeça
+de2d6a53316011b60fbc9a946f510effe42ede5e	2001	1	Digital Eclipse	Plataforma
+de755124425f9de8bef5eea8026751c54f7f1e00	-	-	Eon Digital Entertainment	Quebra-cabeça
+dec72ed497eb207d0e0af142c05fc813dab04385	2001	1	Creatures Inc.	-
+ded83fde342a5dc9e56cdbb91acad2cd5f4ac754	2000	-	-	RPG
+deef2b6ba0c4e468b90e32ad28f62a32f56db413	2000	1	Atelier Double	RPG
+df03f3e5e3f6fd3905dc332b307b5566f0f35252	-	1	Tiertex	Esporte
+df0ed2c6fad2d511037ab9269571f24146103237	-	1	Konami	Quebra-cabeça
+df37636bbd57a426e23d21581376d7e3a87c7933	-	1	Aqua Pacific	Corrida
+df4993587cff869c4824a5a771db5c26a748c9ea	2000	1	Tiertex	Educativo
+df95173e91cd83bf7cb617629541c815e1ad3577	-	1	NewKidCo	Aventura
+dfb5c960336ecbe074b36fdcd8c7a8f1b194df32	-	2	Taito	Quebra-cabeça
+dfc7b45c8f2d45cbf5c7578294ca569d2cf22dcd	-	1	Tiertex	Plataforma
+dfd0693315da697240b510776695162880a75a82	-	2	Griptonite Games	RPG
+dffc15f3063a4c2df84c6361406b41aec1696d3e	2000	1	Hudson	Cartas
+e04daabfdb6c9147a030ffb892bf77eafb1b0ba2	-	2	Torus Games	Plataforma
+e0c3ab341a825b297f9970b00f1d911e48492a72	2000	2	Kemco	Plataforma
+e0e0522ba283df632adbf2fe6f9aba85e1a7efec	-	1	Victor Interactive	Caça e pesca
+e1324e5d7f61225366bd8dcf6079c171d23e89ca	-	2	JV Games, Inc.	RPG
+e18cd437c52ca37c6c13ba71e0bd50f1b517a8d6	2000	-	TOSE	Aventura
+e1b1c79c15a34984dddbe270fc6770b32a31a0d7	-	1	Crawfish Interactive	Tiro
+e1f312f6499229bdcc11c90306c321eadcdb78ca	2000	1	Konami	Plataforma
+e1fde0d5c3f428a0932a2ceeac1889ebcabc3f7e	2000	1	Sennari Interactive	Plataforma
+e214ab665ffab3682b9833b4e4d0494fc53cd26f	2001	1	Sennari Interactive	Beat'em Up
+e23a69ad358623be715908860e8e6bf04020552c	2001	-	Now Production	Música e dança
+e2446731abef2a3c78a0bfa5d2bbda0084b7b3ea	2000	1	Kemco	Ação
+e2739f49ce29d1f7fe1cb94808230e7c2ad781e3	2001	-	Nekogumi	-
+e2d16612c7cbeb3da07be696d154e366cbb3fcdd	2000	1	Pipedream Interactive, Inc.	Shoot'em Up
+e2fcc7fcc643f9d7fc61acce6c5ed1f8abc13fa0	-	1	Slitherine Software	Tiro
+e33352f0ac19d28983ebed0758d022861473ec0e	2001	1	Natsume	Ação
+e38c16213c6bb0c1511ade138e3e8eeabd7b8898	-	1	Planet Interactive	Casual
+e399c7d67e3bb1f466002f24f60b9c036e234c4e	-	2	Natsume	Esporte
+e3b9b22e3e528efc41e5b57fc9b3dcfa75dcd443	-	2	Griptonite Games	RPG
+e3e4d1e2d1fe6d0683db9d17356080542e1a6905	2000	1	Graphic Research	Ação
+e3f7bab776d76048a6cf1745fb4d8ecaf2d44f46	2000	1	Crawfish Interactive Ltd.	Corrida
+e40d6a7f78b449e5a55baaaea7e227ab19d510e4	-	2	Intelligent Systems	Quebra-cabeça
+e4138f45980d60700c758babfa1473c03b24d247	2000	-	-	Tabuleiro
+e43817c673d47b7587f542dcc9f74190c63629ff	2003	1	Ubisoft	Corrida
+e46ea15b4c780a49e29e86516cb1ec5a03bdddce	2000	1	NEON Software	Quebra-cabeça
+e49ce291a1da791955a5de8c894aca28ffc97f9b	2001	1	Natsume	Ação
+e4a198d4acf5ac987071a1d2b91501caca62269b	2000	1	Kemco	Estratégia
+e4bcfb94aa1c09a013a03f26f978b32e74f70d23	1999	-	J-Wing	RPG
+e4c1c58025a083c067f752490c1fbd816c93d072	2002	1	DC Studios	Educativo
+e4ff55112a76da72f30582476f15358527518cfd	2001	1	RFX Interactive	Corrida
+e51347bb82e44a2ecefeb3f220a0b3def6daf514	2001	1	Mermaid Studios	Esporte
+e5bb7c075c2953e99ca2abe66592810125febf0a	1999	1	Arena Graphics	Shoot'em Up
+e5d5f1092e991a7538b9d24a12de35da21e23edd	2001	-	-	Estratégia
+e5f29c654687221c5e4d4bdbc456fd08f32946a6	2001	1	ITE Media	Plataforma
+e61d564e1ff19eb4b7c62a6cd96214f2bca4b01d	-	2	Nintendo	Plataforma
+e631eaa8f7be44a1f41e06878ca81bd3fa779f6b	1998	1	Sunsoft	Plataforma
+e6738767434f53af8221fb06513c0758ab228a94	2000	1	Kindle Imagine Develop	Ação
+e6a5c632b616e520b10b8b7589207c87c0092047	-	1	Bits Studios	Shoot'em Up
+e6a728cafd14a4df952467f2a7434ff14e53e268	-	1	Silent Software	Luta
+e6c715042adc4c1b52a7295e082953ada79cf95e	1999	-	Amble	Estratégia
+e7b0944fc2c9ffb4e7f997357327470e15798d63	2001	-	TOSE	Ação
+e7d0f2f21cdcda49516f682092d0b2017e82d379	-	1	Natsume	Plataforma
+e7fceb85a78c78403711521fe5fc8f86260425d0	2000	1	Victor Interactive	Simulação
+e8184e1ae44d744aa54a082bd9979a46e144e6fb	2002	1	Banpresto	RPG
+e8770aeb76042fe5001dd48f55379350fa092a6f	-	2	Dreams Co., Ltd.	Corrida
+e893808fe227a1608c0604382d6a0340ec704c3b	2000	-	Vicarious Vision	Corrida
+e8c2465d0503fd02bcc50b81cb1040fff63bf513	1999	1	M4 Limited	Plataforma
+e9242949661fb34ce6d6fd521b04eb1926ead070	2000	-	Xantera	Corrida
+e93e8cde531dbca8a5cc40a8a4e3936f13541f01	-	1	Rareware	Corrida
+e96ce1658bb9063042c64a161130f95f925f215b	1999	1	M4 Limited	Plataforma
+e98cea1a113ba4774ce26ab16d61625f0870b6ad	-	1	Digital Eclipse	Estratégia
+e98d4d4179ca13c22d0205f118470ecc795928b1	-	-	Bonsai Entertainment Corp	Educativo
+e99284640d67643102e68aca25bf56d78a1a0d39	2000	-	Dream Japan	Esporte
+e9a3edd28503ee94db8ec4ea48832dc2ba0264d9	-	1	Access Games	RPG
+e9bc47efd971f2caf9ebe9b4d85516d3813d8247	2000	1	A.I	Ação
+e9c207bb9b03b5762afd53c8f5295703cc1474b1	2001	1	NewKidCo	Aventura
+e9c3b1bb20ea74f363191ea9144009d1b13246bb	-	1	Rareware	Aventura
+e9db495992490d88a65df1741f0294357bb96998	-	-	-	Demo
+ea432c3f2b0d92b4cf03d762e273abc68f45f072	-	1	Vicarious Vision	Plataforma
+ea464cb16446855ed60cf714ca5b3ded02d82b1e	1999	2	Victor Interactive	Simulação
+ea54fb35cd8c4d4cea234423a81f8f953b1d33e4	-	2	Digital Eclipse	Ação
+ea844051c0b5c6f9a6a8c472f4f67ee6b9b3d8e7	-	1	Video System	Corrida
+ea8647cce2d4b5f7993190c6e485669cc6046a29	-	2	Digital Eclipse	Plataforma
+ea9064f703354b7fbeef0dd55084b16f2f7797ba	2003	-	J-Wing	-
+eabf2bc053ba6a440a834d6bcd0b45a7432a9a20	-	2	Lucky Chicken Games, Inc.	Corrida
+eaf3bd27cf7cb084068c5a139da5383a74105ffa	-	1	Crystal Dynamics	Plataforma
+eb0a65dc3069ae5261b04437ffac5efc12697c2a	1999	1	Morning Star Multimedia	Esporte
+eb56e8a2a2d77141104cdbdd2ad6d0924ae10e88	2001	-	-	-
+eb8b70e445174a812044ca5b101bdcb00c389940	-	1	Altron	Tabuleiro
+ebf61143a16be4bfc0c99a7feb9455685f86acfa	1999	1	Infogrames	Plataforma
+ec249546a4652ef9375b67ddbac882b13ed4a807	-	2	Kemco	Ação
+ec27e608b2787dc18184be7a5a713a1d88403afd	2001	1	Crawfish Interactive	Aventura
+ec4e5ab0b78b3a72778700907cccab6306bfd0ea	-	2	2n Productions	Esporte
+ec52838e58d33a3ed36cd0f80f287ef72a578624	1999	2	Morning Star Multimedia	Corrida
+ec587a3660298f95bf85f4471a626727b5fe6d7c	1999	2	Infogrames	Estratégia
+ec6089ff2cfcb17faf6a8ea9a4171869b3c7289b	1999	1	Koei	Estratégia
+ecc0579edeaf9eccd722d605cc288cd023c8576a	2001	-	MissingLink	-
+ecc073882d09a90fa1f02448c9ae44d43c8b81dc	2001	1	Sir-tech	RPG
+ecc0b306501f1a2371a83db808bda38af8bc28ce	1999	-	J-Wing	Caça e pesca
+ed001b5792e1afb35178e22d3adf45bbf0c4d721	-	1	Left Field Productions	Pinball
+ed1a11e2a02fc11d6b58dedf65ce57eeb430e6e3	-	1	Infinite Ventures	Aventura
+ed9a76a235edd862f642b4dc974cd37126a267a8	2000	-	Vicarious Vision	Esporte
+ed9ec61de28dc1a83f0e98e8d651399cb45bd387	2001	1	Software Creations	Plataforma
+edd7f3fecfef81bcd5445b6b5df89ca2be897d2f	-	2	Rareware	Corrida
+ede737e99108be29daf94fee8e10f5dd770731bb	2000	-	Titus	Corrida
+edf2b960209d8763a330c72fcfd890b360864aeb	2000	1	Conspiracy Entertainment	Quebra-cabeça
+ee56328e88729f929da717221d72826c872253c2	-	-	Ed Magnin and Associates	Esporte
+ee769a23750e48c5ba4949f83236b18814316de2	2000	1	Konami	Cartas
+ee9a375a16ca77883b7e30c92fc6beb8f772df5f	-	2	Natsume	Esporte
+eebaf3d553bb915340e64cb85022eb8344ddf1b0	1998	1	Enix	RPG
+eef17d4a827efab90c03083edb0bee534cd64188	2001	1	Infogrames	Plataforma
+ef05291a6197e5f1d9790422466e2663e76f64d4	2001	1	Vicarious Vision	Plataforma
+ef057156806dddcc3d0cc5776843c639c6c3cae4	2000	1	Ubisoft	Plataforma
+ef131fb2752b8ff996bf1aaaebd22887e380aa31	2001	-	ITL	Ação
+ef2f6402e8ef367273200e3b07f310ebd80ccdc2	-	1	Red Orb Entertainment	Plataforma
+ef322f4160ceebd8da67758ebd73225190af6d23	2000	-	Namco	RPG
+ef3583e3b4092726d1875c4613f65c65fcbd26e6	2000	2	Taito	Quebra-cabeça
+ef425613296573225e42228ca12bce5124374206	2001	2	Imaginative Technology Land	Quebra-cabeça
+ef4ab0dd852ffd1418c803c05ddcb245b3a4348d	2001	1	Eurocom	Plataforma
+ef93e793067bbb3748aac17d661c8c8b68ccee9b	2000	1	Sennari Interactive	Beat'em Up
+effd0d198bac35abee1a8a6481382a1f2b14ead3	2001	-	-	Estratégia
+f0500b3ca8a24b3bd2c11e77fbe4c75db178dfbe	2001	-	Virtucraft	Esporte
+f08bd36a0933ac56eeed2dd235d476d3b80a1f50	1998	1	Bit Managers	Plataforma
+f0dd388373e863f91a05cf6f2df00a56e26d3b18	-	1	Torus Games	Aventura
+f0f35970517090165797568448b5ef5cad8e4952	-	2	Digital Eclipse	Coletânea
+f1527fd7f82329ef676a6d475596e7d91c4065cc	2000	1	David A. Palmer Productions	Plataforma
+f16aa29669b15153a63ad92388768e38aa18fbf8	-	-	Bit Managers	Corrida
+f17175f7744f97ad4f9943c5dadd4776ad85e5cb	2000	-	MTO Co	-
+f1b845d5508da37f3600437609d8cc8743799918	2002	-	-	Estratégia
+f1d3a1ff7a76c49ce3e094ca994d488dbdadf9a2	2000	2	Brain Dock	RPG
+f1f9ab3878c606b488e89c24068af10060b1640f	-	1	Presage Software	Quebra-cabeça
+f2330533b10c22e98c140bb550827618985253cb	1999	-	-	Tabuleiro
+f2874f0f3023d96edbdb94e5c0dc181d8baa3efb	2001	1	Saffire	Pinball
+f2ab35743f477a98007665f2a5686ab4da2b9049	-	1	Kritzelkratz 3000 GmbH	Plataforma
+f2b175da93054372531bc7d839bdbf3192c6a5eb	2000	-	TOSE	RPG
+f2b31ecdd1dbd3c7c120d436ed8d5e19743e9cf0	2000	-	KCEK	Música e dança
+f2f52230b536214ef7c9924f483392993e226cfb	-	1	Game Freak	RPG
+f2fa3ae6bb82ebf31c4863b64b330716bd839362	2000	1	Digital Eclipse	Plataforma
+f2fa670fd20485b3bc1875dc8d31fb40374942bd	-	1	Ubisoft	Plataforma
+f32926053b8e565c2a3634c68a456d459e1f01a0	2001	2	3d6 Games	Esporte
+f34d0ac01f14c7c2671b6097c2ef891e70826d72	-	1	Torus Games	Esporte
+f38d776ff74d02c2edce0dcbc84edd5601ee315a	2000	-	Natsume	Esporte
+f3f7e37d64eef74d65456bae490e0a0b25897ac0	-	2	Tomy	Música e dança
+f4278b01f445562d17a9a2fd8dd5c9bc9d32008e	2002	1	Omega Micott Inc.	Ação
+f4442d7e984ebefc7735e205ca759c2be3bd1843	2000	-	Konami Computer Entertainment Kobe	Música e dança
+f4579d4bb3b39f572fdf033df01a84a925fb3f2e	1999	-	Biox	Simulação
+f45b42e92e9a570658a2790854578d3766f8c14f	-	1	Digital Eclipse	Aventura
+f47321c3c1217467dc48240bf53b50ed9630b28a	2000	1	Konami	Esporte
+f493da9f707ad84c4d720687ec1ca3f635dc35c6	-	1	Makon Soft	Plataforma
+f4ac94b7f59191f8d4adc1b5b5ac39bee5dfd064	-	1	Kemco	Estratégia
+f4ba926ad640d7b3e9d175fb58c90347dafcbef4	1999	2	KCEK	Esporte
+f4c36b3cbb13d3cbaaa81e97b0636c4515ce501e	-	-	Kuusou Kagaku	RPG
+f4cb746b4bc9b16acc0f3cf38cefc6cbd6db24be	-	1	Kemco	Ação
+f4cd194bdee0d04ca4eac29e09b8e4e9d818c133	2001	1	Game Freak	RPG
+f4cdc771299e9e6539443a9c9d62d3842877e618	-	1	Software Creations	Plataforma
+f50415339a36ecea8a1207b6c197086372e29ab7	2000	1	Xantera	Corrida
+f566c37ab95537d88f6d1ab91804f47f7c0b4027	2000	1	Ubisoft	Aventura
+f571a591a2f4fc4f70897e380fdbe9011be75f8d	1999	-	Digital Kids	Simulação
+f59cf8ba729f6992d348f6bb14d24695e357f492	2001	-	Now Production	Esporte
+f5e1850efa9ac1df8a879815d4193a1157408ca3	-	-	-	Cartas
+f5e6e770a681bb6eba255e2584f9ed343e5d9f98	1999	1	J-Wing	RPG
+f5f0bc375f4559c9a0d62b52afd2eee18273c193	2002	1	Banpresto	RPG
+f5f4e8bead0fe45075141133a530a0eb116ea78c	1999	-	Starfish	RPG
+f6829ac5bba08732f875fc5812284d62f3d727e6	-	2	Smart Dog	Esporte
+f6a4f115e553f67512373fc5fcbf295c1d6d9fcd	-	1	HotGen Ltd.	Aventura
+f702df64d368b763187a5b1263a60fb3e842962b	2000	1	Griptonite Games	Esporte
+f703796e5551e12924c070cd8a0e77c6d82073af	-	-	Eon Digital Entertainment	Quebra-cabeça
+f703b54746cb2ef08deba2518ce7b7a3836142aa	2001	1	Vicarious Vision	Educativo
+f752e96602274a29006425a06086d8ab45e1075c	2000	-	Atlus	Jogos de azar
+f796f9cb259646555f0d429b9337ac6b423755a3	1999	-	Diamond Head	Esporte
+f7b19c1501d325dd8ee219ccae2eaca130a5a21b	-	1	Planet Interactive	Casual
+f7ed6cdce7637a11d7fa7f5cb59b8f8ce131f9d1	-	1	Pony Canyon	Tabuleiro
+f80abbeaa2cf0631c1cdf812c13f13f1fea41f18	1999	1	Konami	RPG
+f818e6284d198f4b394f79cb8511c9b906d69f03	1999	-	Konami Computer Entertainment Nagoya	Esportes com animais
+f81fe7427484d9c2af043819690fae9b81b29813	2001	1	Vicarious Vision	Aventura
+f822bda01d881f34d1e17664465faf6a3ff64356	-	1	Rebellion	Plataforma
+f825279feec357baba2b39423aa596ce02e34921	1999	-	-	-
+f84f26f22751b58ed57bd332274e18131660729a	-	2	Nintendo	Plataforma
+f850ddbbfc8a77d53948de805819b4457380b390	2001	-	ASCII Corporation	RPG
+f875f5a637fb861a0845b1753b90fe053d0a5a95	1999	2	Vision Works	Corrida
+f8b299c665552621ca067886a8f16e842f699487	2000	2	Mitchell Corporation	Estratégia
+f8d2a8eab2a8a76a51006d438849509837f008d3	1998	2	Morning Star Multimedia	Tiro
+f94dc1dbdf25d9ab7f7abd3d7878209d404b206d	-	2	Tecmo	RPG
+f9519940ed05bdb59cd3878db8c479760d93a5bd	-	1	Xantera	Corrida
+f977d3dd6395066bbea729ea547c7a81e1c4464d	2001	-	Game Studios	Quebra-cabeça
+f98c3209fe712e5696648d946bd63fbca16b0ed3	2000	-	-	-
+f9b048c7c18148197ad82ec9dec65ce124d663e1	2000	-	Studio Saizensen	Tabuleiro
+fa29d6c4239405b12b320bb6e8a65ca2083a4b1c	-	1	Natsume	Plataforma
+fa30510eb396143b3b0025005ee82de207562e65	2000	1	Zed Two	Quebra-cabeça
+fa8c51059c1642faa570db56ef089f54d1d2011f	1999	1	Game Freak	RPG
+fa8ca9a374fa3151ae912c7210b116d9fe0fce2b	2001	1	Torus Games	Aventura
+fab988692a19d53e71fc754dea3a01506b104d9f	1999	1	Realtime Associates	Ação
+fb15a0ae700a11f0925113e5f5c9cb5c655acdb5	2000	1	HotGen Ltd.	Aventura
+fb64fa7da6a0fec3e358bb3357e66d68473ada67	-	1	Namco	Estratégia
+fb781637ddac30cebb1865ba939f49bb2b0b5146	2000	2	Compile	RPG
+fb7856af0205cc749174cda9eb51ae137984558c	-	1	Bit Managers	Ação
+fbac3bdc8ed40c0f752ec711c4cc82262358f9bd	2001	1	Mirage Interactive LLC	Ação
+fbc2b66a6595bbb3ed85f35545152442283eaea3	-	-	-	Tabuleiro
+fc18f5137d6063ca1afe20f5d3ed544e527e6bcf	2001	-	-	Aventura
+fc2af4ebd10ca20158d231089a8378f6c4641329	1999	-	Rokumendo	-
+fc44dd6ac4a91ab32dc7096a364406433b48b7d8	2000	2	Konami	Ação
+fc88fcf5aab548936cd6617c4e2ea07b77ee43c8	1999	-	Hudson	Estratégia
+fcbfbef077feec07f93b867de5b537f45812d5a4	-	4	Dice	Educativo
+fd05adb1a6face86ff263883fdf4cebf14e055e9	2000	-	Epoch	-
+fd3c38d61b723e12614fa5e0b809d083827b9ae5	-	2	2n Productions	Quebra-cabeça
+fd4bb16f306e309834e276ed768e8e2ed402e138	-	1	Torus Games	Esporte
+fde414fc9efef2c30d1a9e0a2ed35ad2efc0edee	2001	-	Camelot Software	Esporte
+fde6a70e7ad6a3a116d918435f7efbc1fd95b4cc	-	1	Nintendo	Coletânea
+fe0c42e949bc41f070b22dd24e643aa42b007667	2001	1	Planet Interactive	RPG
+fe1cba586c0ff61628e52890b5ac40d1b7c4cbee	2000	1	Nexus Interact	Estratégia
+fe75b7b7a904ce76130d65b67d24e291ba3c2693	1999	-	Graphic Research	RPG
+fe9f70d6ff58174f533a08b556358d916eda8a1e	2000	1	Bit Managers	Plataforma
+fecbde9125d2ce9c8e772f9078ebaccd196caa43	-	1	Hyperspace Cowgirls	Casual
+fed38c5131a00f0bbf00ff2a974a8e457373aba6	2000	-	Pax Softnica	Ação
+ff34d9d68c81b82a70ed11ac509ec5daaf29cd46	2000	-	KCEK	Música e dança
+ff3a39ccdf4e9802b38c3095d4a2ae056defc476	2000	1	Warthog	Plataforma
+ff77ec892f2331e895774555183fb1cffb88ca6e	1999	-	Tarantula Studios	Pinball
+ffca13207e6284a3cc16f7f130b68fca87663d08	2000	1	Wayforward	Esporte
+ffed44ab063c4181d5df85ff1304de10fa6392cd	2001	1	HotGen Studios	Various

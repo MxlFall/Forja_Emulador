@@ -88,24 +88,39 @@ for(const key of 'add back chip close download eye filter flash folder folderope
 }
 assert.equal(systems.length,43);
 assert.equal(new Set(systems.map(s=>s.brand)).size,14);
-// The catalog retains the same targets and counts without placeholder artwork.
+// Dark Legacy groups 14 storage brands into 13 destinations, preserving all 43 platforms.
 {
   const start=source.indexOf('const brandOrder='),end=source.indexOf('function manufacturerScreen()',start);
   assert.ok(start>=0&&end>start);
   const ctx={systems,games:[{system:'vn'}],search:'',esc:String,viewClass:()=>'view-grid'};
   const {brandGrid,catGrid}=vm.runInNewContext(source.slice(start,end)+';({brandGrid,catGrid})',ctx);
   const brands=brandGrid(),categories=catGrid();
-  assert.doesNotMatch(brands+categories,/<(?:img|svg)|class="(?:brand-)?art"/);
+  const files='nintendo sony_playstation atari sega pc celular arcade snk nec panasonic bandai coleco sharp'.split(' ');
+  const names='Nintendo Sony Atari SEGA PC Celular Arcade SNK NEC Panasonic Bandai Coleco Sharp'.split(' ');
+  const hashes=["37805caef0eb4e2889f4bb7e82e5b038681138a7d6f8cf6860bd5ed06ed6968f", "d7c0b423fa9a01be1a4818062a94ec13a932e2775823296d9a29d8fbd8b379b7", "4e88392ea9254d1602d60b6e2d03a2f50ca079161c98190d704fcb0dc14f694d", "911eb6d75e888bc5aaf4931fd56d119b5183e4ff258a6de425b2a64d99996961", "6bcd963498c2122038e3cc43ffd2848ef36f1aa1c14a25149afa1acc68396356", "8f0ea493508ac06321f33c0b43167c782eee6af97c8d704c9e22a8339220ef96", "ce731792f0a84e1715f41dac2a9b8566d95edc274982d2fd38e4187fdb3abdad", "91dd11eff0858743cd73dc85ffcd4e42b3644f04a7f7c7d38b4aced914b4e2a2", "f03dcb285989f78c085002c9d5ed0cb20380ca109ec1c8a5dd2dbe352a89c6ec", "ac47cf63c947c1a2ffd17855fc02fe5b46365f5d0f4ae28287b07bc1193ecd6f", "3efcadedaaa4bc6c3c7cf16cfab9fe1b2dacafb50813f36cde6804151ff4d646", "86ffd46d1a99774bbb33e4c8a77efd56b08c5a541333585e99ba68fead007712", "1ec42dfe51856bdb8951c79096aadd6df219628c57b028f24b245b13278dd9cf"];
+  assert.equal(brands.match(/<img /g).length,13);
+  assert.equal(brands.match(/data-act="manufacturer:/g).length,13);
+  for(const [i,card] of brands.split('<button').slice(1).entries()){
+    const file='dark-legacy/'+files[i]+'.webp';
+    assert.ok(card.includes('data-act="manufacturer:'+names[i]+'"')&&card.includes('src="/'+file+'"'));
+    assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),hashes[i]);
+  }
+  assert.doesNotMatch(categories,/<(?:img|svg)|class="(?:brand-)?art"/);
+  assert.doesNotMatch(brands+categories,/view-grid|view-list|size-medium/);
+  assert.match(catGrid('Celular'),/Android antigo.*Java ME/);
+  assert.equal((catGrid(null,true).match(/data-act="category:/g)||[]).length,1);
+  assert.match(catGrid(null,true),/category:vn/);
   for(const brand of new Set(systems.map(s=>s.brand))){
-    assert.ok(brands.includes('data-act="manufacturer:'+brand+'"'));
+    const display=b=>['Android','Celular antigo'].includes(b)?'Celular':b;
+    assert.ok(brands.includes('data-act="manufacturer:'+display(brand)+'"'));
     const filtered=catGrid(brand);
     for(const s of systems){
       const action='data-act="category:'+s.id+'"';
       assert.ok(categories.includes(action));
-      assert.equal(filtered.includes(action),s.brand===brand);
+      assert.equal(filtered.includes(action),display(s.brand)===display(brand));
     }
   }
-  assert.ok(catGrid('PC').includes('1 jogos'));
+  assert.ok(catGrid('PC').includes('1 jogo'));
   ctx.search='Visual Novel';
   assert.ok(catGrid().includes('data-act="category:vn"'));
   assert.ok(!catGrid().includes('data-act="category:ps1"'));
@@ -119,7 +134,7 @@ for(const [file,hash] of Object.entries(reference.approvedBrandAssets))assert.eq
 assert.ok(!/<(?:text|image|use|script|foreignObject|style)\b|\bhref\s*=|\bfont-family\b/i.test(mark101),'Dependência ou conteúdo ativo na marca');
 assert.ok(source.includes(mark101.trim().replace('<svg ','<svg style="display:block;width:4.5em;height:1.125em;max-width:100%" ')),'Marca própria ausente no cabeçalho');
 assert.ok(!source.includes('FORJA<!-- FORJA_WORDMARK_PRIVATE -->'),'Placeholder antigo presente');
-console.log('Interface: sintaxe válida, 43 plataformas, 14 fabricantes, 494 desenhos.');
+console.log('Interface: sintaxe válida, 43 plataformas, 13 categorias de fabricantes, 494 desenhos.');
 console.log('Aviso: validação estática não substitui comparação visual Android; marca própria integrada; confirmar renderização física.');
 
 const syncStart=source.indexOf('// BEGIN native library reconciliation');

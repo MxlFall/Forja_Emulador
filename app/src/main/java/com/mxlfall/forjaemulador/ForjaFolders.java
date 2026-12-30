@@ -386,6 +386,8 @@ public final class ForjaFolders {
             if(!activity.getPreferences(0).edit().putString("game."+key(v.id),data.optString("sha106",v.currentSha)).commit())
                 throw new IOException("Identidade do jogo não persistida");
             activeVault108=v;
+            if(data.has("catalogue156"))try{GameMetadata156.restore(v,data);}
+            catch(Exception invalid){trace113(v.sys,"Metadados mantidos",invalid);}
             if(!data.optBoolean("extractOnly113")){
                 String location=v.home.getPath();
                 activity.runOnUiThread(()->{
@@ -741,6 +743,24 @@ public final class ForjaFolders {
             activity.runOnUiThread(()->{if(progress.isShowing())progress.dismiss();pcImportMessage109(result);});
         });
     }
+    @JavascriptInterface public void saveMetadata156(String json,String request){
+        if(request==null||!request.matches("[0-9]{1,32}")||json==null||json.length()>65536||closed)return;
+        worker.execute(()->{
+            boolean ok=false;
+            try{
+                if(rootFreeze109)throw new IOException("Biblioteca ocupada");
+                JSONObject data=new JSONObject(json);
+                String id=data.getString("gameId"),sys=data.getString("system");
+                if(!id.startsWith("saf53:"+sys+":content://")||!GameVault106.identityHash106(data.optString("sha106")))
+                    throw new IOException("Jogo sem identificação");
+                JSONObject fields=GameMetadata156.validate(sys,data.getJSONObject("fields"));
+                GameVault106 vault=vault106(data);
+                GameMetadata156.save(vault,fields);
+                ok=true;
+            }catch(Exception e){android.util.Log.w("Forja","Falha ao salvar metadados: "+e.getClass().getSimpleName());}
+            evaluate("window.ForjaMetadata156 && window.ForjaMetadata156("+JSONObject.quote(request)+","+ok+")");
+        });
+    }
     @JavascriptInterface public void sync106(String json,boolean refresh){if(rootFreeze109)return;
         if(closed||json==null||json.length()>65536)return;
         worker.execute(()->{
@@ -774,7 +794,10 @@ public final class ForjaFolders {
                     saved=GameVault106.read(v.snapshotFile(null));
                 }
                 JSONObject covers=readVaultCovers109(v);
-                evaluate("window.ForjaSync106 && window.ForjaSync106("+JSONObject.quote(v.id)+","+JSONObject.quote(v.currentSha)+","+covers+","+saved+","+refresh+")");
+                JSONObject fields=null;
+                if(!refresh)try{fields=GameMetadata156.restore(v,data);}
+                catch(Exception bad){trace113(v.sys,"Metadados preservados",bad);}
+                evaluate("window.ForjaSync106 && window.ForjaSync106("+JSONObject.quote(v.id)+","+JSONObject.quote(v.currentSha)+","+covers+","+saved+","+refresh+",true,"+fields+")");
                 warned106=false;
             }catch(Exception e){
                 try{trace113(new JSONObject(json).optString("system"),"Sincronização de dados",e);}catch(Exception ignored){}
@@ -1851,6 +1874,13 @@ public final class ForjaFolders {
         if(!confirmed&&known.isEmpty())bind106(id,data.getString("sha106"));
         evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(data.getString("sha106"))+")");
     }
+    private final GameMetadata156 tags156=new GameMetadata156();
+    private void addTags156(JSONObject out,String system,String sha1){
+        try{
+            JSONObject match=tags156.lookup(activity.getAssets(),system,sha1);
+            if(match!=null)out.put("catalogue156",match);
+        }catch(Exception invalid){trace113(system,"Catálogo opcional",invalid);}
+    }
     private RomCatalog108 romCatalog108;
     private synchronized RomCatalog108 romCatalog108(){
         if(romCatalog108==null){
@@ -1973,6 +2003,10 @@ public final class ForjaFolders {
             String[] metadata=RpgMetadata.read(game.root);title=metadata[0];version=metadata[1];
         }
         JSONObject info=new JSONObject();
+        if("rpgm".equals(game.system)){
+            JSONObject fields=RpgMetadata.catalogue156(game.root);
+            if(fields!=null)info.put("catalogue156",fields);
+        }
         for(File p=game.root.getParentFile();p!=null;p=p.getParentFile())
             if(LocalGameDiscovery121.library109(p.getName()))info.put("inside106",true);
         if(!info.has("inside106"))info.put("inside106",false);
@@ -2021,6 +2055,7 @@ public final class ForjaFolders {
                 if(metadata!=null){
                     title=metadata.title;if(!metadata.version.isEmpty())version=metadata.version;
                     info.put("catalog108",true);
+                    addTags156(info,game.system,tree.titleKey112);
                 }
             }
             String previous=activity.getPreferences(0).getString("game."+key(id),"");
@@ -3548,6 +3583,8 @@ public final class ForjaFolders {
                 }else if("rpgm".equals(data.getString("system"))){
                     identified=RpgLaunchSource113.archive(stage,data.getString("member"));
                     String[] metadata=RpgMetadata.read(identified);
+                    JSONObject fields=RpgMetadata.catalogue156(identified);
+                    if(fields!=null)result.put("catalogue156",fields);
                     result.put("nativeTitle122",metadata[0]).put("nativeVersion122",metadata[1]);
                 }
                 if("ps1".equals(system106)){
@@ -3570,6 +3607,7 @@ public final class ForjaFolders {
                         RomCatalog108.Entry metadata=romCatalog108().lookup(system106,digest,identifiedTree.titleKey112);
                         if(metadata!=null){
                             result.put("nativeTitle122",metadata.title).put("catalog108",true);
+                            addTags156(result,system106,identifiedTree.titleKey112);
                             if(!metadata.version.isEmpty())result.put("nativeVersion122",metadata.version);
                         }
                     }

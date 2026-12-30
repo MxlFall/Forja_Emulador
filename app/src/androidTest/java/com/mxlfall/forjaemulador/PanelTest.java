@@ -77,11 +77,14 @@ final class PanelTest {
         check(a.getAlpha()==1f&&b.getAlpha()==1f&&"-1.0".equals(((Map<?,?>)call(layout,"snapshot")).get("layout.v1.left.x")),"Cancel editor");
     }
     static void render(View panel,int width,String key)throws Exception{
+        render(panel,width,key,300);
+    }
+    static void render(View panel,int width,String key,int limit)throws Exception{
         float scale=panel.getResources().getDisplayMetrics().density;
         panel.measure(View.MeasureSpec.makeMeasureSpec(Math.round(width*scale),View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
         int w=panel.getMeasuredWidth(),h=panel.getMeasuredHeight();
-        check(h>0&&h<=300*scale,"Panel exceeds landscape height: "+h/scale);
+        check(h>0&&h<=limit*scale,"Panel exceeds available height: "+h/scale);
         panel.layout(0,0,w,h);
         Bitmap bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         bitmap.eraseColor(0xff222222);
@@ -111,10 +114,10 @@ final class PanelTest {
                 label.getLayout().getHeight()<=label.getHeight() && label.getRight()<=header.getWidth(),"Clipped menu header");
         }
         header.getChildAt(1).performClick();check(clicked[0]==0,"Close action");
-        String[] labels={"Continuar","Salvamento rápido","Salvar & Carregar","Tradução",
-            "Captura de tela","Ocultar controle","Teclado","Velocidade","Config. jogo","Config. console",
-            "Config. geral","Silenciar","Reiniciar","Sair","",""};
-        int[] actions={0,1,2,12,4,3,13,5,8,9,10,11,14,15,-1,-1};
+        String[] labels={"Continuar","Salvamento rápido","Carregar rápido","Salvar & Carregar",
+            "Captura de tela","Ocultar controle","Silenciar","Editar controles","Config. jogo","Config. console",
+            "Config. geral","Velocidade","Tradução","Teclado","Reiniciar","Sair"};
+        int[] actions={0,1,6,2,4,3,11,7,8,9,10,5,12,13,14,15};
         int row=1,n=0;
         while(row<=4){
             ViewGroup group=(ViewGroup)menu.getChildAt(row++);
@@ -126,10 +129,30 @@ final class PanelTest {
                 else check(clicked[0]==actions[n]&&labels[n].equals(item.getContentDescription()),"Menu action "+n);
             }
         }
+        Configuration portrait=new Configuration(config);
+        portrait.orientation=Configuration.ORIENTATION_PORTRAIT;
+        portrait.screenWidthDp=320;portrait.screenHeightDp=640;
+        LinearLayout narrow=new LinearLayout(new ContextThemeWrapper(context.createConfigurationContext(portrait),android.R.style.Theme_Material));
+        Object[] argsPortrait=args.clone();argsPortrait[0]=narrow;
+        for(Method method:panels.getMethods())if(method.getName().equals("menu")&&method.getParameterCount()==argsPortrait.length)
+            method.invoke(null,argsPortrait);
+        check(narrow.getChildCount()==9,"Portrait must use eight rows of two actions");
+        render(narrow,300,"menu-portrait",640);
+        for(int i=0;i<labels.length;i++){
+            View cell=((ViewGroup)narrow.getChildAt(1+i/2)).getChildAt(i%2);
+            clicked[0]=-1;cell.performClick();
+            check(clicked[0]==actions[i]&&labels[i].equals(cell.getContentDescription()),"Portrait menu action "+i);
+        }
         Object[] pc=new Object[20];System.arraycopy(args,0,pc,0,3);pc[3]=false;
         System.arraycopy(args,3,pc,4,16);
         for(Method method:panels.getMethods())if(method.getName().equals("menu")&&method.getParameterCount()==pc.length)method.invoke(null,pc);
-        check("Desempenho".equals(((ViewGroup)menu.getChildAt(2)).getChildAt(3).getContentDescription()),"PC performance label");
+        check("Desempenho".equals(((ViewGroup)menu.getChildAt(3)).getChildAt(3).getContentDescription()),"PC performance label");
+        pc[16]=pc[17]=null;
+        for(Method method:panels.getMethods())if(method.getName().equals("menu")&&method.getParameterCount()==pc.length)method.invoke(null,pc);
+        for(int i=0;i<2;i++){
+            View empty=((ViewGroup)menu.getChildAt(4)).getChildAt(i);
+            check(empty instanceof Space&&!empty.performClick(),"Unavailable PC action");
+        }
         ListAdapter options=(ListAdapter)panels.getMethod("options",Context.class,String[].class,String[].class)
             .invoke(null,c,new String[]{"Volume","Controles"},new String[]{"sound","key"});
         for(int i=0;i<options.getCount();i++){
@@ -141,7 +164,7 @@ final class PanelTest {
             check(c.getResources().getIdentifier("forja_ui_"+sound,"drawable",c.getPackageName())!=0,"Missing sound icon");
         args[2]=true;
         for(Method method:panels.getMethods())if(method.getName().equals("menu")&&method.getParameterCount()==args.length)method.invoke(null,args);
-        View audio=((ViewGroup)menu.getChildAt(3)).getChildAt(3);
+        View audio=((ViewGroup)menu.getChildAt(2)).getChildAt(2);
         audio.performClick();
         check(clicked[0]==11&&"Ativar som".equals(audio.getContentDescription()),"Unmute action");
         Class<?> factory=context.getClassLoader().loadClass(panels.getName()+"$Factory");
