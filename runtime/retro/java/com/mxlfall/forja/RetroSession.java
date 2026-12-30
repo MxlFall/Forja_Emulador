@@ -119,7 +119,8 @@ final class RetroSession {
                 report=system+" "+version+" "+abi;
                 if(n64){
                     gpu151=region!=2;
-                    report+=region==1?" • GPU com efeitos reduzidos":gpu151?" • GPU direta":" • compatibilidade";
+                    report+=region==3?" • Desempenho (GPU direta, cor restaurada)":
+                        region==4?" • Desempenho (GPU direta, profundidade restaurada)":region==1?" • Desempenho (GPU direta, efeitos reduzidos)":gpu151?" • Qualidade (GPU direta)":" • Compatibilidade";
                 }
                 ForjaDiagnostics116.begin(host,system,report);
                 // The authorized library migrates old saves before starting.
@@ -127,7 +128,7 @@ final class RetroSession {
                 String vaultPath=host.getIntent().getStringExtra("vault109");
                 if(vaultPath==null||vaultPath.isEmpty())
                     throw new IOException("Pasta .Forja não recebida; os saves existentes foram preservados.");
-                File root=new File(vaultPath,"Saves/Retro");
+                File root=new File(vaultPath,new File(vaultPath,"identidade.json").isFile()?".forja-meta/Retro":"Saves/Retro");
                 if(!ForjaDiagnostics116.directData110(root,"Retro")||!root.isDirectory())
                     throw new IOException("Pasta externa de saves indisponível");
                 File probe=File.createTempFile(".forja-write-", ".tmp", root);
@@ -289,8 +290,10 @@ final class RetroSession {
     private void advance(boolean stream)throws IOException{
         long now=System.nanoTime();
         boolean present=!stream||frame==null||(!light&&speed<=100)||now-lastDraw>=(light?30000000L:14500000L);
-        if(n64&&present&&stream&&frame!=null)
-            present=N64Pacing150.readVideo(now,due,lastDraw,Math.round(1e11/(av[0]*speed)));
+        if(n64&&present&&stream&&frame!=null){
+            long period=Math.round(1e11/(av[0]*speed));
+            present=gpu151?N64Pacing150.presentDirect(now,due,lastDraw,period):N64Pacing150.readVideo(now,due,lastDraw,period);
+        }
         if(n64||system.equals("ps1")){int v=RetroNative.shapeAxis108(stick,sensitivity108,deadZone108);RetroNative.axis(v>>16,(short)v);RetroNative.videoRead(n64?!stream:present);}
         long coreStart=System.nanoTime();
         if(system.equals("ps1"))pollPads(now);

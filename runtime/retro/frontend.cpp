@@ -186,12 +186,10 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
     if(e->GetDirectBufferCapacity(frame)<1024*512*4)return error(e,"Buffer inválido");
     g->pixels=static_cast<uint32_t*>(e->GetDirectBufferAddress(frame));
     if(g->n64){
-        // N64 uses the first option for display mode. Reduced effects
-        // is explicitly opt-in: some games sample these buffers for effects.
-        if(region==1){
-            g->options["mupen64plus-EnableCopyColorToRDRAM"]="Off";
-            g->options["mupen64plus-EnableCopyDepthToRDRAM"]="Off";
-        }
+        // Preserve the old profile IDs. Restore either framebuffer copy
+        // independently by leaving its upstream default untouched.
+        if(region==1||region==4)g->options["mupen64plus-EnableCopyColorToRDRAM"]="Off";
+        if(region==1||region==3)g->options["mupen64plus-EnableCopyDepthToRDRAM"]="Off";
         g->options["mupen64plus-ThreadedRenderer"]="False";
         g->options["mupen64plus-alt-map"]="True";
         g->options["mupen64plus-pak1"]="memory";

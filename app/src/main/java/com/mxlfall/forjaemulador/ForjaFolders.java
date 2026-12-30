@@ -1911,7 +1911,7 @@ public final class ForjaFolders {
         for(File folder:dirs){
             if(!LocalGameDiscovery121.safe(folder)||!folder.isDirectory())continue;
             try{
-                File file=child(GameVault106.metadata(folder),"identidade.json");
+                File file=GameVault106.identity153(folder);
                 if(!file.isFile())continue;
                 JSONObject binding=GameVault106.read(file);
                 if(system.equals(binding.optString("system")))bindings.add(binding);

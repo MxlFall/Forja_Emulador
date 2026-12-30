@@ -25,6 +25,12 @@ final class BackupNames152 {
         String safe=value.replaceAll("[\\p{Cf}]","").trim();
         return GameVault106.safeDirName(safe.startsWith(".")?"_"+safe:safe).trim();
     }
+    static boolean internal153(String scope,String rel){
+        if(scope.equals("cart")||scope.equals("psp"))return rel.endsWith(".current")||rel.endsWith(".png")&&rel.contains("slot-");
+        if(!scope.equals("pc"))return false;
+        return rel.endsWith(".png")||rel.endsWith("/slots.properties")||rel.endsWith("/forja-slot-labels.json")||
+            rel.startsWith("logs/")||rel.contains("/logs/")||rel.endsWith("/"+GameTree106.hex("forja.native-slot-metadata.v1".getBytes(UTF_8))+".save");
+    }
     static String leaf(JSONObject entry)throws Exception{
         String hash=entry.getString("hash");
         if(!hash.matches("[0-9a-f]{64}"))throw new IOException("Resumo inválido");
@@ -32,7 +38,13 @@ final class BackupNames152 {
         String title=entry.getString("title152");
         if(title.isEmpty()||!title.equals(clean(title)))throw new IOException("Nome de cópia inválido");
         String tag=GameTree106.key(entry.getString("scope")+"\n"+entry.getString("path")+"\n"+hash+"\n"+title);
-        return title+" ["+tag.substring(0,16)+"].data";
+        String ext=".data";
+        if(entry.optBoolean("flat153")){
+            String path=entry.getString("path");
+            if(path.matches("RenPy[78]/(Saves|Slots)/[^/]+[.]save"))ext=".save";
+            else if(path.endsWith(".state"))ext=".state";
+        }
+        return title+" ["+tag.substring(0,16)+"]"+ext;
     }
     private File pc(String path)throws IOException{
         return VnLaunchSource.within(vault.roots.get("pc"),path);
@@ -49,6 +61,12 @@ final class BackupNames152 {
             "Slot "+number+(name.trim().isEmpty()?"":" - "+name);
     }
     private String title(String scope,String rel)throws Exception{
+        if(vault.flat153){
+            if(internal153(scope,rel))return "";
+            if(scope.equals("cart")&&!rel.startsWith("slot-"))return vault.sys.toUpperCase(Locale.ROOT)+" - "+rel;
+            if(scope.equals("psp")&&rel.startsWith("MemoryStick/PSP/SAVEDATA/"))
+                return rel.substring("MemoryStick/PSP/SAVEDATA/".length()).replace("/"," - ");
+        }
         Matcher m=VN.matcher(rel);
         if(scope.equals("pc")&&vault.sys.equals("vn")&&m.matches()){
             String engine=m.group(1);
@@ -56,7 +74,7 @@ final class BackupNames152 {
             return engine+" - "+slot(m.group(3),name)+(m.group(4).equals("png")?" - imagem":"");
         }
         if(scope.equals("pc")&&rel.matches("RenPy[78]/Saves/[^/]+"))
-            return rel.replace("/Saves/"," - ");
+            return rel.replace("/Saves/"," - ").replaceFirst("[.]save$","");
         m=STATE.matcher(rel);
         if((scope.equals("cart")||scope.equals("psp"))&&m.matches()){
             String name=vault.ctx.getSharedPreferences("forja-console-v1",0)
@@ -100,7 +118,10 @@ final class BackupNames152 {
     }
     void describe(JSONObject item,String scope,String rel)throws JSONException{
         String title;
-        try{title=clean(title(scope,rel));}
+        try{
+            title=clean(title(scope,rel));
+            if(vault.flat153&&title.isEmpty()&&scope.equals("pc")&&!internal153(scope,rel))title=clean(rel.replace("/"," - "));
+        }
         catch(Exception unavailable){return;} // Optional labels must never prevent a save.
         if(!title.isEmpty())item.put("title152",title);
     }

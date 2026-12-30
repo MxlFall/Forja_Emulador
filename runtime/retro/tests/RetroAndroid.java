@@ -350,6 +350,7 @@ public final class RetroAndroid {
     }
     private void n64()throws Exception{
         open("n64");
+        require(session.report.contains("Desempenho"),"N64 default performance profile");
         toggleShortcuts();
         external("Nintendo 64");
         long start=SystemClock.elapsedRealtime(),initial=session.frames;
@@ -409,19 +410,21 @@ public final class RetroAndroid {
         SharedPreferences prefs=game.getSharedPreferences("forja-console-v1",Context.MODE_PRIVATE);
         String key="n64."+game.getIntent().getStringExtra("sha")+".n64Video151";
         closeGame();
-        require(!prefs.contains(key),"Fresh N64 video settings");
+        String effect=key.replace("n64Video151","n64Effect153");
+        require(!prefs.contains(key)&&!prefs.contains(effect),"Fresh N64 video settings");
         try{
-            for(int mode:new int[]{1,2}){
-                require(prefs.edit().putInt(key,mode).commit(),"Set N64 video mode");
+            for(int mode:new int[]{0,1,2,3,4}){
+                require(prefs.edit().putInt(key,mode>2?1:mode).putInt(effect,mode>2?mode-2:0).commit(),"Set N64 video mode");
                 open("n64");
-                require(worker(()->mode==1?session.directFrames151>0&&session.readbacks151==0:
+                require(session.report.contains(mode==0?"Qualidade":mode==1?"Desempenho":mode==2?"Compatibilidade":mode==3?"cor restaurada":"profundidade restaurada"),"Profile selection "+mode);
+                require(worker(()->mode!=2?session.directFrames151>0&&session.readbacks151==0:
                     session.directFrames151==0&&session.readbacks151>0),"N64 video mode "+mode);
                 Set<Integer> rendered=new HashSet<>();
                 for(int i=0;i<40&&rendered.size()<2;i++){Thread.sleep(65);rendered.add(surfaceColor151());}
                 require(rendered.size()>1,"N64 video output mode "+mode);
                 closeGame();
             }
-        }finally{require(prefs.edit().remove(key).commit(),"Restore N64 video settings");}
+        }finally{require(prefs.edit().remove(key).remove(effect).commit(),"Restore N64 video settings");}
     }
     private void exercise(String sys)throws Exception{
         open(sys);
@@ -607,10 +610,10 @@ public final class RetroAndroid {
     private void external(String console)throws Exception{
         String path=game.getIntent().getStringExtra("vault109");
         require(path!=null&&path.contains("/Documents/.Forja/Nintendo/"+console+"/- Dados dos Jogos/"),"External folder "+console+" "+path);
-        File identity=new File(path,".forja-meta/identidade.json");
-        require(identity.isFile()&&!new File(path,"Confs/identidade.json").exists(),"Unique first-launch identity "+console);
+        File identity=new File(path,"identidade.json");
+        require(identity.isFile()&&!new File(path,"Confs/identidade.json").exists()&&!new File(path,".forja-meta/identidade.json").exists(),"Unique first-launch identity "+console);
         String json=new String(Files.readAllBytes(identity.toPath()),java.nio.charset.StandardCharsets.UTF_8);
-        require(session.saves.root.equals(new File(path,"Saves/Retro"))&&
+        require(session.saves.root.equals(new File(path,".forja-meta/Retro"))&&
             session.saves.rom.equals(new org.json.JSONObject(json).getString("sha256")),"Vault identity "+console);
     }
     // Original ISO9660 fixture. The MIPS payload writes its disc number to RAM.

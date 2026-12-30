@@ -47,7 +47,7 @@ final class PcSaveImport109 {
     }
     static boolean candidate(File f,String engine)throws IOException{
         String n=f.getName().toLowerCase(Locale.ROOT);
-        if(n.startsWith(".")||n.endsWith(".data")||n.endsWith(".partial")||n.endsWith(".current")||n.endsWith(".pending")||
+        if(n.startsWith(".")||n.endsWith(".data")||n.matches(".* \\[[a-f0-9]{16}\\][.](save|state)")||n.endsWith(".partial")||n.endsWith(".current")||n.endsWith(".pending")||
             !plain(f)||!Files.isRegularFile(f.toPath(),LinkOption.NOFOLLOW_LINKS)||f.length()<2||f.length()>MAX_FILE)return false;
         try(InputStream in=Files.newInputStream(f.toPath(),LinkOption.NOFOLLOW_LINKS)){
             int a=in.read(),b=in.read();

@@ -5,6 +5,9 @@ public final class N64Pacing150Test {
     public static void main(String[] args){
         for(long period:new long[]{16666667,20000000}){
             long now=period*100,due=0,last=0;
+            check(N64Pacing150.presentDirect(now,now-period*2/5,now-1,period));
+            check(!N64Pacing150.presentDirect(now,now-period,now-1,period));
+            check(N64Pacing150.presentDirect(now,now-period,now-period,period));
             int copies=0;
             for(int i=0;i<180;i++){
                 long start=now;

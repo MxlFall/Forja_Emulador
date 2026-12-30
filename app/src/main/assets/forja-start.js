@@ -2586,7 +2586,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     const count=k=>Number.isSafeInteger(data[k])&&data[k]>=0?data[k]:0;
     const path=typeof data.path==='string'&&data.path.length<=8192?data.path:'';
     const location=typeof data.location==='string'&&data.location.length<=8192?data.location:'';
-    const quick=Array.isArray(data.quick)?data.quick.filter(q=>q&&/^RenPy[78]$/.test(q.engine)&&/^(?:[a-f0-9]{64}|RenPy[78] - Slot rápido \[[a-f0-9]{16}\])\.data$/.test(q.file)).slice(0,8).map(q=>({engine:q.engine,file:q.file})):[];
+    const quick=Array.isArray(data.quick)?data.quick.filter(q=>q&&/^RenPy[78]$/.test(q.engine)&&/^(?:[a-f0-9]{64}\.data|RenPy[78] - Slot rápido \[[a-f0-9]{16}\]\.(?:save|data))$/.test(q.file)).slice(0,8).map(q=>({engine:q.engine,file:q.file})):[];
     return {sha,status:data.status,path,...(location?{location}:{}),checked:Number.isSafeInteger(data.checked)?data.checked:0,saves:count('saves'),slots:count('slots'),translations:count('translations'),configs:count('configs'),controlGroups:count('controlGroups'),conflicts:count('conflicts'),quick};
   }
   function backupLines109(g){

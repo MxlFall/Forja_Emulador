@@ -54,6 +54,15 @@ public final class Block7Instrumentation extends Instrumentation {
             check(vault.home.equals(renamed.home),"Display title cannot relocate existing game data");
             GameVault106 other=new GameVault106(context,console,"n64",gameId,GameTree106.key("modified"),"Jogo Teste",()->false);
             check(!vault.home.equals(other.home),"Same name different versions have independent folders");
+            // A previously established 1.1.16 vault still opens in place.
+            File legacyIdentity=new File(vault.conf,"identidade.json");
+            File legacyRoot=new File(vault.home,"Saves/Retro");
+            Files.move(vault.identity153.toPath(),legacyIdentity.toPath());
+            Files.move(vault.roots.get("cart").toPath(),legacyRoot.toPath());
+            GameVault106 prior153=new GameVault106(context,console,"n64",gameId,identity,"Jogo Teste",()->false);
+            check(prior153.roots.get("cart").equals(legacyRoot)&&
+                Arrays.equals(newer,Files.readAllBytes(new File(legacyRoot,"cart.sram").toPath())),"Legacy engine storage retained");
+            check(prior153.restoreForLaunch113()==null,"Launch with prior layout");
             String controlOldId="saf53:n64:content://test/control-old",controlNewId="saf53:n64:content://test/control-new";
             String controlHash=GameTree106.key("control-identity");
             GameVault106 controlOriginal=new GameVault106(context,console,"n64",controlOldId,controlHash,"Controles",()->false);
@@ -82,9 +91,9 @@ public final class Block7Instrumentation extends Instrumentation {
             rejects(()->new GameVault106(context,console,"vn",vnId,second,"Persistente","forja-outro",true,()->false),"Different persistent identity must not claim the same vault");
             String duplicateId="saf53:vn:content://test/duplicate";
             GameVault106 duplicate=new GameVault106(context,console,"vn",duplicateId,second,"Duplicate","forja-duplicate",true,()->false);
-            JSONObject duplicateIdentity=GameVault106.read(new File(duplicate.conf,"identidade.json"));
+            JSONObject duplicateIdentity=GameVault106.read(duplicate.identity153);
             duplicateIdentity.put("persistentId",persistentId);
-            GameVault106.write(new File(duplicate.conf,"identidade.json"),duplicateIdentity);
+            GameVault106.write(duplicate.identity153,duplicateIdentity);
             rejects(()->new GameVault106(context,console,"vn",duplicateId,second,"Duplicate",persistentId,true,()->false),"Duplicate persistent identity must be ambiguous");
             String legacyId="saf53:vn:content://test/legacy",legacyHash=GameTree106.key("legacy");
             GameVault106 legacy=new GameVault106(context,console,"vn",legacyId,legacyHash,"Legacy",()->false);
@@ -203,7 +212,11 @@ public final class Block7Instrumentation extends Instrumentation {
                 File nativeRoot=first.prepareEngineStorage139();
                 for(String sub:new String[]{"Capas","Saves","Slots"})
                     check(new File(first.home,sub).isDirectory(),"First launch creates "+sub+" "+sys);
-                check(new File(first.home,".forja-meta/identidade.json").isFile(),"Independent identity "+sys);
+                check(new File(first.home,"identidade.json").isFile(),"Independent identity "+sys);
+                for(String folder:new String[]{"Saves","Slots"}){
+                    File[] nested=new File(first.home,folder).listFiles(File::isDirectory);
+                    check(nested!=null&&nested.length==0,"Flat game folder "+sys+" "+folder);
+                }
                 android.content.SharedPreferences touch=ExternalControlPrefs147.openAt(sandbox,first.controlsDir147(),"forja-touch-v1-"+hash);
                 first.snapshotFile(new JSONObject().put("configuration",new JSONObject().put("preferences",new JSONObject())));
                 first.backup();
@@ -407,7 +420,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 check(relocated.equals(recovered.home),"Reopen exact existing binding "+sys);
                 File active=new File(recovered.roots.get(scope),rel);
                 check(Arrays.equals(saved,Files.readAllBytes(active.toPath())),"Relocated save remains intact "+sys);
-                File identity=new File(recovered.conf,"identidade.json");
+                File identity=recovered.identity153;
                 byte[] original=Files.readAllBytes(identity.toPath()),manifest=Files.readAllBytes(recovered.index.toPath());
                 JSONObject foreign=GameVault106.read(identity).put("sha256",GameTree106.key("foreign-"+sys))
                     .put("owner","saf53:"+sys+":content://fixture/other").put("persistentId","forja-other-"+sys)
@@ -668,8 +681,10 @@ public final class Block7Instrumentation extends Instrumentation {
                     JSONObject entry=indexedFile123(v,scope,rel);
                     File published=new File(backupRoot,BackupNames152.leaf(entry));
                     check(published.isFile()&&published.getParentFile().equals(backupRoot),"Missing recovery file "+sys);
+                    check(Arrays.equals(Files.readAllBytes(published.toPath()),Files.readAllBytes(activeFile.toPath())),"Flat slot bytes "+sys);
+                    check(!sys.equals("vn")||published.getName().endsWith(".save")&&!PcSaveImport109.candidate(published,"RenPy8"),"Native slot not listed as foreign import");
                     check(generation==0||!sys.equals("vn")||published.getName().contains("Ato 2"),"Renamed slot filename");
-                    check(backupRoot.listFiles(f->f.getName().endsWith(".data")).length==2&&loose.isFile(),"Obsolete backup or lost manual file "+sys);
+                    check(backupRoot.listFiles().length==2&&loose.isFile(),"Obsolete backup or lost manual file "+sys);
                     check(!new File(v.conf,"recuperacao.json").exists(),"Ordinary overwrite recorded as data loss "+sys);
                 }
                 ZipExtraction.remove(target);
@@ -734,7 +749,7 @@ public final class Block7Instrumentation extends Instrumentation {
             File save=new File(dir,"cart.sram");byte[] bytes={8,6,4};
             GameTree106.atomic(save,bytes);v.backup();
             String digest=indexedFile123(v,"cart","cart.sram").getString("hash");
-            File blob=new File(v.home,"Saves/"+digest+".data");
+            File blob=new File(v.home,"Saves/"+BackupNames152.leaf(indexedFile123(v,"cart","cart.sram")));
             // With the live folder still present the launch is allowed, but
             // the corrupt historical generation is not silently re-published.
             check(blob.delete(),"Missing backup fixture");
@@ -1224,7 +1239,7 @@ public final class Block7Instrumentation extends Instrumentation {
             long[] counts=pspCounters146(psp);
             while((counts[0]!=1||counts[2]==0)&&android.os.SystemClock.elapsedRealtime()<end){android.os.SystemClock.sleep(150);counts=pspCounters146(psp);}
             pspCheck146(counts[0]==1&&counts[2]>0,"PSP gameplay through real launcher on Android 13",psp);
-            check(new File(root,"Sony PlayStation/PlayStation Portable/- Dados dos Jogos/Route149 launch/.forja-meta/identidade.json").isFile(),"PSP launcher bound first-use external data");
+            check(new File(root,"Sony PlayStation/PlayStation Portable/- Dados dos Jogos/Route149 launch/identidade.json").isFile(),"PSP launcher bound first-use external data");
             check("external-original".equals(new String(Files.readAllBytes(externalMarker.toPath()),StandardCharsets.UTF_8)),"No original external data overwritten");
             System.out.println("PASS Android 13 stale root, real update, all launch storage routes and real PSP launch");
         }finally{

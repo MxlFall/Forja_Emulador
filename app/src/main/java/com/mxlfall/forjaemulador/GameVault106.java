@@ -20,7 +20,8 @@ final class GameVault106 {
     final Map<String,File> roots=new LinkedHashMap<>();
     private final Map<String,File> legacyPrivate=new LinkedHashMap<>();
     final List<String> controls=new ArrayList<>();
-    final File index;
+    final File index,identity153;
+    final boolean flat153;
     private final CentralProfiles122 centralProfiles;
     private File legacyText147;
     private final Set<String> aliases=new HashSet<>();
@@ -94,6 +95,13 @@ final class GameVault106 {
         }
         return meta;
     }
+    // The recognition file selects the layout. Never infer it from an
+    // empty/missing save directory or silently mix two generations.
+    static File identity153(File home)throws IOException{
+        File current=child(home,"identidade.json"),older=child(metadata(home),"identidade.json");
+        if(current.exists()&&older.exists())throw new IOException("Identidade ambígua");
+        return older.exists()?older:current;
+    }
     // When a previously bound folder disappears or changes identity, only
     // rebind to a verified existing vault; never silently start empty data.
     GameVault106(Context c,File console,File libraryRoot,String system,String gameId,String hash,String displayName,String persistentId,boolean allowIdentityChange,boolean existingOnly,BooleanSupplier cancel)throws Exception{
@@ -116,7 +124,7 @@ final class GameVault106 {
             if(!LocalGameDiscovery121.safe(f)||!f.isDirectory())continue;
             JSONObject b;
             try{
-                File binding=child(metadata(f),"identidade.json");
+                File binding=identity153(f);
                 if(!binding.exists())continue;
                 b=read(binding);
             }catch(IOException|JSONException broken){
@@ -158,7 +166,9 @@ final class GameVault106 {
         home=directory(data,(match==null?target:match).getName());
         conf=directory(home,metadata(home).getName());covers=directory(home,"Capas");
         directory(home,"Saves");directory(home,"Slots");
-        File binding=child(conf,"identidade.json");
+        File binding=identity153=identity153(home);
+        flat153=binding.getParentFile().equals(home);
+        File engineRoot=flat153?conf:child(home,"Saves");
         JSONObject b=read(binding);
         if(b.length()>0&&(!sha.equals(b.optString("sha256"))||!sys.equals(b.optString("system"))))throw new IOException("Conflito de versões");
         owner=b.optString("owner",defaultOwner);
@@ -187,7 +197,7 @@ final class GameVault106 {
         if(sys.equals("vn")||sys.equals("rpgm")){
             String digest=key(sys+"\n"+(sys.equals("vn")?owner:ownerUri));
             legacyPrivate.put("pc",new File(files,sys+"-data/"+digest));
-            roots.put("pc",child(directory(home,"Saves"),sys.equals("vn")?"RenPy":"RPG Maker"));
+            roots.put("pc",child(engineRoot,sys.equals("vn")?"RenPy":"RPG Maker"));
             legacyText147=new File(files,"translation-data/"+sys+"/"+key(sys+"\n"+ownerUri));
             roots.put("text",child(child(home,"Traduções"),"Ativas"));
             controls.add(key(ownerUri));
@@ -195,12 +205,12 @@ final class GameVault106 {
                 controls.add(UUID.nameUUIDFromBytes((name+"\n"+ownerUri).getBytes(UTF_8)).toString());
         }else if(ScanRules.isCartridgeSystem(sys)){
             legacyPrivate.put("cart",new File(files,"cartridges/"+sys+"/"+sha));
-            roots.put("cart",child(directory(home,"Saves"),"Retro"));
+            roots.put("cart",child(engineRoot,"Retro"));
             controls.add(UUID.nameUUIDFromBytes((sys+"\n"+id).getBytes(UTF_8)).toString());
         }else if("psp".equals(sys)){
             // PSP is not a cartridge SRAM file and must never use Retro.
             // No automatic migration of data from abandoned PSP experiments.
-            roots.put("psp",child(directory(home,"Saves"),PspStorage140.ROOT));
+            roots.put("psp",child(engineRoot,PspStorage140.ROOT));
             controls.add(UUID.nameUUIDFromBytes((sys+"\n"+id).getBytes(UTF_8)).toString());
         }
         centralProfiles=new CentralProfiles122(libraryRoot,new File(files,"control-profiles"),stop);
@@ -228,7 +238,8 @@ final class GameVault106 {
         try{
             if(!home.isDirectory()||!conf.isDirectory()||!LocalGameDiscovery121.safe(home)||!LocalGameDiscovery121.safe(conf)||
                 Files.isSymbolicLink(home.toPath())||Files.isSymbolicLink(conf.toPath()))throw new IOException("Pasta de dados mudou");
-            File binding=child(conf,"identidade.json");
+            File binding=identity153(home);
+            if(!binding.equals(identity153))throw new IOException("Identidade do jogo movida");
             if(!binding.isFile())throw new IOException("Identidade do jogo ausente");
             JSONObject b=read(binding),linked=b.optJSONObject("aliases");
             if(!sys.equals(b.optString("system"))||!sha.equals(b.optString("sha256"))||!owner.equals(b.optString("owner"))||
@@ -290,6 +301,7 @@ final class GameVault106 {
     String bucket(String scope,String rel){
         if(scope.equals("profiles"))return "Confs";
         if(scope.equals("text"))return "Traduções";
+        if(flat153&&BackupNames152.internal153(scope,rel))return ".forja-meta";
         return rel.startsWith("slot-")||rel.startsWith("Slots/")||rel.contains("/Slots/")||rel.matches("continue(-[0-9a-f]{64})?\\.state")?"Slots":"Saves";
     }
     private String prefName109(int i){
@@ -1081,7 +1093,8 @@ final class GameVault106 {
                 if(!capturable109(scope,rel))continue;
                 String hash=sha(src,stop);
                 JSONObject entry=new JSONObject().put("scope",scope).put("path",rel).put("hash",hash);
-                if(live.contains(generation108(scope,rel)))names.describe(entry,scope,rel);
+                if(flat153||live.contains(generation108(scope,rel)))names.describe(entry,scope,rel);
+                if(flat153)entry.put("flat153",true);
                 File dir=directory(home,bucket(scope,rel)),dst=child(dir,BackupNames152.leaf(entry));
                 if(!dst.exists()){
                     File stage=child(dir,".forja-"+UUID.randomUUID());

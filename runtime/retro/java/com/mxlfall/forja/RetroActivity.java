@@ -76,7 +76,11 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
     private void beginSession(){
         int preset=setting("preset",getIntent().getIntExtra("preset",1));
         if(ps1)session.start(setting("psBios115",0),setting("psVideo",preset),setting("psAnalog",0));
-        else if(n64)session.start(setting("n64Video151",0),setting("resolution",preset==2?2:1),setting("ram4",0));
+        else if(n64){
+            int profile=setting("n64Video151",1),effect=setting("n64Effect153",0);
+            if(profile==1&&(effect==1||effect==2))profile=effect+2;
+            session.start(profile,setting("resolution",preset==2?2:1),setting("ram4",0));
+        }
         else session.start(setting("region",0),setting("crop",0),setting("palette",0));
     }
     private void chooseBios(){
@@ -792,7 +796,7 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
             if(key.equals("preset")){edit.remove(scope+".filter");if(ps1)edit.remove(scope+".psVideo");}
             edit.apply();apply();
             if(key.equals("psPlayers")){pads132.reset();session.clearAxes108();}
-            if(key.equals("n64Video151")||key.equals("psAnalog")||key.equals("psVideo")||key.equals("region")||key.equals("crop")||key.equals("palette")||key.equals("ram4")||key.equals("resolution"))notice("Ajuste aplicado na próxima abertura.");
+            if(key.equals("n64Video151")||key.equals("n64Effect153")||key.equals("psAnalog")||key.equals("psVideo")||key.equals("region")||key.equals("crop")||key.equals("palette")||key.equals("ram4")||key.equals("resolution"))notice("Ajuste aplicado na próxima abertura.");
             back.run();
         }).setOnCancelListener(d->back.run()).show();
     }
@@ -800,26 +804,28 @@ public final class RetroActivity extends Activity implements SurfaceHolder.Callb
         pauseMenu();Runnable back=()->settings(scope);
         boolean gb=system.equals("gb")||system.equals("gbc"),gba=system.equals("gba");
         String[] names={"Predefinição","Proporção","Filtro","Posição","Região ao abrir","Volume","Silenciar",
-            "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles","Sensibilidade do analógico","Zona morta do analógico","Editar layout dos controles","Editor de tela","BIOS do PlayStation","Jogadores locais","Vibração do DualShock","Vídeo do N64 ao abrir"};
+            "Velocidade","Perfis de controle","Controle físico","Botões e combinações","Botões disponíveis","Artes dos botões","Joystick digital","Diagnóstico","Bordas ao abrir","Paleta NES ao abrir","Padrão de controles","Sensibilidade do analógico","Zona morta do analógico","Editar layout dos controles","Editor de tela","BIOS do PlayStation","Jogadores locais","Vibração do DualShock","Perfil do N64 ao abrir","Efeitos no perfil Desempenho"};
         if(ps1){names[4]="Trocar disco";names[15]="Gráficos do PS1 ao abrir";names[16]="Controle do PS1 ao abrir";names[0]="Desempenho";}
         if(n64){names[15]="Resolução interna ao abrir";names[16]="Memória ao abrir";}
         ArrayList<String> rows=new ArrayList<>(Arrays.asList(names));
-        if(!n64)rows.remove(names[25]);
+        if(!n64){rows.remove(names[25]);rows.remove(names[26]);}
         if(!ps1){rows.remove(names[22]);rows.remove(names[23]);rows.remove(names[24]);}
         if(ps1){if(session.discCount<2)rows.remove(names[4]);}else if(n64)rows.remove(names[4]);else{rows.remove(names[18]);rows.remove(names[19]);}
         if(gb||gba){rows.remove(names[4]);rows.remove(names[15]);rows.remove(names[16]);}
         if(!system.equals("nes")&&!n64&&!ps1)rows.remove(names[16]);
         if(scope.equals(game))rows.remove(names[17]);else rows.remove(names[20]);
         String[] symbols={"flash","screen","screen","screen","globe","sound","mute","flash","folderopen","key",
-            "key","eye","eye","key","settings","screen","chip","settings","key","key","settings","screen","chip","key","settings","screen"};
+            "key","eye","eye","key","settings","screen","chip","settings","key","key","settings","screen","chip","key","settings","screen","screen"};
         String[] rowIcons=new String[rows.size()];
         for(int i=0;i<rows.size();i++)rowIcons[i]=symbols[Arrays.asList(names).indexOf(rows.get(i))];
         dialog(this).setTitle(scope.equals(game)?"Configurações do jogo":scope.equals(system)?system.toUpperCase(Locale.ROOT):"Configurações gerais")
             .setAdapter(ForjaPanels.options(this,rows.toArray(new String[0]),rowIcons),(d,index)->{
                 int i=Arrays.asList(names).indexOf(rows.get(index));
                 switch(i){
+                    case 26:choice(scope,"n64Effect153",names[i],new String[]{
+                        "Reduzidos • padrão","Restaurar efeitos de cor","Restaurar efeitos de profundidade"},null,back);break;
                     case 25:choice(scope,"n64Video151",names[i],new String[]{
-                        "GPU direta • padrão","GPU direta • reduzir efeitos (pode alterar gráficos)","Compatibilidade • copiar imagem"},null,back);break;
+                        "Desempenho • padrão, efeitos reduzidos","Qualidade • efeitos completos","Compatibilidade • cópia de vídeo"},new int[]{1,0,2},back);break;
                     case 22:psBios(scope,back);break;
                     case 23:choice(scope,"psPlayers",names[i],new String[]{"Primeiro controle no jogador 1","Toque no jogador 1 e controle no jogador 2"},null,back);break;
                     case 24:choice(scope,"psVibration",names[i],new String[]{"Desligada","Ativada"},null,back);break;

@@ -17,7 +17,7 @@ final class LibraryData109 {
     }
     private static final long MAX_STATE=24L*1024*1024;
     private static boolean ignored(String name){
-        return name.startsWith(".")||name.endsWith(".data")||name.endsWith(".current")||
+        return name.startsWith(".")||name.endsWith(".data")||name.matches(".* \\[[a-f0-9]{16}\\][.](save|state)")||name.endsWith(".current")||
             name.endsWith(".partial")||name.matches("slot-[1-7]-[0-9a-f-]{36}\\.(state|png)");
     }
     private static void portable(File file,String sha,Result result)throws IOException{
@@ -102,7 +102,7 @@ final class LibraryData109 {
     }
     private static void activeData(File home,String system,boolean console,Result out,BooleanSupplier stopped)throws IOException{
         int[] visited={0};
-        File saves=new File(home,"Saves");
+        File saves=new File(home,new File(home,"identidade.json").isFile()?".forja-meta":"Saves");
         if(console){
             inspectActive(new File(saves,"Retro"),"retro",false,0,visited,out,stopped);
         }else if("vn".equals(system)){

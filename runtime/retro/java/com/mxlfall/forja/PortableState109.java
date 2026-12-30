@@ -31,7 +31,7 @@ final class PortableState109 {
     }
     private static boolean candidate(File f)throws IOException{
         String name=f.getName().toLowerCase(Locale.ROOT);
-        if(name.startsWith(".")||name.endsWith(".data")||name.endsWith(".current")||
+        if(name.startsWith(".")||name.endsWith(".data")||name.matches(".* \\[[a-f0-9]{16}\\][.](save|state)")||name.endsWith(".current")||
            name.endsWith(".partial")||name.matches("slot-[1-7]-[0-9a-f-]{36}\\.(state|png)"))return false;
         return direct(f)&&Files.isRegularFile(f.toPath(),LinkOption.NOFOLLOW_LINKS);
     }

@@ -44,14 +44,16 @@ public final class ForjaDiagnostics116 {
         if(root==null||!root.isAbsolute()||!root.equals(root.getCanonicalFile())||
                 !java.util.Arrays.asList("RenPy","RPG Maker","Retro").contains(kind)||!kind.equals(root.getName()))return false;
         File saves=root.getParentFile(),home=saves==null?null:saves.getParentFile();
-        return saves!=null&&"Saves".equals(saves.getName())&&home!=null&&home.getParentFile()!=null&&
+        return saves!=null&&home!=null&&home.getParentFile()!=null&&
+            (new File(home,"identidade.json").isFile()?".forja-meta":"Saves").equals(saves.getName())&&
             "- Dados dos Jogos".equals(home.getParentFile().getName())&&
             boundHome(home);
     }
     private static boolean boundHome(File home)throws IOException{
         File old=new File(home,"Confs/identidade.json"),current=new File(home,".forja-meta/identidade.json");
-        if(old.exists()&&current.exists())return false;
-        File identity=old.exists()?old:current;
+        File primary=new File(home,"identidade.json");
+        if((old.exists()?1:0)+(current.exists()?1:0)+(primary.exists()?1:0)!=1)return false;
+        File identity=primary.exists()?primary:old.exists()?old:current;
         return identity.isFile()&&identity.equals(identity.getCanonicalFile());
     }
     public static boolean translationDirectory(File dir)throws IOException{
