@@ -187,6 +187,7 @@ def stage_java(java):
     if diagnostics.exists(): raise RuntimeError("Duplicate shared diagnostics")
     shutil.copy2(HERE/"shared-java/com/mxlfall/forjaemulador/ForjaDiagnostics116.java",diagnostics)
     shutil.copy2(HERE/"shared-java/com/mxlfall/forjaemulador/ExternalControlPrefs147.java",diagnostics.with_name("ExternalControlPrefs147.java"))
+    shutil.copy2(HERE/"ForjaPositions154.java",target/"ForjaPositions154.java")
     shutil.copy2(HERE/"ForjaPanels.java",target/"ForjaPanels.java")
     shutil.copy2(HERE/"ForjaAdvance129.java",target/"ForjaAdvance129.java")
     for name in SHARED:
@@ -221,6 +222,7 @@ def stage_java(java):
         if(mapped!=null)path=mapped;
         if(!selectable(path))return null;''')
         if name=="ForjaControlLayout":
+            src=panel_section(src,"    @Override protected void onLayout(","    boolean isEditing()", (HERE/"positions154.java.inc").read_text(encoding="utf-8"))
             # Keep the original preference keys and per-engine profile rules.
             src=panel_section(src,"    private void select(Item i){","    void finish(boolean save){","")
             src=src[:src.index("    @Override public boolean onInterceptTouchEvent")]+(HERE/"layout-editor.java.inc").read_text(encoding="utf-8")+"}\n"

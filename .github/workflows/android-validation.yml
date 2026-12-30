@@ -24,6 +24,8 @@ on:
       - 'runtime/vn/control_toggle109.py'
       - 'runtime/vn/control-toggle109.patch'
       - 'runtime/vn/ForjaPanels.java'
+      - 'runtime/vn/ForjaPositions154.java'
+      - 'runtime/vn/positions154.java.inc'
       - 'runtime/vn/ForjaAdvance129.java'
       - 'runtime/vn/ForjaVnAdvance.java'
       - 'runtime/vn/held-input.rpy.inc'
@@ -53,6 +55,8 @@ on:
       - 'runtime/vn/control_toggle109.py'
       - 'runtime/vn/control-toggle109.patch'
       - 'runtime/vn/ForjaPanels.java'
+      - 'runtime/vn/ForjaPositions154.java'
+      - 'runtime/vn/positions154.java.inc'
       - 'runtime/vn/ForjaAdvance129.java'
       - 'runtime/vn/ForjaVnAdvance.java'
       - 'runtime/vn/held-input.rpy.inc'
@@ -143,6 +147,8 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forja.PortableState109Test
           javac -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/N64Pacing150.java scripts/N64Pacing150Test.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forja.N64Pacing150Test
+          javac -d /tmp/forja-zip-tests runtime/vn/ForjaPositions154.java scripts/ForjaPositions154Test.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forja.ForjaPositions154Test
           javac -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/RetroSlotIndex127.java scripts/RetroSlotIndex127Test.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forja.RetroSlotIndex127Test
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/RenPyOriginalSaves.java scripts/RenPyOriginalSavesTest.java

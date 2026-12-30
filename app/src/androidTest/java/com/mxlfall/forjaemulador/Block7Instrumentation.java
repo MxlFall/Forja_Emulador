@@ -800,13 +800,15 @@ public final class Block7Instrumentation extends Instrumentation {
             File file=new File(dir,"touch.json");
             android.content.SharedPreferences clean=ExternalControlPrefs147.openAt(context,dir,legacy);
             check(!file.exists()&&clean.getAll().isEmpty(),"Factory controls not duplicated");
-            check(context.getSharedPreferences(legacy,0).edit().putInt("size",81).commit(),"Legacy control fixture");
+            check(context.getSharedPreferences(legacy,0).edit().putInt("size",81).putFloat("layout.v1.start.x",0.2f).commit(),"Legacy control fixture");
             android.content.SharedPreferences migrated=ExternalControlPrefs147.openAt(context,dir,legacy);
             check(file.isFile()&&migrated.getInt("size",0)==81,"Legacy custom controls migrated");
-            check(migrated.edit().putInt("size",82).putString("button","confirm").commit(),"Control edit persisted externally");
+            check(!migrated.contains("layout.v1.start.x"),"Retire old touch positions");
+            check(migrated.edit().putFloat("layout.v1.start.x",0.6f).putInt("size",82).putString("button","confirm").commit(),"Control edit persisted externally");
             check(context.getSharedPreferences(legacy,0).getInt("size",0)==81,"Private legacy original unchanged");
             context.deleteSharedPreferences(legacy);
             android.content.SharedPreferences reopened=ExternalControlPrefs147.openAt(context,dir,legacy);
+            check(reopened.getFloat("layout.v1.start.x",0)==0.6f,"Keep new touch positions");
             check(reopened.getInt("size",0)==82&&"confirm".equals(reopened.getString("button","")),"Custom controls survive private deletion");
             check(reopened.edit().clear().commit(),"Reset controls to bundled defaults");
             check(context.getSharedPreferences(legacy,0).edit().putInt("size",81).commit(),"Stale legacy fixture");
@@ -1373,6 +1375,23 @@ public final class Block7Instrumentation extends Instrumentation {
                 check(pspCounters146(active)[1]==0,"Virtual controller incorrectly accepted by PSP");
                 pspPad146(active,android.view.KeyCharacterMap.VIRTUAL_KEYBOARD,android.view.KeyEvent.ACTION_UP,virtualDown);
             }else{
+                android.graphics.Rect sr=new android.graphics.Rect(),sl=new android.graphics.Rect();
+                runOnMainSync(()->{
+                    android.view.View root154=active.getWindow().getDecorView();
+                    android.view.View start154=pspAction151(root154,"Start"),select154=pspAction151(root154,"Select");
+                    if(start154!=null)start154.getGlobalVisibleRect(sr);
+                    if(select154!=null)select154.getGlobalVisibleRect(sl);
+                });
+                check(!sr.isEmpty()&&!sl.isEmpty()&&sl.right<sr.left&&sl.centerY()==sr.centerY(),
+                    "PSP Select/Start geometry "+sl+" / "+sr);
+                for(android.graphics.Rect button154:new android.graphics.Rect[]{sr,sl}){
+                    int[] center154={button154.centerX(),button154.centerY()};
+                    long pressed154=android.os.SystemClock.uptimeMillis();
+                    pspTouch146(android.view.MotionEvent.ACTION_DOWN,pressed154,center154);
+                    try{pspCheck146(pspCounters146(active)[1]==(button154==sr?8:4),"PSP Start/Select isolation "+mode,active);}
+                    finally{pspTouch146(android.view.MotionEvent.ACTION_UP,pressed154,center154);}
+                    check(pspCounters146(active)[1]==0,"PSP Start/Select release");
+                }
                 java.util.concurrent.atomic.AtomicBoolean located=new java.util.concurrent.atomic.AtomicBoolean();
                 runOnMainSync(()->{
                     android.view.View cross=pspCross146(active.getWindow().getDecorView());

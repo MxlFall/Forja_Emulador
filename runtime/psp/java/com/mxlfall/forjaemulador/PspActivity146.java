@@ -36,6 +36,19 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private volatile String phase151="launch";
     private volatile long video151,lit151,audio151,posted151,drawErrors151;
     private long lastReport151,started151;
+    private long sampleStart154,coreNs154,drawNs154;
+    private int runs154,draws154,skips154,primed154;
+    private boolean skip154,cpuCanvas154;
+    private volatile String timings154="";
+    private void sample154(long now){
+        if(runs154>0&&now>sampleStart154){
+            timings154=String.format(java.util.Locale.ROOT,
+                " · %.1f exec/s · núcleo+leitura %.2f ms · desenho %.2f ms · leituras evitadas %d · underruns da sessão %d",
+                runs154*1e9/(now-sampleStart154),coreNs154/1e6/runs154,drawNs154/1e6/Math.max(1,draws154),
+                skips154,audio==null?0:audio.getUnderrunCount());
+        }
+        sampleStart154=now;coreNs154=drawNs154=0;runs154=draws154=skips154=0;
+    }
     private File core151;
     private void stage151(String stage){
         phase151=stage;
@@ -45,7 +58,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         return "Etapa="+phase151+" · "+(software151?"software / IR JIT":"GLES3 / JIT")+
             " · execução="+frames+" · vídeo="+video151+" · com cor="+lit151+
             " · apresentados="+posted151+" · falhas de desenho="+drawErrors151+" · amostras="+audio151+
-            " · continuidade="+restoredContinuation148+" · ms desde abertura="+(SystemClock.elapsedRealtime()-started151);
+            timings154+" · continuidade="+restoredContinuation148+" · ms desde abertura="+(SystemClock.elapsedRealtime()-started151);
     }
     private void diagnostic151(){
         ForjaDiagnostics116.record(this,"psp",report151()+" · "+inputDiagnostic146());
@@ -58,6 +71,8 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private volatile boolean playing,ending;
     private boolean ready,resumed,windowFocus,surface,focusGranted,menu,editing,controls=true,busy;
     private final ByteBuffer pixels=PspNative145.pixels();
+    private final IntBuffer pixelInts154=pixels.asIntBuffer();
+    private final Rect target154=new Rect();
     private final int[] rgba=new int[480*272],geometry=new int[3];
     private final short[] pcm=new short[8192];
     private final double[] av=new double[2];
@@ -91,7 +106,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         int[][] xy={{54,12},{12,54},{148,10},{148,10},{10,54},{52,96},{94,54},{52,12},{96,54},{54,96},{12,156},{12,156}};
         for(int i=0;i<ids.length;i++){
             ImageView key=key(ids[i],names[i],(i<10?"07_playstation/":"06_nintendo/")+art[i]+".png");
-            overlay.addControl(ids[i],names[i],key,i==2||i==3?54:42,i==2||i==3?26:42,i<2||i==8||i==9||i==11,xy[i][0],xy[i][1],100,75);
+            overlay.addControl(ids[i],names[i],key,i==2||i==3||i>=10?54:42,i==2||i==3||i>=10?26:42,i<3||i==8||i==9||i==11,xy[i][0],xy[i][1],100,75);
             if(i>=4&&i<=7)arrows[i-4]=key;
         }
         overlay.addJoystick(input,64,16,128,32,arrows,100,65);
@@ -215,30 +230,59 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     }
     private void advance(boolean sound)throws IOException{
         int packed=axesTouch!=0?axesTouch:axesPad;
-        int n=PspNative145.run(sound?buttons:0,sound?packed>>16:0,sound?(short)packed:0,true,pixels,pcm,geometry);
+        long begin=System.nanoTime();
+        // Keep guest input, audio and timing running. Only drop the costly readback
+        // after missing a deadline, never on two consecutive runs or during startup.
+        boolean skip=sound&&lit151>0&&!skip154&&begin-next>500_000_000d/av[0];
+        skip154=skip;
+        int n=PspNative145.run(sound?buttons:0,sound?packed>>16:0,sound?(short)packed:0,!skip,pixels,pcm,geometry);
+        long rendered=System.nanoTime();
+        if(sound){runs154++;coreNs154+=rendered-begin;if(skip)skips154++;}
         if(geometry[2]!=0){int w=geometry[0],h=geometry[1];if(w<1||h<1||w>480||h>272)throw new IOException("Vídeo inválido");
             if(bitmap==null||bitmap.getWidth()!=w||bitmap.getHeight()!=h){if(bitmap!=null)bitmap.recycle();bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);}
-            pixels.asIntBuffer().get(rgba,0,w*h);
+            pixelInts154.rewind();pixelInts154.get(rgba,0,w*h);
             video151++;
             // Sample the content rather than accepting a black placeholder as progress.
             for(int i=0;i<w*h;i+=97)if((rgba[i]&0x00f8f8f8)!=0){lit151++;break;}
-            bitmap.setPixels(rgba,0,w,0,0,w,h);draw();}
+            bitmap.setPixels(rgba,0,w,0,0,w,h);draw();
+            if(sound){draws154++;drawNs154+=System.nanoTime()-rendered;}
+        }
         audio151+=n;
         if(sound&&n>0&&!muted){
             if(audio==null){int hz=(int)av[1];int min=AudioTrack.getMinBufferSize(hz,AudioFormat.CHANNEL_OUT_STEREO,AudioFormat.ENCODING_PCM_16BIT);if(min<=0)throw new IOException("Áudio indisponível");
-                audio=new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build()).setAudioFormat(new AudioFormat.Builder().setSampleRate(hz).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()).setBufferSizeInBytes(Math.max(min,hz/5)*4).setTransferMode(AudioTrack.MODE_STREAM).build();audio.play();}
-            audio.write(pcm,0,n,AudioTrack.WRITE_NON_BLOCKING);}
+                audio=new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build()).setAudioFormat(new AudioFormat.Builder().setSampleRate(hz).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()).setBufferSizeInBytes(Math.max(min,hz/5*4)).setTransferMode(AudioTrack.MODE_STREAM).build();
+                primed154=0;
+            }
+            // Prime ~33 ms before playback. Never block on a full stopped track.
+            int offset=0;
+            while(offset<n){
+                boolean running=audio.getPlayState()==AudioTrack.PLAYSTATE_PLAYING;
+                int count=audio.write(pcm,offset,n-offset,running?AudioTrack.WRITE_BLOCKING:AudioTrack.WRITE_NON_BLOCKING);
+                if(count<0||(running&&count==0))throw new IOException("Falha na saída de áudio PSP ("+count+")");
+                offset+=count;
+                if(!running){
+                    primed154+=count;
+                    if(count==0||primed154>=av[1]/15)audio.play();
+                }
+            }
+        }
     }
     private void draw(){
         if(bitmap==null||holder==null||!holder.getSurface().isValid())return;
-        Canvas c=null;try{c=holder.lockCanvas();if(c==null)return;int w=c.getWidth(),h=c.getHeight();float scale=Math.min((float)w/bitmap.getWidth(),(float)h/bitmap.getHeight());int bw=(int)(bitmap.getWidth()*scale),bh=(int)(bitmap.getHeight()*scale);
-            c.drawColor(Color.BLACK);c.drawBitmap(bitmap,null,new Rect((w-bw)/2,(h-bh)/2,(w+bw)/2,(h+bh)/2),null);
+        Canvas c=null;try{
+            if(!cpuCanvas154)try{c=holder.lockHardwareCanvas();}
+            catch(IllegalStateException|UnsupportedOperationException unsupported){cpuCanvas154=true;}
+            if(c==null)c=holder.lockCanvas();
+            if(c==null)return;
+            int w=c.getWidth(),h=c.getHeight();float scale=Math.min((float)w/bitmap.getWidth(),(float)h/bitmap.getHeight());int bw=(int)(bitmap.getWidth()*scale),bh=(int)(bitmap.getHeight()*scale);
+            target154.set((w-bw)/2,(h-bh)/2,(w+bw)/2,(h+bh)/2);
+            c.drawColor(Color.BLACK);c.drawBitmap(bitmap,null,target154,null);
         }catch(RuntimeException lost){drawErrors151++;}finally{if(c!=null)try{holder.unlockCanvasAndPost(c);posted151++;}catch(RuntimeException lost){drawErrors151++;}}
     }
     private final Runnable loop=new Runnable(){public void run(){
         if(!playing||ending||!opened)return;
         try{advance(true);frames++;long tick=SystemClock.elapsedRealtime();if(tick-lastReport151>=10000){
-                lastReport151=tick;ForjaDiagnostics116.record(PspActivity146.this,"psp",report151());
+                sample154(System.nanoTime());lastReport151=tick;ForjaDiagnostics116.record(PspActivity146.this,"psp",report151());
                 if(lit151==0&&!warned151){warned151=true;runOnUiThread(()->notice("Ainda sem imagem. No menu Forja, consulte Diagnóstico ou teste Vídeo por software."));}
             }
             if(tick-lastAutoCheckpoint>=120000){lastAutoCheckpoint=tick;checkpoint();next=System.nanoTime();}long interval=(long)(1_000_000_000d/av[0]);long now=System.nanoTime();next=Math.max(now-interval,next+interval);worker.postDelayed(this,Math.max(0,(next-now)/1_000_000));}
@@ -249,7 +293,10 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         boolean want=ready&&resumed&&windowFocus&&surface&&focusGranted&&!menu&&!editing&&!busy;
         if(want==playing)return;playing=want;
         if(!want){overlay.clearGamepad();overlay.resetJoystick();input.releaseAll();buttons=axesTouch=axesPad=0;}
-        worker.post(()->{worker.removeCallbacks(loop);if(playing){next=System.nanoTime();worker.post(loop);}else if(audio!=null){audio.pause();audio.flush();audio.release();audio=null;}});
+        worker.post(()->{worker.removeCallbacks(loop);if(playing){
+            next=System.nanoTime();runs154=0;sample154(next);skip154=false;
+            lastReport151=SystemClock.elapsedRealtime();worker.post(loop);
+        }else if(audio!=null){audio.pause();audio.flush();audio.release();audio=null;}});
     }
     @Override public void onResume(){super.onResume();resumed=true;if(manager!=null)focusGranted=manager.requestAudioFocus(focus)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;sync();}
     @Override public void onPause(){resumed=false;sync();if(manager!=null)manager.abandonAudioFocusRequest(focus);if(worker!=null)worker.post(this::checkpoint);super.onPause();}

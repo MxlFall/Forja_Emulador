@@ -36,7 +36,11 @@ public final class ExternalControlPrefs147 implements SharedPreferences {
             if(file.isFile()||new File(file.getPath()+".bak").isFile())data=read();
             else{
                 Map<String,?> previous=c.getSharedPreferences(legacy,Context.MODE_PRIVATE).getAll();
-                if(!previous.isEmpty()){Map<String,Object> migrated=new LinkedHashMap<>(previous);write(migrated);data=migrated;}
+                if(!previous.isEmpty()){
+                    Map<String,Object> migrated=new LinkedHashMap<>(previous);
+                    if("touch.json".equals(file.getName()))migrated.keySet().removeIf(k->k.startsWith("layout.v1."));
+                    write(migrated);data=migrated;
+                }
             }
             usable=true;
         }catch(Exception failure){warn();}
@@ -64,6 +68,9 @@ public final class ExternalControlPrefs147 implements SharedPreferences {
                 }
                 result.put(k,v);
             }
+            // Old touch positions are discarded in memory until the next actual edit.
+            if("touch.json".equals(file.getName())&&doc.optInt("layoutGeneration",1)<2)
+                result.keySet().removeIf(k->k.startsWith("layout.v1."));
             return result;
         }
     }
@@ -75,7 +82,7 @@ public final class ExternalControlPrefs147 implements SharedPreferences {
             if(tag==null)throw new IOException("Tipo de controle inválido");
             json.put(e.getKey(),new JSONArray().put(tag).put(v instanceof Set?new JSONArray((Set<?>)v):v));
         }
-        byte[] bytes=new JSONObject().put("version",1).put("values",json).toString().getBytes(StandardCharsets.UTF_8);
+        byte[] bytes=new JSONObject().put("version",1).put("layoutGeneration",2).put("values",json).toString().getBytes(StandardCharsets.UTF_8);
         if(bytes.length>LIMIT)throw new IOException("Controle muito grande");
         File parent=file.getParentFile();
         File controls=parent.getParentFile();

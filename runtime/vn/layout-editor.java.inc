@@ -168,6 +168,8 @@
         float coord=axis==2?i.x:i.y;
         int len=extent(axis);
         float half=span(i,axis)/2f;
+        if(coord<0&&i.view.isLaidOut())
+            return (axis==2?i.view.getLeft()-insetLeft:i.view.getTop()-insetTop)+half;
         float pos=coord>=0?coord*len:axis==2?
             (i.launcher?len/2f+dp(i.centerOffset):i.right?len-dp(i.edgeX)-half:dp(i.edgeX)+half):
             (i.launcher?dp(i.top)+half:len-dp(i.bottom)-half);
