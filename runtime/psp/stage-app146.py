@@ -32,7 +32,7 @@ def main():
         dest=out/'jni'/abi;dest.mkdir(parents=True)
         core=dest/'libforja_psp.so';shutil.copy2(matches[0],core)
         bridge=dest/'libforja_psp_bridge.so'
-        subprocess.run([str(tools/(triple+'29-clang++')),'-std=c++17','-Wall','-Wextra','-Werror','-O2','-shared','-fPIC','-static-libstdc++','-Wl,-z,max-page-size=16384','-Wl,--no-undefined','-I'+str(source/'libretro/libretro-common/include'),str(ROOT/'jni145.cpp'),'-o',str(bridge),'-lEGL','-lGLESv3','-ldl'],check=True)
+        subprocess.run([str(tools/(triple+'29-clang++')),'-std=c++17','-Wall','-Wextra','-Werror','-O2','-shared','-fPIC','-static-libstdc++','-Wl,-z,max-page-size=16384','-Wl,--no-undefined','-I'+str(source/'libretro/libretro-common/include'),str(ROOT/'jni145.cpp'),'-o',str(bridge),'-lEGL','-lGLESv3','-landroid','-ldl'],check=True)
         records[abi]={f.name:hashlib.file_digest(f.open('rb'),'sha256').hexdigest() for f in (core,bridge)}
         if len(records)==1:
             assets=out/'assets/psp/system/PPSSPP';assets.mkdir(parents=True)

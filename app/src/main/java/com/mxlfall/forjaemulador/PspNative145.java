@@ -22,6 +22,9 @@ final class PspNative145 {
     }
     private static native void open(byte[] library,byte[] game,byte[] assets,byte[] memory,boolean software)throws IOException;
     static native int run(int keys,int x,int y,boolean video,ByteBuffer pixels,short[] pcm,int[] geometry)throws IOException;
+    static native boolean present(android.view.Surface surface)throws IOException;
+    static native void detach()throws IOException;
+    static native void screenshot(ByteBuffer pixels)throws IOException;
     static native void av(double[] values)throws IOException;
     static native boolean ready()throws IOException;
     static native int stateSize()throws IOException;

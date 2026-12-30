@@ -1326,6 +1326,31 @@ public final class Block7Instrumentation extends Instrumentation {
         pspSession146(context,false,"Forja.iso");
         pspSession146(context,false,"Forja.cso");
     }
+    // A valid offscreen FBO alone doesn't prove that the user sees the game.
+    // Read the actual Android Surface after the fixture switches red to green.
+    private boolean pspGreen155(Activity active)throws Exception{
+        java.lang.reflect.Field field=active.getClass().getDeclaredField("holder");
+        field.setAccessible(true);
+        android.view.Surface screen=((android.view.SurfaceHolder)field.get(active)).getSurface();
+        android.os.Handler ui=new android.os.Handler(android.os.Looper.getMainLooper());
+        long deadline=android.os.SystemClock.elapsedRealtime()+8000;
+        while(android.os.SystemClock.elapsedRealtime()<deadline){
+            android.graphics.Bitmap sample=android.graphics.Bitmap.createBitmap(16,16,android.graphics.Bitmap.Config.ARGB_8888);
+            java.util.concurrent.CountDownLatch done=new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.atomic.AtomicBoolean green=new java.util.concurrent.atomic.AtomicBoolean();
+            android.view.PixelCopy.request(screen,sample,result->{
+                if(result==android.view.PixelCopy.SUCCESS){
+                    int c=sample.getPixel(8,8);
+                    green.set(android.graphics.Color.green(c)>180&&android.graphics.Color.red(c)<80&&android.graphics.Color.blue(c)<80);
+                }
+                sample.recycle();done.countDown();
+            },ui);
+            if(!done.await(2,java.util.concurrent.TimeUnit.SECONDS))return false;
+            if(green.get())return true;
+            android.os.SystemClock.sleep(100);
+        }
+        return false;
+    }
     private void pspSession146(Context context,boolean physical,String fileName)throws Exception{
         String mode=(physical?"gamepad":"touch")+"-"+fileName;
         File root=Files.createTempDirectory(context.getCacheDir().toPath(),"psp-app-proof").toFile().getCanonicalFile();
@@ -1426,6 +1451,10 @@ public final class Block7Instrumentation extends Instrumentation {
             long colorDeadline=android.os.SystemClock.elapsedRealtime()+10000;
             while(lit.getLong(active)==0&&android.os.SystemClock.elapsedRealtime()<colorDeadline)android.os.SystemClock.sleep(50);
             pspCheck146(lit.getLong(active)>0,"PSP guest only produced black frames "+mode,active);
+            pspCheck146(pspGreen155(active),"PSP green guest frame missing from Android surface "+mode,active);
+            java.lang.reflect.Field direct=active.getClass().getDeclaredField("direct155");
+            direct.setAccessible(true);
+            System.out.println("PASS PSP green Android surface "+mode+" direct presentations="+direct.getLong(active));
             java.util.concurrent.atomic.AtomicBoolean panel=new java.util.concurrent.atomic.AtomicBoolean();
             runOnMainSync(()->{
                 active.onBackPressed();

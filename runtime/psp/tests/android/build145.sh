@@ -12,7 +12,7 @@ cp "$work/upstream/assets/compat.ini" "$target/assets/compat.ini"
 core="$(find "$work/core-build" -type f -name ppsspp_libretro_android.so)"
 test -s "$core"
 cp "$core" "$target/lib/x86_64/libforja_psp.so"
-"$tools/x86_64-linux-android29-clang++" -std=c++17 -Wall -Wextra -Werror -O2 -shared -fPIC -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,--no-undefined -I"$headers" runtime/psp/jni145.cpp -o "$target/lib/x86_64/libforja_psp_bridge.so" -lEGL -lGLESv3 -ldl
+"$tools/x86_64-linux-android29-clang++" -std=c++17 -Wall -Wextra -Werror -O2 -shared -fPIC -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,--no-undefined -I"$headers" runtime/psp/jni145.cpp -o "$target/lib/x86_64/libforja_psp_bridge.so" -lEGL -lGLESv3 -landroid -ldl
 javac -encoding UTF-8 --release 8 -classpath "$android" -d "$target/classes" app/src/main/java/com/mxlfall/forjaemulador/{PspNative145,PspSlot142}.java runtime/psp/tests/android/PspJni145Test.java
 "$build/d8" --min-api 29 --lib "$android" --output "$target/dex" $(find "$target/classes" -type f -name '*.class')
 "$build/aapt2" link -I "$android" --manifest runtime/psp/tests/android/AndroidManifest.xml -A "$target/assets" --min-sdk-version 29 --target-sdk-version 29 -o "$target/unsigned.apk"

@@ -25,10 +25,15 @@ void retro_set_environment(retro_environment_t fn){
     env=fn;
     unsigned version=99;
     assert(env(RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION,&version)&&version==0);
-    retro_variable vars[]={{"ppsspp_cpu_core","CPU; JIT|Interpreter"},{nullptr,nullptr}};
+    retro_variable vars[]={{"ppsspp_cpu_core","CPU; JIT|IR JIT|Interpreter"},{nullptr,nullptr}};
     assert(env(RETRO_ENVIRONMENT_SET_VARIABLES,vars));
     vars[0].value=nullptr;
-    assert(env(RETRO_ENVIRONMENT_GET_VARIABLE,vars)&&std::string(vars[0].value)=="Interpreter");
+    retro_variable backend={"ppsspp_backend",nullptr};
+    assert(env(RETRO_ENVIRONMENT_GET_VARIABLE,&backend));
+    const bool sw=std::string(backend.value)=="none";
+    assert(env(RETRO_ENVIRONMENT_GET_VARIABLE,vars)&&std::string(vars[0].value)==(sw?"IR JIT":"JIT"));
+    bool jit=false;
+    assert(env(RETRO_ENVIRONMENT_GET_JIT_CAPABLE,&jit)&&jit==!sw);
 }
 void retro_set_video_refresh(retro_video_refresh_t cb){video=cb;}
 void retro_set_audio_sample(retro_audio_sample_t){}

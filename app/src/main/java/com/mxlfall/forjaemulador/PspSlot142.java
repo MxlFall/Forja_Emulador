@@ -62,7 +62,7 @@ final class PspSlot142 {
         while(bytes.hasRemaining())if(in.read(bytes)<=0)throw new EOFException("Estado PSP truncado");
     }
     /**
-     * Caller owns the immutable snapshot on the emulation worker until return.
+     * Caller owns the immutable snapshot until return, including background writes.
      * No fallback move: failed publication keeps the previous complete file.
      */
     void write(File slots,String name,ByteBuffer snapshot)throws IOException{

@@ -3,7 +3,7 @@
 // bounded and synchronous; callers must validate state identity and trust.
 #include <libretro.h>
 #include <EGL/egl.h>
-#include <GLES3/gl3.h>
+#include "presentation155.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdarg>
@@ -39,7 +39,9 @@ class Core141 {
     std::atomic<unsigned> logLines{0};
     std::thread::id owner;
     EGLDisplay display=EGL_NO_DISPLAY;
-    EGLSurface surface=EGL_NO_SURFACE;
+    EGLSurface surface=EGL_NO_SURFACE,window=EGL_NO_SURFACE;
+    EGLConfig config=nullptr;
+    bool canPresent=false,gpuFrame=false;
     EGLContext context=EGL_NO_CONTEXT;
     retro_hw_render_callback hw{};
     std::string system,save,path;
@@ -113,10 +115,11 @@ class Core141 {
     }
     static void pickPixels(const void *data,unsigned w,unsigned h,size_t pitch){
         auto &s=*active;
-        if(!data||!s.readFrame)return;
+        if(!data)return;
         if(!s.renderReady||std::this_thread::get_id()!=s.owner||!w||!h||w>WIDTH||h>HEIGHT){s.stopped=true;return;}
         if(s.software){
             if(data==RETRO_HW_FRAME_BUFFER_VALID||pitch<w*4||pitch>4096*4||pitch%4){s.stopped=true;return;}
+            if(!s.readFrame)return;
             for(unsigned y=0;y<h;y++)for(unsigned x=0;x<w;x++){
                 const auto *p=static_cast<const uint8_t*>(data)+y*pitch+x*4;
                 s.frame[y*w+x]=uint32_t(p[2])|(uint32_t(p[1])<<8)|(uint32_t(p[0])<<16)|0xff000000u;
@@ -124,23 +127,31 @@ class Core141 {
             s.frameW=w;s.frameH=h;s.fresh=true;return;
         }
         if(eglGetCurrentContext()!=s.context||data!=RETRO_HW_FRAME_BUFFER_VALID){s.stopped=true;return;}
+        s.gpuFrame=true;s.frameW=w;s.frameH=h;
+        if(!s.readFrame)return;
+        s.readOutput();
+    }
+    void readOutput(){
+        const unsigned w=frameW,h=frameH;
         GLint oldFbo=0,oldBuffer=0,oldAlign=0,oldRow=0,oldX=0,oldY=0;
         glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING,&oldFbo);glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING,&oldBuffer);
         glGetIntegerv(GL_PACK_ALIGNMENT,&oldAlign);glGetIntegerv(GL_PACK_ROW_LENGTH,&oldRow);
         glGetIntegerv(GL_PACK_SKIP_PIXELS,&oldX);glGetIntegerv(GL_PACK_SKIP_ROWS,&oldY);
-        glBindFramebuffer(GL_READ_FRAMEBUFFER,s.outputFbo);glReadBuffer(GL_COLOR_ATTACHMENT0);glBindBuffer(GL_PIXEL_PACK_BUFFER,0);
+        GLint oldRead=0;
+        glBindFramebuffer(GL_READ_FRAMEBUFFER,outputFbo);glGetIntegerv(GL_READ_BUFFER,&oldRead);
+        glReadBuffer(GL_COLOR_ATTACHMENT0);glBindBuffer(GL_PIXEL_PACK_BUFFER,0);
         glPixelStorei(GL_PACK_ALIGNMENT,4);glPixelStorei(GL_PACK_ROW_LENGTH,0);
         glPixelStorei(GL_PACK_SKIP_PIXELS,0);glPixelStorei(GL_PACK_SKIP_ROWS,0);
         // Clear stale GL errors before checking the bounded read itself.
         for(int i=0;i<8&&glGetError()!=GL_NO_ERROR;i++){}
-        glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,s.frame.data());
+        glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,frame.data());
         GLenum result=glGetError();
         glPixelStorei(GL_PACK_ALIGNMENT,oldAlign);glPixelStorei(GL_PACK_ROW_LENGTH,oldRow);
         glPixelStorei(GL_PACK_SKIP_PIXELS,oldX);glPixelStorei(GL_PACK_SKIP_ROWS,oldY);
-        glBindBuffer(GL_PIXEL_PACK_BUFFER,oldBuffer);glBindFramebuffer(GL_READ_FRAMEBUFFER,oldFbo);
-        if(result!=GL_NO_ERROR){s.stopped=true;return;}
-        if(s.hw.bottom_left_origin)for(unsigned y=0;y<h/2;y++)std::swap_ranges(s.frame.begin()+y*w,s.frame.begin()+(y+1)*w,s.frame.begin()+(h-y-1)*w);
-        s.frameW=w;s.frameH=h;s.fresh=true;
+        glReadBuffer(oldRead);glBindBuffer(GL_PIXEL_PACK_BUFFER,oldBuffer);glBindFramebuffer(GL_READ_FRAMEBUFFER,oldFbo);
+        if(result!=GL_NO_ERROR){stopped=true;return;}
+        if(hw.bottom_left_origin)for(unsigned y=0;y<h/2;y++)std::swap_ranges(frame.begin()+y*w,frame.begin()+(y+1)*w,frame.begin()+(h-y-1)*w);
+        fresh=true;
     }
     static size_t audioBatch(const int16_t *samples,size_t frames){
         auto &s=*active;
@@ -163,9 +174,13 @@ class Core141 {
         if(!hw.context_reset)throw std::runtime_error("PPSSPP did not negotiate GL");
         display=eglGetDisplay(EGL_DEFAULT_DISPLAY);
         if(display==EGL_NO_DISPLAY||!eglInitialize(display,nullptr,nullptr)||!eglBindAPI(EGL_OPENGL_ES_API))throw std::runtime_error("PSP EGL display unavailable");
-        const EGLint attrs[]={EGL_SURFACE_TYPE,EGL_PBUFFER_BIT,EGL_RENDERABLE_TYPE,0x40,EGL_RED_SIZE,8,EGL_GREEN_SIZE,8,EGL_BLUE_SIZE,8,EGL_ALPHA_SIZE,8,EGL_DEPTH_SIZE,24,EGL_STENCIL_SIZE,8,EGL_NONE};
-        EGLConfig config;EGLint count=0;
-        if(!eglChooseConfig(display,attrs,&config,1,&count)||count!=1)throw std::runtime_error("PSP GLES3 config unavailable");
+        EGLint attrs[]={EGL_SURFACE_TYPE,EGL_PBUFFER_BIT|EGL_WINDOW_BIT,EGL_RENDERABLE_TYPE,0x40,EGL_RED_SIZE,8,EGL_GREEN_SIZE,8,EGL_BLUE_SIZE,8,EGL_ALPHA_SIZE,8,EGL_DEPTH_SIZE,24,EGL_STENCIL_SIZE,8,EGL_NONE};
+        EGLint count=0;
+        canPresent=eglChooseConfig(display,attrs,&config,1,&count)&&count==1;
+        if(!canPresent){
+            attrs[1]=EGL_PBUFFER_BIT;
+            if(!eglChooseConfig(display,attrs,&config,1,&count)||count!=1)throw std::runtime_error("PSP GLES3 config unavailable");
+        }
         const EGLint dimensions[]={EGL_WIDTH,int(WIDTH),EGL_HEIGHT,int(HEIGHT),EGL_NONE},version[]={EGL_CONTEXT_CLIENT_VERSION,3,EGL_NONE};
         surface=eglCreatePbufferSurface(display,config,dimensions);context=eglCreateContext(display,config,EGL_NO_CONTEXT,version);
         if(surface==EGL_NO_SURFACE||context==EGL_NO_CONTEXT||!eglMakeCurrent(display,surface,surface,context))throw std::runtime_error("PSP EGL context unavailable");
@@ -222,9 +237,49 @@ public:
         onOwner();if(!loaded||!renderReady||stopped)throw std::runtime_error("PSP is not running");
         reservedStateSize=0;
         mask=keys&0xffff;ax=std::clamp(x,-32767,32767);ay=std::clamp(y,-32767,32767);readFrame=video;
-        fresh=false;pcm.clear();retro_run_ptr();if(stopped)throw std::runtime_error("PSP core requested shutdown or invalid frame");
+        fresh=false;gpuFrame=false;pcm.clear();retro_run_ptr();if(stopped)throw std::runtime_error("PSP core requested shutdown or invalid frame");
     }
     bool hasFrame()const{return fresh;}
+    bool hasGpuFrame()const{return gpuFrame;}
+    void screenshot(uint32_t *dest,size_t capacity){
+        onOwner();
+        if(!renderReady||software||!frameW||!frameH||stopped||eglGetCurrentContext()!=context)
+            throw std::runtime_error("PSP GPU frame unavailable");
+        fresh=false;readOutput();copyFrame(dest,capacity);
+    }
+    void detach() noexcept {
+        if(window!=EGL_NO_SURFACE)eglDestroySurface(display,window);
+        window=EGL_NO_SURFACE;
+    }
+    bool attached()const{return window!=EGL_NO_SURFACE;}
+    bool present(EGLNativeWindowType target){
+        onOwner();
+        if(!canPresent||software||!renderReady||!frameW||!frameH||stopped||eglGetCurrentContext()!=context)return false;
+        const bool opening=!attached();
+        if(opening){
+            if(!target)return false;
+            window=eglCreateWindowSurface(display,config,target,nullptr);
+            if(!attached())return false;
+        }
+        EGLint width=0,height=0;
+        if(!eglQuerySurface(display,window,EGL_WIDTH,&width)||!eglQuerySurface(display,window,EGL_HEIGHT,&height)
+                ||!eglMakeCurrent(display,window,window,context)){
+            detach();return false;
+        }
+        if(opening)eglSwapInterval(display,0);
+        for(int i=0;i<8;i++){
+            GLenum e=glGetError();
+            if(e==GL_NO_ERROR)break;
+            std::fprintf(stderr,"PSP GL error before presentation: 0x%x\n",e);
+        }
+        bool ok=blit155(outputFbo,frameW,frameH,hw.bottom_left_origin,width,height)&&eglSwapBuffers(display,window);
+        if(!eglMakeCurrent(display,surface,surface,context)){
+            stopped=true;
+            throw std::runtime_error("PSP EGL context could not be restored");
+        }
+        if(!ok)detach();
+        return ok;
+    }
     double fps()const{return av.timing.fps;}
     double sampleRate()const{return av.timing.sample_rate;}
     void copyFrame(uint32_t *dest,size_t capacity)const{
@@ -270,6 +325,7 @@ public:
         if(owner!=std::this_thread::get_id())std::terminate();
         // PPSSPP deletes ctx in retro_unload_game. Destroy must run first
         // while ctx exists and EGL is still current. No second callback later.
+        detach();
         if(renderReady){if(!software)hw.context_destroy();renderReady=false;}
         if(loaded){retro_unload_game_ptr();loaded=false;}
         if(initialized){retro_deinit_ptr();initialized=false;}

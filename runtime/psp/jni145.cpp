@@ -1,6 +1,7 @@
 // Native PSP frontend bridge: all calls from the same Java emulation worker.
 #include "core141.h"
 #include <jni.h>
+#include <android/native_window_jni.h>
 #include <memory>
 #include <mutex>
 #include <limits>
@@ -56,8 +57,8 @@ extern "C" JNIEXPORT jint JNICALL Java_com_mxlfall_forjaemulador_PspNative145_ru
         if(!pcm||env->GetArrayLength(pcm)<8192||!geometry||env->GetArrayLength(geometry)<3)throw std::runtime_error("PSP audio/geometry arrays invalid");
         c.run(static_cast<unsigned>(keys),x,y,video);
         if(c.hasFrame())c.copyFrame(frame,480u*272u);
-        jint shape[]={jint(c.width()),jint(c.height()),c.hasFrame()?1:0};
-        env->SetIntArrayRegion(geometry,0,3,shape);
+        jint shape[]={jint(c.width()),jint(c.height()),c.hasFrame()?1:0,c.hasGpuFrame()?1:0};
+        env->SetIntArrayRegion(geometry,0,env->GetArrayLength(geometry)>=4?4:3,shape);
         auto count=c.audioFrames()*2;
         if(count){
             jshort *samples=env->GetShortArrayElements(pcm,nullptr);
@@ -106,5 +107,26 @@ extern "C" JNIEXPORT void JNICALL Java_com_mxlfall_forjaemulador_PspNative145_cl
     JNIEnv *env,jclass){
     std::lock_guard<std::mutex> lock(gate);
     try{if(core){session().close();core.reset();owner={};}}
+    catch(const std::exception &e){error(env,e.what());}
+}
+extern "C" JNIEXPORT jboolean JNICALL Java_com_mxlfall_forjaemulador_PspNative145_present(
+    JNIEnv *env,jclass,jobject surface){
+    std::lock_guard<std::mutex> lock(gate);
+    try{
+        auto &c=session();
+        std::unique_ptr<ANativeWindow,decltype(&ANativeWindow_release)> target(
+            !c.attached()&&surface?ANativeWindow_fromSurface(env,surface):nullptr,ANativeWindow_release);
+        return c.present(target.get())?JNI_TRUE:JNI_FALSE;
+    }catch(const std::exception &e){error(env,e.what());return JNI_FALSE;}
+}
+extern "C" JNIEXPORT void JNICALL Java_com_mxlfall_forjaemulador_PspNative145_detach(
+    JNIEnv *env,jclass){
+    std::lock_guard<std::mutex> lock(gate);
+    try{session().detach();}catch(const std::exception &e){error(env,e.what());}
+}
+extern "C" JNIEXPORT void JNICALL Java_com_mxlfall_forjaemulador_PspNative145_screenshot(
+    JNIEnv *env,jclass,jobject pixels){
+    std::lock_guard<std::mutex> lock(gate);
+    try{session().screenshot(static_cast<uint32_t*>(buffer(env,pixels,480u*272u*4u)),480u*272u);}
     catch(const std::exception &e){error(env,e.what());}
 }

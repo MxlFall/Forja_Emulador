@@ -39,15 +39,22 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private long sampleStart154,coreNs154,drawNs154;
     private int runs154,draws154,skips154,primed154;
     private boolean skip154,cpuCanvas154;
+    private final Object displayLock155=new Object();
+    private int surfaceId155,attachedId155=-1,reads155;
+    private boolean canvas155;
+    private volatile String output155="aguardando tela";
+    private volatile long direct155,saveMs155;
+    private volatile long snapshotMs155;
+    private Thread pendingSave155;
     private volatile String timings154="";
     private void sample154(long now){
         if(runs154>0&&now>sampleStart154){
             timings154=String.format(java.util.Locale.ROOT,
-                " · %.1f exec/s · núcleo+leitura %.2f ms · desenho %.2f ms · leituras evitadas %d · underruns da sessão %d",
+                " · %.1f exec/s · núcleo+leitura %.2f ms · desenho %.2f ms · leituras CPU %d · apresentações puladas %d · underruns da sessão %d",
                 runs154*1e9/(now-sampleStart154),coreNs154/1e6/runs154,drawNs154/1e6/Math.max(1,draws154),
-                skips154,audio==null?0:audio.getUnderrunCount());
+                reads155,skips154,audio==null?0:audio.getUnderrunCount());
         }
-        sampleStart154=now;coreNs154=drawNs154=0;runs154=draws154=skips154=0;
+        sampleStart154=now;coreNs154=drawNs154=0;runs154=draws154=skips154=reads155=0;
     }
     private File core151;
     private void stage151(String stage){
@@ -56,7 +63,9 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     }
     private String report151(){
         return "Etapa="+phase151+" · "+(software151?"software / IR JIT":"GLES3 / JIT")+
-            " · execução="+frames+" · vídeo="+video151+" · com cor="+lit151+
+            " · execução="+frames+" · vídeo="+video151+" · amostras de vídeo com cor="+lit151+
+            " · saída="+output155+" · GPU direta="+direct155+
+            " · continuidade (captura/gravação ms)="+snapshotMs155+"/"+saveMs155+
             " · apresentados="+posted151+" · falhas de desenho="+drawErrors151+" · amostras="+audio151+
             timings154+" · continuidade="+restoredContinuation148+" · ms desde abertura="+(SystemClock.elapsedRealtime()-started151);
     }
@@ -73,7 +82,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private final ByteBuffer pixels=PspNative145.pixels();
     private final IntBuffer pixelInts154=pixels.asIntBuffer();
     private final Rect target154=new Rect();
-    private final int[] rgba=new int[480*272],geometry=new int[3];
+    private final int[] rgba=new int[480*272],geometry=new int[4];
     private final short[] pcm=new short[8192];
     private final double[] av=new double[2];
     private Bitmap bitmap;
@@ -82,7 +91,8 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private File recovery147;
     private String gameHash,recoveryScope147;
     private File system;
-    private long next,checkpoint,lastCheckpointAttempt=-1,lastAutoCheckpoint;
+    private long next,lastCheckpointAttempt=-1,lastAutoCheckpoint;
+    private volatile long checkpoint;
     private volatile boolean restoredContinuation148;
     private volatile long frames;
     private boolean opened,allowContinue=true,muted;
@@ -231,20 +241,23 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private void advance(boolean sound)throws IOException{
         int packed=axesTouch!=0?axesTouch:axesPad;
         long begin=System.nanoTime();
-        // Keep guest input, audio and timing running. Only drop the costly readback
-        // after missing a deadline, never on two consecutive runs or during startup.
+        // Always execute the guest and mix its audio. In direct mode the
+        // expensive FBO readback is needed only for boot, probes and screenshots.
         boolean skip=sound&&lit151>0&&!skip154&&begin-next>500_000_000d/av[0];
         skip154=skip;
-        int n=PspNative145.run(sound?buttons:0,sound?packed>>16:0,sound?(short)packed:0,!skip,pixels,pcm,geometry);
+        boolean read=!skip&&(software151||canvas155||!sound||lit151==0||frames%300==0);
+        int n=PspNative145.run(sound?buttons:0,sound?packed>>16:0,sound?(short)packed:0,read,pixels,pcm,geometry);
         long rendered=System.nanoTime();
         if(sound){runs154++;coreNs154+=rendered-begin;if(skip)skips154++;}
-        if(geometry[2]!=0){int w=geometry[0],h=geometry[1];if(w<1||h<1||w>480||h>272)throw new IOException("Vídeo inválido");
-            if(bitmap==null||bitmap.getWidth()!=w||bitmap.getHeight()!=h){if(bitmap!=null)bitmap.recycle();bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);}
-            pixelInts154.rewind();pixelInts154.get(rgba,0,w*h);
+        if(!skip&&(geometry[2]!=0||geometry[3]!=0)){
             video151++;
-            // Sample the content rather than accepting a black placeholder as progress.
-            for(int i=0;i<w*h;i+=97)if((rgba[i]&0x00f8f8f8)!=0){lit151++;break;}
-            bitmap.setPixels(rgba,0,w,0,0,w,h);draw();
+            if(geometry[2]!=0){
+                readBitmap155();
+                if(sound)reads155++;
+                for(int i=0;i<geometry[0]*geometry[1];i+=97)
+                    if((rgba[i]&0x00f8f8f8)!=0){lit151++;break;}
+            }
+            display155(geometry[2]!=0);
             if(sound){draws154++;drawNs154+=System.nanoTime()-rendered;}
         }
         audio151+=n;
@@ -267,6 +280,38 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
             }
         }
     }
+    private void readBitmap155()throws IOException{
+        int w=geometry[0],h=geometry[1];
+        if(w<1||h<1||w>480||h>272)throw new IOException("Vídeo inválido");
+        if(bitmap==null||bitmap.getWidth()!=w||bitmap.getHeight()!=h){
+            if(bitmap!=null)bitmap.recycle();
+            bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+        }
+        pixelInts154.rewind();pixelInts154.get(rgba,0,w*h);
+        bitmap.setPixels(rgba,0,w,0,0,w,h);
+    }
+    private void display155(boolean copied)throws IOException{
+        synchronized(displayLock155){
+            if(!surface||ending||!opened||!holder.getSurface().isValid())return;
+            if(attachedId155!=surfaceId155){
+                PspNative145.detach();
+                attachedId155=surfaceId155;
+                canvas155=cpuCanvas154=false;
+            }
+            if(!software151&&!canvas155){
+                if(PspNative145.present(holder.getSurface())){
+                    direct155++;posted151++;output155="GPU direta";return;
+                }
+                android.util.Log.w("ForjaPsp146","EGL presentation unavailable, using Canvas");
+            }
+            // Never bind EGL to a Surface already owned by Canvas. Retry
+            // direct presentation only after Android creates a fresh Surface.
+            canvas155=true;
+            output155=software151?"software / Canvas":"GPU com cópia / Canvas";
+            if(!copied&&!software151){PspNative145.screenshot(pixels);readBitmap155();reads155++;}
+            draw();
+        }
+    }
     private void draw(){
         if(bitmap==null||holder==null||!holder.getSurface().isValid())return;
         Canvas c=null;try{
@@ -285,7 +330,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
                 sample154(System.nanoTime());lastReport151=tick;ForjaDiagnostics116.record(PspActivity146.this,"psp",report151());
                 if(lit151==0&&!warned151){warned151=true;runOnUiThread(()->notice("Ainda sem imagem. No menu Forja, consulte Diagnóstico ou teste Vídeo por software."));}
             }
-            if(tick-lastAutoCheckpoint>=120000){lastAutoCheckpoint=tick;checkpoint();next=System.nanoTime();}long interval=(long)(1_000_000_000d/av[0]);long now=System.nanoTime();next=Math.max(now-interval,next+interval);worker.postDelayed(this,Math.max(0,(next-now)/1_000_000));}
+            if(tick-lastAutoCheckpoint>=120000){lastAutoCheckpoint=tick;checkpoint155(true);next=System.nanoTime();}long interval=(long)(1_000_000_000d/av[0]);long now=System.nanoTime();next=Math.max(now-interval,next+interval);worker.postDelayed(this,Math.max(0,(next-now)/1_000_000));}
         catch(Throwable e){android.util.Log.e("ForjaPsp146","PSP runtime loop failed",e);runOnUiThread(()->failure("Falha durante a execução PSP."));closeWorker();}
     }};
     private void sync(){
@@ -301,9 +346,26 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     @Override public void onResume(){super.onResume();resumed=true;if(manager!=null)focusGranted=manager.requestAudioFocus(focus)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;sync();}
     @Override public void onPause(){resumed=false;sync();if(manager!=null)manager.abandonAudioFocusRequest(focus);if(worker!=null)worker.post(this::checkpoint);super.onPause();}
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);windowFocus=focus;if(focus)getWindow().getDecorView().setSystemUiVisibility(5894);sync();}
-    @Override public void surfaceCreated(SurfaceHolder h){surface=true;sync();}
-    @Override public void surfaceChanged(SurfaceHolder h,int format,int w,int height){if(worker!=null)worker.post(this::draw);}
-    @Override public void surfaceDestroyed(SurfaceHolder h){surface=false;sync();}
+    @Override public void surfaceCreated(SurfaceHolder h){
+        synchronized(displayLock155){surfaceId155++;surface=true;}
+        sync();
+    }
+    @Override public void surfaceChanged(SurfaceHolder h,int format,int w,int height){
+        if(worker!=null)worker.post(()->{
+            if(opened&&bitmap!=null)try{display155(false);}
+            catch(IOException e){drawErrors151++;android.util.Log.w("ForjaPsp146","PSP surface refresh",e);}
+        });
+    }
+    @Override public void surfaceDestroyed(SurfaceHolder h){
+        synchronized(displayLock155){surface=false;}
+        sync();
+        if(worker!=null)worker.post(()->{
+            synchronized(displayLock155){
+                if(opened&&!surface)try{PspNative145.detach();}
+                catch(IOException e){android.util.Log.w("ForjaPsp146","PSP surface release",e);}
+            }
+        });
+    }
     // Package-private, read-only evidence. No test hook can change input or
     // bypass controller authentication. Counters are safe on the test thread.
     boolean restoredContinuation148(){return restoredContinuation148;}
@@ -363,7 +425,9 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
                 busy=true;sync();panel.setVisibility(View.GONE);shade.setVisibility(View.GONE);loading.setVisibility(View.VISIBLE);
                 worker.post(()->{
                     try{
+                        finishSave155();
                         stage151("Reiniciando");allowContinue=false;
+                        direct155=snapshotMs155=saveMs155=0;timings154="";
                         PspNative145.close();opened=false;
                         if(bitmap!=null){bitmap.recycle();bitmap=null;}
                         if(ending)return;
@@ -411,9 +475,10 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     }
     private void loadSlot(int slot){
         if(!ready||busy||ending)return;menu=true;sync();
-        gameDialog(this).setTitle("Carregar slot "+slot+"?").setMessage("Carregue somente estados de origem confiável. O progresso em memória será substituído.").setPositiveButton("Carregar",(d,n)->perform(()->{ByteBuffer data=states.read(slot);PspNative145.restore(data,data.remaining());advance(false);},"Slot carregado")).setNegativeButton("Cancelar",(d,n)->resumeGame()).setOnCancelListener(d->resumeGame()).show();
+        gameDialog(this).setTitle("Carregar slot "+slot+"?").setMessage("Carregue somente estados de origem confiável. O progresso em memória será substituído.").setPositiveButton("Carregar",(d,n)->perform(()->{finishSave155();ByteBuffer data=states.read(slot);PspNative145.restore(data,data.remaining());advance(false);},"Slot carregado")).setNegativeButton("Cancelar",(d,n)->resumeGame()).setOnCancelListener(d->resumeGame()).show();
     }
     private ByteBuffer snapshot()throws IOException{
+        finishSave155();
         android.util.Log.i("ForjaPsp146","State size begin");
         int n=PspNative145.stateSize();
         android.util.Log.i("ForjaPsp146","State size complete ("+n+" bytes); capture begin");
@@ -422,14 +487,50 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         catch(IOException failure){android.util.Log.w("ForjaPsp146","State capture rejected: "+failure.getMessage());throw failure;}
         android.util.Log.i("ForjaPsp146","State capture complete");return b;
     }
-    private void checkpoint(){
+    // One immutable native snapshot at a time. Never queue state buffers on
+    // memory-constrained devices, and drain the writer before leaving the game.
+    private void finishSave155(){
+        Thread writer=pendingSave155;
+        if(writer==null)return;
+        boolean interrupted=false;
+        while(writer.isAlive())try{writer.join();}catch(InterruptedException e){interrupted=true;}
+        pendingSave155=null;
+        if(interrupted)Thread.currentThread().interrupt();
+    }
+    private void checkpoint(){checkpoint155(false);}
+    private void checkpoint155(boolean periodic){
+        if(periodic&&pendingSave155!=null&&pendingSave155.isAlive())return;
+        finishSave155();
         if(!opened||!allowContinue||lit151==0||frames==checkpoint||frames==lastCheckpointAttempt||states==null||frames==0)return;
-        lastCheckpointAttempt=frames;
-        try{android.util.Log.i("ForjaPsp146","Checkpoint begin");states.codec.write(recovery147,"continue.state",snapshot());String signed=hash(new File(recovery147,"continue.state"));if(!getSharedPreferences("psp-state-trust",0).edit().putString("vault147."+recoveryScope147,signed).commit())throw new IOException("PSP checkpoint trust not committed");checkpoint=frames;android.util.Log.i("ForjaPsp146","Checkpoint complete");}
-        catch(Throwable e){android.util.Log.w("ForjaPsp146","Checkpoint failed: "+e.getClass().getSimpleName());runOnUiThread(()->notice("Continuidade PSP não gravada; saves normais e slots preservados."));}
+        final long at=frames;
+        lastCheckpointAttempt=at;
+        try{
+            long start=SystemClock.elapsedRealtime();
+            ByteBuffer state=snapshot().asReadOnlyBuffer();
+            snapshotMs155=SystemClock.elapsedRealtime()-start;saveMs155=-1;
+            if(!periodic){writeSave155(state,at);return;}
+            pendingSave155=new Thread(()->writeSave155(state,at),"Forja PSP checkpoint");
+            pendingSave155.start();
+        }catch(Throwable e){saveFailed155(e);}
+    }
+    private void writeSave155(ByteBuffer state,long at){
+        long start=SystemClock.elapsedRealtime();
+        try{
+            states.codec.write(recovery147,"continue.state",state);
+            String signed=hash(new File(recovery147,"continue.state"));
+            if(!getSharedPreferences("psp-state-trust",0).edit().putString("vault147."+recoveryScope147,signed).commit())
+                throw new IOException("PSP checkpoint trust not committed");
+            checkpoint=at;
+            saveMs155=SystemClock.elapsedRealtime()-start;
+        }catch(Throwable e){saveFailed155(e);}
+    }
+    private void saveFailed155(Throwable e){
+        android.util.Log.w("ForjaPsp146","Checkpoint failed: "+e.getClass().getSimpleName());
+        runOnUiThread(()->notice("Continuidade PSP não gravada; saves normais e slots preservados."));
     }
     private void capture()throws IOException{
         if(bitmap==null||ticket.capture==null||!ticket.capture.equals(ticket.capture.getCanonicalFile())||!ticket.capture.isDirectory())throw new IOException("Pasta de capturas indisponível");
+        if(!software151){PspNative145.screenshot(pixels);readBitmap155();}
         File target=File.createTempFile("PSP-",".png",ticket.capture);
         try(FileOutputStream out=new FileOutputStream(target)){if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("Captura não gravada");out.getFD().sync();}
         catch(IOException e){target.delete();throw e;}
@@ -449,6 +550,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     }
     private void leave(){if(ending)return;ending=true;playing=false;if(result!=null){result.send(0,null);result=null;}if(worker==null||!worker.post(()->{checkpoint();closeWorker();runOnUiThread(this::finish);}))finish();}
     private void closeWorker(){
+        finishSave155();
         if(thread!=null){worker.removeCallbacks(loop);if(audio!=null){try{audio.release();}catch(RuntimeException e){android.util.Log.w("ForjaPsp146","Audio release failed");}finally{audio=null;}}if(opened){android.util.Log.i("ForjaPsp146","Native close begin");try{PspNative145.close();}catch(Exception failure){android.util.Log.w("ForjaPsp146","Native close failed: "+failure.getClass().getSimpleName());}opened=false;android.util.Log.i("ForjaPsp146","Native close complete");}if(bitmap!=null){bitmap.recycle();bitmap=null;}try{if(ticket!=null)ticket.close();}catch(Exception ignored){}thread.quitSafely();}
     }
     @Override protected void onDestroy(){if(overlay!=null)overlay.stopGamepad();if(!ending){ending=true;playing=false;if(worker!=null)worker.post(()->{checkpoint();closeWorker();});else if(ticket!=null)try{ticket.close();}catch(Exception ignored){}}super.onDestroy();}
