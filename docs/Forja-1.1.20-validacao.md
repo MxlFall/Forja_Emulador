@@ -2,7 +2,7 @@
 
 **Decisão de entrega** — validação incompleta. Nenhum dos 20 sistemas recebeu aprovação final no Android. Não instalar esta branch sobre dados únicos sem cópia de segurança. Não há APK de distribuição desta etapa.
 
-Código avaliado em `58bd2da` na branch `forja/plataformas-120`. [Matriz com os 16 critérios por plataforma](Forja-1.1.20-matriz.csv) · [Validação interna no GitHub](https://github.com/MxlFall/Forja_Emulador/actions/runs/52930584836)
+Código avaliado em `2a6d9e1` na branch `forja/plataformas-120`. [Matriz com os 16 critérios por plataforma](Forja-1.1.20-matriz.csv) · [Validação interna no GitHub](https://github.com/MxlFall/Forja_Emulador/actions/runs/52980449985)
 
 Na matriz, **NV** indica que o critério não foi validado. **Amostra** indica testes locais das regras de identificação, seleção e preparação com arquivos gerados. **Mapa** indica conferência do perfil e da máscara de botões. **Linux JNI** indica execução dos núcleos nativos pelo mesmo código de ponte do Forja. **JVM** indica o protótipo de desktop. Tocar, escutar e jogar no Android ainda exigem ensaio separado. Formatos encaminhados podem ter variantes incompatíveis.
 
@@ -18,27 +18,46 @@ A integração parcial de 19 plataformas usa 14 núcleos Libretro. Os arquivos p
 
 | Grupo | Núcleo | Evidência e limite |
 |---|---|---|
-| Sega | Genesis Plus GX | SG-1000, Master System, Mega Drive e Game Gear executados em Linux. Sega CD só teve teste de mídia. |
+| Sega | Genesis Plus GX | SG-1000, Master System, Mega Drive e Game Gear executados em Linux. Sega CD executou um CHD americano no Linux. |
 | Sega | PicoDrive | Programa de 32X com ativação do adaptador e laços simples de SH-2. Cerca de 0,5 ms por quadro no computador, sem carga de jogo comercial. |
 | Atari | Atari800, Stella 2014, ProSystem e Handy | Execução em Linux de programas para 8-bit, 2600, 7800 e Lynx. O teste Lynx usa BLL. Outros formatos e exigências de firmware seguem pendentes. |
-| NEC | Beetle PCE Fast | PC Engine executado com SRAM. PC Engine CD só teve teste de mídia. |
-| SNK | Geolith, Beetle NGP | Neo Geo AES/MVS usa .neo. Falta testar os dois modos. Neo Geo Pocket foi ensaiado com .ngc, sem comprovação separada da versão monocromática. |
+| NEC | Beetle PCE Fast | PC Engine executado com SRAM. PC Engine CD executou um diagnóstico próprio em CUE/BIN. |
+| SNK | Geolith, Beetle NGP | Neo Geo AES/MVS usa .neo. MVS e AES executados com um único conjunto combinado. Neo Geo Pocket foi ensaiado com .ngc, sem comprovação separada da versão monocromática. |
 | Outros | Beetle WonderSwan, PokeMini | Execução em Linux de .ws e .min. Conferir Color, rotação, controles e sensores em aparelho. |
-| Outros | Gearcoleco, FreeIntv, PX68K | ColecoVision, Intellivision e X68000 com integração de código e arquivos. Falta abrir software autorizado, conferir teclado numérico, teclado físico, mouse, discos, som e saves. |
+| Outros | Gearcoleco, FreeIntv, PX68K | ColecoVision, Intellivision e X68000 executados no Linux. Conferir os controles em aparelho, discos graváveis e saves internos dos jogos. |
 
 O NDK r27c produziu 42 bibliotecas de núcleos e três da ponte JNI nas ABI armeabi-v7a, arm64-v8a e x86_64. Houve verificação ELF, símbolos, dependências e alinhamento para páginas de 16 KiB. A distribuição exige revisão das condições não comerciais de Genesis Plus GX e PicoDrive e das obrigações dos demais componentes, inclusive disponibilização do código correspondente quando aplicável.
 
 Os testes ClassicProbe158 e ClassicPersistence159 usaram programas próprios. Para cada um dos 13 casos, dois ciclos de 240 quadros verificaram mudança de cor, PCM não nulo, serialização, reaplicação de estado e reset. Outra abertura conferiu checkpoint, importação de estado, retomada, leitura e exclusão de slot com RetroSaves. Só o diagnóstico de PC Engine disponibilizou SRAM para o teste de 2 KiB. A imagem de prévia de slot foi simulada. Sem medição de jogo real ou latência no Moto E7.
 
-### Material que ainda falta
+### Validação complementar dos seis sistemas com firmware
 
-Usar programas próprios ou autorizados e firmware obtido legalmente. O aplicativo consulta a pasta BIOS do respectivo console. Não há firmware proprietário novo nos artefatos deste trabalho.
+Há evidência de execução local nos 19 sistemas clássicos. O ensaio complementar usou a ponte JNI em Linux, os arquivos do titular para testes e um programa próprio. Nenhuma ROM ou BIOS foi incluída no código ou no relatório. Os arquivos originais no Drive não foram modificados.
+
+Em nove casos, a preparação conferiu o hash da mídia, o núcleo produziu vídeo e PCM não nulo na primeira sessão e o teste gravou um estado, encerrou, reabriu, carregou o slot, avançou mais 100 quadros de emulação e excluiu o slot. O teste usa uma miniatura simulada. As verificações cobrem a chamada de carregamento e a continuidade da execução. Não comparam a cena restaurada pixel a pixel nem confirmam áudio em cada instante. Abertura, reinício e save interno são critérios distintos na matriz.
+
+| Sistema | Material e resultado |
+|---|---|
+| Sega CD | The Terminator em CHD. Sonic CD europeu excedeu o limite do conector e ficou sem teste. |
+| PC Engine CD | Programa HuC6280 próprio, montado com isoLINK de pce-devel/huc e carregado pela System Card 3. A troca do código por um laço inativo zerou o áudio. Falta teste comercial. |
+| Neo Geo | Metal Slug com teste de slot em MVS e AES. The King of Fighters 2002 também abriu nos dois modos. Geolith tenta o conjunto combinado quando falta aes.zip. |
+| ColecoVision | Gateway to Apshai e Donkey Kong em BIN. A primeira sequência de entrada não produziu áudio. Pressionar a tecla 1 e o botão de ação permitiu confirmar o sinal nos dois jogos. Decathlon permanece vazio no Drive. |
+| Intellivision | 4-TRIS de 2001 funcionou com o cabeçalho Intellicart e a extensão original .int. A versão de 2000 e Treasure of Tarmin também abriram. |
+| Sharp X68000 | Pac-Mania em DIM e Akumajou Dracula em M3U com dois DIM. Ambos os disquetes foram montados. As duas cópias sem sufixo de variante do primeiro disco têm o mesmo conteúdo. A SRAM e a configuração ficaram separadas por jogo. Não foi comprovada a gravação permanente de mudanças nos disquetes. |
+
+Sharp passou por uma execução com entrada de teclado simulada após o primeiro ensaio silencioso. O custo no computador variou com a carga e por vezes excedeu 16,7 ms por quadro. Verificar com jogos longos em ARM, inclusive a apresentação após restaurar o estado do jogo de dois discos. O ensaio observou uma só cor nos 100 quadros seguintes à recarga desse slot, com áudio presente. Não há comprovação de fluidez no Moto E7.
+
+### Importação de BIOS
+
+Em Opções do jogo, abrir **Firmware e BIOS → Importar BIOS ou pacote ZIP**. O seletor nativo recebe um arquivo de cada vez. O Forja guarda as BIOS reconhecidas em `.Forja/BIOS` e prioriza o diretório BIOS do console quando encontra o conjunto local. O limite de entrada para pacotes é 128 MiB. A validação de nome, tamanho e estrutura não certifica a autenticidade.
+
+O pacote de 93.751.674 bytes forneceu nove arquivos reconhecidos. A segunda importação com as duas BIOS de Intellivision adicionou zero arquivos. O ZIP também continha memória e configuração do Sharp, ignoradas pelo importador. A BIOS original do ColecoVision veio de outro arquivo. Para um pacote 7z, selecionar a ROM da BIOS já extraída. O importador preserva arquivos diferentes que tenham o mesmo nome e recusa o conflito. Uma falha de escrita em lote pode deixar os arquivos já confirmados. Repetir a importação aproveita os arquivos iguais.
 
 | Sistema | Arquivos indicados pelo código |
 |---|---|
 | Sega CD | Mídia compatível e bios_CD_U.bin, bios_CD_E.bin ou bios_CD_J.bin da região |
 | PC Engine CD | Mídia e syscard3.pce |
-| Neo Geo | Conjunto .neo compatível e neogeo.zip para MVS ou aes.zip para AES |
+| Neo Geo | Conjunto .neo compatível e neogeo.zip para MVS ou aes.zip ou conjunto combinado para AES |
 | ColecoVision | Cartucho e colecovision.rom, coleco.rom ou os7.u2 de 8192 bytes |
 | Intellivision | Cartucho, exec.bin e grom.bin |
 | Sharp X68000 | Disquetes DIM/XDF, keropi/iplrom.dat e keropi/cgrom.dat |
@@ -48,6 +67,8 @@ A detecção usa assinaturas, extensões, contexto e limites de tamanho. Não co
 ## 4. Java ME
 
 Midlet158 e Midlet158Test verificam manifesto, classe inicial, vínculo de JAD com JAR local e rejeição de endereços remotos e caminhos fora da pasta. O ensaio de runtime/j2me/test-host158.sh usou FreeJ2ME-Plus em JVM de computador. O programa próprio desenhou em 240 × 307 e 320 × 227, recebeu a tecla 53 e releu o valor 42 em RMS. Nenhum jogo comercial foi testado.
+
+O inventário estático de runtime/j2me/audit160.py encontrou 55 classes em Shrek Para Sempre, 11 em Gangstar 2 e 18 em Dragon Ball Z. Os nomes de classes externas fora de java/ tinham arquivos correspondentes no código do FreeJ2ME-Plus. Shrek referencia também Nokia UI e M3G. A análise não verifica métodos, implementações incompletas ou carregamento por reflexão. Nenhum dos três JAR comerciais foi executado.
 
 **Bloqueio** — o protótipo depende de APIs de desktop e transformação de bytecode. A execução de código de jogos dentro do processo com acesso à biblioteca exige isolamento. Faltam o runtime para Android, integração de teclado e perfis, áudio, vibração, gamepad, persistência dentro do aplicativo e testes individuais de MIDP, CLDC e APIs de fabricantes.
 
@@ -72,11 +93,13 @@ Os testes do Chromium passaram em 14 fabricantes, 46 plataformas, temas, navega�
 
 ## 6. Regressão e desempenho
 
-- 75 comandos locais de compilação e testes da rotina Android passaram. Essa contagem inclui compiladores. A compilação Java parcial usou android.jar e substituto do centro de tradução. A validação de todo o aplicativo depende do Gradle e do dispositivo Android.
+- 77 comandos locais de compilação e testes da rotina Android passaram. Essa contagem inclui compiladores. A compilação Java parcial usou android.jar e substituto do centro de tradução. A validação de todo o aplicativo depende do Gradle e do dispositivo Android.
 - NES, SNES, GB, GBC, GBA e N64 passaram por ensaios nativos em computador. PS1 executou dois discos de teste e verificou cartões de memória. PSP passou por testes de ciclo de vida, apresentação, entrada, áudio e persistência com núcleo simulado. Não há uma nova medição de PPSSPP no celular.
 - RPG Maker passou pelos testes locais de preparação, continuidade e regressão. Ren'Py e RPG Maker também passaram pelos cenários de dados. Ainda faltam sessões completas, traduções e controles em Android.
 - A revisão encontrou uma rejeição dos identificadores novos na validação dos caminhos, testes que exigiam a antiga cópia e expectativas desatualizadas da interface. Corrigidos no código e nas verificações locais. O teste de reinstalação preserva a leitura de conteúdo, capas, configurações e controles. A aprovação do procedimento real segue pendente.
 
 ## 7. Validação de entrega
 
-O fluxo interno android-validation.yml inclui Android 10, 13 programas em processos separados e atualização em Android 13 com dados semeados pelo código arquivado de 1.1.19. O instalador anterior é recompilado em debug com dependências de teste. Isso não comprova a compatibilidade com o certificado original. A etapa final precisa de validação funcional em ARM, cobertura dos seis sistemas com firmware e do Java ME, atualização assinada sobre a versão anterior e revisão de licenças. O identificador, versionCode 30 e versionName 1.1.19 foram preservados na base de trabalho até a liberação. Nenhuma chave é necessária para reproduzir os testes locais.
+A [execução anterior](https://github.com/MxlFall/Forja_Emulador/actions/runs/52930584836) falhou na compilação da instrumentação. No teste 32X, position() retornava Buffer e a chamada encadeada putInt não compilava com a API usada. As chamadas foram separadas. A nova verificação javac --release 8 passou localmente. A execução Android seguinte foi iniciada e ainda não está aprovada neste relatório.
+
+O fluxo interno android-validation.yml inclui Android 10, 13 programas em processos separados e atualização em Android 13 com dados semeados pelo código arquivado de 1.1.19. O instalador anterior é recompilado em debug com dependências de teste. Isso não comprova a compatibilidade com o certificado original. A etapa final precisa de validação funcional em ARM, cobertura dos seis sistemas com firmware em Android e integração do Java ME, atualização assinada sobre a versão anterior e revisão de licenças. O identificador, versionCode 30 e versionName 1.1.19 foram preservados na base de trabalho até a liberação. Nenhuma chave é necessária para reproduzir os testes locais.
