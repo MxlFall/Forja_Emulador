@@ -3,9 +3,7 @@ package com.mxlfall.forjaemulador;
 import android.app.Service;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.os.*;
-import android.view.Surface;
 import dalvik.system.InMemoryDexClassLoader;
 import java.io.*;
 import java.net.*;
@@ -25,9 +23,8 @@ public final class Midp161 extends Service {
     public static volatile Map<String,String> properties;
     public static volatile int width,height;
     public static volatile boolean paused;
-    private static volatile Surface screen;
+    private static volatile ByteBuffer pixels;
     private static volatile IBinder host;
-    private static boolean reported;
     private static volatile int stage;
     private static MIDlet app;
     private static volatile boolean background;
@@ -37,7 +34,7 @@ public final class Midp161 extends Service {
         try{
             if(host==null)return false;
             if(payload!=null)data.writeByteArray(payload);else data.writeInt(value);
-            boolean sync=code==STORE;
+            boolean sync=code==STORE||code==FRAME;
             return host.transact(code,data,sync?reply:null,sync?0:IBinder.FLAG_ONEWAY)&&(!sync||reply.readInt()==1);
         }catch(Exception failure){return false;}
         finally{data.recycle();reply.recycle();}
@@ -46,21 +43,12 @@ public final class Midp161 extends Service {
     public static void exit(){send(EXIT,0,null);}
     public static void resume(){if(!background)loop.post(()->event(PLAY,0,0,0));}
     public static synchronized void frame(Bitmap bitmap){
-        Surface s=screen;
-        if(paused||s==null||!s.isValid())return;
-        try{
-            Canvas c=s.lockCanvas(null);
-            try{c.drawBitmap(bitmap,null,new android.graphics.Rect(0,0,c.getWidth(),c.getHeight()),null);}
-            finally{s.unlockCanvasAndPost(c);}
-            if(!reported)reported=send(FRAME,0,null);
-        }catch(Surface.OutOfResourcesException|IllegalArgumentException|IllegalStateException lost){
-            if(screen==s&&s.isValid())send(ERROR,2,null);
-        }
-    }
-    private static synchronized void replace(Surface s){
-        if(screen!=null)screen.release();
-        screen=s;
-        Display.getDisplay(app).redraw161();
+        if(paused||pixels==null)return;
+        // The synchronous callback acknowledges consumption before the next
+        // producer write. Pixels never traverse the Binder transaction buffer.
+        pixels.rewind();
+        bitmap.copyPixelsToBuffer(pixels);
+        if(!send(FRAME,0,null))send(ERROR,110002,null);
     }
     private static final class Resources161 extends ClassLoader {
         final Map<String,byte[]> files;
@@ -81,10 +69,10 @@ public final class Midp161 extends Service {
             }catch(MalformedURLException invalid){return null;}
         }
     }
-    private void boot(ParcelFileDescriptor fd,String sha,byte[] rms,Surface surface){
+    private void boot(ParcelFileDescriptor fd,String sha,byte[] rms,SharedMemory video){
         try(InputStream src=new ParcelFileDescriptor.AutoCloseInputStream(fd)){
             stage=1;
-            replace(surface);
+            try{pixels=video.mapReadWrite();}finally{video.close();}
             stage=2;
             RecordStore.init161(rms,bytes->send(STORE,0,bytes));
             stage=3;
@@ -136,6 +124,7 @@ public final class Midp161 extends Service {
         try{
             Display d=Display.getDisplay(app);
             switch(code){
+                case SCREEN:d.redraw161();break;
                 case KEY:d.key161(a,b!=0);break;
                 case TOUCH:d.pointer161(a,b,c);break;
                 case PAUSE:
@@ -161,12 +150,8 @@ public final class Midp161 extends Service {
                 ParcelFileDescriptor fd=ParcelFileDescriptor.CREATOR.createFromParcel(p);
                 String sha=p.readString();byte[] rms=p.createByteArray();
                 width=p.readInt();height=p.readInt();
-                Surface surface=Surface.CREATOR.createFromParcel(p);
-                loop.post(()->boot(fd,sha,rms,surface));return true;
-            }
-            if(code==SCREEN){
-                Surface s=p.readInt()==0?null:Surface.CREATOR.createFromParcel(p);
-                loop.post(()->replace(s));return true;
+                SharedMemory video=SharedMemory.CREATOR.createFromParcel(p);
+                loop.post(()->boot(fd,sha,rms,video));return true;
             }
             if(code>=KEY&&code<=STOP){
                 int a=p.readInt(),b=p.readInt(),c=p.readInt();

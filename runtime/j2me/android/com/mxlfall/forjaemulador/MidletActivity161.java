@@ -4,6 +4,10 @@ import android.app.*;
 import android.content.*;
 import android.content.res.Configuration;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Rect;
+import java.nio.ByteBuffer;
 import android.os.*;
 import android.view.*;
 import android.widget.*;
@@ -22,6 +26,10 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
     private final Set<Integer> pressed=new HashSet<>();
     private IBinder remote;
     private SurfaceView screen;
+    private volatile boolean surfaceReady,rendered;
+    private ByteBuffer pixels;
+    private Bitmap video;
+    private final Rect bounds=new Rect();
     private LinearLayout root,pad;
     private FrameLayout viewport;
     private TextView status;
@@ -30,12 +38,16 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
     private ParcelFileDescriptor jar;
     private byte[] rms;
     private volatile boolean closed;
-    private boolean bound,started,visible,menu,rendered,leaving;
+    private boolean bound,started,visible,menu,leaving;
     private int mode,opacity=85,size=100,axisX,axisY;
     private long lastBuzz;
     private final Binder callback=new Binder(){
         @Override protected boolean onTransact(int code,Parcel p,Parcel reply,int flags)throws RemoteException{
             if(closed||p.dataSize()>RecordStore.LIMIT+8)return false;
+            if(code==FRAME&&reply!=null&&p.dataSize()==4){
+                reply.writeInt(present()?1:0);
+                return true;
+            }
             if(code==STORE&&reply!=null){
                 boolean saved=false;
                 try{
@@ -50,13 +62,11 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
                 }catch(Exception e){ui.post(()->fail("Não foi possível gravar o save RMS."));}
                 reply.writeInt(saved?1:0);return true;
             }
-            if(code<FRAME||code>VIBRATE||p.dataSize()!=4)return false;
+            if(code<=FRAME||code>VIBRATE||p.dataSize()!=4)return false;
             int value=p.readInt();
             ui.post(()->{
                 if(closed||isFinishing())return;
-                if(code==FRAME){
-                    status.setVisibility(View.GONE);rendered=true;report(1);
-                }else if(code==EXIT){finish();}
+                if(code==EXIT){finish();}
                 else if(code==ERROR){
                     android.util.Log.w("ForjaMIDP","Etapa "+(value/10000)+" linha "+(value/10%1000)+" tipo "+(value%10));
                     fail(value%10==1?"Este jogo requer uma API Java ME indisponível.":"Falha ao executar o jogo Java ME.");
@@ -68,6 +78,27 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
             return true;
         }
     };
+    // Only the host owns the Surface. The isolated UID has access to one
+    // fixed-size pixel buffer, never to the window's graphics producer.
+    private synchronized boolean present(){
+        if(closed||!surfaceReady||pixels==null)return true;
+        SurfaceHolder holder=screen.getHolder();
+        try{
+            pixels.rewind();
+            video.copyPixelsFromBuffer(pixels);
+            Canvas canvas=holder.lockCanvas();
+            if(canvas==null)return !surfaceReady||!holder.getSurface().isValid();
+            try{
+                bounds.set(0,0,canvas.getWidth(),canvas.getHeight());
+                canvas.drawBitmap(video,null,bounds,null);
+            }finally{holder.unlockCanvasAndPost(canvas);}
+            if(!rendered){
+                rendered=true;
+                ui.post(()->{if(!closed){status.setVisibility(View.GONE);report(1);}});
+            }
+            return true;
+        }catch(RuntimeException e){return !surfaceReady||closed;}
+    }
     private void report(int code){if(ready!=null){ready.send(code,null);ready=null;}}
     private void fail(String reason){
         if(closed||isFinishing())return;
@@ -208,27 +239,33 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
     @Override protected void onDestroy(){
         closed=true;ui.removeCallbacksAndMessages(null);report(0);
         closeFile(jar);io.shutdown();
+        synchronized(this){
+            if(pixels!=null){SharedMemory.unmap(pixels);pixels=null;}
+            if(video!=null){video.recycle();video=null;}
+        }
         if(bound)unbindService(this);
         super.onDestroy();
     }
     private void closeFile(ParcelFileDescriptor fd){try{if(fd!=null)fd.close();}catch(IOException ignored){}}
     @Override public void onServiceConnected(ComponentName name,IBinder service){remote=service;open();}
     @Override public void onServiceDisconnected(ComponentName name){if(!leaving)fail("O processo Java ME foi encerrado.");}
-    @Override public void surfaceCreated(SurfaceHolder holder){if(started)surface(holder.getSurface());else open();}
+    @Override public void surfaceCreated(SurfaceHolder holder){surfaceReady=true;if(started)event(SCREEN,0,0,0);else open();}
     @Override public void surfaceChanged(SurfaceHolder holder,int format,int w,int h){}
-    @Override public void surfaceDestroyed(SurfaceHolder holder){if(started)surface(null);}
+    @Override public void surfaceDestroyed(SurfaceHolder holder){surfaceReady=false;}
     private void open(){
-        if(remote==null||closed||started||!screen.getHolder().getSurface().isValid())return;
+        if(remote==null||closed||started||!surfaceReady)return;
         Parcel p=Parcel.obtain();
         p.writeStrongBinder(callback);jar.writeToParcel(p,0);p.writeString(getIntent().getStringExtra("sha"));
         p.writeByteArray(rms);p.writeInt(MODES[mode][0]);p.writeInt(MODES[mode][1]);
-        screen.getHolder().getSurface().writeToParcel(p,0);
+        video=Bitmap.createBitmap(MODES[mode][0],MODES[mode][1],Bitmap.Config.ARGB_8888);
+        try(SharedMemory memory=SharedMemory.create("ForjaMIDP",video.getByteCount())){
+            pixels=memory.mapReadOnly();
+            memory.writeToParcel(p,0);
+        }catch(android.system.ErrnoException|RuntimeException failure){
+            p.recycle();fail("Não foi possível preparar a imagem Java ME.");return;
+        }
         started=true;send(OPEN,p);closeFile(jar);jar=null;rms=null;
         if(!visible)event(PAUSE,0,0,0);
-    }
-    private void surface(Surface s){
-        if(closed)return;
-        Parcel p=Parcel.obtain();p.writeInt(s==null?0:1);if(s!=null)s.writeToParcel(p,0);send(SCREEN,p);
     }
     private void event(int code,int a,int b,int c){
         if(!started||closed)return;
