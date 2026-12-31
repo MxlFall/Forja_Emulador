@@ -31,7 +31,7 @@ public final class Block7Instrumentation extends Instrumentation {
             File console=GameTree106.directory(root,"Console");
             String gameId="saf53:n64:content://test/game";
             String identity=GameTree106.key("106");
-            GameVault106 vault=new GameVault106(context,console,"n64",gameId,identity,"Jogo Teste",()->false);
+            GameVault106 vault=new LegacyVault119(context,console,"n64",gameId,identity,"Jogo Teste",()->false);
             check("Jogo Teste".equals(vault.home.getName()),"Readable identity folder");
             JSONObject catalog=new GameMetadata156().lookup(context.getAssets(),"n64","00e594fa64da61c2ad3138a31a22b9854bb3fafa");
             check(catalog!=null&&catalog.getInt("players")==4,"Exact N64 catalogue entry");
@@ -62,29 +62,29 @@ public final class Block7Instrumentation extends Instrumentation {
             vault.restore();
             check(Arrays.equals(newer,Files.readAllBytes(saveFile.toPath())),"Restore from latest verified blob, never resurrect old originals");
             check(Arrays.equals(data,Files.readAllBytes(old.toPath())),"Legacy original preserved");
-            GameVault106 renamed=new GameVault106(context,console,"n64",gameId,identity,"Novo título",()->false);
+            GameVault106 renamed=new LegacyVault119(context,console,"n64",gameId,identity,"Novo título",()->false);
             check(GameMetadata156.read(renamed).getJSONArray("genres").length()==2&&
                 GameMetadata156.read(renamed).getJSONArray("developers").length()==2,"Portable tags after a new binding");
             check(vault.home.equals(renamed.home),"Display title cannot relocate existing game data");
-            GameVault106 other=new GameVault106(context,console,"n64",gameId,GameTree106.key("modified"),"Jogo Teste",()->false);
+            GameVault106 other=new LegacyVault119(context,console,"n64",gameId,GameTree106.key("modified"),"Jogo Teste",()->false);
             check(!vault.home.equals(other.home),"Same name different versions have independent folders");
             // A previously established 1.1.16 vault still opens in place.
             File legacyIdentity=new File(vault.conf,"identidade.json");
             File legacyRoot=new File(vault.home,"Saves/Retro");
             Files.move(vault.identity153.toPath(),legacyIdentity.toPath());
             Files.move(vault.roots.get("cart").toPath(),legacyRoot.toPath());
-            GameVault106 prior153=new GameVault106(context,console,"n64",gameId,identity,"Jogo Teste",()->false);
+            GameVault106 prior153=new LegacyVault119(context,console,"n64",gameId,identity,"Jogo Teste",()->false);
             check(prior153.roots.get("cart").equals(legacyRoot)&&
                 Arrays.equals(newer,Files.readAllBytes(new File(legacyRoot,"cart.sram").toPath())),"Legacy engine storage retained");
             check(prior153.restoreForLaunch113()==null,"Launch with prior layout");
             String controlOldId="saf53:n64:content://test/control-old",controlNewId="saf53:n64:content://test/control-new";
             String controlHash=GameTree106.key("control-identity");
-            GameVault106 controlOriginal=new GameVault106(context,console,"n64",controlOldId,controlHash,"Controles",()->false);
+            GameVault106 controlOriginal=new LegacyVault119(context,console,"n64",controlOldId,controlHash,"Controles",()->false);
             String oldScope=UUID.nameUUIDFromBytes(("n64\n"+controlOldId).getBytes(StandardCharsets.UTF_8)).toString();
             String newScope=UUID.nameUUIDFromBytes(("n64\n"+controlNewId).getBytes(StandardCharsets.UTF_8)).toString();
             String oldPreferences="forja-touch-v1-"+oldScope,newPreferences="forja-touch-v1-"+newScope;
             context.getSharedPreferences(oldPreferences,Context.MODE_PRIVATE).edit().putString("fixture","preservado").commit();
-            GameVault106 controlMoved=new GameVault106(context,console,"n64",controlNewId,controlHash,"Controles",null,false,()->false);
+            GameVault106 controlMoved=new LegacyVault119(context,console,"n64",controlNewId,controlHash,"Controles",null,false,()->false);
             controlMoved.restore();
             check("preservado".equals(context.getSharedPreferences(newPreferences,Context.MODE_PRIVATE).getString("fixture","")),"Cartridge controls follow a new identity");
             check("preservado".equals(context.getSharedPreferences(oldPreferences,Context.MODE_PRIVATE).getString("fixture","")),"Cartridge control alias is preserved");
@@ -229,7 +229,9 @@ public final class Block7Instrumentation extends Instrumentation {
                 check(new File(first.home,"identidade.json").isFile(),"Independent identity "+sys);
                 for(String folder:new String[]{"Saves","Slots"}){
                     File[] nested=new File(first.home,folder).listFiles(File::isDirectory);
-                    check(nested!=null&&nested.length==0,"Flat game folder "+sys+" "+folder);
+                    check(nested!=null,"Accessible game folder "+sys+" "+folder);
+                    for(File path:nested)check(folder.equals("Saves")&&path.getName().equals(sys.equals("psp")?"PSP":"Retro"),
+                        "No additional engine trees "+sys+" "+folder);
                 }
                 android.content.SharedPreferences touch=ExternalControlPrefs147.openAt(sandbox,first.controlsDir147(),"forja-touch-v1-"+hash);
                 first.snapshotFile(new JSONObject().put("configuration",new JSONObject().put("preferences",new JSONObject())));
@@ -244,7 +246,7 @@ public final class Block7Instrumentation extends Instrumentation {
                     check(first.prepareText147().equals(new File(first.home,"Traduções/Ativas"))&&first.roots.get("text").isDirectory(),"First translation action "+sys);
                 }
                 check(nativeRoot.isDirectory()&&LocalGameDiscovery121.within(root,nativeRoot),"Shared native path "+sys);
-                String relative="psp".equals(sys)?"MemoryStick/PSP/SAVEDATA/FORJA_TEST":sys.equals("vn")?"RenPy8/Saves":sys.equals("rpgm")?"Saves":"";
+                String relative="psp".equals(sys)?"MemoryStick/PSP/SAVEDATA/FORJA_TEST":sys.equals("vn")?"Saves/RenPy8":sys.equals("rpgm")?"Saves":"";
                 File saveParent=relative.isEmpty()?nativeRoot:VnLaunchSource.within(nativeRoot,relative);
                 check(saveParent.isDirectory()||saveParent.mkdirs(),"First save parent "+sys);
                 File save=new File(saveParent,"fixture.save");
@@ -269,7 +271,7 @@ public final class Block7Instrumentation extends Instrumentation {
         String touch="forja-touch-v1-"+scope,pad="forja-pad-v1-"+scope;
         try{
             File console=GameTree106.directory(root,"Console");
-            GameVault106 vault=new GameVault106(context,console,"n64",id,GameTree106.key("restore-conflict"),"Restore Conflict",()->false);
+            GameVault106 vault=new LegacyVault119(context,console,"n64",id,GameTree106.key("restore-conflict"),"Restore Conflict",()->false);
             File save=new File(vault.roots.get("cart"),"cart.sram");
             check(save.getParentFile().isDirectory()||save.getParentFile().mkdirs(),"Restore fixture directory");
             byte[] backup={1,2,3},local={9,8,7};
@@ -343,7 +345,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 boolean rpg=sys.equals("rpgm");
                 File console=GameTree106.directory(root,sys);
                 String uri="content://fixture/loose/"+sys,id="saf53:"+sys+":"+uri,hash=GameTree106.key(id);
-                GameVault106 v=new GameVault106(sandbox,console,root,sys,id,hash,"Copied",null,false,()->false);
+                GameVault106 v=new LegacyVault119(sandbox,console,root,sys,id,hash,"Copied",null,false,()->false);
                 String token=rpg?"\\V[1]":"[hero]",source="Hello "+token,initial="Olá "+token,edited="Oi "+token;
                 JSONObject cat=new JSONObject().put("entries",new JSONArray().put(new JSONObject()
                     .put("id",ForjaTranslations.digest(source)).put("source",source)));
@@ -383,7 +385,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 check(profileDigest122(fresh).equals(indexedFile123(v,"pc",savePath).getString("hash")),"Save backup independent of loose conflict "+sys);
 
                 String badId="saf53:"+sys+":content://fixture/invalid/"+sys;
-                GameVault106 bad=new GameVault106(sandbox,console,root,sys,badId,GameTree106.key(badId),"Invalid",null,false,()->false);
+                GameVault106 bad=new LegacyVault119(sandbox,console,root,sys,badId,GameTree106.key(badId),"Invalid",null,false,()->false);
                 File badExternal=GameTree106.directory(bad.home,"Traduções"),badPatch=new File(badExternal,"patch.json");
                 GameVault106.write(new File(badExternal,"catalog.json"),cat);
                 GameVault106.write(badPatch,new JSONObject().put(source,"No required tag"));
@@ -417,7 +419,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 String id="saf53:"+sys+":content://fixture/cache/"+sys,hash=GameTree106.key(id);
                 String persistent=sys.equals("gba")?null:"forja-fixture-"+sys;
                 byte[] saved={1,3,9},fresh={4,2,7};
-                GameVault106 old=new GameVault106(sandbox,console,root,sys,id,hash,"Cached",persistent,false,()->false);
+                GameVault106 old=new LegacyVault119(sandbox,console,root,sys,id,hash,"Cached",persistent,false,()->false);
                 old.restore();
                 String scope=sys.equals("gba")?"cart":"pc";
                 String rel=sys.equals("gba")?"cart.sram":sys.equals("vn")?"RenPy8/Saves/a.save":"Saves/Save01.rvdata2";
@@ -430,7 +432,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 rejects(()->old.verifyBinding125(),"Stale binding rejected after relocation "+sys);
                 rejects(()->old.backup(),"Stale checkpoint cannot recreate moved vault "+sys);
                 check(!old.home.exists(),"Old data folder not recreated "+sys);
-                GameVault106 recovered=new GameVault106(sandbox,console,root,sys,id,hash,"Cached",persistent,false,true,()->false);
+                GameVault106 recovered=new LegacyVault119(sandbox,console,root,sys,id,hash,"Cached",persistent,false,true,()->false);
                 check(relocated.equals(recovered.home),"Reopen exact existing binding "+sys);
                 File active=new File(recovered.roots.get(scope),rel);
                 check(Arrays.equals(saved,Files.readAllBytes(active.toPath())),"Relocated save remains intact "+sys);
@@ -445,7 +447,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 rejects(()->recovered.snapshot109(null),"Foreign binding cannot make snapshot "+sys);
                 rejects(()->recovered.indexSummary109(),"Foreign binding cannot report another game's data "+sys);
                 rejects(()->recovered.backup(),"Foreign binding cannot publish backup "+sys);
-                rejects(()->new GameVault106(sandbox,console,root,sys,id,hash,"Cached",persistent,false,true,()->false),
+                rejects(()->new LegacyVault119(sandbox,console,root,sys,id,hash,"Cached",persistent,false,true,()->false),
                     "Reopen must not create an empty vault "+sys);
                 check(Arrays.equals(saved,Files.readAllBytes(active.toPath())),"Wrong identity cannot alter active save "+sys);
                 check(Arrays.equals(manifest,Files.readAllBytes(recovered.index.toPath())),"Wrong identity cannot rotate manifest "+sys);
@@ -459,7 +461,7 @@ public final class Block7Instrumentation extends Instrumentation {
                         "Import destination uses verified external vault "+sys);
                     JSONObject missingHash=GameVault106.read(identity);missingHash.remove("sha256");
                     GameVault106.write(identity,missingHash);
-                    rejects(()->new GameVault106(sandbox,console,root,sys,id,hash,"Cached",persistent,true,true,()->false),
+                    rejects(()->new LegacyVault119(sandbox,console,root,sys,id,hash,"Cached",persistent,true,true,()->false),
                         "Missing identity hash cannot bind an existing vault "+sys);
                     GameTree106.atomic(identity,original);
                 }
@@ -500,7 +502,7 @@ public final class Block7Instrumentation extends Instrumentation {
             for(String sys:new String[]{"vn","rpgm"}){
                 File console=GameTree106.directory(root,sys);
                 String id="saf53:"+sys+":content://fixture/primary/"+sys,hash=GameTree106.key(id);
-                GameVault106 vault=new GameVault106(sandbox,console,root,sys,id,hash,"Primary restore",null,false,()->false);
+                GameVault106 vault=new LegacyVault119(sandbox,console,root,sys,id,hash,"Primary restore",null,false,()->false);
                 vault.restore();
                 String rel="vn".equals(sys)?"RenPy8/Saves/a.save":"Saves/Save01.rvdata2";
                 File pc=vault.roots.get("pc"),save=new File(pc,rel);
@@ -555,7 +557,7 @@ public final class Block7Instrumentation extends Instrumentation {
 
             File console=GameTree106.directory(root,"gba");
             String id="saf53:gba:content://fixture/primary/conflict";
-            GameVault106 vault=new GameVault106(sandbox,console,root,"gba",id,GameTree106.key(id),"Primary conflict",null,false,()->false);
+            GameVault106 vault=new LegacyVault119(sandbox,console,root,"gba",id,GameTree106.key(id),"Primary conflict",null,false,()->false);
             File save=new File(vault.roots.get("cart"),"cart.sram");
             check(save.getParentFile().mkdirs(),"Uninitialized direct save fixture");
             GameTree106.atomic(save,saved);vault.backup();
@@ -601,7 +603,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 File console=GameTree106.directory(brand,sys);
                 String id="saf53:"+sys+":content://fixture/direct/"+sys;
                 String hash=GameTree106.key(id);
-                GameVault106 v=new GameVault106(sandbox,console,root,sys,id,hash,"Active data",null,false,()->false);
+                GameVault106 v=new LegacyVault119(sandbox,console,root,sys,id,hash,"Active data",null,false,()->false);
                 // Complete initial migration so the active engine folders are
                 // established, as on a normal updated 1.1.9 installation.
                 v.restore();
@@ -640,7 +642,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 check(v.restoreForLaunch113()==null,"Live data changes must not block a launch "+sys);
                 check(!sandbox.getSharedPreferences(prefName,0).getBoolean(setting,true),"Stale setting not restored "+sys);
                 v.backup();
-                v=new GameVault106(sandbox,console,root,sys,id,hash,"Active data",null,false,()->false);
+                v=new LegacyVault119(sandbox,console,root,sys,id,hash,"Active data",null,false,()->false);
                 for(String engine:active){
                     String rel=(engine.isEmpty()?"":engine+"/")+(cart?"cart.sram":"Saves/1.save");
                     File save=new File(v.roots.get(scope),rel);
@@ -663,52 +665,14 @@ public final class Block7Instrumentation extends Instrumentation {
                 check(new File(v.conf,"recuperacao.json").isFile(),"Prior generation protected "+sys);
                 check(v.restoreConflicts109().getJSONArray("conflicts").length()==0,"Normal writes not called conflicts "+sys);
             }
-            // Live overwrites should only leave a current, verifiable recovery
-            // file for each logical slot. Rename the display label, never the
-            // internal name expected by Ren'Py or the console core.
-            for(String sys:new String[]{"vn","rpgm","nes","snes","gb","gbc","gba","ps1","n64","psp"}){
-                String id="saf53:"+sys+":content://fixture/replacement/"+sys;
-                String hash=GameTree106.key(id);
-                File console=GameTree106.directory(brand,"overwrite-"+sys);
-                GameVault106 v=new GameVault106(sandbox,console,root,sys,id,hash,"Overwrite",null,false,()->false);
-                v.restore();
-                File target=v.prepareEngineStorage139();
-                String scope=sys.equals("psp")?"psp":ScanRules.isCartridgeSystem(sys)?"cart":"pc";
-                String rel=sys.equals("vn")?"RenPy8/Slots/forja-1-LT1.save":sys.equals("rpgm")?"Slots/forja-1.save":
-                    (sys.equals("psp")?"Slots/":"")+"slot-1-"+UUID.randomUUID()+".state";
-                File activeFile=new File(target,rel);
-                check(activeFile.getParentFile().isDirectory()||activeFile.getParentFile().mkdirs(),"Prepare active slot "+sys);
-                File backupRoot=new File(v.home,"Slots"),loose=new File(backupRoot,"manual.data");
-                GameTree106.atomic(loose,new byte[]{99});
-                for(int generation=0;generation<3;generation++){
-                    if(sys.equals("vn")){
-                        File labels=new File(GameTree106.directory(new File(target,"RenPy8"),"Saves"),"forja-slot-labels.json");
-                        GameVault106.write(labels,new JSONObject().put("forja-1",generation==0?"Início":"Ato 2"));
-                    }
-                    if(scope.equals("cart")&&generation>0){
-                        check(activeFile.delete(),"Replace old state fixture");
-                        rel="slot-1-"+UUID.randomUUID()+".state";
-                        activeFile=new File(target,rel);
-                    }
-                    GameTree106.atomic(activeFile,new byte[]{(byte)generation,9});
-                    v.backup109(v.snapshot109(null));
-                    JSONObject entry=indexedFile123(v,scope,rel);
-                    File published=new File(backupRoot,BackupNames152.leaf(entry));
-                    check(published.isFile()&&published.getParentFile().equals(backupRoot),"Missing recovery file "+sys);
-                    check(Arrays.equals(Files.readAllBytes(published.toPath()),Files.readAllBytes(activeFile.toPath())),"Flat slot bytes "+sys);
-                    check(!sys.equals("vn")||published.getName().endsWith(".save")&&!PcSaveImport109.candidate(published,"RenPy8"),"Native slot not listed as foreign import");
-                    check(generation==0||!sys.equals("vn")||published.getName().contains("Ato 2"),"Renamed slot filename");
-                    check(backupRoot.listFiles().length==2&&loose.isFile(),"Obsolete backup or lost manual file "+sys);
-                    check(!new File(v.conf,"recuperacao.json").exists(),"Ordinary overwrite recorded as data loss "+sys);
-                }
-                ZipExtraction.remove(target);
-                v.restoreForUse123();
-                check(Arrays.equals(new byte[]{2,9},Files.readAllBytes(activeFile.toPath())),"Restore latest overwrite "+sys);
-            }
+            // Upgrade actual 1.1.19 structures. A write must leave exactly
+            // one active payload, even after a rename, restart or deletion.
+            StorageUpgrade159Test.run(sandbox,root);
+            // Continue testing recovery of a historical PSP tree below.
             // A PSP Memory Stick is a tree of normal saves, not Retro SRAM.
             File pspConsole=GameTree106.directory(brand,"psp");
             String pspId="saf53:psp:content://fixture/direct/psp",pspHash=GameTree106.key(pspId);
-            GameVault106 pspVault=new GameVault106(sandbox,pspConsole,root,"psp",pspId,pspHash,"PSP fixture",null,false,()->false);
+            GameVault106 pspVault=new LegacyVault119(sandbox,pspConsole,root,"psp",pspId,pspHash,"PSP fixture",null,false,()->false);
             pspVault.restore();
             File pspRoot=pspVault.prepareEngineStorage139();
             check(pspRoot.equals(pspVault.roots.get("psp"))&&!pspVault.roots.containsKey("cart")&&
@@ -748,7 +712,7 @@ public final class Block7Instrumentation extends Instrumentation {
             pspVault.restoreForUse123();pspVault.backup();
             check(!pspSave.exists()&&indexedFile123(pspVault,"psp",pspRel).length()==0&&
                 codec.verify(pspStorage.slots,"continue.state")==3,"PSP deletion preserved, slot unaffected");
-            GameVault106 secondPsp=new GameVault106(sandbox,pspConsole,root,"psp",pspId,GameTree106.key("another PSP"),"PSP fixture",null,false,()->false);
+            GameVault106 secondPsp=new LegacyVault119(sandbox,pspConsole,root,"psp",pspId,GameTree106.key("another PSP"),"PSP fixture",null,false,()->false);
             secondPsp.restore();
             PspStorage140 secondStick=PspStorage140.prepare(secondPsp.prepareEngineStorage139());
             check(!secondPsp.home.equals(pspVault.home)&&!secondStick.memoryStick.equals(pspStorage.memoryStick)&&
@@ -757,7 +721,7 @@ public final class Block7Instrumentation extends Instrumentation {
             // an exact verified historical copy can recover a missing folder.
             File console=GameTree106.directory(brand,"missing");
             String id="saf53:gba:content://fixture/missing",hash=GameTree106.key(id);
-            GameVault106 v=new GameVault106(sandbox,console,root,"gba",id,hash,"Missing",null,false,()->false);
+            GameVault106 v=new LegacyVault119(sandbox,console,root,"gba",id,hash,"Missing",null,false,()->false);
             v.restore();
             File dir=v.roots.get("cart");check(dir.mkdir(),"Active folder fixture");
             File save=new File(dir,"cart.sram");byte[] bytes={8,6,4};
@@ -842,9 +806,9 @@ public final class Block7Instrumentation extends Instrumentation {
         };
         try{
             File brand=GameTree106.directory(root,"Nintendo"),console=GameTree106.directory(brand,"Nintendo 64");
-            GameVault106 a=new GameVault106(sandbox,console,root,"n64","saf53:n64:content://fixture/a",
+            GameVault106 a=new LegacyVault119(sandbox,console,root,"n64","saf53:n64:content://fixture/a",
                 GameTree106.key("central-a"),"First",null,false,()->false);
-            GameVault106 b=new GameVault106(sandbox,console,root,"n64","saf53:n64:content://fixture/b",
+            GameVault106 b=new LegacyVault119(sandbox,console,root,"n64","saf53:n64:content://fixture/b",
                 GameTree106.key("central-b"),"Second",null,false,()->false);
             File privateDir=GameTree106.directory(privateFiles,"control-profiles"),library=new File(privateDir,"library.json");
             File backup=new File(root,"- Dados/Controles/biblioteca.json");
@@ -886,7 +850,7 @@ public final class Block7Instrumentation extends Instrumentation {
     }
 
     private boolean storageOnly,pspOnly,storageRoute149;
-    private String reinstall112;
+    private String reinstall112,classic159;
     private static void libraryData109(Context context,File root)throws Exception{
         for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1"}){
             File console=GameTree106.directory(root,"inventory-"+sys);
@@ -1083,6 +1047,7 @@ public final class Block7Instrumentation extends Instrumentation {
     }
     @Override public void onCreate(Bundle arguments){
         super.onCreate(arguments);
+        classic159=arguments==null?null:arguments.getString("classic159");
         reinstall112=arguments==null?null:arguments.getString("reinstall112");
         storageOnly=arguments!=null&&"true".equals(arguments.getString("storageOnly"));
         pspOnly=arguments!=null&&"true".equals(arguments.getString("pspOnly"));
@@ -1525,12 +1490,23 @@ public final class Block7Instrumentation extends Instrumentation {
         Bundle result=new Bundle();
         try{
             Context context=getTargetContext();
+            if(classic159!=null){
+                check(classic159.matches("6|7|8|9|11|12|13|14|15|16|19|20|23"),"Unknown classic test");
+                File testDir=java.nio.file.Files.createTempDirectory(context.getCacheDir().toPath(),"core159-").toFile();
+                String[] args={classic159,testDir.getAbsolutePath()};
+                com.mxlfall.forja.ClassicProbe158.main(args);
+                com.mxlfall.forja.ClassicPersistence159.main(args);
+                result.putString("forja_classic","PASS");
+                result.putString("system",classic159);
+                finish(Activity.RESULT_OK,result);return;
+            }
             if(storageRoute149){storageRoute149(context);result.putString("forja_block7","PASS");finish(Activity.RESULT_OK,result);return;}
             if(pspOnly){
                 pspApp146(context);result.putString("forja_block7","PASS");finish(Activity.RESULT_OK,result);return;
             }
-            if("seed".equals(reinstall112)||"verify".equals(reinstall112)||"upgrade".equals(reinstall112)||"upgrade119".equals(reinstall112)){
+            if("seed".equals(reinstall112)||"verify".equals(reinstall112)||"upgrade".equals(reinstall112)||"upgrade119".equals(reinstall112)||"upgrade1119".equals(reinstall112)){
                 if("upgrade119".equals(reinstall112))Reinstall112.verifyUpgrade119(context);
+                else if("upgrade1119".equals(reinstall112))Reinstall112.verifyUpgrade1119(context);
                 else Reinstall112.run(context,"seed".equals(reinstall112),"upgrade".equals(reinstall112));
                 result.putString("forja_reinstall","PASS");
                 finish(Activity.RESULT_OK,result);

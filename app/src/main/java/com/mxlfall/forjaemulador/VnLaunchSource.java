@@ -151,6 +151,8 @@ final class VnLaunchSource {
         if(!Arrays.asList("auto","7","8").contains(choice))throw new IOException("Motor VN inválido");
         String version=detect(game);
         String engine="auto".equals(choice)?(version.startsWith("7.")?"7":"8"):choice;
+        if(new File(dataHome,"Saves/.forja-159").isFile())
+            return new Plan(game,within(dataHome,"Saves/RenPy"+engine),within(dataHome,"Slots/RenPy"+engine),version,engine,null,game,id);
         File home=within(dataHome,"RenPy"+engine);
         return new Plan(game,within(home,"Saves"),within(home,"Slots"),version,engine,null,game,id);
     }

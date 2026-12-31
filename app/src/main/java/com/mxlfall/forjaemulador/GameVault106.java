@@ -11,7 +11,7 @@ import static com.mxlfall.forjaemulador.GameTree106.*;
 
 /** A game has one external data directory. Its first owner remains valid when
  * the source changes URI. Never derive a private destination from a manifest. */
-final class GameVault106 {
+class GameVault106 {
     final File home,conf,covers;
     final String sys,id,owner,displayName;
     String sha,currentSha,persistentId;
@@ -215,6 +215,7 @@ final class GameVault106 {
         }
         centralProfiles=new CentralProfiles122(libraryRoot,new File(files,"control-profiles"),stop);
         roots.put("profiles",centralProfiles.activeDir147());
+        useSingle159();
         verifyBinding125();
     }
     // Only after restoration: pre-creating an empty live generation would
@@ -224,6 +225,10 @@ final class GameVault106 {
         File target=roots.get("psp".equals(sys)?"psp":ScanRules.isCartridgeSystem(sys)?"cart":"pc");
         if(target==null)throw new IOException("Motor de saves indisponível");
         File checked=directory(target.getParentFile(),target.getName());
+        if(direct159){
+            LocalGameDiscovery121.verifyWritable139(directory(home,"Saves"));
+            LocalGameDiscovery121.verifyWritable139(directory(home,"Slots"));
+        }
         LocalGameDiscovery121.verifyWritable139(checked);
         if(roots.containsKey("text")&&roots.get("text").exists())prepareText147();
         if(controlsDir147().exists())LocalGameDiscovery121.verifyWritable139(controlsDir147());
@@ -324,6 +329,7 @@ final class GameVault106 {
         verifyBinding125();
         StringBuilder key=new StringBuilder();
         for(Map.Entry<String,File> root:roots.entrySet()){
+            if(direct159&&!root.getKey().equals("profiles"))continue;
             File base=root.getValue();
             watchParent109(base,directories);
             key.append(root.getKey()).append(':').append(base.exists()).append('\n');
@@ -363,6 +369,7 @@ final class GameVault106 {
     boolean tracks109(File file){
         String path=file.getAbsolutePath();
         for(Map.Entry<String,File> root:roots.entrySet()){
+            if(direct159&&!root.getKey().equals("profiles"))continue;
             String prefix=root.getValue().getAbsolutePath()+File.separator;
             if(path.startsWith(prefix)&&capturable109(root.getKey(),path.substring(prefix.length())))return true;
         }
@@ -451,7 +458,7 @@ final class GameVault106 {
             if(!current.isEmpty()&&!preferCurrent)throw restoreConflict108("preferences",String.valueOf(i),"Preferência local diverge do backup",register);
         }
     }
-    private void preferences(JSONObject state,boolean restore)throws Exception{preferences(state,restore,false);}
+    void preferences(JSONObject state,boolean restore)throws Exception{preferences(state,restore,false);}
     private void preferences(JSONObject state,boolean restore,boolean preferCurrent)throws Exception{
         if(restore)checkPreferences108(state,true,preferCurrent);
         for(int i=-1;i<controls.size()*2;i++){
@@ -540,10 +547,10 @@ final class GameVault106 {
     }
     // A legacy manifest may already contain temporary files; keep it readable,
     // but do not admit new working files into the verified snapshot.
-    private static boolean sessionLog152(String scope,String rel){
+    static boolean sessionLog152(String scope,String rel){
         return scope.equals("pc")&&rel.matches("RenPy[78]/logs/(startup|progress|traceback|error|log)\\.txt");
     }
-    private static boolean capturable109(String scope,String rel){
+    static boolean capturable109(String scope,String rel){
         if(!allowed(scope,rel)||rel.endsWith(".part"))return false;
         // Session diagnostics are recreated on launch and do not carry progress.
         if(sessionLog152(scope,rel))return false;
@@ -614,13 +621,13 @@ final class GameVault106 {
     }
     // Ren'Py 7 and 8 use distinct private directories. An existing Ren'Py 7
     // save must not block restoration of an entirely absent Ren'Py 8 data set.
-    private String generation108(String scope,String rel){
+    String generation108(String scope,String rel){
         if(sys.equals("vn")&&scope.equals("pc")){
             for(String engine:new String[]{"RenPy7","RenPy8"})if(rel.startsWith(engine+"/"))return scope+"/"+engine;
         }
         return scope;
     }
-    private Set<String> liveDirect123()throws Exception{
+    Set<String> liveDirect123()throws Exception{
         Set<String> live=new HashSet<>();
         File marker=directMarker110();
         if(!marker.exists())return live;
@@ -667,7 +674,7 @@ final class GameVault106 {
         }
         return !occupied108(scope,target);
     }
-    private File stored152(JSONObject item)throws Exception{
+    File stored152(JSONObject item)throws Exception{
         String bucket=bucket(item.getString("scope"),item.getString("path"));
         return VnLaunchSource.within(home,bucket+"/"+BackupNames152.leaf(item));
     }
@@ -752,7 +759,7 @@ final class GameVault106 {
     }
     // Select one complete manifest, never combine files from different generations.
     // A malformed current index may be recovered from the last valid index.
-    private JSONObject restoreManifest108(boolean verifyAll)throws Exception{return restoreManifest108(verifyAll,false,Collections.emptySet(),false);}
+    JSONObject restoreManifest108(boolean verifyAll)throws Exception{return restoreManifest108(verifyAll,false,Collections.emptySet(),false);}
     private JSONObject restoreManifest108(boolean verifyAll,boolean checkDestination,Set<String> live,boolean primaryOnly)throws Exception{
         boolean present=false;RestoreConflict109 lastConflict=null;
         for(File manifest:new File[]{index,child(conf,"anterior.json"),child(conf,"recuperacao.json")}){
@@ -921,12 +928,141 @@ final class GameVault106 {
             return warning;
         }
     }
-    void restore()throws Exception{restore113(false,false);}
-    void restoreForUse123()throws Exception{restore113(false,true);}
-    // First restore the engine's authoritative files. Secondary data is retried
-    // independently on the next launch, without replacing its backup meanwhile.
-    Exception restoreForLaunch113()throws Exception{return restore113(true,true);}
-    private Exception restore113(boolean launching,boolean normalUse)throws Exception{
+    // Import 1.1.19 once. The new layout never needs a synchronized copy.
+    private GameStorage159 storage159;
+    private boolean direct159;
+    void useSingle159()throws IOException{
+        if(storage159==null)storage159=new GameStorage159(home,sys,stop);
+        if(!storage159.marker.exists()){
+            try{
+                // A manually removed Saves folder must not re-enable legacy
+                // restoration or resurrect a state deleted after the upgrade.
+                if(read(identity153).optInt("storage159")==1){
+                    verifyBinding125();
+                    directory(home,"Saves");
+                    atomic(storage159.marker,sha.getBytes(UTF_8));
+                }
+            }catch(IOException failure){throw failure;}
+            catch(Exception invalid){throw new IOException("Identidade de armazenamento inválida",invalid);}
+        }
+        if(storage159.marker.exists()){
+            if(!storage159.marker.isFile()||storage159.marker.length()!=64||
+                !sha.equals(new String(Files.readAllBytes(storage159.marker.toPath()),UTF_8)))
+                throw new IOException("A identidade dos saves não corresponde a este jogo.");
+            bindDirect159();
+        }
+    }
+    private String scope159(){return sys.equals("psp")?"psp":ScanRules.isCartridgeSystem(sys)?"cart":"pc";}
+    private void bindDirect159()throws IOException{
+        roots.put(scope159(),storage159.engine());
+        direct159=true;
+    }
+    private void migrate159()throws Exception{
+        verifyBinding125();
+        useSingle159();
+        if(direct159)return;
+        File previous=roots.get(scope159());
+        File pending=child(conf,"migrando-159.json");
+        if(!pending.exists()){
+            // No automatic recovery over a live generation, even if its index
+            // is corrupt. Only an absent engine tree may need a legacy import.
+            if(!previous.exists()&&!directMarker110().exists()&&
+                    (!"vn".equals(sys)||legacyPrivate.get("pc").exists()||
+                    new File(storage159.saves,key("vn\n"+id)).exists()||
+                    new File(storage159.saves,key("vn\n"+owner)).exists()))seedDirect110();
+            boolean present=previous.isDirectory()||storage159.engine().isDirectory()&&!storage159.engine().equals(home);
+            if("vn".equals(sys))present=new File(previous,"RenPy7").isDirectory()||new File(previous,"RenPy8").isDirectory()
+                ||new File(storage159.saves,"RenPy7").isDirectory()||new File(storage159.saves,"RenPy8").isDirectory();
+            if(!present&&(index.exists()||child(conf,"anterior.json").exists()||child(conf,"recuperacao.json").exists())){
+                // Only the old format needs to read blobs, once. A damaged
+                // optional index is not a prerequisite for a fresh launch.
+                try{restore113(true,true);}
+                catch(InterruptedIOException cancelled){throw cancelled;}
+                catch(RestoreConflict109 conflict){throw conflict;}
+                catch(IOException failure){
+                    if(previous.exists())throw failure;
+                    android.util.Log.w("Forja","Índice antigo indisponível. Arquivos preservados.",failure);
+                }
+            }
+            verifyBinding125();
+            write(pending,new JSONObject().put("sha256",sha));
+        }else if(!sha.equals(read(pending).optString("sha256")))throw new IOException("Migração de outro jogo");
+        storage159.relocate(previous,this::verifyBinding125);
+        verifyBinding125();
+        write(identity153,read(identity153).put("storage159",1));
+        atomic(storage159.marker,sha.getBytes(UTF_8));
+        bindDirect159();
+        pending.delete();
+        // Only discard proven duplicates named by a manifest belonging to this
+        // game. Unindexed, conflicting and older recovery files are preserved.
+        for(File manifest:new File[]{index,child(conf,"anterior.json"),child(conf,"recuperacao.json")}){
+            if(!manifest.exists())continue;
+            try{
+                JSONObject doc=read(manifest);
+                if(!sha.equals(doc.optString("sha256")))continue;
+                JSONArray entries=doc.getJSONArray("files");
+                for(int i=0;i<entries.length();i++){
+                    check(stop);
+                    JSONObject item=entries.getJSONObject(i);
+                    String path=item.getString("path"),scope=item.getString("scope");
+                    if(!scope159().equals(scope)||!allowed(scope,path))continue;
+                    File live=storage159.destination(path),copy=stored152(item);
+                    if(live==null||!live.isFile()||!copy.isFile()||live.equals(copy)||live.length()!=copy.length())continue;
+                    String hash=item.getString("hash");
+                    if(hash.equals(sha(live,stop))&&hash.equals(sha(copy,stop))){
+                        verifyBinding125();
+                        Files.delete(copy.toPath());
+                    }
+                }
+            }catch(InterruptedIOException cancelled){throw cancelled;}
+            catch(Exception legacy){android.util.Log.w("Forja","Cópia anterior mantida para inspeção",legacy);}
+        }
+    }
+    private Exception openDirect159(boolean launching)throws Exception{
+        migrate159();
+        verifyBinding125();
+        Exception warning=null;
+        try{
+            File preferences=child(child(home,"Controles"),"forja-controles.json");
+            JSONObject doc=read(preferences);
+            if(preferences.exists()&&(!sys.equals(doc.optString("system"))||!sha.equals(doc.optString("sha256"))))
+                throw new IOException("Controles de outro jogo");
+            JSONObject options=doc.optJSONObject("preferences");
+            if(options!=null)preferences(options,true,true);
+            aliasControls();
+        }catch(InterruptedIOException cancelled){throw cancelled;}
+        catch(Exception e){if(!launching)throw e;warning=e;}
+        Exception loose=restoreLooseText126(),profile=restoreProfiles122(new JSONObject(),launching);
+        verifyBinding125();
+        if(warning!=null)return warning;
+        return reportLooseText126(loose,profile,launching);
+    }
+    private JSONObject directSummary159(String status)throws Exception{
+        return directSummary159(status,LibraryData109.inspect(home,sys,sha,stop));
+    }
+    private JSONObject directSummary159(String status,LibraryData109.Result data)throws Exception{
+        return new JSONObject().put("status",status).put("direct159",true).put("checked",System.currentTimeMillis())
+            .put("saves",data.activeSaves).put("slots",data.activeSlots).put("partial",data.partial)
+            .put("translations",roots.containsKey("text")&&roots.get("text").isDirectory()?1:0)
+            .put("configs",new File(home,"Confs/automatico.json").isFile()?1:0)
+            .put("controlGroups",new File(home,"Controles/forja-controles.json").isFile()?1:0)
+            .put("conflicts",0).put("quick",new JSONArray());
+    }
+    JSONObject checkpoint159(String snapshot,BooleanSupplier stable)throws Exception{
+        migrate159();
+        JSONObject prefs=new JSONObject();
+        preferences(prefs,false);
+        if(snapshot!=null&&(!snapshot.equals(snapshot109(null))||!stable.getAsBoolean()))throw new IOException("Preferências em gravação");
+        verifyBinding125();
+        mirrorControls112(prefs);
+        return directSummary159("verified");
+    }
+
+    void restore()throws Exception{openDirect159(false);}
+    void restoreForUse123()throws Exception{openDirect159(false);}
+    // Normal startup uses the visible engine files. restore113 is import-only.
+    Exception restoreForLaunch113()throws Exception{return openDirect159(true);}
+    Exception restore113(boolean launching,boolean normalUse)throws Exception{
         verifyBinding125();
         seedDirect110();
         Set<String> live=normalUse?liveDirect123():Collections.emptySet();
@@ -988,7 +1124,7 @@ final class GameVault106 {
     }
     /** Report the contents of the protected external copy separately from
      * the loose files that the user may choose to import. */
-    private JSONObject summary109(JSONObject doc,String status)throws Exception{
+    JSONObject summary109(JSONObject doc,String status)throws Exception{
         JSONArray files=doc.optJSONArray("files"),quick=new JSONArray();
         int saves=0,slots=0,text=0,configs=0;
         if(files!=null)for(int i=0;i<files.length();i++){
@@ -1012,8 +1148,13 @@ final class GameVault106 {
     }
     /** On a library refresh, check the current manifest and referenced file
      * locations, but do not reread every potentially large backup blob. */
+    JSONObject indexSummary109(LibraryData109.Result found)throws Exception{
+        verifyBinding125();
+        return direct159?directSummary159("indexed",found):indexSummary109();
+    }
     JSONObject indexSummary109()throws Exception{
         verifyBinding125();
+        if(direct159)return directSummary159("indexed");
         if(!index.exists()){
             if(child(conf,"anterior.json").exists()||child(conf,"recuperacao.json").exists())
                 throw new IOException("Índice atual ausente; existe geração anterior");
@@ -1034,9 +1175,8 @@ final class GameVault106 {
         }
         return summary109(doc,"indexed");
     }
-    // The verified manifest remains authoritative for restoration, including
-    // older installations. Publish a readable control copy only after commit.
-    private void mirrorControls112(JSONObject controls)throws Exception{
+    // Persist preference metadata only. No engine file goes through this path.
+    void mirrorControls112(JSONObject controls)throws Exception{
         if(controls.length()==0)return;
         verifyBinding125();
         File target=child(directory(home,"Controles"),"forja-controles.json");
@@ -1066,156 +1206,8 @@ final class GameVault106 {
         Exception profileFailure=null;
         try{centralProfiles.activateExternal147(null,home);}catch(InterruptedIOException cancelled){throw cancelled;}
         catch(Exception failure){profileFailure=failure;}
-        JSONObject result=backupGame122(snapshot,stable);
+        JSONObject result=checkpoint159(snapshot,stable);
         if(profileFailure!=null)throw new ProfileWarning122(profileFailure);
         return result;
-    }
-    private JSONObject backupGame122(String snapshot,BooleanSupplier stable)throws Exception{
-        JSONArray list=new JSONArray();JSONObject controls=new JSONObject();
-        // Never rotate a malformed or incomplete current generation over a good prior.
-        // Verify the fallback before publishing a new index, including occupied scopes.
-        JSONObject previous=restoreManifest108(true);
-        JSONArray oldFiles=sha.equals(previous.optString("sha256"))?previous.optJSONArray("files"):null;
-        JSONObject oldControls=sha.equals(previous.optString("sha256"))?previous.optJSONObject("controls"):null;
-        if(oldControls!=null)for(Iterator<String> it=oldControls.keys();it.hasNext();){
-            String k=it.next();controls.put(k,oldControls.get(k));
-        }
-        preferences(controls,false);
-        Set<String> live=liveDirect123();
-        Set<String> populated=new HashSet<>(live);
-        BackupNames152 names=new BackupNames152(this);
-        List<File> newBlobs=new ArrayList<>();
-        for(Map.Entry<String,File> root:roots.entrySet()){
-            if(root.getKey().equals("profiles")||!root.getValue().isDirectory())continue;
-            GameTree106 tree=new GameTree106(root.getValue(),stop);
-            for(File src:tree.items)if(src.isFile()){
-                String scope=root.getKey(),rel=tree.relative(src);
-                if(!capturable109(scope,rel))continue;
-                String hash=sha(src,stop);
-                JSONObject entry=new JSONObject().put("scope",scope).put("path",rel).put("hash",hash);
-                if(flat153||live.contains(generation108(scope,rel)))names.describe(entry,scope,rel);
-                if(flat153)entry.put("flat153",true);
-                File dir=directory(home,bucket(scope,rel)),dst=child(dir,BackupNames152.leaf(entry));
-                if(!dst.exists()){
-                    File stage=child(dir,".forja-"+UUID.randomUUID());
-                    try{
-                        copyFile(src,stage,stop,null,0,0);
-                        if(!hash.equals(sha(stage,stop)))throw new IOException("Dados em uso");
-                        verifyBinding125();
-                        publish(stage,dst,false);newBlobs.add(dst);
-                    }finally{stage.delete();}
-                }else if(!hash.equals(sha(dst,stop)))throw new IOException("Cópia externa danificada");
-                list.put(entry);
-                populated.add(generation108(scope,rel));
-            }
-        }
-        // Missing private scopes can mean app data was cleared or restoration was
-        // incomplete. Do not publish an empty replacement for their last backup.
-        if(oldFiles!=null)for(int i=0;i<oldFiles.length();i++){
-            JSONObject item=oldFiles.getJSONObject(i);
-            String scope=item.getString("scope");
-            if(!populated.contains(generation108(scope,item.getString("path")))&&roots.containsKey(scope))list.put(item);
-        }
-        verifyBinding125();
-        if(!live.equals(liveDirect123())||snapshot!=null&&(!snapshot.equals(snapshot109(null))||!stable.getAsBoolean())){
-            // Never delete through a path whose binding changed during this
-            // attempt. Leave any unreferenced blobs for later inspection.
-            verifyBinding125();
-            for(File blob:newBlobs)blob.delete();
-            throw new IOException("Dados mudaram durante a cópia");
-        }
-        verifyBinding125();
-        if(list.length()==0&&controls.length()==0&&previous.length()==0)return summary109(new JSONObject(),"empty");
-        JSONObject next=new JSONObject().put("sha256",sha).put("files",list).put("controls",controls);
-        // If a nonempty scope lost individual files, retain one protected
-        // pre-loss generation for recovery instead of discarding its blobs.
-        File recovery=child(conf,"recuperacao.json");
-        if(oldFiles!=null&&!recovery.exists()){
-            Set<String> paths=new HashSet<>();
-            for(int i=0;i<list.length();i++){
-                JSONObject item=list.getJSONObject(i);
-                paths.add(BackupNames152.logical(item));
-            }
-            for(int i=0;i<oldFiles.length();i++){
-                JSONObject item=oldFiles.getJSONObject(i);
-                if(!sessionLog152(item.getString("scope"),item.getString("path"))&&!paths.contains(BackupNames152.logical(item))){
-                    write(recovery,previous);break;
-                }
-            }
-        }
-        File prior=child(conf,"anterior.json");
-        // A valid fallback must be republished even when its contents did not change.
-        JSONObject current=new JSONObject(),old=new JSONObject();
-        boolean safeCleanup=true;
-        try{current=read(index);}catch(Exception invalid){safeCleanup=false;}
-        try{old=read(prior);}catch(Exception invalid){safeCleanup=false;}
-        if(!previous.toString().equals(current.toString()))safeCleanup=false;
-        verifyBinding125();
-        boolean unchanged=safeCleanup&&previous.toString().equals(next.toString());
-        // Only retire an overwritten generation for a stable direct snapshot.
-        // Keep a coherent manifest, never mix paths from different generations.
-        // Legacy migrations and changes to translations retain their fallback.
-        boolean compact=safeCleanup&&snapshot!=null&&oldFiles!=null&&!live.isEmpty();
-        if(compact){
-            Set<String> active=new HashSet<>();
-            for(int i=0;i<list.length();i++){
-                JSONObject entry=list.getJSONObject(i);
-                String scope=entry.getString("scope"),path=entry.getString("path");
-                active.add(BackupNames152.logical(entry)+
-                    (scope.equals("text")||!live.contains(generation108(scope,path))?"\n"+entry.getString("hash"):""));
-            }
-            for(int i=0;i<oldFiles.length();i++){
-                JSONObject entry=oldFiles.getJSONObject(i);
-                String scope=entry.getString("scope"),path=entry.getString("path");
-                if(sessionLog152(scope,path))continue;
-                if(!active.remove(BackupNames152.logical(entry)+
-                    (scope.equals("text")||!live.contains(generation108(scope,path))?"\n"+entry.getString("hash"):""))){
-                    compact=false;break;
-                }
-            }
-        }
-        JSONObject fallback=compact?next:previous;
-        if(unchanged&&(!compact||old.length()==0||old.toString().equals(fallback.toString()))){
-            mirrorControls112(controls);
-            return summary109(next,"verified");
-        }
-        if(previous.length()>0&&!previous.toString().equals(old.toString()))write(prior,previous);
-        verifyBinding125();
-        write(index,next);
-        mirrorControls112(controls);
-        if(compact){
-            verifyBinding125();
-            if(!next.toString().equals(read(index).toString()))throw new IOException("Índice de saves alterado");
-            write(prior,fallback);
-        }
-        if(safeCleanup)retire152(next,fallback,recovery,old,compact?previous:null);
-        return summary109(next,"verified");
-    }
-
-    // Never sweep the user's directory. Only retire verified files explicitly
-    // referenced by an expired manifest and absent from every retained index.
-    private void retire152(JSONObject next,JSONObject fallback,File recovery,JSONObject... expired)throws Exception{
-        Set<File> keep=new HashSet<>();
-        JSONObject protectedCopy;
-        try{protectedCopy=read(recovery);}catch(Exception invalid){return;}
-        for(JSONObject active:new JSONObject[]{next,fallback,protectedCopy}){
-            if(active.length()==0)continue;
-            if(!sha.equals(active.optString("sha256"))||active.optJSONArray("files")==null)return;
-            JSONArray files=active.getJSONArray("files");
-            for(int i=0;i<files.length();i++)keep.add(stored152(files.getJSONObject(i)));
-        }
-        for(JSONObject manifest:expired){
-            if(manifest==null||!sha.equals(manifest.optString("sha256"))||manifest.optJSONArray("files")==null)continue;
-            JSONArray files=manifest.getJSONArray("files");
-            for(int i=0;i<files.length();i++){
-                JSONObject entry=files.getJSONObject(i);
-                String scope=entry.getString("scope"),path=entry.getString("path"),digest=entry.getString("hash");
-                if(scope.equals("profiles")||!roots.containsKey(scope)||!allowed(scope,path)||!digest.matches("[a-f0-9]{64}"))continue;
-                File file=stored152(entry);
-                if(keep.contains(file)||!file.isFile()||!LocalGameDiscovery121.safe(file))continue;
-                verifyBinding125();
-                if(sha(file,stop).equals(digest))file.delete();
-            }
-        }
     }
 }

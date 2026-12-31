@@ -10,7 +10,7 @@ import java.util.UUID;
 
 /** Worker-only. An immutable state/image pair becomes visible with a single pointer swap. */
 final class RetroSaves {
-    final File root;
+    final File root,slots;
     private final File recovery;
     final String rom,format;
     private final byte[][] last=new byte[2][];
@@ -20,6 +20,10 @@ final class RetroSaves {
     RetroSaves(File root,File recovery,String rom,String version)throws IOException{
         this.root=root;this.recovery=recovery;this.rom=rom;format="state-v1/"+version;
         if(!root.isDirectory()&&!root.mkdirs())throw new IOException("Sem acesso aos saves");
+        File parent=root.getParentFile();
+        slots=parent!=null&&"Saves".equals(parent.getName())&&"Retro".equals(root.getName())&&new File(parent,".forja-159").isFile()
+            ?new File(parent.getParentFile(),"Slots"):root;
+        if(!slots.equals(slots.getCanonicalFile())||!slots.isDirectory())throw new IOException("Pasta de slots indisponível");
         if(!recovery.isDirectory()&&!recovery.mkdirs())throw new IOException("Sem acesso à continuidade");
     }
     interface Writer {void write(DataOutputStream out)throws Exception;}
@@ -70,15 +74,15 @@ final class RetroSaves {
         Pair(File root,String base){state=new File(root,base+".state");image=new File(root,base+".png");}
         void remove(){state.delete();image.delete();}
     }
-    private File pointer(int slot){return new File(root,"slot-"+slot+".current");}
+    private File pointer(int slot){return new File(slots,"slot-"+slot+".current");}
     Pair current(int slot)throws IOException{
-        String base=RetroSlotIndex127.resolve(root,slot);
-        return base==null?null:new Pair(root,base);
+        String base=RetroSlotIndex127.resolve(slots,slot);
+        return base==null?null:new Pair(slots,base);
     }
     // An image may be missing or damaged without invalidating the state.
     Bitmap preview127(Pair pair){
         try{
-            byte[] bytes=RetroSlotIndex127.preview(root,pair.image);
+            byte[] bytes=RetroSlotIndex127.preview(slots,pair.image);
             if(bytes==null)return null;
             android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
             bounds.inJustDecodeBounds=true;
@@ -143,7 +147,7 @@ final class RetroSaves {
     void copyImported109(File file,int slot,byte[] thumbnail)throws Exception{
         if(slot<1||slot>6||thumbnail.length==0||current(slot)!=null)throw new IOException("Slot indisponível");
         String base="slot-"+slot+"-"+UUID.randomUUID();
-        Pair pair=new Pair(root,base);
+        Pair pair=new Pair(slots,base);
         try{
             atomic(pair.state,out->Files.copy(file.toPath(),out));
             inspect109(pair.state);
@@ -159,7 +163,7 @@ final class RetroSaves {
     void save(int slot,Bitmap frame)throws Exception{
         Pair old=current(slot);
         String base="slot-"+slot+"-"+UUID.randomUUID();
-        Pair pair=new Pair(root,base);
+        Pair pair=new Pair(slots,base);
         try{
             writeState(pair.state);
             Bitmap preview=Bitmap.createScaledBitmap(frame,160,Math.max(1,160*frame.getHeight()/frame.getWidth()),true);

@@ -174,7 +174,7 @@ public final class RuntimeSmokeActivity extends MainActivity {
         for(String part:new String[]{"options","screens"})
             Files.write(new File(game,part+".rpy").toPath(),"# fixture".getBytes(StandardCharsets.UTF_8));
         org.json.JSONObject data=launch113(game.getParentFile(),"vn","Visual Novel",title);
-        fixtureVnSave=new File(fixtureVault,".forja-meta/RenPy/RenPy"+version+"/Saves");
+        fixtureVnSave=new File(fixtureVault,"Saves/RenPy"+version);
         logs=new File(fixtureVnSave.getParentFile(),"logs");
         org.json.JSONObject performance=new org.json.JSONObject()
             .put("cache","7".equals(version)?160:128).put("predict","7".equals(version)?8:16);
@@ -197,7 +197,7 @@ public final class RuntimeSmokeActivity extends MainActivity {
         Files.write(new File(data,"System.json").toPath(),"{}".getBytes(StandardCharsets.UTF_8));
         marker=new File(getFilesDir(),"diagnostic-rpgm.txt");
         org.json.JSONObject launch=launch113(game,"rpgm","RPG Maker",title);
-        fixtureRpgData=new File(fixtureVault,".forja-meta/RPG Maker");
+        fixtureRpgData=fixtureVault;
         bridge113().launchRpg113(launch.toString(),engine.equals("MV")?"1140":"1141");
     }
     private void startClassic(int generation)throws Exception{
@@ -206,7 +206,7 @@ public final class RuntimeSmokeActivity extends MainActivity {
         ClassicSmokeGame.create(game,generation);
         org.json.JSONObject launch=launch113(game,"rpgm","RPG Maker",title);
         String save="Save01."+ClassicSmokeGame.EXT[generation-1];
-        fixtureRpgData=new File(fixtureVault,".forja-meta/RPG Maker");
+        fixtureRpgData=fixtureVault;
         externalSave=new File(fixtureRpgData,"Saves/"+save);
         originalSave=new File(game,save);
         marker=new File(game,"started.txt");

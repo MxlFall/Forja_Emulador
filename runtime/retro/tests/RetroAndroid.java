@@ -564,7 +564,7 @@ public final class RetroAndroid {
             require(keep.image.delete(),"Remove only thumbnail");
             require(slots.current(1)!=null&&slots.preview127(keep)==null,"Recognize state without preview");
             slots.load(1);require(Arrays.equals(saved,RetroNative.get(0)),"Load state without thumbnail");
-            File broken=new File(slots.root,"slot-2.current");
+            File broken=new File(slots.slots,"slot-2.current");
             require(!broken.exists(),"Unused fixture slot");
             Files.write(broken.toPath(),new byte[]{0,1,120},StandardOpenOption.CREATE_NEW);
             try{slots.save(2,session.frame);throw new AssertionError("Damaged index overwritten");}catch(IOException expected){}
@@ -587,7 +587,7 @@ public final class RetroAndroid {
             game.onBackPressed();return true;
         });
         worker(()->{
-            require(new File(session.saves.root,"slot-2.current").delete(),"Remove only test fixture");
+            require(new File(session.saves.slots,"slot-2.current").delete(),"Remove only test fixture");
             session.saves.delete(1);require(session.saves.current(1)==null,"Delete state without preview");
             return true;
         });
@@ -613,7 +613,7 @@ public final class RetroAndroid {
         File identity=new File(path,"identidade.json");
         require(identity.isFile()&&!new File(path,"Confs/identidade.json").exists()&&!new File(path,".forja-meta/identidade.json").exists(),"Unique first-launch identity "+console);
         String json=new String(Files.readAllBytes(identity.toPath()),java.nio.charset.StandardCharsets.UTF_8);
-        require(session.saves.root.equals(new File(path,".forja-meta/Retro"))&&
+        require(session.saves.root.equals(new File(path,"Saves/Retro"))&&session.saves.slots.equals(new File(path,"Slots"))&&
             session.saves.rom.equals(new org.json.JSONObject(json).getString("sha256")),"Vault identity "+console);
     }
     // Original ISO9660 fixture. The MIPS payload writes its disc number to RAM.

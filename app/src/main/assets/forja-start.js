@@ -823,7 +823,7 @@ window.addEventListener('resize',keyBounds32);window.visualViewport?.addEventLis
 const oldTitle10=title;title=function(){return ({translationPC:'Tradução',pluginsPC:'Plugins',resourcesPC:'Recursos do jogo',diagnosticsPC:'Diagnóstico'}[page]||oldTitle10())};
 const oldRender10=render;render=function(){let pages={translationPC:translationPage10,pluginsPC:pluginPage10,resourcesPC:resourcesPage10,diagnosticsPC:diagnosticPage10};if(pages[page]){app.__renderHtml116=null;app.innerHTML=top()+pages[page]();renderModal()}else oldRender10();let c=prefs['global|Aparência|Cor de destaque'],colors={'Azul':'#51aaff','Dourado':'#d4af37','Verde':'#64b58a','Vermelho':'#e06e69'};document.documentElement.style.setProperty('--accent',colors[c]||'');persist10()};
 const oldConfig10=configPage4;configPage4=function(){let h=oldConfig10();if(isPC10())h=h.replace('</main>',group('Motor específico',item('Motor e compatibilidade','chip',engine10(),'page:Motor e compatibilidade')+item('Tradução','globe','','translationPC')+item('Recursos do jogo','folder','','resourcesPC')+item('Diagnóstico','info','','diagnosticsPC'))+'</main>');return h};
-const oldGameOptions10=gameOptions;gameOptions=function(){let h=oldGameOptions10();return h.replace('</main>',group('Gerenciamento',item('Editar jogo','key','','editPC')+(window.ForjaFolders?.confirmExternalBackup109&&selected?.sourceUri53&&['vn','rpgm','nes','snes','n64','gb','gbc','gba','ps1',...(typeof classic158==='undefined'?[]:classic158)].includes(selected.system)?item('Confirmar cópia externa','save','Guardar e localizar saves, slots e configurações','confirmExternalBackup109'):'')+(selected?.sourceUri53&&!selected.archiveMember60&&['vn','rpgm','n64','snes','nes','gb','gbc','gba','ps1'].includes(selected.system)?item('Atualizar metadados','restart','Conferir somente este jogo','refreshGame109'):'')+item('Exportar configuração do jogo','upload','','exportGamePC')+item('Localizar pasta','folder','','locatePC')+(isPC10()?item('Motor e compatibilidade','chip',engine10(),'page:Motor e compatibilidade')+item('Tradução','globe','','translationPC')+item('Recursos do jogo','folder','','resourcesPC')+item('Diagnóstico','info','','diagnosticsPC'):''))+'</main>')};
+const oldGameOptions10=gameOptions;gameOptions=function(){let h=oldGameOptions10();return h.replace('</main>',group('Gerenciamento',item('Editar jogo','key','','editPC')+(window.ForjaFolders?.confirmExternalBackup109&&selected?.sourceUri53&&['vn','rpgm','nes','snes','n64','gb','gbc','gba','ps1',...(typeof classic158==='undefined'?[]:classic158)].includes(selected.system)?item('Conferir dados do jogo','save','Localizar saves, slots e configurações na .Forja','confirmExternalBackup109'):'')+(selected?.sourceUri53&&!selected.archiveMember60&&['vn','rpgm','n64','snes','nes','gb','gbc','gba','ps1'].includes(selected.system)?item('Atualizar metadados','restart','Conferir somente este jogo','refreshGame109'):'')+item('Exportar configuração do jogo','upload','','exportGamePC')+item('Localizar pasta','folder','','locatePC')+(isPC10()?item('Motor e compatibilidade','chip',engine10(),'page:Motor e compatibilidade')+item('Tradução','globe','','translationPC')+item('Recursos do jogo','folder','','resourcesPC')+item('Diagnóstico','info','','diagnosticsPC'):''))+'</main>')};
 const oldModal10=renderModal;renderModal=function(){oldModal10();let dialogEl=document.querySelector('.dialog');if(!dialogEl||!modal)return;if(modal.type==='add'&&!window.ForjaFolders){let actions=dialogEl.querySelector('.dialog-actions');actions?.insertAdjacentHTML('beforebegin',group('Jogos de PC',item('Adicionar manualmente','add','','manualPC')+item('Importar pacote compactado','folder','Inspecionar ZIP ou registrar outro pacote','archivePC')))}if(modal.type==='game'){let actions=dialogEl.querySelector('.dialog-actions');actions?.insertAdjacentHTML('beforebegin',item('Editar jogo','key','','editPC')+(selected?.sourceUri53&&!selected.archiveMember60&&['vn','rpgm','n64','snes','nes','gb','gbc','gba','ps1'].includes(selected.system)?item('Atualizar metadados','restart','Conferir somente este jogo','refreshGame109'):'')+(window.ForjaFolders&&selected?.sha106&&['vn','rpgm'].includes(selected.system)&&!selected.archiveMember60&&!/2000|2003/.test(selected.engine||'')?item('Importar saves','download','Dos dados individuais do jogo','importPcSaves109'):'')+item('Exportar configuração','upload','','exportGamePC')+item('Localizar pasta','folder','','locatePC')+(isPC10()?item('Tradução','globe','','translationPC')+item('Motor e compatibilidade','chip',engine10(),'page:Motor e compatibilidade'):'') )}};
 const prevButtons10=buttons;buttons=function(){if(isPC10()&&mapMode4!=='functions')return ['↑','↓','←','→','Enter','Escape','Space','Shift','Ctrl','Alt','Tab','Backspace','Clique esquerdo','Clique direito','Cursor','Avançar','Retroceder','Leitura automática','Teclado','Ocultar','Captura','Menu'];return prevButtons10()};
 const prevLayout10=gameLayout;gameLayout=function(){let sys=system4();if(!isPC10())return prevLayout10();let scoped=V4.configs['layout:'+scopeKey4()+'|'+sys]||V4.configs['layout:global|'+sys];return scoped||[['Menu',50,94,'menub'],['Teclado',9,92,'menub'],['Ocultar',91,92,'menub'],['Cursor',15,72,'pad'],['Enter',85,76,''],['Escape',73,76,''],['Avançar',88,35,'shoulder'],['Retroceder',12,35,'shoulder'],['Captura',50,8,'menub']]};
@@ -2765,11 +2765,18 @@ if(typeof window.ForjaFolders!=='undefined'){
     const path=typeof data.path==='string'&&data.path.length<=8192?data.path:'';
     const location=typeof data.location==='string'&&data.location.length<=8192?data.location:'';
     const quick=Array.isArray(data.quick)?data.quick.filter(q=>q&&/^RenPy[78]$/.test(q.engine)&&/^(?:[a-f0-9]{64}\.data|RenPy[78] - Slot rápido \[[a-f0-9]{16}\]\.(?:save|data))$/.test(q.file)).slice(0,8).map(q=>({engine:q.engine,file:q.file})):[];
-    return {sha,status:data.status,path,...(location?{location}:{}),checked:Number.isSafeInteger(data.checked)?data.checked:0,saves:count('saves'),slots:count('slots'),translations:count('translations'),configs:count('configs'),controlGroups:count('controlGroups'),conflicts:count('conflicts'),quick};
+    return {sha,status:data.status,path,...(data.direct159===true?{direct159:true,partial:data.partial===true}:{}),...(location?{location}:{}),checked:Number.isSafeInteger(data.checked)?data.checked:0,saves:count('saves'),slots:count('slots'),translations:count('translations'),configs:count('configs'),controlGroups:count('controlGroups'),conflicts:count('conflicts'),quick};
   }
   function backupLines109(g){
     const b=g?.backup109;
     if(!b||b.sha!==(g.sha106||''))return [];
+    if(b.direct159){
+      const info=[b.partial?'Leitura parcial dos dados do jogo':'Dados ativos na .Forja'];
+      if(b.location||b.path)info.push('Pasta: '+(b.location||b.path));
+      info.push('Arquivos de save encontrados: '+b.saves+' · Slots: '+b.slots);
+      if(b.checked)info.push('Conferência: '+new Date(b.checked).toLocaleString('pt-BR'));
+      return info;
+    }
     if(b.status==='unavailable')return ['Cópia externa não confirmada. Não limpe os dados do aplicativo antes de confirmar.'];
     const lines=[b.status==='verified'?'Cópia externa conferida':b.status==='indexed'?'Índice externo localizado (integridade completa não conferida)':'Ainda não há cópia externa registrada'];
     if(b.location||b.path)lines.push('Pasta: '+(b.location||b.path));
@@ -2787,15 +2794,15 @@ if(typeof window.ForjaFolders!=='undefined'){
     const backup=normalizeBackup109(data,sha);
     if(!g||!backup)return;
     g.backup109=backup;previousSave59();
-    if(!data.live&&backup.status==='verified'&&(backup.slots||backup.saves))toast('Cópia externa de saves confirmada.');
+    if(!backup.direct159&&!data.live&&backup.status==='verified'&&(backup.slots||backup.saves))toast('Cópia externa de saves confirmada.');
   };
   window.ForjaBackupConfirmed109=(request,id,sha,data)=>{
     if(request!==externalBackupRequest109)return;
     externalBackupRequest109='';
     const g=games.find(x=>x.id===id&&(x.sha106||'')===sha),backup=normalizeBackup109(data,sha);
-    if(!g||!backup){toast('Não foi possível confirmar a cópia externa.');return;}
+    if(!g||!backup){toast('Não foi possível conferir os dados na .Forja.');return;}
     g.backup109=backup;previousSave59();
-    dlg10('Cópia externa',backupLines109(g).map(note10).join(''),'<button data-act="dismiss">Fechar</button>');
+    dlg10(backup.direct159?'Dados do jogo':'Cópia externa',backupLines109(g).map(note10).join(''),'<button data-act="dismiss">Fechar</button>');
   };
   window.libraryDataSummary109=g=>{
     const backup=backupLines109(g).map(note10).join('');
@@ -3562,7 +3569,7 @@ if(typeof window.ForjaFolders!=='undefined'){
     if(!alias106(g,id,{sha106:sha})){toast('Conflito de dados preservado; hash não alterado.');return}
     ready106.delete(id);previousSave59();sync106(g,false);
   };
-  window.ForjaStorage106=()=>toast('Cópia externa não confirmada. Confira a .Forja e as permissões; limpar dados pode apagar saves e configurações.');
+  window.ForjaStorage106=()=>toast('Dados não conferidos. Confira a .Forja e as permissões; limpar dados pode apagar saves e configurações.');
   window.writeExternal106=async (g,shape,record)=>{
     if(!g.sha106||!window.ForjaFolders.writeCover106)return false;
     const id=String(++nativeSerial51),reader=new FileReader();
@@ -4526,8 +4533,8 @@ if(typeof window.ForjaFolders!=='undefined'){
       externalBackupRequest109=String(++nativeSerial51);
       try{
         window.ForjaFolders.confirmExternalBackup109(JSON.stringify(payload106(g)),externalBackupRequest109);
-        toast('Conferindo e copiando os dados do jogo…');
-      }catch(e){externalBackupRequest109='';toast('Não foi possível confirmar a cópia externa.')}
+        toast('Conferindo os dados do jogo…');
+      }catch(e){externalBackupRequest109='';toast('Não foi possível conferir os dados na .Forja.')}
       return;
     }
     if(a==='refreshGame109'){startNativeScan53('single109');return}

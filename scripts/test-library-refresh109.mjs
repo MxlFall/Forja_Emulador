@@ -88,6 +88,9 @@ ctx.window.ForjaBackupConfirmed109('old',vn.id,vn.sha106,summary);
 assert.equal(vn.backup109.status,'unavailable');
 ctx.window.ForjaBackupConfirmed109('123',vn.id,vn.sha106,summary);
 assert.equal(ctx.modal.title,'Cópia externa');assert.equal(vn.backup109.status,'verified');
+ctx.window.ForjaExternalBackup109(vn.id,vn.sha106,{...summary,direct159:true});
+assert.match(ctx.window.libraryDataSummary109(vn),/Dados ativos na .Forja/);
+assert.doesNotMatch(ctx.window.libraryDataSummary109(vn),/Arquivos copiados|Cópia externa conferida/);
 console.log('External copy: verified, indexed, missing, wrong identity, quick filename and request ordering OK');
 
 // A refreshed external original must win over a previously decoded cache;

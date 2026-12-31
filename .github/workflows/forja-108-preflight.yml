@@ -29,7 +29,7 @@ jobs:
           set -eu
           out=$(mktemp -d)
           base=app/src/main/java/com/mxlfall/forjaemulador
-          javac -encoding UTF-8 -d "$out" "$base"/{ZipExtraction,PcGameValidator,VnLaunchSource,LocalGameDiscovery121,VnWorkspace103,Cartridge105,GameTree106}.java scripts/{ZipExtractionTest,VnLaunchSourceTest,GameTree106Test}.java app/src/main/java/com/mxlfall/forjaemulador/Classic158.java app/src/main/java/com/mxlfall/forjaemulador/Midlet158.java
+          javac -encoding UTF-8 -d "$out" "$base"/{ZipExtraction,PcGameValidator,VnLaunchSource,LocalGameDiscovery121,VnWorkspace103,Cartridge105,GameTree106,PspImage140}.java scripts/{ZipExtractionTest,VnLaunchSourceTest,GameTree106Test}.java app/src/main/java/com/mxlfall/forjaemulador/Classic158.java app/src/main/java/com/mxlfall/forjaemulador/Midlet158.java
           for test in ZipExtractionTest VnLaunchSourceTest GameTree106Test; do
             java -cp "$out" com.mxlfall.forjaemulador.$test
           done

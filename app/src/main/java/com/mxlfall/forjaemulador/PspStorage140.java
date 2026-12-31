@@ -35,7 +35,11 @@ public final class PspStorage140 {
      * No data file is overwritten and no fallback location is created. */
     public static PspStorage140 prepare(File root)throws IOException{
         check(root);
-        File memory=child(root,MEMORY),psp=child(memory,"PSP"),savedata=child(psp,"SAVEDATA"),slots=child(root,SLOTS);
+        File memory=child(root,MEMORY),psp=child(memory,"PSP"),savedata=child(psp,"SAVEDATA"),slots;
+        File parent=root.getParentFile();
+        if(ROOT.equals(root.getName())&&parent!=null&&"Saves".equals(parent.getName())&&new File(parent,".forja-159").isFile())
+            slots=child(parent.getParentFile(),SLOTS);
+        else slots=child(root,SLOTS);
         probe(savedata);probe(slots);
         return new PspStorage140(root,memory,savedata,slots);
     }

@@ -31,16 +31,13 @@ public final class Classic158Test {
                 bytes=("FILE \""+id+" data.bin\" BINARY\n TRACK 01 MODE1/2352\n INDEX 01 00:00:00\n"+
                         "FILE \""+id+" audio.bin\" BINARY\n TRACK 02 AUDIO\n INDEX 01 00:00:00\n").getBytes(StandardCharsets.UTF_8);
                 break;
-            case 15:put(bytes,0,"LYNX");break;
             case 18:
                 put(bytes,0,"NEO\001");
                 java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
                         .putInt(4,32768).putInt(12,4096).putInt(24,24576);
                 break;
-            case 19:put(bytes,0,"COPYRIGHT BY SNK");break;
             case 21:put(bytes,0,"\125\252");break;
             case 22:put(bytes,0,"\250\001\376");break;
-            case 23:put(bytes,0x2100,"MN");break;
             case 24:bytes=new byte[1261568];break;
             default:bytes=ClassicProbe158.rom(id);
         }

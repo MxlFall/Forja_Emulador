@@ -110,14 +110,20 @@ def main():
                 require(b"Permission is hereby granted" in apk.read(retro+key+"-libretro.txt"),"Licença da API ausente")
                 for name in row["notices"]:
                     require(apk.getinfo(retro+key+"-"+(name.replace("/","-") if key=="n64" else Path(name).name)+".txt").file_size>0,"Aviso de console ausente")
+            classic_lock=(ROOT/"runtime/retro/classics158.json").read_bytes()
+            require(apk.read(retro+"classics158.json")==classic_lock,"Lock dos novos núcleos divergente")
+            classics=json.loads(classic_lock)
+            for key,row in classics.items():
+                for notice in row["notices"]:
+                    require(apk.getinfo(retro+key+"-"+notice.replace("/","-")+".txt").file_size>0,"Aviso de licença ausente: "+key)
             for abi in required_abis:
                 added=0
-                for core in ("nes","snes","retro","n64","gb","gba","ps1"):
+                for core in ("nes","snes","retro","n64","gb","gba","ps1",*classics):
                     entry=f"lib/{abi}/libforja_{core}.so"
                     data=apk.read(entry)
                     require(data[:4]==b"\x7fELF" and (b"retro_run" if core!="retro" else b"Java_com_mxlfall_forja_RetroNative_run") in data,"Símbolos ausentes: "+entry)
                     added+=apk.getinfo(entry).compress_size
-                print("NES+SNES+N64+GB+GBA+PS1",abi,added,"bytes")
+                print("Libretro e ponte JNI",abi,added,"bytes")
             require(not any(x.lower().endswith((".sfc",".smc",".nes",".fds",".unf",".unif",".z64",".v64",".n64")) for x in apk.namelist()),"ROM inesperada")
             require("com.mxlfall.forja.RpgModernActivity" in manifest,"Activity RPG Maker MV/MZ ausente")
             require("com.hatkid.mkxpz.MainActivity" in manifest,"Activity RGSS ausente")

@@ -136,7 +136,13 @@ public final class Classic158 {
                         f.seek(49);ok=Integer.toUnsignedLong(f.readInt())==n-128;
                     }
                     break;
-                case "lynx":ok=magic(f,0,"LYNX")&&n>=1088;break;
+                case "lynx":
+                    if(magic(f,6,"BS93")){
+                        f.seek(2);
+                        int address=f.readUnsignedShort(),size=f.readUnsignedShort();
+                        ok=address>=10&&size>=11&&size<=n&&address-10+size<=65536;
+                    }else ok=magic(f,0,"LYNX")&&n>=1088;
+                    break;
                 case "pce":ok=n>=8192&&(n%8192==0||n%8192==512)&&sms(f)==0&&!magic(f,256,"SEGA")&&!magic(f,0,"LYNX");break;
                 case "neo":
                     if(n>4096&&magic(f,0,"NEO\001")){

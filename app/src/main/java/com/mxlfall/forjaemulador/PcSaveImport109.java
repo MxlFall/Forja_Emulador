@@ -28,7 +28,7 @@ final class PcSaveImport109 {
     static File destination125(File gameData,String system,String engine,File planned,boolean create)throws IOException{
         if(gameData==null||!plain(gameData)||gameData.exists()&&!gameData.isDirectory())throw new IOException("Pasta de dados inválida.");
         String relative;
-        if("vn".equals(system)&&vn(engine))relative=engine+"/Slots";
+        if("vn".equals(system)&&vn(engine))relative=new File(gameData,"Saves/.forja-159").isFile()?"Slots/"+engine:engine+"/Slots";
         else if("rpgm".equals(system)&&classic(engine))relative="Saves";
         else if("rpgm".equals(system)&&modern(engine))relative="Slots/"+engine;
         else throw new IOException("Motor incompatível.");

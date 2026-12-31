@@ -3,11 +3,16 @@ import java.util.*;
 public final class RetroInputMap133Test {
     private static void equal(int[] expected,int[] actual){if(!Arrays.equals(expected,actual))throw new AssertionError(Arrays.toString(expected)+" != "+Arrays.toString(actual));}
     public static void main(String[] args){
-        for(String system:List.of("nes","snes","n64","gb","gbc","gba","ps1","psp")){
+        List<String> systems=new ArrayList<>(List.of("nes","snes","n64","gb","gbc","gba","ps1","psp"));
+        List<String> newSystems=List.of("sg1000 ms md gg cd 32x atari 2600 7800 lynx pce pcecd neo ngp ws coleco intv mini x68".split(" "));
+        systems.addAll(newSystems);
+        for(String system:systems){
             ForjaProfileRules.CommandEngine engine=ForjaProfileRules.consoleEngine(system);
             String[] ids=ForjaProfileRules.commandIds(engine);int[] codes=RetroInputMap133.codes(system);
             if(ids.length!=codes.length||ForjaProfileRules.commandLabels(engine).length!=codes.length||Arrays.stream(codes).distinct().count()!=codes.length)
                 throw new AssertionError("Command contract "+system);
+            if(newSystems.contains(system)&&RetroInputMap133.labels(system).length!=ids.length)
+                throw new AssertionError("Missing labels "+system);
             for(int i=0;i<ids.length;i++)equal(new int[]{codes[i]},ForjaProfileRules.gameCommandCodes(engine,ids[i],codes));
             equal(new int[]{16,128},ForjaProfileRules.gameCommandCodes(engine,"up,right",codes));
             equal(new int[0],ForjaProfileRules.gameCommandCodes(engine,"up,not_a_command",codes));

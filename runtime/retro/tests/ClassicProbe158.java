@@ -44,6 +44,32 @@ public final class ClassicProbe158 {
             for(int i=0;i<20;i++)code(r,128+256+i*3,15,0x82,0);
             code(r,r.length-6,0,128,0,128,0,128);return r;
         }
+        if(id==15){
+            // Lynx BLL. BRA over the loader header, write palette 0 and DAC 0.
+            byte[] r=new byte[2048];
+            code(r,0,0x80,8,2,10,8,0,'B','S','9','3',0x78,0x9c,0x94,0xfd,
+                0xa9,0x40,0x8d,0x95,0xfd,0xe8,0x8e,0xa0,0xfd,0x8e,0xb0,0xfd,
+                0x8e,0x22,0xfd,0x80,0xf4);
+            return r;
+        }
+        if(id==19){
+            // Neo Geo Pocket Color. Toggle the background palette and DAC.
+            byte[] r=new byte[512*1024];
+            byte[] magic="COPYRIGHT BY SNK".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            System.arraycopy(magic,0,r,0,magic.length);
+            code(r,28,0,1,0x20,0,1,0,0,0x10,'F','O','R','J','A');
+            code(r,256,0xf1,0x18,0x81,0,0x80,0x08,0xb8,0x55,
+                0xf1,0xe0,0x83,0,0xff,0x08,0xa2,0xff,
+                0xf1,0xe0,0x83,0,0x00,0x08,0xa2,0,0x68,0xee);
+            return r;
+        }
+        if(id==23){
+            // Mini, enter at 2102 after the bundled FreeBIOS checks MN.
+            byte[] r=new byte[32768];
+            code(r,0x2100,'M','N',0xb4,0x20,0xdd,0xfe,0xaf,0xdd,0x71,3,
+                0x80,0x78,0xff,0x78,0x70,0xf1,0xfa);
+            return r;
+        }
         if(id==16){
             // PC Engine HuC6280, map page 0 to I/O and update the VCE backdrop.
             byte[] r=new byte[8192];
@@ -56,7 +82,8 @@ public final class ClassicProbe158 {
             byte[] r=new byte[65536];
             // WonderSwan V30 reset vector to cartridge bank F.
             code(r,65520,0xea,0,0,0,0xf0,0,0,0,0,0,0,0,0,0);
-            code(r,0,0xfa,0x30,0xc0,0xe6,1,0xfe,0xc0,0xeb,0xfa);
+            code(r,0,0xfa,0xb0,0x22,0xe6,0x90,0xb0,0x0f,0xe6,0x94,0x30,0xc0,
+                0xe6,1,0xe6,0x89,0xfe,0xc0,0xeb,0xf8);
             int sum=0;for(byte v:r)sum+=v&255;
             code(r,65534,sum,sum>>8);return r;
         }
@@ -103,7 +130,7 @@ public final class ClassicProbe158 {
         File rom;
         if(args.length>2)rom=new File(args[2]).getCanonicalFile();
         else{
-            rom=new File(dir,"probe."+(id==11?"32x":id==12?"xex":id==14?"a78":id==16?"pce":id==20?"ws":id==13?"a26":id==8?"md":id==6?"sg":id==9?"gg":"sms"));
+            rom=new File(dir,"probe."+(id==15?"lnx":id==19?"ngc":id==23?"min":id==11?"32x":id==12?"xex":id==14?"a78":id==16?"pce":id==20?"ws":id==13?"a26":id==8?"md":id==6?"sg":id==9?"gg":"sms"));
             Files.write(rom.toPath(),rom(id));
         }
         ByteBuffer video=ByteBuffer.allocateDirect(1024*1024*4);
@@ -130,7 +157,7 @@ public final class ClassicProbe158 {
                 RetroNative.reset();RetroNative.run(0,pcm,shape);
                 System.out.printf(Locale.ROOT,"id=%d cycle=%d av=%.1f frames=%d colors=%d pcm=%d nonzero=%d state=%d ms/frame=%.3f%n",id,cycle,av[0],frames,colors.size(),samples,sound,bytes,elapsed/240e6);
                 if(frames==0||av[0]<=0||samples==0)throw new AssertionError();
-                if(args.length==2&&(colors.size()<2||(id!=20&&sound==0)||bytes==0))
+                if(args.length==2&&(colors.size()<2||sound==0||bytes==0))
                     throw new AssertionError("No visible/audio signal or state");
             }finally{RetroNative.close();}
         }

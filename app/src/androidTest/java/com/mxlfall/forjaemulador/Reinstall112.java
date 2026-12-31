@@ -19,6 +19,9 @@ final class Reinstall112 {
     static void run(Context context,boolean before,boolean upgrade)throws Exception{
         run(context,before,upgrade,upgrade?"112":"113");
     }
+    static void verifyUpgrade1119(Context context)throws Exception{
+        run(context,false,true,"113");
+    }
     static void verifyUpgrade119(Context context)throws Exception{
         run(context,false,true,"119");
     }
@@ -44,9 +47,10 @@ final class Reinstall112 {
             require(!context.getSharedPreferences(pref,0).contains("size"),"Expected cleared preferences");
         }
         vault.restore();
-        File engine=directory(vault.roots.get("pc"),"RenPy8");
-        File save=child(directory(engine,"Saves"),"1.save");
-        File slot=child(directory(engine,"Slots"),"forja-quick.save");
+        File engine=vault.roots.get("pc");
+        require(engine.equals(vault.home)&&new File(engine,"Saves/.forja-159").isFile(),"Active external storage");
+        File save=child(directory(directory(engine,"Saves"),"RenPy8"),"1.save");
+        File slot=child(directory(directory(engine,"Slots"),"RenPy8"),"forja-quick.save");
         File shots=directory(library,"- Capturas de Tela");
         byte[] saveBytes="S1".getBytes(UTF_8),slotBytes="Q1".getBytes(UTF_8),translation="{\"Olá\":\"Hello\"}".getBytes(UTF_8);
         String[] shapes={"1x1","3x4","4x3"};

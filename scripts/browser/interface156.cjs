@@ -30,8 +30,8 @@ const grid=async count=>{
   assert.deepEqual(result,[2,...Array(count).fill(true)]);
 };
 await run("homeJump17('Início')");
-for(const name of await run("Object.keys(artwork156)")){
-  await grid(13);await click("manufacturer:"+name);
+for(const name of await run("[...Object.keys(artwork156),'Mattel']")){
+  await grid(14);await click("manufacturer:"+name);
   await grid(await run("systems.filter(s=>group156(s.brand)===manufacturer).length"));
   if(name==='Celular'){
     await snap('celular');
@@ -43,7 +43,7 @@ await run("homeJump17('Consoles');games.pop();render()");await grid(4);
 await run("homeJump17('Início');act('search')");
 await page.fill('#search','Celular');await grid(1);
 await run("homeJump17('Início');games.push({id:'g4',system:'rpgm',name:'O castelo',filename:'Game.exe'});render()");
-await grid(13);
+await grid(14);
 await page.locator('[data-act="manufacturer:Sharp"]').scrollIntoViewIfNeeded();
 await snap('last');
 await run("games[0].originalPlayers156=2");
@@ -68,7 +68,7 @@ await click("apply156");assert.deepEqual(await run("visibleGames43().map(g=>g.id
 for(const mode of ['Lista pequena','Grade grande']){
   await run("homeJump17('Todos');prefs['view.default106']='"+mode+"';prefs['cover.shape.default106']='1x1';prefs['view.home:Início']='Lista média';prefs['view.home:Consoles']='Grade pequena';save()");
   await page.reload();await page.waitForFunction(()=>typeof run156==='function');
-  await run("homeJump17('Início')");await grid(13);
+  await run("homeJump17('Início')");await grid(14);
   assert.equal(await run("games[0].catalogue156.developers[1]"),"Studio B");
   assert.equal(await run("menu18().includes('viewmenu')"),false);
   await run("homeJump17('Todos')");assert.equal(await run("viewMode()"),mode);
@@ -78,7 +78,7 @@ for(const [width,height] of [[320,570],[854,390],[640,320],[1024,768],[390,810]]
   await run("homeJump17('Todos');act('navProfiles17')");
   if(width===390||width===640)await snap('profiles'+width);
   for(const theme of ['Claro','Preto','Cinza','Escuro','Dourado']){
-    await run("prefs['global|Aparência|Tema']='"+theme+"';homeJump17('Início')");await grid(13);
+    await run("prefs['global|Aparência|Tema']='"+theme+"';homeJump17('Início')");await grid(14);
     if(theme==='Dourado')await snap('home'+width);
     await run("homeJump17('Consoles')");await grid(5);
     await run("act('navSettings17')");
@@ -104,6 +104,6 @@ for(const [width,height] of [[360,740],[740,360]]){
   }
   console.log("Checked settings",width,settings.length);
 }
-assert.deepEqual(errors,[]);console.log("PASS Dark Legacy, 13 manufacturers, 43 platforms, navigation, tags, settings, themes, restart and orientation");
+assert.deepEqual(errors,[]);console.log("PASS Dark Legacy, 14 manufacturers, 46 platforms, navigation, tags, settings, themes, restart and orientation");
 }finally{await br.close()}
 })()

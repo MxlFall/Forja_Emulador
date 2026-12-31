@@ -2,7 +2,7 @@ name: Validar base Android
 
 on:
   push:
-    branches: [main, 'forja/capas-116', 'forja/estabilizacao-116', 'forja/consolidacao-118', 'consolidacao/etapa-3', 'forja/openbios-115', 'forja/ps1-115', 'forja/ajustes-114', 'codex/forja-106', 'forja/hotfix-107', 'forja/update-108', 'forja/update-109', 'vibe/gb-gba-engines', 'vibe/storage-restructure', 'forja/storage-recovery-110', 'forja/psp-110-integracao', 'forja/psp-110-app', 'forja/storage-first-launch-111']
+    branches: [main, 'forja/capas-116', 'forja/estabilizacao-116', 'forja/consolidacao-118', 'consolidacao/etapa-3', 'forja/openbios-115', 'forja/ps1-115', 'forja/ajustes-114', 'codex/forja-106', 'forja/hotfix-107', 'forja/update-108', 'forja/update-109', 'vibe/gb-gba-engines', 'vibe/storage-restructure', 'forja/storage-recovery-110', 'forja/psp-110-integracao', 'forja/psp-110-app', 'forja/storage-first-launch-111', 'forja/plataformas-120']
     paths:
       - 'app/**'
       - '*.gradle'
@@ -158,9 +158,10 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.RenPyOriginalSavesTest
           javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{Cartridge105,GameTree106}.java scripts/GameTree106Test.java app/src/main/java/com/mxlfall/forjaemulador/Classic158.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GameTree106Test
-          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/RetroNative.java runtime/retro/tests/ClassicProbe158.java scripts/{Classic158Test,Midlet158Test}.java
+          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/RetroNative.java runtime/retro/tests/ClassicProbe158.java app/src/main/java/com/mxlfall/forjaemulador/GameStorage159.java scripts/{Classic158Test,Midlet158Test,GameStorage159Test}.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.Classic158Test
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.Midlet158Test
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GameStorage159Test
           node scripts/continue106.mjs
           ruby -c runtime/rpgm/continue.rb
           python3 scripts/test-rpgm-launch.py
@@ -227,7 +228,7 @@ jobs:
           install_package platform-tools
           install_package emulator
           install_package 'system-images;android-29;google_apis;x86_64'
-          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then install_package 'system-images;android-33;google_apis;x86_64'; fi
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 || "$GITHUB_REF" == refs/heads/forja/plataformas-120 ]]; then install_package 'system-images;android-33;google_apis;x86_64'; fi
           # sdkmanager can finish successfully even when the version-only query exits nonzero.
           # Record its actual output, and use the AVD listing and actual boot as functional checks.
           if ! "$sdk/emulator/emulator" -version; then
@@ -365,7 +366,7 @@ jobs:
           export TEST_LAUNCHER="$FORJA_VN_GENERATED/webview74/forja-start.js"
           node scripts/browser/interface156.cjs "$RUNNER_TEMP/forja-library-"
       - name: Preparar núcleo PSP oficial e ponte para validação privada
-        if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
+        if: github.ref == 'refs/heads/forja/psp-110-app' || (github.ref == 'refs/heads/forja/storage-first-launch-111' || github.ref == 'refs/heads/forja/plataformas-120')
         timeout-minutes: 100
         run: |
           set -euo pipefail
@@ -495,6 +496,18 @@ jobs:
             exit 1
           fi
           "$adb" logcat -d -s ForjaRetro:I AndroidRuntime:E chromium:E | tail -n 70
+          phase=classic-159
+          classic_errors=0
+          for system in 6 7 8 9 11 12 13 14 15 16 19 20 23; do
+            log="$RUNNER_TEMP/forja-classic-$system.txt"
+            if ! timeout 90 "$adb" shell am instrument -w -r -e classic159 "$system" com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tr -d '\r' | tee "$log" ||
+               ! python3 scripts/check-instrumentation141.py "$log" forja_classic classic-159 ||
+               ! grep -Fxq "INSTRUMENTATION_RESULT: system=$system" "$log"; then
+              echo "::error::Falha no diagnóstico do sistema $system"
+              classic_errors=1
+            fi
+          done
+          test "$classic_errors" = 0
           # Run the actual launcher in a normal app process, outside instrumentation.
           phase=capturas-paineis
           pkg=com.mxlfall.forjaemulador
@@ -539,14 +552,14 @@ jobs:
           phase=reinstalacao
           bash scripts/test-reinstall112.sh
       - name: Android 13 — atualização real, armazenamento e lançamento pela biblioteca
-        if: github.ref == 'refs/heads/forja/storage-first-launch-111'
+        if: (github.ref == 'refs/heads/forja/storage-first-launch-111' || github.ref == 'refs/heads/forja/plataformas-120')
         timeout-minutes: 20
         shell: bash
         env:
           FORJA_DEBUG_APK: app/build/outputs/apk/debug/${{ steps.build-info.outputs.universal_name }}
         run: bash scripts/storage-route149.sh
       - name: Android 13 — atualização direta da 1.1.12 com a biblioteca existente
-        if: github.ref == 'refs/heads/forja/storage-first-launch-111'
+        if: (github.ref == 'refs/heads/forja/storage-first-launch-111' || github.ref == 'refs/heads/forja/plataformas-120')
         timeout-minutes: 30
         shell: bash
         env:
@@ -554,6 +567,15 @@ jobs:
         run: |
           bash scripts/upgrade113.sh build 1112
           bash scripts/storage-route149.sh 1112
+      - name: Android 13 — atualização direta da 1.1.19 com a biblioteca existente
+        if: github.ref == 'refs/heads/forja/plataformas-120'
+        timeout-minutes: 30
+        shell: bash
+        env:
+          FORJA_DEBUG_APK: app/build/outputs/apk/debug/${{ steps.build-info.outputs.universal_name }}
+        run: |
+          bash scripts/upgrade113.sh build 1119
+          bash scripts/storage-route149.sh 1119
       - name: Medir o APK ARM e confirmar os mesmos motores nas duas arquiteturas
         run: |
           set -eo pipefail

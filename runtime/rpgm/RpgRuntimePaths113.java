@@ -60,6 +60,10 @@ final class GameData {
             if(!com.mxlfall.forjaemulador.ForjaDiagnostics116.directData110(root,"RPG Maker")||
                 !root.isDirectory())
                 throw new IOException("Pasta externa de dados RPG Maker indisponível.");
+            if(com.mxlfall.forjaemulador.ForjaDiagnostics116.single159(root)){
+                for(String folder:new String[]{"Saves","Slots"})
+                    if(!safeChild(root,folder).isDirectory())throw new IOException("Pasta RPG Maker indisponível: "+folder);
+            }
             File probe=File.createTempFile(".forja-write-", ".tmp", root);
             try(FileOutputStream out=new FileOutputStream(probe)){out.write(1);out.getFD().sync();}
             finally{if(!probe.delete())throw new IOException("Não foi possível confirmar a gravação externa");}

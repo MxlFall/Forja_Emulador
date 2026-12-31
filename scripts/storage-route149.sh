@@ -5,6 +5,7 @@ set -Eeuo pipefail
 baseline="${1:-119}"
 case "$baseline" in
   119) previous_version=1.1.9; port=5556 ;;
+  1119) previous_version=1.1.19; port=5560 ;;
   1112) previous_version=1.1.12; port=5558 ;;
   *) echo "Baseline de atualização inválida"; exit 1 ;;
 esac
@@ -43,12 +44,21 @@ printf '%s' '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><strin
 printf 'before-update' | "$adb" shell -T run-as "$pkg" tee files/forja-storage149-marker >/dev/null
 "$adb" shell mkdir -p /sdcard/.Forja
 "$adb" shell 'printf external-original > /sdcard/.Forja/storage149-original'
+if [[ "$baseline" == 1119 ]]; then
+    "$adb" install -t "$RUNNER_TEMP/forja-upgrade-1119/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+    timeout 120 "$adb" shell am instrument -w -r -e reinstall112 seed "$pkg.test/$pkg.Block7Instrumentation" | tee "$RUNNER_TEMP/1119-seed.txt"
+    python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/1119-seed.txt" forja_reinstall 1119-seed
+fi
 "$adb" install -r -t "$FORJA_DEBUG_APK"
 current=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2}' app/build.gradle)
 [[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 verify_version "$current"
-"$adb" install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+"$adb" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 "$adb" shell appops set --uid "$pkg" MANAGE_EXTERNAL_STORAGE allow
+if [[ "$baseline" == 1119 ]]; then
+    timeout 120 "$adb" shell am instrument -w -r -e reinstall112 upgrade1119 "$pkg.test/$pkg.Block7Instrumentation" | tee "$RUNNER_TEMP/1119-upgrade.txt"
+    python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/1119-upgrade.txt" forja_reinstall 1119-upgrade
+fi
 "$adb" logcat -c
 timeout 420 "$adb" shell am instrument -w -r -e storageRoute149 true "$pkg.test/$pkg.Block7Instrumentation" | tee "$RUNNER_TEMP/forja-storage149.txt"
 python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/forja-storage149.txt" forja_block7 storage-route-149

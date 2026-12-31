@@ -314,6 +314,7 @@ public final class ForjaFolders {
             linked106.put(id,v);
         }
         v.verifyBinding125();
+        v.useSingle159();
         v.currentSha=hash;
         data.put("owner106",v.owner).put("vaultSha106",v.sha).put("persistentId106",v.persistentId);
         return v;
@@ -377,7 +378,7 @@ public final class ForjaFolders {
             stage="Não foi possível vincular a pasta de dados deste jogo.";
             GameVault106 v=vault106(data);
             if(!LocalGameDiscovery121.within(root,v.home))throw new IOException("Pasta mudou");
-            stage="Não foi possível restaurar os saves deste jogo. Os originais foram mantidos.";
+            stage="Não foi possível preparar os dados deste jogo. Confira a pasta e possíveis arquivos conflitantes.";
             Exception deferred=v.restoreForLaunch113();
             v.verifyBinding125();
             stage="Não foi possível gravar na pasta de saves deste jogo.";
@@ -602,7 +603,7 @@ public final class ForjaFolders {
                     v.verifyBinding125();
                     result.put("candidates",found.candidates).put("foreign",found.foreign)
                         .put("invalid",found.invalid).put("coverFiles",found.covers).put("activeSaves",found.activeSaves).put("activeSlots",found.activeSlots).put("partial",found.partial);
-                    try{result.put("backup",backupLocation109(v,v.indexSummary109()));}
+                    try{result.put("backup",backupLocation109(v,v.indexSummary109(found)));}
                     catch(Exception unavailable){result.put("backup",backupError109());}
                     if(includeCovers)result.put("covers",readVaultCovers109(v));
                 }
@@ -736,7 +737,7 @@ public final class ForjaFolders {
                 GameTree106.publish(output,child(dest,PcSaveImport109.targetName(plan.engine,slot)),false);
                 published=true;
                 message=PcSaveImport109.vn(plan.engine)?"Save preparado. Abra a VN para concluir a importação no slot escolhido; o progresso não será carregado automaticamente.":"Save importado para o slot "+slot+". Carregue pelo próprio jogo"+(PcSaveImport109.modern(plan.engine)?" (Salvar e carregar do Forja).":".");
-                try{plan.vault.backup();}catch(Exception backup){message+=" Não foi possível confirmar a cópia externa dos dados privados; o arquivo de origem continua preservado.";}
+                try{plan.vault.backup();}catch(Exception backup){message+=" Não foi possível conferir os dados na .Forja; o arquivo de origem continua preservado.";}
             }catch(Exception failure){message=published?"Save copiado; confira o slot.":failure instanceof IOException&&failure.getMessage()!=null?failure.getMessage():"Save inválido ou incompatível. O original foi preservado.";}
             finally{if(staged!=null)staged.delete();if(converted!=null)converted.delete();}
             final String result=message;
@@ -784,9 +785,6 @@ public final class ForjaFolders {
                 if(!refresh){
                     try{
                         restoreGameData122(v);
-                        // Reading or recovering an existing backup is not a new save.
-                        // Only initialize the backup here if none exists.
-                        if(!v.index.exists())v.backup();
                     }catch(GameVault106.ProfileWarning122 profile){
                         trace113(v.sys,"Cópia central de perfis pendente",profile);
                         backupEvent109(v.id,v.currentSha,backupError109());warn106();

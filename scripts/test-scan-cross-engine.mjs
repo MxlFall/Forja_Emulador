@@ -9,6 +9,10 @@ const classic158=vm.runInNewContext(source.match(/const classic158=.*?;/)[0]+'cl
 for(const id of [...classic158,'j2me'])extensions[id]='sample.'+systems.find(s=>s.id===id).ext[0];
 const ids=Object.keys(extensions);
 assert.equal(ids.length,30);
+const diagnosticSource=fs.readFileSync('runtime/vn/shared-java/com/mxlfall/forjaemulador/ForjaDiagnostics116.java','utf8');
+const accepted=JSON.parse('['+diagnosticSource.match(/CLASSICS=java\.util\.Arrays\.asList\(([^;]+)\);/)[1]+']');
+assert.deepEqual([...classic158],accepted,'Every launchable console needs a valid diagnostics file');
+
 const getGroup=(id,round)=>{
   const pc=['vn','rpgm'].includes(id),uri='content://test/'+id+'/'+round;
   return {system:id,name:'Pasta '+id,uri,sha106:(ids.indexOf(id)+1).toString(16).padStart(63,"0")+round,dir:pc,headerVerified113:id==='j2me',nativeValidated121:true,nativeTitle122:'Título '+id+' '+round,nativeVersion122:'1.0',files:[{name:extensions[id],path:extensions[id],uri:pc?uri+'/'+extensions[id]:uri,size:20}]};

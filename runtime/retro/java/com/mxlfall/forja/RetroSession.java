@@ -134,7 +134,7 @@ final class RetroSession {
                 String vaultPath=host.getIntent().getStringExtra("vault109");
                 if(vaultPath==null||vaultPath.isEmpty())
                     throw new IOException("Pasta .Forja não recebida; os saves existentes foram preservados.");
-                File root=new File(vaultPath,new File(vaultPath,"identidade.json").isFile()?".forja-meta/Retro":"Saves/Retro");
+                File root=new File(vaultPath,"Saves/Retro");
                 if(!ForjaDiagnostics116.directData110(root,"Retro")||!root.isDirectory())
                     throw new IOException("Pasta externa de saves indisponível");
                 File probe=File.createTempFile(".forja-write-", ".tmp", root);

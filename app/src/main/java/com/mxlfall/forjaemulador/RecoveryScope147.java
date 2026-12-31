@@ -16,6 +16,13 @@ public final class RecoveryScope147 {
             throw new IOException("Identidade da continuidade inválida");
         File canonical=root.getCanonicalFile();
         if(!canonical.isDirectory())throw new IOException("Pasta de dados da continuidade indisponível");
+        // The physical vault and ROM did not change when active files moved.
+        // Preserve the original internal recovery key without opening the old tree.
+        File saves=canonical.getParentFile();
+        if(saves!=null&&"Saves".equals(saves.getName())&&new File(saves,".forja-159").isFile()&&
+            new File(saves.getParentFile(),"identidade.json").isFile()&&
+            ("PSP".equals(canonical.getName())||"Retro".equals(canonical.getName())))
+            canonical=new File(saves.getParentFile(),".forja-meta/"+canonical.getName());
         try{
             MessageDigest digest=MessageDigest.getInstance("SHA-256");
             byte[] bytes=digest.digest(("forja-recovery-v1\n"+gameHash+"\n"+canonical.getPath())

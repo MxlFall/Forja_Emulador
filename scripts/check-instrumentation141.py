@@ -40,10 +40,10 @@ def classify(lines, key):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('log', type=Path)
-    parser.add_argument('key', choices=['forja_block7', 'forja_reinstall'])
+    parser.add_argument('key', choices=['forja_block7', 'forja_reinstall', 'forja_classic'])
     parser.add_argument('phase', choices=[
-        'block7', 'psp-only', 'storage-route-149',
-        '112-seed', '112-upgrade', '119-seed', '119-upgrade119',
+        'block7', 'classic-159', 'psp-only', 'storage-route-149',
+        '112-seed', '112-upgrade', '119-seed', '119-upgrade119', '1119-seed', '1119-upgrade',
     ])
     args = parser.parse_args()
     error = classify(args.log.read_text(encoding='utf-8', errors='replace').splitlines(), args.key)

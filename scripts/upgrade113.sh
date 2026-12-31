@@ -7,6 +7,10 @@ baseline="${2:-112}"
 case "$baseline" in
   112) previous=276c2d0593da5f76bee6728dd396ac7989dd38e8; previous_version=1.1.2 ;;
   119) previous=6aed192e7005b1f346dc1c9699e4c3cc7cac781e; previous_version=1.1.9 ;;
+  1119)
+    [[ "$1" == build ]]
+    previous=469951bb31eecb3ddc3a1b91826bc6657774a19b
+    previous_version=1.1.19 ;;
   1112) # API 33 installation and data checks live in storage-route149.sh.
     [[ "$1" == build ]]
     previous=aa06f47050cb51c1aea0636e8f2ac793522e9f1e

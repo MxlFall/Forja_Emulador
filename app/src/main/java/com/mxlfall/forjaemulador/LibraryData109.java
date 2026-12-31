@@ -102,24 +102,26 @@ final class LibraryData109 {
     }
     private static void activeData(File home,String system,boolean console,Result out,BooleanSupplier stopped)throws IOException{
         int[] visited={0};
-        File saves=new File(home,new File(home,"identidade.json").isFile()?".forja-meta":"Saves");
+        boolean single=new File(home,"Saves/.forja-159").isFile();
+        File saves=new File(home,!single&&new File(home,"identidade.json").isFile()?".forja-meta":"Saves");
         if(console){
+            if(single)inspectActive(new File(home,"Slots"),"retro",true,0,visited,out,stopped);
             inspectActive(new File(saves,"Retro"),"retro",false,0,visited,out,stopped);
         }else if("vn".equals(system)){
             for(String engine:new String[]{"RenPy7","RenPy8"}){
                 File root=new File(saves,"RenPy/"+engine);
-                inspectActive(new File(root,"Saves"),"vn",false,0,visited,out,stopped);
-                inspectActive(new File(root,"Slots"),"vn",true,0,visited,out,stopped);
+                inspectActive(single?new File(saves,engine):new File(root,"Saves"),"vn",false,0,visited,out,stopped);
+                inspectActive(single?new File(home,"Slots/"+engine):new File(root,"Slots"),"vn",true,0,visited,out,stopped);
             }
         }else if("rpgm".equals(system)){
-            File root=new File(saves,"RPG Maker");
+            File root=single?home:new File(saves,"RPG Maker");
             // Both classic and modern engines may have a generation subfolder.
             inspectActive(new File(root,"Saves"),"rpgm",false,2,visited,out,stopped);
             inspectActive(new File(root,"Slots"),"rpgm",true,2,visited,out,stopped);
         }else if("psp".equals(system)){
             File root=new File(saves,"PSP");
             inspectActive(new File(root,"MemoryStick/PSP/SAVEDATA"),"psp",false,13,visited,out,stopped);
-            inspectActive(new File(root,"Slots"),"psp",true,0,visited,out,stopped);
+            inspectActive(new File(single?home:root,"Slots"),"psp",true,0,visited,out,stopped);
         }
     }
     static Result inspect(File home,String system,String sha,BooleanSupplier stopped)throws IOException{
