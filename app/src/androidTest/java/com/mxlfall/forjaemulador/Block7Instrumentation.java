@@ -1475,6 +1475,7 @@ public final class Block7Instrumentation extends Instrumentation {
                 android.view.View rootView=active.getWindow().getDecorView();
                 android.view.View resume=pspAction151(rootView,"Continuar");
                 panel.set(resume!=null&&pspAction151(rootView,"Diagnóstico")!=null&&
+                    pspAction151(rootView,"Configurações")!=null&&pspAction151(rootView,"Desempenho")!=null&&
                     pspAction151(rootView,"Vídeo por software")!=null&&pspAction151(rootView,"Salvar & Carregar")!=null&&resume.performClick());
             });
             pspCheck146(panel.get(),"PSP shared grid or resume action missing "+mode,active);

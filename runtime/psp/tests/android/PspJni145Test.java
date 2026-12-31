@@ -71,6 +71,17 @@ public final class PspJni145Test extends Instrumentation {
         PspNative145.open(lib,fixture,system,memory,sw);
         try{waitColor(false,0);ByteBuffer restored=codec.read(slots,"continue.state");PspNative145.restore(restored,restored.remaining());waitColor(false,0);}
         finally{PspNative145.close();}
+        if(!sw)for(int profile:new int[]{1,2}){
+            PspNative145.open(lib,fixture,system,memory,false,profile);
+            try{
+                waitColor(false,0);
+                ByteBuffer restored=codec.read(slots,"continue.state");
+                PspNative145.restore(restored,restored.remaining());
+                audioSamples=0;
+                waitColor(true,1);
+                require(audioSamples>0,"no JNI audio under profile "+profile);
+            }finally{PspNative145.close();}
+        }
         require(marker.isFile()&&Arrays.equals(Files.readAllBytes(marker.toPath()),"FORJA-PSP-141\n".getBytes(java.nio.charset.StandardCharsets.UTF_8))&&sha.equals(hash(fixture)),"save or original changed after reopen");
         System.out.println("PASS PSP JNI frame/audio, state roundtrip, worker gate, save and reopen "+(sw?"software":"GLES3"));
     }

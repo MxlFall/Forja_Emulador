@@ -113,3 +113,30 @@ assets ou binários do APK de referência. Não distribuir publicamente.
 - CI da branch forja/psp-110-app executa compilação, verificação APK,
   regressões gerais e teste de Activity com programa original, controle
   físico emulado, save e saída. Sem alterar main ou chave de assinatura.
+
+## Ajustes de desempenho no menu do PSP
+
+**Configurações** altera o jogo atual ou o padrão do PSP. Cada opção pode
+herdar o valor do console separadamente. **Desempenho** abre diretamente
+a escolha de perfil para o jogo. O perfil Original é o padrão de instalação.
+
+- **Equilibrado** ativa o salto automático de quadros do PPSSPP com nível
+  1, reduz a filtragem anisotrópica para 2× e usa efeitos em modo Safe.
+- **Desempenho** usa nível 2, desliga a filtragem anisotrópica, usa efeitos
+  em modo Balanced e reduz o trabalho com curvas e texturas. Caso alguns
+  textos ou efeitos fiquem incorretos, volte para Equilibrado ou Original.
+- O perfil é lido na abertura do núcleo por GPU. Salve antes de confirmar
+  um reinício, pois ele começa o jogo sem carregar a continuação. Também
+  é possível esperar a próxima abertura. Vídeo por software usa Original.
+- Apresentação e reserva de áudio são aplicadas ao continuar. A opção de
+  30 apresentações por segundo economiza cópias para a tela. A execução e
+  a geração de áudio continuam. A reserva automática é de 33 ms no Original
+  e 80 ms nos outros perfis. Mais reserva pode absorver atrasos breves, mas
+  aumenta a latência e não compensa lentidão contínua.
+
+Para comparar perfis, use o mesmo trecho de jogo por pelo menos 30 segundos.
+Em Diagnóstico, compare a porcentagem de áudio gerado em relação ao tempo
+real, as falhas de alimentação de áudio (underruns) por intervalo e as
+apresentações por segundo. Com salto de quadros, uma execução do núcleo
+pode produzir áudio de vários quadros. A taxa de execuções por segundo
+isolada deixa de indicar a velocidade do jogo.

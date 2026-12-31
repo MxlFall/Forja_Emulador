@@ -39,12 +39,12 @@ void *buffer(JNIEnv *env,jobject dest,size_t minimum){
 }
 }
 extern "C" JNIEXPORT void JNICALL Java_com_mxlfall_forjaemulador_PspNative145_open(
-    JNIEnv *env,jclass,jbyteArray library,jbyteArray game,jbyteArray assets,jbyteArray memory,jboolean software){
+    JNIEnv *env,jclass,jbyteArray library,jbyteArray game,jbyteArray assets,jbyteArray memory,jboolean software,jint profile){
     std::lock_guard<std::mutex> lock(gate);
     try{
         if(core)throw std::runtime_error("PSP session already active");
         auto next=std::make_unique<Core141>();
-        next->open(path(env,library),path(env,game),path(env,assets),path(env,memory),software);
+        next->open(path(env,library),path(env,game),path(env,assets),path(env,memory),software,profile);
         owner=std::this_thread::get_id();core=std::move(next);
     }catch(const std::exception &e){error(env,e.what());}
 }
@@ -60,12 +60,9 @@ extern "C" JNIEXPORT jint JNICALL Java_com_mxlfall_forjaemulador_PspNative145_ru
         jint shape[]={jint(c.width()),jint(c.height()),c.hasFrame()?1:0,c.hasGpuFrame()?1:0};
         env->SetIntArrayRegion(geometry,0,env->GetArrayLength(geometry)>=4?4:3,shape);
         auto count=c.audioFrames()*2;
-        if(count){
-            jshort *samples=env->GetShortArrayElements(pcm,nullptr);
-            if(!samples)throw std::runtime_error("PSP audio storage unavailable");
-            c.copyAudio(samples,8192);
-            env->ReleaseShortArrayElements(pcm,samples,0);
-        }
+        if(count>size_t(env->GetArrayLength(pcm)))throw std::runtime_error("PSP audio batch too large");
+        // Copy only samples produced, not the entire Java array twice.
+        if(count)env->SetShortArrayRegion(pcm,0,jsize(count),c.audioData());
         return jint(count);
     }catch(const std::exception &e){error(env,e.what());return 0;}
 }

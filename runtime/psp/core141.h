@@ -52,6 +52,9 @@ class Core141 {
     bool readFrame=true, fresh=false;
     unsigned frameW=0,frameH=0;
     std::vector<uint32_t> frame;
+    // PPSSPP may batch audio across several vblanks when its renderer
+    // skips frames. Allow 10 vblanks at 48 kHz with room for mixer blocks.
+    static constexpr size_t PCM_SAMPLES=32768;
     std::vector<int16_t> pcm;
     retro_system_av_info av{};
     static bool geometryOk(const retro_game_geometry &g){
@@ -156,9 +159,11 @@ class Core141 {
     static size_t audioBatch(const int16_t *samples,size_t frames){
         auto &s=*active;
         if(std::this_thread::get_id()!=s.owner){s.stopped=true;return 0;}
-        const size_t take=std::min(frames,(size_t(8192)-s.pcm.size())/2);
-        if(take&&samples)s.pcm.insert(s.pcm.end(),samples,samples+take*2);
-        return take;
+        if(frames>(PCM_SAMPLES-s.pcm.size())/2||(frames&&!samples)){
+            s.stopped=true;return 0;
+        }
+        if(frames)s.pcm.insert(s.pcm.end(),samples,samples+frames*2);
+        return frames;
     }
     static void audioSample(int16_t l,int16_t r){int16_t p[]={l,r};audioBatch(p,1);}
     static int16_t input(unsigned port,unsigned device,unsigned index,unsigned id){
@@ -202,11 +207,12 @@ class Core141 {
         hw.context_reset();renderReady=true;
     }
 public:
-    Core141():owner(std::this_thread::get_id()),frame(WIDTH*HEIGHT){pcm.reserve(8192);}
+    Core141():owner(std::this_thread::get_id()),frame(WIDTH*HEIGHT){pcm.reserve(PCM_SAMPLES);}
     Core141(const Core141&)=delete;Core141& operator=(const Core141&)=delete;
     ~Core141(){close();}
-    void open(const std::string &library,const std::string &game,const std::string &assets,const std::string &memory,bool useSoftware=false){
+    void open(const std::string &library,const std::string &game,const std::string &assets,const std::string &memory,bool useSoftware=false,int profile=0){
         onOwner();if(active||attempted)throw std::runtime_error("PSP session already open or used");
+        if(profile<0||profile>2)throw std::runtime_error("Invalid PSP profile");
         attempted=true;
         if(game.empty()||assets.empty()||memory.empty()||assets==memory)throw std::runtime_error("PSP directories not isolated");
         active=this;path=game;system=assets;save=memory;software=useSoftware;
@@ -220,6 +226,21 @@ public:
         if(retro_api_version_ptr()!=RETRO_API_VERSION)throw std::runtime_error("PSP API revision mismatch");
         vars={{"ppsspp_backend",software?"none":"opengl"},{"ppsspp_internal_resolution","480x272"},{"ppsspp_software_rendering",software?"enabled":"disabled"},{"ppsspp_cpu_core",software?"IR JIT":"JIT"},{"ppsspp_fast_memory","disabled"},
               {"ppsspp_skip_buffer_effects","disabled"},{"ppsspp_cropto16x9","disabled"},{"ppsspp_frameskip","disabled"},{"ppsspp_auto_frameskip","disabled"},{"ppsspp_memstick_inserted","enabled"}};
+        // Set variables BEFORE retro_set_environment. Never race the GLES
+        // emulation thread by rewriting its configuration from the menu.
+        // Preserve original defaults for software and the Original preset.
+        if(!software&&profile!=0){
+            const bool light=profile==2;
+            vars["ppsspp_frameskip"]=light?"2":"1";
+            vars["ppsspp_auto_frameskip"]="enabled";
+            vars["ppsspp_frame_duplication"]="disabled";
+            vars["ppsspp_texture_anisotropic_filtering"]=light?"disabled":"2x";
+            vars["ppsspp_lower_resolution_for_effects"]=light?"Balanced":"Safe";
+            if(light){
+                vars["ppsspp_spline_quality"]="Low";
+                vars["ppsspp_lazy_texture_caching"]="enabled";
+            }
+        }
         // The software path is explicit. Never fall back silently on GL errors.
         retro_set_environment_ptr(environment);retro_set_video_refresh_ptr(pickPixels);
         retro_set_audio_sample_ptr(audioSample);retro_set_audio_sample_batch_ptr(audioBatch);
@@ -292,6 +313,7 @@ public:
             dest[i]=0xff000000u|(p&0x0000ff00u)|((p&0xffu)<<16)|((p>>16)&0xffu);
         }
     }
+    const int16_t *audioData()const{onOwner();return pcm.data();}
     void copyAudio(int16_t *dest,size_t capacity)const{
         onOwner();if(!dest||capacity<pcm.size())throw std::runtime_error("PSP audio buffer too small");
         std::copy(pcm.begin(),pcm.end(),dest);

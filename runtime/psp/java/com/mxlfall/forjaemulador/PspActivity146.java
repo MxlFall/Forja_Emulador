@@ -33,6 +33,25 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private View shade;
     private boolean slotPage,warned151;
     private volatile boolean software151;
+    private SharedPreferences performancePrefs;
+    private volatile int activeProfile157,reserveMs157;
+    private volatile boolean limited157;
+    private long lastDisplay157,interval157,samples157,previousUnderruns157,releasedUnderruns157;
+    private void openCore157()throws IOException{
+        int profile=software151?0:PspPerformance157.value(performancePrefs.getAll(),gameHash,PspPerformance157.PROFILE);
+        PspNative145.open(core151,ticket.launch.source,system.getCanonicalFile(),ticket.storage.memoryStick,software151,profile);
+        opened=true;
+        activeProfile157=profile;
+        PspNative145.av(av);
+    }
+    private void playbackSettings157(){
+        java.util.Map<String,?> prefs=performancePrefs.getAll();
+        reserveMs157=PspPerformance157.reserveMs(PspPerformance157.value(prefs,gameHash,PspPerformance157.AUDIO),activeProfile157);
+        limited157=PspPerformance157.value(prefs,gameHash,PspPerformance157.DISPLAY)==1;
+    }
+    private long underruns157(){
+        return releasedUnderruns157+(audio==null?0:audio.getUnderrunCount());
+    }
     private volatile String phase151="launch";
     private volatile long video151,lit151,audio151,posted151,drawErrors151;
     private long lastReport151,started151;
@@ -49,11 +68,14 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private volatile String timings154="";
     private void sample154(long now){
         if(runs154>0&&now>sampleStart154){
+            long total=underruns157();
             timings154=String.format(java.util.Locale.ROOT,
-                " · %.1f exec/s · núcleo+leitura %.2f ms · desenho %.2f ms · leituras CPU %d · apresentações puladas %d · underruns da sessão %d",
+                " · %.1f exec/s · núcleo+leitura %.2f ms · desenho %.2f ms · leituras CPU %d · apresentações puladas %d · apresentação %.1f/s · áudio gerado %.1f%% · underruns no intervalo %d · na sessão %d",
                 runs154*1e9/(now-sampleStart154),coreNs154/1e6/runs154,drawNs154/1e6/Math.max(1,draws154),
-                reads155,skips154,audio==null?0:audio.getUnderrunCount());
+                reads155,skips154,draws154*1e9/(now-sampleStart154),samples157*50e9/(av[1]*(now-sampleStart154)),
+                Math.max(0,total-previousUnderruns157),total);
         }
+        samples157=0;previousUnderruns157=underruns157();
         sampleStart154=now;coreNs154=drawNs154=0;runs154=draws154=skips154=reads155=0;
     }
     private File core151;
@@ -63,6 +85,8 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     }
     private String report151(){
         return "Etapa="+phase151+" · "+(software151?"software / IR JIT":"GLES3 / JIT")+
+            " · perfil="+PspPerformance157.PROFILES[activeProfile157]+" · apresentação="+(limited157?"até 30/s":"automática")+
+            " · reserva de áudio="+reserveMs157+" ms"+
             " · execução="+frames+" · vídeo="+video151+" · amostras de vídeo com cor="+lit151+
             " · saída="+output155+" · GPU direta="+direct155+
             " · continuidade (captura/gravação ms)="+snapshotMs155+"/"+saveMs155+
@@ -83,7 +107,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private final IntBuffer pixelInts154=pixels.asIntBuffer();
     private final Rect target154=new Rect();
     private final int[] rgba=new int[480*272],geometry=new int[4];
-    private final short[] pcm=new short[8192];
+    private final short[] pcm=new short[PspNative145.PCM];
     private final double[] av=new double[2];
     private Bitmap bitmap;
     private AudioTrack audio;
@@ -102,6 +126,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     private final String[] art={"x_cruz","circulo","start","select","direcionais/esquerda","direcionais/cima","direcionais/direita","direcionais/baixo","quadrado","triangulo","l","r"};
     @Override public void onCreate(Bundle b){
         super.onCreate(b);result=getIntent().getParcelableExtra("ready");
+        performancePrefs=getSharedPreferences("forja-console-v1",MODE_PRIVATE);
         started151=SystemClock.elapsedRealtime();
         ForjaDiagnostics116.begin(this,"psp","PSP / PPSSPP 1.20.4 "+(android.os.Process.is64Bit()?"64 bits":"32 bits"));
         try{ticket=PspTicket146.claim(getIntent().getStringExtra("pspTicket146"));}
@@ -192,7 +217,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
             if(!recovery147.equals(recovery147.getCanonicalFile()))throw new IOException("Continuidade PSP redirecionada");
             if(!recovery147.isDirectory()&&!recovery147.mkdirs())throw new IOException("Continuidade PSP indisponível");
             stage151("native-open");
-            PspNative145.open(lib,ticket.launch.source,system.getCanonicalFile(),ticket.storage.memoryStick,false);opened=true;PspNative145.av(av);
+            openCore157();
             stage151("first-frame");
             awaitGuest();if(ending)return;
             stage151("continuation");
@@ -221,8 +246,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
                             PspNative145.close();opened=false;
                             if(bitmap!=null){bitmap.recycle();bitmap=null;}
                             if(ending)return;
-                            PspNative145.open(lib,ticket.launch.source,system.getCanonicalFile(),ticket.storage.memoryStick,false);
-                            opened=true;PspNative145.av(av);awaitGuest();if(ending)return;
+                            openCore157();awaitGuest();if(ending)return;
                             runOnUiThread(()->notice("Continuidade incompatível preservada; jogo aberto normalmente."));
                         }
                     }
@@ -243,12 +267,21 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         long begin=System.nanoTime();
         // Always execute the guest and mix its audio. In direct mode the
         // expensive FBO readback is needed only for boot, probes and screenshots.
-        boolean skip=sound&&lit151>0&&!skip154&&begin-next>500_000_000d/av[0];
-        skip154=skip;
+        boolean skip=sound&&lit151>0&&lastDisplay157!=0&&PspPerformance157.skip(
+            skip154,limited157,begin-lastDisplay157,begin-next,Math.round(1_000_000_000d/av[0]));
         boolean read=!skip&&(software151||canvas155||!sound||lit151==0||frames%300==0);
         int n=PspNative145.run(sound?buttons:0,sound?packed>>16:0,sound?(short)packed:0,read,pixels,pcm,geometry);
         long rendered=System.nanoTime();
-        if(sound){runs154++;coreNs154+=rendered-begin;if(skip)skips154++;}
+        if(sound){
+            runs154++;coreNs154+=rendered-begin;
+            samples157+=n;
+            interval157=PspPerformance157.intervalNs(activeProfile157,n,av[1],av[0]);
+            // If PPSSPP already combined refreshes, keep its GPU frame. No
+            // readback is needed even when we predicted a skip before run().
+            if(geometry[3]!=0&&!canvas155&&interval157>=30_000_000L)skip=false;
+            skip154=skip;
+            if(skip)skips154++;
+        }
         if(!skip&&(geometry[2]!=0||geometry[3]!=0)){
             video151++;
             if(geometry[2]!=0){
@@ -257,8 +290,11 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
                 for(int i=0;i<geometry[0]*geometry[1];i+=97)
                     if((rgba[i]&0x00f8f8f8)!=0){lit151++;break;}
             }
+            long before=posted151;
             display155(geometry[2]!=0);
-            if(sound){draws154++;drawNs154+=System.nanoTime()-rendered;}
+            if(sound&&posted151>before){
+                draws154++;lastDisplay157=begin;drawNs154+=System.nanoTime()-rendered;
+            }
         }
         audio151+=n;
         if(sound&&n>0&&!muted){
@@ -266,7 +302,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
                 audio=new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build()).setAudioFormat(new AudioFormat.Builder().setSampleRate(hz).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()).setBufferSizeInBytes(Math.max(min,hz/5*4)).setTransferMode(AudioTrack.MODE_STREAM).build();
                 primed154=0;
             }
-            // Prime ~33 ms before playback. Never block on a full stopped track.
+            // Prime in stereo samples. Never block on a full stopped track.
             int offset=0;
             while(offset<n){
                 boolean running=audio.getPlayState()==AudioTrack.PLAYSTATE_PLAYING;
@@ -275,7 +311,7 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
                 offset+=count;
                 if(!running){
                     primed154+=count;
-                    if(count==0||primed154>=av[1]/15)audio.play();
+                    if(count==0||primed154>=av[1]*2*reserveMs157/1000)audio.play();
                 }
             }
         }
@@ -330,7 +366,11 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
                 sample154(System.nanoTime());lastReport151=tick;ForjaDiagnostics116.record(PspActivity146.this,"psp",report151());
                 if(lit151==0&&!warned151){warned151=true;runOnUiThread(()->notice("Ainda sem imagem. No menu Forja, consulte Diagnóstico ou teste Vídeo por software."));}
             }
-            if(tick-lastAutoCheckpoint>=120000){lastAutoCheckpoint=tick;checkpoint155(true);next=System.nanoTime();}long interval=(long)(1_000_000_000d/av[0]);long now=System.nanoTime();next=Math.max(now-interval,next+interval);worker.postDelayed(this,Math.max(0,(next-now)/1_000_000));}
+            if(tick-lastAutoCheckpoint>=120000){lastAutoCheckpoint=tick;checkpoint155(true);next=System.nanoTime();}
+            long now=System.nanoTime();
+            next=Math.max(now-interval157,next+interval157);
+            worker.postDelayed(this,Math.max(0,(next-now)/1_000_000));
+        }
         catch(Throwable e){android.util.Log.e("ForjaPsp146","PSP runtime loop failed",e);runOnUiThread(()->failure("Falha durante a execução PSP."));closeWorker();}
     }};
     private void sync(){
@@ -338,10 +378,20 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         boolean want=ready&&resumed&&windowFocus&&surface&&focusGranted&&!menu&&!editing&&!busy;
         if(want==playing)return;playing=want;
         if(!want){overlay.clearGamepad();overlay.resetJoystick();input.releaseAll();buttons=axesTouch=axesPad=0;}
-        worker.post(()->{worker.removeCallbacks(loop);if(playing){
-            next=System.nanoTime();runs154=0;sample154(next);skip154=false;
-            lastReport151=SystemClock.elapsedRealtime();worker.post(loop);
-        }else if(audio!=null){audio.pause();audio.flush();audio.release();audio=null;}});
+        worker.post(()->{
+            worker.removeCallbacks(loop);
+            if(!want){
+                if(runs154>0)sample154(System.nanoTime());
+                if(audio!=null){
+                    releasedUnderruns157=underruns157();
+                    audio.pause();audio.flush();audio.release();audio=null;
+                }
+            }else if(playing&&!ending){
+                playbackSettings157();
+                next=System.nanoTime();runs154=0;sample154(next);skip154=false;lastDisplay157=0;
+                lastReport151=SystemClock.elapsedRealtime();worker.post(loop);
+            }
+        });
     }
     @Override public void onResume(){super.onResume();resumed=true;if(manager!=null)focusGranted=manager.requestAudioFocus(focus)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;sync();}
     @Override public void onPause(){resumed=false;sync();if(manager!=null)manager.abandonAudioFocusRequest(focus);if(worker!=null)worker.post(this::checkpoint);super.onPause();}
@@ -402,12 +452,14 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         if(!ready){if(!ending)diagnostic151();return;}
         if(busy||ending||editing)return;
         LinearLayout content=new LinearLayout(this);
+        PspSettings157 settings=new PspSettings157(this,performancePrefs,gameHash,activeProfile157,software151,()->restart151(false));
         ForjaPanels.session(content,controls,muted,this::resumeGame,()->saveSlot(7),()->loadSlot(7),()->slots(true),
             ()->perform(this::capture,"Captura salva"),()->{controls=!controls;resumeGame();},
             ()->{muted=!muted;resumeGame();},this::edit156,
-            new String[]{"Controles","Perfis de controle","Diagnóstico",software151?"Vídeo por GPU":"Vídeo por software"},
-            new String[]{"game","settings","info","chip"},
-            new Runnable[]{this::controlTools156,overlay::showProfiles,this::diagnostic151,()->restart151(!software151)},
+            new String[]{"Controles","Perfis de controle","Diagnóstico",software151?"Vídeo por GPU":"Vídeo por software","Configurações","Desempenho"},
+            new String[]{"game","settings","info","chip","settings","flash"},
+            new Runnable[]{this::controlTools156,overlay::showProfiles,this::diagnostic151,()->restart151(!software151),
+                settings::settings,settings::performance},
             null,null,()->restart151(software151),()->gameDialog(this).setTitle("Sair do jogo?")
                 .setPositiveButton("Sair",(d,i)->leave()).setNegativeButton("Cancelar",null).show());
         display151(content,false);
@@ -444,8 +496,8 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
                         ticket.launch.recheck();software151=software;
                         frames=video151=audio151=lit151=posted151=drawErrors151=0;
                         restoredContinuation148=warned151=false;started151=SystemClock.elapsedRealtime();
-                        PspNative145.open(core151,ticket.launch.source,system.getCanonicalFile(),ticket.storage.memoryStick,software);
-                        opened=true;PspNative145.av(av);stage151("first-frame");awaitGuest();if(ending)return;
+                        releasedUnderruns157=previousUnderruns157=0;
+                        openCore157();stage151("first-frame");awaitGuest();if(ending)return;
                         stage151("Em execução");lastReport151=lastAutoCheckpoint=SystemClock.elapsedRealtime();
                         runOnUiThread(()->{busy=false;loading.setVisibility(View.GONE);resumeGame();});
                     }catch(Throwable e){

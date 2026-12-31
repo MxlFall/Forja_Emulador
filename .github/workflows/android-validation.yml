@@ -104,6 +104,8 @@ jobs:
           javac -encoding UTF-8 -d /tmp/forja-slots152 app/src/main/java/com/mxlfall/forjaemulador/{PspSlot142,PspStates146}.java scripts/{PspSlot142Test,PspOverwrite152Test}.java
           java -cp /tmp/forja-slots152 com.mxlfall.forjaemulador.PspSlot142Test
           java -cp /tmp/forja-slots152 com.mxlfall.forjaemulador.PspOverwrite152Test
+          javac -encoding UTF-8 -d /tmp/forja-slots152 runtime/psp/java/com/mxlfall/forjaemulador/PspPerformance157.java scripts/PspPerformance157Test.java
+          java -cp /tmp/forja-slots152 com.mxlfall.forjaemulador.PspPerformance157Test
           mkdir -p /tmp/forja-export147
           javac -d /tmp/forja-export147 app/src/main/java/com/mxlfall/forjaemulador/TranslationExport147.java scripts/TranslationExport147Test.java
           java -cp /tmp/forja-export147 com.mxlfall.forjaemulador.TranslationExport147Test

@@ -19,6 +19,14 @@ static bool software;
 static std::vector<uint32_t> softwarePixels(480*272);
 static bool initialized=false,loaded=false,graphics=false,green=false;
 extern "C" {
+const char *forja_mock_option(const char *key){
+    retro_variable var={key,nullptr};
+    return env(RETRO_ENVIRONMENT_GET_VARIABLE,&var)?var.value:"";
+}
+void forja_mock_audio(){
+    std::vector<int16_t> stereo(16000,42);
+    assert(audio(stereo.data(),8000)==8000);
+}
 unsigned retro_api_version(){return RETRO_API_VERSION;}
 void retro_get_system_info(retro_system_info *i){*i={};i->need_fullpath=true;i->library_name="PPSSPP";}
 void retro_set_environment(retro_environment_t fn){

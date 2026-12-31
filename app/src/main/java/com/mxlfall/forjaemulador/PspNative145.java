@@ -9,18 +9,21 @@ import java.nio.charset.StandardCharsets;
 /** PSP-specific API. Lifetime and all operations belong to one worker thread. */
 final class PspNative145 {
     static { System.loadLibrary("forja_psp_bridge"); }
-    static final int WIDTH=480,HEIGHT=272,PCM=8192;
+    static final int WIDTH=480,HEIGHT=272,PCM=32768;
     private PspNative145(){}
     private static byte[] path(File f)throws IOException{
         if(f==null||!f.isAbsolute()||!f.equals(f.getCanonicalFile()))throw new IOException("Caminho PSP inválido");
         return f.getPath().getBytes(StandardCharsets.UTF_8);
     }
     static void open(File library,File game,File assets,File memory,boolean software)throws IOException{
+        open(library,game,assets,memory,software,0);
+    }
+    static void open(File library,File game,File assets,File memory,boolean software,int profile)throws IOException{
         if(!library.isFile()||!game.isFile()||!assets.isDirectory()||!memory.isDirectory()||assets.equals(memory))
             throw new IOException("Arquivos do PSP indisponíveis");
-        open(path(library),path(game),path(assets),path(memory),software);
+        open(path(library),path(game),path(assets),path(memory),software,profile);
     }
-    private static native void open(byte[] library,byte[] game,byte[] assets,byte[] memory,boolean software)throws IOException;
+    private static native void open(byte[] library,byte[] game,byte[] assets,byte[] memory,boolean software,int profile)throws IOException;
     static native int run(int keys,int x,int y,boolean video,ByteBuffer pixels,short[] pcm,int[] geometry)throws IOException;
     static native boolean present(android.view.Surface surface)throws IOException;
     static native void detach()throws IOException;

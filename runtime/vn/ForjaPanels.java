@@ -96,14 +96,20 @@ public final class ForjaPanels {
             Runnable capture,Runnable toggle,Runnable sound,Runnable edit,
             String[] names,String[] symbols,Runnable[] tools,
             Runnable translation,Runnable keyboard,Runnable restart,Runnable exit){
-        if(names.length!=4||symbols.length!=4||tools.length!=4)throw new IllegalArgumentException("Ferramentas do jogo");
+        // A runtime without translation/keyboard may fill both free cells
+        // with its own tools. Never displace an existing action.
+        int count=tools.length;
+        if((count!=4&&count!=6)||names.length!=count||symbols.length!=count||
+                (count==6&&(translation!=null||keyboard!=null)))throw new IllegalArgumentException("Ferramentas do jogo");
         String[] labels={"Continuar","Salvamento rápido","Carregar rápido","Salvar & Carregar",
             "Captura de tela",controlsVisible?"Ocultar controle":"Mostrar controle",muted?"Ativar som":"Silenciar","Editar controles",
-            names[0],names[1],names[2],names[3],"Tradução","Teclado","Reiniciar","Sair"};
+            null,null,null,null,"Tradução","Teclado","Reiniciar","Sair"};
         String[] icons=menuIcons(muted);
-        System.arraycopy(symbols,0,icons,8,4);
+        System.arraycopy(names,0,labels,8,count);
+        System.arraycopy(symbols,0,icons,8,count);
         Runnable[] callbacks={close,quick,quickLoad,slots,capture,toggle,sound,edit,
-            tools[0],tools[1],tools[2],tools[3],translation,keyboard,restart,exit};
+            null,null,null,null,translation,keyboard,restart,exit};
+        System.arraycopy(tools,0,callbacks,8,count);
         menuGrid(parent,labels,icons,callbacks,close);
     }
     public static android.app.AlertDialog.Builder gameDialog(Context c){return dialog(c);}
