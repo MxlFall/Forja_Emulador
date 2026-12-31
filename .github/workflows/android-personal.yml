@@ -122,8 +122,8 @@ jobs:
         if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
         uses: actions/download-artifact@v4
         with:
-          name: ${{ github.ref == 'refs/heads/forja/storage-first-launch-111' && 'Forja-v1.1.18-pessoal-protegido-ARM64' || 'Forja-v1.1.10-pessoal-protegido-ARM64' }}
-          run-id: ${{ github.ref == 'refs/heads/forja/storage-first-launch-111' && 52660981516 || 52132555528 }}
+          name: ${{ github.ref == 'refs/heads/forja/storage-first-launch-111' && 'Forja-v1.1.19-pessoal-protegido-ARM64' || 'Forja-v1.1.10-pessoal-protegido-ARM64' }}
+          run-id: ${{ github.ref == 'refs/heads/forja/storage-first-launch-111' && 52843666022 || 52132555528 }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/forja-previous-protected
       - uses: actions/setup-java@v4
@@ -236,7 +236,7 @@ jobs:
           tmp="$(mktemp -d "$RUNNER_TEMP/forja-previous-XXXXXXXX")"
           trap 'rm -rf "$tmp" "$RUNNER_TEMP/forja-previous-protected"' EXIT
           seven="$(command -v 7z || command -v 7zz)"
-          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous_version=1.1.18; previous_code=29; else previous_version=1.1.10; previous_code=21; fi
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous_version=1.1.19; previous_code=30; else previous_version=1.1.10; previous_code=21; fi
           "$seven" x -p"$FORJA_TEST_PASSWORD" -o"$tmp" "$RUNNER_TEMP/forja-previous-protected/Forja-v${previous_version}-pessoal-ARM64.zip" >/dev/null
           (cd "$tmp" && sha256sum -c SHA256SUMS.txt)
           apk="$tmp/Forja-v${previous_version}-pessoal-ARM64.apk"
@@ -417,11 +417,12 @@ jobs:
         run: |
           set -euo pipefail
           old="$RUNNER_TEMP/forja-upgrade-110"
-          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous=3c9bafdf21d4ca88a8092107766d2ed959e0cd05; previous_version=1.1.18; else previous=5d081202f2c85413406a799c9fc4cc2ef2c2308e; previous_version=1.1.10; fi
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous=469951bb31eecb3ddc3a1b91826bc6657774a19b; previous_version=1.1.19; else previous=5d081202f2c85413406a799c9fc4cc2ef2c2308e; previous_version=1.1.10; fi
           mkdir "$old"
           git fetch --no-tags --depth=1 origin "$previous"
           git archive "$previous" | tar -xf - -C "$old"
-          # Patch only the synthetic test fixture, never historical production code.
+          # The 1.1.19 seed is consumed unmodified by verifyUpgrade1119.
+          if [[ "$previous_version" == 1.1.10 ]]; then
           python3 - "$old/app/src/androidTest/java/com/mxlfall/forjaemulador/Reinstall112.java" <<'PY'
           from pathlib import Path
           import sys
@@ -430,6 +431,7 @@ jobs:
           assert src.count(old)==1
           p.write_text(src.replace(old,'"112"'))
           PY
+          fi
           mkdir -p "$old/app/build/generated"
           cp -a app/build/generated/rar5Jni "$old/app/build/generated/"
           export FORJA_VN_GENERATED_OLD="$RUNNER_TEMP/generated-110"
@@ -489,7 +491,7 @@ jobs:
           pkg=com.mxlfall.forjaemulador
           [[ "$("$adb" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
           old="$RUNNER_TEMP/forja-upgrade-110"
-          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous_version=1.1.18; previous_code=29; else previous_version=1.1.10; previous_code=21; fi
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then previous_version=1.1.19; previous_code=30; else previous_version=1.1.10; previous_code=21; fi
           current_version=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2}' app/build.gradle)
           current_code=$(awk '$1 == "versionCode" {print $2}' app/build.gradle)
           [[ "$current_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$current_code" =~ ^[1-9][0-9]*$ ]]
@@ -504,7 +506,15 @@ jobs:
           verify_data() {
             local log="$RUNNER_TEMP/forja-upgrade-110-$1.txt"
             timeout 90 "$adb" shell am instrument -w -r -e reinstall112 "$1" "$pkg.test/$pkg.Block7Instrumentation" | tr -d '\r' | tee "$log"
-            python3 scripts/check-instrumentation141.py "$log" forja_reinstall "112-$1"
+            local phase="112-$1"
+            if [[ "$previous_version" == 1.1.19 ]]; then
+              case "$1" in
+                seed) phase=1119-seed ;;
+                upgrade1119) phase=1119-upgrade ;;
+                *) return 1 ;;
+              esac
+            fi
+            python3 scripts/check-instrumentation141.py "$log" forja_reinstall "$phase"
           }
           verify_data seed
           "$adb" install -r -t "app/build/outputs/apk/debug/Forja-v${current_version}-debug-UNIVERSAL.apk"
@@ -512,7 +522,7 @@ jobs:
           "$adb" shell dumpsys package "$pkg" > "$RUNNER_TEMP/version-111.txt"
           grep -F "versionName=$current_version" "$RUNNER_TEMP/version-111.txt"
           grep -E "versionCode=$current_code " "$RUNNER_TEMP/version-111.txt"
-          verify_data upgrade
+          if [[ "$previous_version" == 1.1.19 ]]; then verify_data upgrade1119; else verify_data upgrade; fi
           echo "PASS $previous_version to $current_version Android upgrade with private legacy and active external data intact"
       - name: Identificar versão e arquitetura do APK pessoal
         id: build-info
