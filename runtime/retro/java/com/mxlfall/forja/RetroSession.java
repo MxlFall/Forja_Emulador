@@ -1,6 +1,7 @@
 package com.mxlfall.forja;
 
 import com.mxlfall.forjaemulador.Classic158;
+import com.mxlfall.forjaemulador.Firmware160;
 
 import android.graphics.*;
 import android.media.*;
@@ -147,8 +148,8 @@ final class RetroSession {
                     saves=new RetroSaves(root,recovery147(root,sha),sha,version+"/"+abi+(n64?"/ram"+palette:""));
                     if(Classic158.supports(system)){
                         File console=new File(vaultPath).getCanonicalFile().getParentFile().getParentFile();
-                        File firmware=new File(console,"BIOS");
                         int mode=region;
+                        File firmware=Firmware160.resolve(console,system,mode);
                         if("neo".equals(system)&&mode==0&&!new File(firmware,"neogeo.zip").exists()&&new File(firmware,"aes.zip").isFile())
                             mode=1;
                         String required=Classic158.firmware(system,mode);

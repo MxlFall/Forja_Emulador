@@ -76,6 +76,18 @@ public final class Classic158Test {
                 reject(s,create(dir,"bad."+ext[i],new byte[]{1,2,3}));
                 System.out.println("PASS format, auto, manual, hash and stage "+s);
             }
+            extensions.put("coleco",Set.of("col","rom","bin"));
+            extensions.put("intv",Set.of("int","rom"));
+            for(String ext160:new String[]{"bin","rom"}){
+                File cart=example(21,dir,ext160);
+                check("coleco".equals(LocalGameDiscovery121.classify(cart,extensions,Map.of(),"")),"Coleco "+ext160);
+                reject("intv",cart);
+            }
+            File intellicart=example(22,dir,"int");
+            Classic158.inspect("intv",intellicart);
+            check("intv".equals(LocalGameDiscovery121.classify(example(22,dir,"rom"),extensions,Map.of(),"coleco")),"Intellicart header");
+            check(LocalGameDiscovery121.classify(create(dir,"unknown.bin",new byte[8192]),extensions,Map.of(),"").isEmpty(),"Unknown BIN");
+            System.out.println("PASS Coleco ROM/BIN, Intellicart INT, disambiguation");
             for(int id:new int[]{10,17,24}){
                 String system=ids[id-6];
                 String first="sample"+id+"."+ext[id-6],second="second"+id+"."+ext[id-6];

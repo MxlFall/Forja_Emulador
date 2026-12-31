@@ -409,6 +409,10 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(request==ForjaFolders.FIRMWARE160){
+            if(folders!=null&&result==RESULT_OK&&data!=null)folders.importFirmware160(data.getData());
+            return;
+        }
         if(request==7116&&folders!=null){
             folders.coverFolder116(result==RESULT_OK&&data!=null?data.getData():null,false);
             return;

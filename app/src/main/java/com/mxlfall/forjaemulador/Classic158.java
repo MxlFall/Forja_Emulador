@@ -9,7 +9,7 @@ public final class Classic158 {
     private static final String[] IDS="sg1000 ms md gg cd 32x atari 2600 7800 lynx pce pcecd neo ngp ws coleco intv mini x68".split(" ");
     private static final String[] LIBS="genesis genesis genesis genesis genesis pico atari stella prosystem lynx pce pce neo ngp ws coleco intv mini x68".split(" ");
     private static final String[] BRANDS="SEGA SEGA SEGA SEGA SEGA SEGA Atari Atari Atari Atari NEC NEC SNK SNK Bandai Coleco Mattel Nintendo Sharp".split(" ");
-    private static final String[] FORMATS="sg,sg1000 sms md,gen,smd gg cue,chd,iso,m3u 32x atr,xex,atx a26 a78 lnx pce cue,chd,m3u neo ngp,ngc ws,wsc col int,rom min dim,xdf,m3u".split(" ");
+    private static final String[] FORMATS="sg,sg1000 sms md,gen,smd gg cue,chd,iso,m3u 32x atr,xex,atx a26 a78 lnx pce cue,chd,m3u neo ngp,ngc ws,wsc col,bin,rom int,rom min dim,xdf,m3u".split(" ");
     public static int number(String system){return Arrays.asList(IDS).indexOf(system)+6;}
     public static boolean supports(String s){return number(s)>=6;}
     public static boolean disc(String s){return "cd".equals(s)||"pcecd".equals(s);}
@@ -161,10 +161,10 @@ public final class Classic158 {
                     for(long left=n-2;left>0;){int len=(int)Math.min(block.length,left);f.readFully(block,0,len);
                         for(int i=0;i<len;i++)sum+=block[i]&255;left-=len;}
                     ok=n>=65536&&n%65536==0&&(sum&65535)==(f.read()|f.read()<<8);break;
-                case "coleco":ok=(first==0x55&&second==0xaa)||(first==0xaa&&second==0x55);break;
+                case "coleco":ok=n>=1024&&n%1024==0&&((first==0x55&&second==0xaa)||(first==0xaa&&second==0x55));break;
                 case "intv":
-                    if(name.endsWith(".rom"))ok=first==0xa8&&second>0&&f.read()==(second^255);
-                    else ok=n%1024==0&&n>=2048&&first<4&&sms(f)==0&&!magic(f,256,"SEGA");break;
+                    if(first==0xa8)ok=second>0&&f.read()==(second^255);
+                    else ok=!name.endsWith(".rom")&&n%1024==0&&n>=2048&&first<4&&sms(f)==0&&!magic(f,256,"SEGA");break;
                 case "mini":ok=magic(f,0x2100,"MN");break;
                 case "x68":ok=n==(name.endsWith(".dim")?1261824L:1261568L);break;
             }
@@ -175,7 +175,7 @@ public final class Classic158 {
         switch(system){
             case "cd":return "bios_CD_U.bin, bios_CD_E.bin ou bios_CD_J.bin, conforme a região";
             case "pcecd":return "syscard3.pce";
-            case "neo":return mode==0?"neogeo.zip (MVS)":"aes.zip (AES)";
+            case "neo":return mode==0?"neogeo.zip (MVS)":"aes.zip ou neogeo.zip com BIOS AES";
             case "coleco":return "colecovision.rom, coleco.rom ou os7.u2 (8192 bytes)";
             case "intv":return "exec.bin e grom.bin";
             case "x68":return "keropi/iplrom.dat e keropi/cgrom.dat";

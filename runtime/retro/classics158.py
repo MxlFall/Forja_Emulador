@@ -27,6 +27,39 @@ def checkout(parent,row):
         raise RuntimeError('Dirty source: '+str(src))
     return src
 
+def isolate_px68k(src):
+    # PX68K normally writes SRAM and config in keropi next to the BIOS.
+    # Keep ROM reads there, then switch its relative file API to this game.
+    file=src/'libretro.c'
+    data=file.read_text()
+    for old,new in [
+        ('sprintf(winx68k_ini, "%s%cconfig", retro_system_conf, SLASH);',
+         'if (!retro_save_directory || strlen(retro_save_directory) + 32 >= MAX_PATH) return 1;\n'
+         '   snprintf(winx68k_ini, sizeof(winx68k_ini), "%s%cpx68k.ini", retro_save_directory, SLASH);'),
+        ('/* before moving to WinDraw_Init() */','file_setcd(retro_save_directory);'),
+        ('sprintf(retro_system_conf, "%s%ckeropi", RETRO_DIR, SLASH);',
+         'snprintf(retro_system_conf, sizeof(retro_system_conf), "%s%ckeropi", RETRO_DIR, SLASH);')
+    ]:
+        if data.count(old)!=1:
+            raise RuntimeError("Unexpected PX68K storage layout")
+        data=data.replace(old,new)
+    file.write_text(data)
+
+def combined_geolith(src):
+    # A merged set can contain both the home and arcade BIOS. Prefer an
+    # explicit AES set. The core still checks every required member on load.
+    file=src/'libretro/libretro.c'
+    data=file.read_text()
+    anchor='systype ? "neogeo.zip" : "aes.zip");'
+    if data.count(anchor)!=1:
+        raise RuntimeError('Unexpected Geolith BIOS path')
+    file.write_text(data.replace(anchor,anchor+"""
+        if (systype == SYSTEM_AES) {
+            FILE *aes = fopen(biospath, "rb");
+            if (aes) fclose(aes);
+            else snprintf(biospath, sizeof(biospath), "%s%cneogeo.zip", sysdir, pss);
+        }"""))
+
 def build(out,parent,ndk,abis,verify,keys=None):
     notices=out/'assets/licenses/retro'
     notices.mkdir(parents=True,exist_ok=True)
@@ -40,7 +73,11 @@ def build(out,parent,ndk,abis,verify,keys=None):
             dest=out/'jni'/abi/('libforja_'+key+'.so')
             dest.parent.mkdir(parents=True,exist_ok=True)
             with tempfile.TemporaryDirectory() as tmp:
-                subprocess.run([ndk/'ndk-build','-C',src/row['jni'],'-j3','APP_ABI='+abi,
+                tree=src
+                if key in ('x68','neo'):
+                    tree=shutil.copytree(src,Path(tmp)/key,ignore=shutil.ignore_patterns('.git'))
+                    (isolate_px68k if key=='x68' else combined_geolith)(tree)
+                subprocess.run([ndk/'ndk-build','-C',tree/row['jni'],'-j3','APP_ABI='+abi,
                     'APP_PLATFORM=android-29','APP_SUPPORT_FLEXIBLE_PAGE_SIZES=true','APP_LDFLAGS=-Wl,-z,max-page-size=16384',
                     'NDK_OUT='+tmp+'/obj','NDK_LIBS_OUT='+tmp+'/libs','APP_STL=c++_static'],check=True)
                 shutil.copy(Path(tmp)/'libs'/abi/'libretro.so',dest)

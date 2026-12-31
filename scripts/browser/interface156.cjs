@@ -103,6 +103,14 @@ for(const [width,height] of [[360,740],[740,360]]){
     assert.equal(await page.locator('.native-row45:not([disabled]):not([aria-disabled=true])').count(),0);
   }
   console.log("Checked settings",width,settings.length);
+  await run("page='gameOptions';selected={...games[0],system:'intv'};modal=null;render()");
+  await click('firmware');
+  await snap('firmware'+width);
+  assert.equal(await page.locator('[data-act="pickFirmware160"]').count(),1);
+  await run("window.ForjaFolders={chooseFirmware160:()=>window.picked160=true}");
+  await click('pickFirmware160');
+  assert.equal(await run("window.picked160"),true);
+  await run("delete window.ForjaFolders;window.picked160=false;modal=null");
 }
 assert.deepEqual(errors,[]);console.log("PASS Dark Legacy, 14 manufacturers, 46 platforms, navigation, tags, settings, themes, restart and orientation");
 }finally{await br.close()}

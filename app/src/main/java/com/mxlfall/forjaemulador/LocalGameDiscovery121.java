@@ -303,6 +303,16 @@ final class LocalGameDiscovery121 {
     }
     static String classify(File file,Map<String,Set<String>> extensions,Map<String,String> folders,String preferred){
         String ext=extension(file);
+        // Shared suffixes. A valid cartridge header takes priority over a
+        // folder hint. CUE tracks have already been resolved by rom().
+        if((ext.equals("rom")||ext.equals("bin"))&&extensions.containsKey("coleco")){
+            for(String candidate:new String[]{"coleco","intv"}){
+                if(!extensions.getOrDefault(candidate,Collections.emptySet()).contains(ext))continue;
+                try{Classic158.inspect(candidate,file);return candidate;}
+                catch(IOException ignored){}
+            }
+            if(ext.equals("rom")||preferred.equals("coleco"))return "";
+        }
         if((ext.equals("cue")||ext.equals("iso")||ext.equals("m3u"))&&(extensions.containsKey("cd")||extensions.containsKey("pcecd")||extensions.containsKey("x68"))){
             try{
                 String detected=Classic158.discHint(file);

@@ -14,7 +14,9 @@ public final class ClassicProbe158 {
             byte[] r=Arrays.copyOf(rom(8),512*1024);
             code(r,256,'S','E','G','A',' ','3','2','X',' ');
             code(r,0x3c0,'M','A','R','S');
-            ByteBuffer.wrap(r).position(0x3d4).putInt(0x800).putInt(0).putInt(16)
+            ByteBuffer header=ByteBuffer.wrap(r);
+            header.position(0x3d4);
+            header.putInt(0x800).putInt(0).putInt(16)
                 .putInt(0x06000000).putInt(0x06000008).putInt(0x6000000).putInt(0x6000000);
             code(r,0x800,0xaf,0xfe,0,9,0,9,0,9,0xaf,0xfe,0,9,0,9,0,9);
             System.arraycopy(r,512,r,0x60a,36);

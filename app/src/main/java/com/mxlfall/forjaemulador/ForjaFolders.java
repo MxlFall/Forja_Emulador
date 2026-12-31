@@ -3028,6 +3028,43 @@ public final class ForjaFolders {
     private final java.util.concurrent.atomic.AtomicReference<String> rpgPending113=new java.util.concurrent.atomic.AtomicReference<>();
     private final java.util.concurrent.atomic.AtomicReference<String> retroPending=new java.util.concurrent.atomic.AtomicReference<>();
     private static final String RETRO="com.mxlfall.forja.RetroActivity";
+    static final int FIRMWARE160=7160;
+    @JavascriptInterface public void chooseFirmware160(){
+        activity.runOnUiThread(()->{
+            if(closed||rootFreeze109||activity.isFinishing())return;
+            Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try{activity.startActivityForResult(pick,FIRMWARE160);}
+            catch(android.content.ActivityNotFoundException unavailable){reportFirmware160("Gerenciador de arquivos indisponível.");}
+        });
+    }
+    private void reportFirmware160(String message){
+        activity.runOnUiThread(()->{
+            if(!closed&&!activity.isFinishing())new android.app.AlertDialog.Builder(activity)
+                .setTitle("Firmware e BIOS").setMessage(message).setPositiveButton("Fechar",null).show();
+        });
+    }
+    void importFirmware160(Uri uri){
+        if(closed||rootFreeze109||uri==null||!"content".equals(uri.getScheme()))return;
+        android.widget.Toast.makeText(activity,"Conferindo BIOS…",android.widget.Toast.LENGTH_SHORT).show();
+        worker.execute(()->{
+            try{
+                File root=interactiveRoot113();
+                String name;
+                try(Cursor c=activity.getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){
+                    if(c==null||!c.moveToFirst()||c.isNull(0))throw new IOException("Nome do arquivo indisponível.");
+                    name=c.getString(0);
+                }
+                try(InputStream in=activity.getContentResolver().openInputStream(uri)){
+                    if(in==null||closed||rootFreeze109)throw new IOException("Importação indisponível.");
+                    reportFirmware160(Firmware160.install(root,activity.getCacheDir(),name,in));
+                }
+            }catch(Exception failure){
+                reportFirmware160(failure instanceof IOException&&failure.getMessage()!=null?
+                    failure.getMessage():"Não foi possível importar o arquivo selecionado.");
+            }
+        });
+    }
     @JavascriptInterface public void choosePsBios115(String id){
         if(closed||id==null||!id.startsWith("saf53:ps1:")||id.length()>8192)return;
         activity.runOnUiThread(()->{
