@@ -69,6 +69,7 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
     private void report(int code){if(ready!=null){ready.send(code,null);ready=null;}}
     private void fail(String reason){
         if(closed||isFinishing())return;
+        android.util.Log.w("ForjaMIDP",reason);
         Toast.makeText(this,reason,Toast.LENGTH_LONG).show();report(0);finish();
     }
     @Override public void onCreate(Bundle saved){
@@ -139,7 +140,7 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
             bound=bindIsolatedService(new Intent(this,Midp161.class),BIND_AUTO_CREATE,
                 "midp"+UUID.randomUUID().toString().replace("-",""),getMainExecutor(),this);
             if(!bound)fail("Processo isolado indisponível.");
-        }catch(RuntimeException e){fail("Falha ao isolar o jogo Java ME.");}
+        }catch(RuntimeException e){android.util.Log.w("ForjaMIDP","bind "+e.getClass().getSimpleName());fail("Falha ao isolar o jogo Java ME.");}
     }
     private void fit(){
         int w=MODES[mode][0],h=MODES[mode][1];
@@ -233,7 +234,7 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
     }
     private void send(int code,Parcel p){
         try{if(!remote.transact(code,p,null,IBinder.FLAG_ONEWAY))fail("Motor Java ME indisponível.");}
-        catch(RemoteException e){fail("Conexão Java ME encerrada.");}
+        catch(RemoteException e){android.util.Log.w("ForjaMIDP","IPC "+code+" "+e.getClass().getSimpleName());fail("Conexão Java ME encerrada.");}
         finally{p.recycle();}
     }
     private void key(int code,boolean down){
