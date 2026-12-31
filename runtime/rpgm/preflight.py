@@ -123,6 +123,8 @@ with tempfile.TemporaryDirectory(prefix="forja-rpgm-preflight-") as tmp:
     assert 'new ByteArrayInputStream(mediaPatch)' in modern
     for name in ("RpgMvCompat","RpgWebFiles","RpgDesktopFiles","RpgModernConfig"):
         assert (java/(name+".java")).read_bytes()==(HERE/"legacy-source/app/src/main/java/com/mxlfall/forja"/(name+".java")).read_bytes()
+    assert 'GameData.safeChild(home,"Confs").exists()?RpgModernConfig.read(home):new RpgModernConfig()' in modern
+    assert 'new RpgPluginData(GameData.safeChild(GameData.safeChild(home,"Confs"),"PluginData"))' in modern
     for forbidden in ("VirtualButtons.","ForjaFolders.root()"):
         assert forbidden not in modern, "Unadapted legacy reference: "+forbidden
     for required in ("buttonArt.load(entry)","ForjaFolders.capture(this)","RenPyGames.closeLease()","setBlockNetworkLoads(true)","new RpgWebFiles(","new RpgWebSaves(","RpgMvCompat.adapt(","forja-modern-media.js"):

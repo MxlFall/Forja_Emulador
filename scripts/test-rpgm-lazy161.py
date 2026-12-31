@@ -5,7 +5,7 @@ from pathlib import Path
 port=runpy.run_path('runtime/rpgm/stage-integrated.py')
 with tempfile.TemporaryDirectory() as tmp:
     folder=Path(tmp)
-    names=['RpgModernConfig','RpgModernPerformance','RpgControlSettingsStore','RpgClassicPerformance']
+    names=['RpgModernPerformance','RpgControlSettingsStore','RpgClassicPerformance']
     for name in names+['RpgWebSaves','RpgPluginData']:
         shutil.copy2(port['JAVA']/(name+'.java'),folder)
     port['lazy_config161'](folder,*names)

@@ -620,10 +620,14 @@ def stage(out,rgss):
     classes=("Game","ForjaCompactKeyboard","RpgModernConfig","RpgModernPerformance","RpgWebFiles","RpgWebSaves",
              "RpgDesktopFiles","RpgPluginData","RpgCoreOverrides","RpgMvCompat")
     for name in classes:shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
-    lazy_config161(java,"RpgModernConfig","RpgModernPerformance")
+    lazy_config161(java,"RpgModernPerformance")
     lazy_plugins161(java)
     shutil.copy2(HERE/"RpgRuntimePaths113.java",java/"RpgRuntimePaths113.java")
     src=toggle109("RpgModernActivity.java",(JAVA/"RpgModernActivity.java").read_text(encoding="utf-8"))
+    # Keep the approved config implementation byte-identical. Its path getter
+    # eagerly creates Confs, so read it only when there can be saved settings.
+    src=replace(src,'modernConfig=RpgModernConfig.read(home);',
+        'modernConfig=GameData.safeChild(home,"Confs").exists()?RpgModernConfig.read(home):new RpgModernConfig();')
     src=replace(src,'ForjaFolders.dir(ForjaFolders.dir(home,"Confs"),"PluginData")',
         'GameData.safeChild(GameData.safeChild(home,"Confs"),"PluginData")')
     src=modern_appearance(src)
