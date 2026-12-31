@@ -1,0 +1,21 @@
+﻿Plataforma;ID;Cadastro em 1.1.19;Núcleo ou protótipo;Licença declarada;Formatos encaminhados;Binários Android verificados;Detecção automática;Importação manual;Identificação do formato;Inicialização;Vídeo;Áudio;Controles virtuais;Gamepad físico;Save normal;Save state;Reinício;Fechar e reabrir;Persistência .Forja;Atualizar biblioteca;Estabilidade e desempenho;Regressão integral;Resultado Android
+SG-1000;sg1000;Não;Genesis-Plus-GX;NC;sg,sg1000;3 ABI;Amostra;Amostra;Amostra;Linux JNI;Linux JNI;Linux JNI;Mapa;NV;NV;Linux JNI;Linux JNI;Linux JNI;Slots Linux + migração sintética;NV;Medição Linux;NV;Pendente
+Master System;ms;Sim;Genesis-Plus-GX;NC;sms;3 ABI;Amostra;Amostra;Amostra;Linux JNI;Linux JNI;Linux JNI;Mapa;NV;NV;Linux JNI;Linux JNI;Linux JNI;Slots Linux + migração sintética;NV;Medição Linux;NV;Pendente
+Mega Drive / Genesis;md;Sim;Genesis-Plus-GX;NC;md,gen,smd;3 ABI;Amostra;Amostra;Amostra;Linux JNI;Linux JNI;Linux JNI;Mapa;NV;NV;Linux JNI;Linux JNI;Linux JNI;Slots Linux + migração sintética;NV;Medição Linux;NV;Pendente
+Game Gear;gg;Sim;Genesis-Plus-GX;NC;gg;3 ABI;Amostra;Amostra;Amostra;Linux JNI;Linux JNI;Linux JNI;Mapa;NV;NV;Linux JNI;Linux JNI;Linux JNI;Slots Linux + migração sintética;NV;Medição Linux;NV;Pendente
+Sega CD / Mega-CD;cd;Sim;Genesis-Plus-GX;NC;cue,chd,iso,m3u;3 ABI;Amostra;Amostra;Amostra;NV;NV;NV;Mapa;NV;NV;NV;NV;NV;Migração sintética;NV;NV;NV;Pendente
+32X;32x;Sim;picodrive;NC;32x;3 ABI;Amostra;Amostra;Amostra;Linux JNI;Linux JNI;Linux JNI;Mapa;NV;NV;Linux JNI;Linux JNI;Linux JNI;Slots Linux + migração sintética;NV;Medição Linux;NV;Pendente
+Atari 8-bit;atari;Sim;libretro-atari800;GPL2;atr,xex,atx;3 ABI;Amostra;Amostra;Amostra;Linux JNI;Linux JNI;Linux JNI;Mapa;NV;NV;Linux JNI;Linux JNI;Linux JNI;Slots Linux + migração sintética;NV;Medição Linux;NV;Pendente
+Atari 2600;2600;Sim;stella2014-libretro;GPL2;a26;3 ABI;Amostra;Amostra;Amostra;Linux JNI;Linux JNI;Linux JNI;Mapa;NV;NV;Linux JNI;Linux JNI;Linux JNI;Slots Linux + migração sintética;NV;Medição Linux;NV;Pendente
+Atari 7800;7800;Sim;prosystem-libretro;GPL2;a78;3 ABI;Amostra;Amostra;Amostra;Linux JNI;Linux JNI;Linux JNI;Mapa;NV;NV;Linux JNI;Linux JNI;Linux JNI;Slots Linux + migração sintética;NV;Medição Linux;NV;Pendente
+Lynx;lynx;Sim;libretro-handy;zlib;lnx;3 ABI;Amostra;Amostra;Amostra;Linux JNI;Linux JNI;Linux JNI;Mapa;NV;NV;Linux JNI;Linux JNI;Linux JNI;Slots Linux + migração sintética;NV;Medição Linux;NV;Pendente
+PC Engine / TurboGrafx-16;pce;Sim;beetle-pce-fast-libretro;GPL2;pce;3 ABI;Amostra;Amostra;Amostra;Linux JNI;Linux JNI;Linux JNI;Mapa;NV;SRAM 2 KiB Linux;Linux JNI;Linux JNI;Linux JNI;Slots Linux + migração sintética;NV;Medição Linux;NV;Pendente
+PC Engine CD;pcecd;Não;beetle-pce-fast-libretro;GPL2;cue,chd,m3u;3 ABI;Amostra;Amostra;Amostra;NV;NV;NV;Mapa;NV;NV;NV;NV;NV;Migração sintética;NV;NV;NV;Pendente
+Neo Geo AES / MVS;neo;Sim;geolith-libretro;BSD;neo;3 ABI;Amostra;Amostra;Amostra;NV;NV;NV;Mapa;NV;NV;NV;NV;NV;Migração sintética;NV;NV;NV;Pendente
+Neo Geo Pocket / Color;ngp;Sim;beetle-ngp-libretro;GPL2;ngp,ngc;3 ABI;Amostra;Amostra;Amostra;Linux JNI;Linux JNI;Linux JNI;Mapa;NV;NV;Linux JNI;Linux JNI;Linux JNI;Slots Linux + migração sintética;NV;Medição Linux;NV;Pendente
+WonderSwan / Color;ws;Sim;beetle-wswan-libretro;GPL2;ws,wsc;3 ABI;Amostra;Amostra;Amostra;Linux JNI;Linux JNI;Linux JNI;Mapa;NV;NV;Linux JNI;Linux JNI;Linux JNI;Slots Linux + migração sintética;NV;Medição Linux;NV;Pendente
+ColecoVision;coleco;Sim;Gearcoleco;GPL3;col;3 ABI;Amostra;Amostra;Amostra;NV;NV;NV;Mapa;NV;NV;NV;NV;NV;Migração sintética;NV;NV;NV;Pendente
+Intellivision;intv;Não;FreeIntv;GPL2+;int,rom;3 ABI;Amostra;Amostra;Amostra;NV;NV;NV;Mapa;NV;NV;NV;NV;NV;Migração sintética;NV;NV;NV;Pendente
+Pokémon Mini;mini;Sim;PokeMini;GPL3+;min;3 ABI;Amostra;Amostra;Amostra;Linux JNI;Linux JNI;Linux JNI;Mapa;NV;NV;Linux JNI;Linux JNI;Linux JNI;Slots Linux + migração sintética;NV;Medição Linux;NV;Pendente
+Sharp X68000;x68;Sim;px68k-libretro;GPL2;dim,xdf,m3u;3 ABI;Amostra;Amostra;Amostra;NV;NV;NV;Mapa;NV;NV;NV;NV;NV;Migração sintética;NV;NV;NV;Pendente
+Java ME / J2ME;j2me;Sim;FreeJ2ME-Plus em JVM externa;GPL3;jar,jad;Nenhum;Amostra;Amostra;Amostra;JVM;JVM;NV;Tecla simulada JVM;NV;RMS JVM;NV;NV;JVM;RMS JVM;NV;NV;NV;Motor pendente
