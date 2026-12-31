@@ -28,6 +28,7 @@ public final class Midp161 extends Service {
     private static volatile Surface screen;
     private static volatile IBinder host;
     private static boolean reported;
+    private static volatile int stage;
     private static MIDlet app;
     private static volatile boolean background;
 
@@ -82,8 +83,11 @@ public final class Midp161 extends Service {
     }
     private void boot(ParcelFileDescriptor fd,String sha,byte[] rms,Surface surface){
         try(InputStream src=new ParcelFileDescriptor.AutoCloseInputStream(fd)){
+            stage=1;
             replace(surface);
+            stage=2;
             RecordStore.init161(rms,bytes->send(STORE,0,bytes));
+            stage=3;
             MessageDigest digest=MessageDigest.getInstance("SHA-256");
             ByteArrayOutputStream out=new ByteArrayOutputStream();
             byte[] block=new byte[16384];
@@ -91,27 +95,42 @@ public final class Midp161 extends Service {
                 if(n+out.size()>32*1024*1024)throw new IOException();
                 digest.update(block,0,n);out.write(block,0,n);
             }
+            stage=4;
             StringBuilder check=new StringBuilder();
             for(byte v:digest.digest())check.append(String.format(Locale.ROOT,"%02x",v&255));
             if(!check.toString().equals(sha))throw new IOException();
+            stage=5;
             MidletPackage161 suite=new MidletPackage161(new ByteArrayInputStream(out.toByteArray()));
+            stage=6;
             properties=Collections.unmodifiableMap(suite.manifest);
             System.setProperty("microedition.platform","Forja");
             System.setProperty("microedition.configuration","CLDC-1.1");
             System.setProperty("microedition.profiles","MIDP-2.0");
             System.setProperty("microedition.encoding","UTF-8");
             System.setProperty("microedition.locale",Locale.getDefault().toString());
+            stage=7;
             loader=new InMemoryDexClassLoader(ByteBuffer.wrap(suite.dex),new Resources161(getClassLoader(),suite.resources));
             Thread.currentThread().setContextClassLoader(loader);
+            stage=8;
             Class<?> type=loader.loadClass(suite.entry);
             if(type.getClassLoader()!=loader)throw new IOException();
+            stage=9;
             app=type.asSubclass(MIDlet.class).getDeclaredConstructor().newInstance();
+            stage=10;
             app.start161();
         }catch(Throwable e){fail(e);}
     }
     private static void fail(Throwable e){
         android.util.Log.w("ForjaMIDP","Falha no MIDlet: "+e.getClass().getName());
-        send(ERROR,e instanceof LinkageError?1:0,null);
+        // Isolated UIDs cannot reliably write logcat. Report only bounded
+        // numeric diagnostics, never user-supplied text or game paths.
+        int kind=e instanceof LinkageError?1:e instanceof IOException?2:e instanceof NullPointerException?3:
+            e instanceof SecurityException?4:e instanceof IllegalStateException?5:e instanceof IllegalArgumentException?6:0;
+        int line=0;
+        for(StackTraceElement at:e.getStackTrace())if(at.getClassName().equals(Midp161.class.getName())){
+            line=Math.max(0,Math.min(999,at.getLineNumber()));break;
+        }
+        send(ERROR,stage*10000+line*10+kind,null);
     }
     private static void event(int code,int a,int b,int c){
         try{

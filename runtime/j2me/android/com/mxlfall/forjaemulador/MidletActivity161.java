@@ -57,8 +57,10 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
                 if(code==FRAME){
                     status.setVisibility(View.GONE);rendered=true;report(1);
                 }else if(code==EXIT){finish();}
-                else if(code==ERROR)fail(value==1?"Este jogo requer uma API Java ME indisponível.":"Falha ao executar o jogo Java ME.");
-                else if(visible&&!menu&&value>0&&SystemClock.elapsedRealtime()-lastBuzz>300){
+                else if(code==ERROR){
+                    android.util.Log.w("ForjaMIDP","Etapa "+(value/10000)+" linha "+(value/10%1000)+" tipo "+(value%10));
+                    fail(value%10==1?"Este jogo requer uma API Java ME indisponível.":"Falha ao executar o jogo Java ME.");
+                }else if(visible&&!menu&&value>0&&SystemClock.elapsedRealtime()-lastBuzz>300){
                     lastBuzz=SystemClock.elapsedRealtime();
                     getSystemService(Vibrator.class).vibrate(VibrationEffect.createOneShot(Math.min(400,value),VibrationEffect.DEFAULT_AMPLITUDE));
                 }
