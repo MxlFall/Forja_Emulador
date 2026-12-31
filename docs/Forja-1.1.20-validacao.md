@@ -6,6 +6,14 @@ Validação anterior iniciada em `2a6d9e1` na branch `forja/plataformas-120`. [M
 
 Na matriz, **NV** indica que o critério não foi validado. **Amostra** indica testes locais das regras de identificação, seleção e preparação com arquivos gerados. **Mapa** indica conferência do perfil e da máscara de botões. **Linux JNI** indica execução dos núcleos nativos pelo mesmo código de ponte do Forja. **JVM** indica o protótipo de desktop. Tocar, escutar e jogar no Android ainda exigem ensaio separado. Formatos encaminhados podem ter variantes incompatíveis.
 
+## Evidências da revisão 613127a
+
+A [execução 53024511332](https://github.com/MxlFall/Forja_Emulador/actions/runs/53024511332) passou pela compilação, Lint, auditoria de dependências, bloco 7, testes dos 13 núcleos com programas próprios e pelo teste integrado midp-161. O Java ME agora apresenta a imagem pela Activity do Forja usando memória compartilhada com o serviço isolado. O [teste isolado](https://github.com/MxlFall/Forja_Emulador/actions/runs/53024279585) e o integrado verificaram o primeiro quadro, a tecla 5 e a recuperação do RMS na segunda sessão. O integrado confirmou a rota Saves/RMS do jogo de teste. A execução dos jogos comerciais continua sem validação individual.
+
+No Android 13 passaram os cenários de atualização da 1.1.9 e da 1.1.12. Também passaram a preparação dos dados na 1.1.19 e a verificação desses dados após a instalação da 1.1.20. O cenário seguinte esperava uma pasta ausente, mas o próprio teste da 1.1.19 havia criado Documents/.Forja. Isso bloqueou a assinatura. scripts/storage-route149.sh e scripts/relocate-fixture163.sh agora mantêm os dados na pasta original até confirmar a atualização. Em seguida, apenas no emulador descartável, movem a biblioteca de teste e verificam o save e o slot antes de exigir a recuperação do caminho. scripts/test-storage-fixture163.py cobre a preservação e a recusa de cenários inválidos. Os testes do aplicativo permanecem obrigatórios.
+
+As seções abaixo registram as etapas anteriores e seus resultados na época de cada revisão.
+
 ## 1. Auditoria da base
 
 A referência main consultada estava em `5d08120`, 46 commits atrás da 1.1.19 `469951b`. A branch preserva essa 1.1.19 e incorpora os ajustes de desempenho, diagnóstico e configurações de PSP de `32bed6e`. Os 17 cadastros anteriores entre os 20 pedidos não comprovavam execução. Entraram SG-1000, Intellivision e uma identificação própria para PC Engine CD. Os sistemas excluídos do escopo mantêm seus cadastros anteriores.

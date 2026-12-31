@@ -31,6 +31,7 @@ until [[ "$(timeout 8 "$adb" shell getprop sys.boot_completed 2>/dev/null | tr -
   (( SECONDS < deadline ))
   sleep 3
 done
+[[ "$("$adb" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
 "$adb" shell input keyevent 82
 pkg=com.mxlfall.forjaemulador
 "$adb" install -t "$old"
@@ -42,12 +43,17 @@ verify_version "$previous_version"
 "$adb" shell run-as "$pkg" mkdir -p shared_prefs files
 printf '%s' '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="forjaTree">content://com.android.externalstorage.documents/tree/primary%3ADocuments</string><string name="forjaRootId">primary:Documents/.Forja</string></map>' | "$adb" shell -T run-as "$pkg" tee shared_prefs/MainActivity.xml >/dev/null
 printf 'before-update' | "$adb" shell -T run-as "$pkg" tee files/forja-storage149-marker >/dev/null
-"$adb" shell mkdir -p /sdcard/.Forja
-"$adb" shell 'printf external-original > /sdcard/.Forja/storage149-original'
 if [[ "$baseline" == 1119 ]]; then
+    # The original 1.1.19 instrumentation seeds Documents/.Forja. Do not
+    # create another library or make the selection stale until verification.
+    "$adb" shell 'test ! -e /sdcard/.Forja && test ! -e /sdcard/Documents/.Forja'
     "$adb" install -t "$RUNNER_TEMP/forja-upgrade-1119/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
     timeout 120 "$adb" shell am instrument -w -r -e reinstall112 seed "$pkg.test/$pkg.Block7Instrumentation" | tee "$RUNNER_TEMP/1119-seed.txt"
     python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/1119-seed.txt" forja_reinstall 1119-seed
+    "$adb" shell 'printf external-original > /sdcard/Documents/.Forja/storage149-original'
+else
+    "$adb" shell mkdir -p /sdcard/.Forja
+    "$adb" shell 'printf external-original > /sdcard/.Forja/storage149-original'
 fi
 "$adb" install -r -t "$FORJA_DEBUG_APK"
 current=$(awk -F"'" '$1 ~ /^[[:space:]]*versionName[[:space:]]*$/ {print $2}' app/build.gradle)
@@ -58,7 +64,9 @@ verify_version "$current"
 if [[ "$baseline" == 1119 ]]; then
     timeout 120 "$adb" shell am instrument -w -r -e reinstall112 upgrade1119 "$pkg.test/$pkg.Block7Instrumentation" | tee "$RUNNER_TEMP/1119-upgrade.txt"
     python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/1119-upgrade.txt" forja_reinstall 1119-upgrade
+    "$adb" shell -T sh -s < scripts/relocate-fixture163.sh
 fi
+"$adb" shell 'test -d /sdcard/.Forja && test ! -e /sdcard/Documents/.Forja'
 "$adb" logcat -c
 timeout 420 "$adb" shell am instrument -w -r -e storageRoute149 true "$pkg.test/$pkg.Block7Instrumentation" | tee "$RUNNER_TEMP/forja-storage149.txt"
 python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/forja-storage149.txt" forja_block7 storage-route-149
