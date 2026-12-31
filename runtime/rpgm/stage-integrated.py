@@ -343,11 +343,42 @@ def classic_capture131(src):
         }''')
     return src
 
+def lazy_config161(java,*names):
+    # Reading defaults must not create Confs. Retain the pinned legacy sources.
+    for name in names:
+        path=java/(name+".java")
+        src=replace(path.read_text(encoding="utf-8"),
+            'GameData.safeChild(ForjaFolders.dir(home,"Confs"),',
+            'GameData.safeChild(GameData.safeChild(home,"Confs"),')
+        src=replace(src,'GameData.write(', 'GameData.writeSetting161(')
+        path.write_text(src,encoding="utf-8")
+
+def lazy_plugins161(java):
+    # MV/MZ desktop compatibility defaults to on. /userdata exists virtually
+    # until a plug-in actually writes. Normal save folders stay mandatory.
+    path=java/"RpgWebSaves.java"
+    src=replace(path.read_text(encoding="utf-8"),'    RpgWebSaves(File folder)throws IOException{',"""
+    private final boolean plugin;
+    RpgWebSaves(File folder)throws IOException{this(folder,false);}
+    RpgWebSaves(File folder,boolean plugin)throws IOException{
+        this.plugin=plugin;""")
+    src=replace(src,'||!root.isDirectory()', '||(!root.isDirectory()&&(!plugin||root.exists()))')
+    src=replace(src,'        File[] list=root.listFiles', '        if(plugin&&!root.exists())return new File[0];\n        File[] list=root.listFiles')
+    src=replace(src,'        File temp=File.createTempFile(".forja-save-",','''        if(plugin){
+            if(!root.equals(root.getCanonicalFile())||(!root.isDirectory()&&!root.mkdirs())||
+                    !root.equals(root.getCanonicalFile()))throw new IOException("Pasta de plugin inválida.");
+        }
+        File temp=File.createTempFile(".forja-save-",''')
+    path.write_text(src,encoding="utf-8")
+    path=java/"RpgPluginData.java"
+    path.write_text(replace(path.read_text(encoding="utf-8"),'new RpgWebSaves(folder);','new RpgWebSaves(folder,true);'),encoding="utf-8")
+
 def stage_classic_java(out):
     java=out/"rpgm-java/com/mxlfall/forja"
     java.mkdir(parents=True,exist_ok=True)
     for name in ("RpgClassicPerformance","RpgClassicSlots","RpgClassicSlotsPanel","RpgSaveCopies","RpgControlSettings","RpgControlSettingsStore","RpgLaunchPlan"):
         shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
+    lazy_config161(java,"RpgClassicPerformance","RpgControlSettingsStore")
     path=java/"RpgClassicSlotsPanel.java"
     path.write_text(classic_slots(path.read_text(encoding="utf-8")),encoding="utf-8")
     path=java/"RpgClassicPerformance.java"
@@ -589,8 +620,12 @@ def stage(out,rgss):
     classes=("Game","ForjaCompactKeyboard","RpgModernConfig","RpgModernPerformance","RpgWebFiles","RpgWebSaves",
              "RpgDesktopFiles","RpgPluginData","RpgCoreOverrides","RpgMvCompat")
     for name in classes:shutil.copy2(JAVA/(name+".java"),java/(name+".java"))
+    lazy_config161(java,"RpgModernConfig","RpgModernPerformance")
+    lazy_plugins161(java)
     shutil.copy2(HERE/"RpgRuntimePaths113.java",java/"RpgRuntimePaths113.java")
     src=toggle109("RpgModernActivity.java",(JAVA/"RpgModernActivity.java").read_text(encoding="utf-8"))
+    src=replace(src,'ForjaFolders.dir(ForjaFolders.dir(home,"Confs"),"PluginData")',
+        'GameData.safeChild(GameData.safeChild(home,"Confs"),"PluginData")')
     src=modern_appearance(src)
     src=modern_return_edits(src)
     src=replace(src,'String controlId=RenPyGames.digest(source);', 'String identity=getIntent().getStringExtra("forja_identity_uri");if(identity==null||identity.isEmpty())identity=source;\n            String controlId=RenPyGames.digest(identity);')

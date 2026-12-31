@@ -51,6 +51,7 @@ final class LibraryData109 {
     private static boolean liveName(String name,String system){
         if(name.startsWith(".")||name.endsWith(".tmp")||name.endsWith(".partial")||
             name.endsWith(".part")||name.endsWith(".lock")||name.endsWith(".pending"))return false;
+        if("j2me".equals(system))return name.equals("records.dat");
         if("psp".equals(system))return true; // files in the exact SAVEDATA tree only
         if(name.endsWith(".data"))return false;
         return "vn".equals(system)?name.equals("persistent")||name.endsWith(".save"):
@@ -104,7 +105,9 @@ final class LibraryData109 {
         int[] visited={0};
         boolean single=new File(home,"Saves/.forja-159").isFile();
         File saves=new File(home,!single&&new File(home,"identidade.json").isFile()?".forja-meta":"Saves");
-        if(console){
+        if("j2me".equals(system)){
+            inspectActive(new File(saves,"RMS"),"j2me",false,0,visited,out,stopped);
+        }else if(console){
             if(single)inspectActive(new File(home,"Slots"),"retro",true,0,visited,out,stopped);
             inspectActive(new File(saves,"Retro"),"retro",false,0,visited,out,stopped);
         }else if("vn".equals(system)){

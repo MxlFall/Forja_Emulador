@@ -2244,18 +2244,22 @@ public final class ForjaFolders {
         ScanJob107 job=newScan107(request);
         scanTask107(job,false,()->{
             try{
-                if(source==null||source.length()>8192||(!ScanRules.isPcSystem(system)&&!ScanRules.isCartridgeSystem(system)&&!"psp".equals(system)))throw new IOException();
+                if(source==null||source.length()>8192||(!ScanRules.isPcSystem(system)&&!ScanRules.isCartridgeSystem(system)&&!"psp".equals(system)&&!"j2me".equals(system)))throw new IOException();
                 Map<String,File> roots=roots121();
                 File file=resolveLocal121(Uri.parse(source),roots);
                 if(!LocalGameDiscovery121.safe(file))throw new IOException();
                 LocalGameDiscovery121.Game game;
                 if(file.isDirectory())game=LocalGameDiscovery121.pc(file);
+                else if(file.isFile()&&"j2me".equals(system)){
+                    File jar=Midlet158.inspect(file).jar;
+                    game=new LocalGameDiscovery121.Game(system,"MIDP",jar,jar);
+                }
                 else if(file.isFile()&&("psp".equals(system)?Arrays.asList("iso","cso","pbp").contains(LocalGameDiscovery121.extension(file)):Cartridge105.accepts(system,file.getName())))
                     game=new LocalGameDiscovery121.Game(system,"",file,file);
                 else throw new IOException();
                 if(game==null||!system.equals(game.system))throw new IOException();
-                JSONObject row=new JSONObject().put("system",system).put("brand",ScanRules.isPcSystem(system)?"PC":Classic158.brand(system))
-                    .put("console",system.equals("vn")?"Visual Novel":system.equals("rpgm")?"RPG Maker":system.equals("psp")?"PlayStation Portable":system);
+                JSONObject row=new JSONObject().put("system",system).put("brand",ScanRules.isPcSystem(system)?"PC":"j2me".equals(system)?"Celular":Classic158.brand(system))
+                    .put("console",system.equals("vn")?"Visual Novel":system.equals("rpgm")?"RPG Maker":system.equals("psp")?"PlayStation Portable":system.equals("j2me")?"Java ME":system);
                 JSONObject group=localGroup121(game,roots,persistent,row);
                 if(!group.has("sha106")||group.optBoolean("incomplete106"))throw new IOException();
                 if(currentScan107(job))scanCallback121(request,new JSONObject().put("groups",new JSONArray().put(group)));
@@ -3168,6 +3172,32 @@ public final class ForjaFolders {
             });
         }catch(Exception e){if(ticket!=null)ticket.close();else launch.close();throw e;}
     }
+    private void launchMidlet161(JSONObject data,String request)throws Exception{
+        String id=data.getString("gameId"),uri=data.getString("uri");
+        if(!id.equals("saf53:j2me:"+uri)||id.length()>8192||!data.optString("member").isEmpty())
+            throw new SecurityException();
+        Midlet158 suite;
+        try{suite=Midlet158.inspect(resolveLocal121(Uri.parse(uri),roots121()));}
+        catch(IOException invalid){throw new Cartridge105.Invalid("Verifique o JAR e o JAD local do jogo Java ME.");}
+        String hash=GameTree106.sha(suite.jar,()->closed);
+        if(!data.optString("sha106").isEmpty()&&!hash.equals(data.getString("sha106")))
+            throw new Cartridge105.Invalid("O JAR mudou. Importe a nova versão separadamente.");
+        data.put("brand","Celular").put("console","Java ME").put("sha106",hash);
+        GameVault106 route=prepareVault108(data);
+        evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(hash)+")");
+        android.content.Intent intent=new android.content.Intent().setClassName(activity,"com.mxlfall.forjaemulador.MidletActivity161")
+            .putExtra("jar",suite.jar.getAbsolutePath()).putExtra("sha",hash).putExtra("home",route.home.getAbsolutePath())
+            .putExtra("ready",new android.os.ResultReceiver(new android.os.Handler(android.os.Looper.getMainLooper())){
+                @Override protected void onReceiveResult(int code,android.os.Bundle extras){
+                    retroResult(request,code==1,"Não foi possível iniciar este jogo Java ME.",suite.name);
+                }
+            });
+        activity.runOnUiThread(()->{
+            if(retroPending.get()!=request||closed||activity.isFinishing())return;
+            try{activity.startActivity(intent);}
+            catch(RuntimeException failure){retroResult(request,false,"Java ME indisponível nesta instalação.","");}
+        });
+    }
     @JavascriptInterface public void launchRetro105(String json,String request){if(rootFreeze109)return;
         if(closed||request==null||!request.matches("[0-9]{1,40}")||!retroPending.compareAndSet(null,request))return;
         worker.execute(()->{
@@ -3176,6 +3206,7 @@ public final class ForjaFolders {
                 JSONObject data=new JSONObject(json);
                 String system=data.getString("system"),id=data.getString("gameId"),uri=data.getString("uri");
                 if("psp".equals(system)){launchPsp146(data,request);return;}
+                if("j2me".equals(system)){launchMidlet161(data,request);return;}
                 String member=data.optString("member","");
                 String base="saf53:"+system+":"+uri;
                 if(!ScanRules.isCartridgeSystem(system)||id.length()>8192||

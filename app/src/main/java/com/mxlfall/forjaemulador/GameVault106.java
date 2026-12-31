@@ -203,6 +203,8 @@ class GameVault106 {
             controls.add(key(ownerUri));
             for(String name:new String[]{"Visual Novel","RPG Maker XP","RPG Maker VX","RPG Maker VX Ace","RPG Maker"})
                 controls.add(UUID.nameUUIDFromBytes((name+"\n"+ownerUri).getBytes(UTF_8)).toString());
+        }else if("j2me".equals(sys)){
+            roots.put("midp",child(engineRoot,"RMS"));
         }else if(ScanRules.isCartridgeSystem(sys)){
             legacyPrivate.put("cart",new File(files,"cartridges/"+sys+"/"+sha));
             roots.put("cart",child(engineRoot,"Retro"));
@@ -222,7 +224,7 @@ class GameVault106 {
     // prevent the conservative migration of existing private saves.
     File prepareEngineStorage139()throws IOException{
         verifyBinding125();
-        File target=roots.get("psp".equals(sys)?"psp":ScanRules.isCartridgeSystem(sys)?"cart":"pc");
+        File target=roots.get(scope159());
         if(target==null)throw new IOException("Motor de saves indisponível");
         File checked=directory(target.getParentFile(),target.getName());
         if(direct159){
@@ -952,7 +954,7 @@ class GameVault106 {
             bindDirect159();
         }
     }
-    private String scope159(){return sys.equals("psp")?"psp":ScanRules.isCartridgeSystem(sys)?"cart":"pc";}
+    private String scope159(){return sys.equals("j2me")?"midp":sys.equals("psp")?"psp":ScanRules.isCartridgeSystem(sys)?"cart":"pc";}
     private void bindDirect159()throws IOException{
         roots.put(scope159(),storage159.engine());
         direct159=true;
@@ -961,6 +963,13 @@ class GameVault106 {
         verifyBinding125();
         useSingle159();
         if(direct159)return;
+        if("j2me".equals(sys)){
+            // New engine. No private saves or legacy backup to import.
+            directory(home,"Saves");
+            write(identity153,read(identity153).put("storage159",1));
+            atomic(storage159.marker,sha.getBytes(UTF_8));
+            bindDirect159();return;
+        }
         File previous=roots.get(scope159());
         File pending=child(conf,"migrando-159.json");
         if(!pending.exists()){

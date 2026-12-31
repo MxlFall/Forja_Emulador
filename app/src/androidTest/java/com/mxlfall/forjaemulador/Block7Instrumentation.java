@@ -849,7 +849,7 @@ public final class Block7Instrumentation extends Instrumentation {
         }
     }
 
-    private boolean storageOnly,pspOnly,storageRoute149;
+    private boolean storageOnly,pspOnly,storageRoute149,midp161;
     private String reinstall112,classic159;
     private static void libraryData109(Context context,File root)throws Exception{
         for(String sys:new String[]{"vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1"}){
@@ -1051,6 +1051,7 @@ public final class Block7Instrumentation extends Instrumentation {
         reinstall112=arguments==null?null:arguments.getString("reinstall112");
         storageOnly=arguments!=null&&"true".equals(arguments.getString("storageOnly"));
         pspOnly=arguments!=null&&"true".equals(arguments.getString("pspOnly"));
+        midp161=arguments!=null&&"true".equals(arguments.getString("midp161"));
         storageRoute149=arguments!=null&&"true".equals(arguments.getString("storageRoute149"));
         start();
     }
@@ -1490,6 +1491,7 @@ public final class Block7Instrumentation extends Instrumentation {
         Bundle result=new Bundle();
         try{
             Context context=getTargetContext();
+            if(midp161){MidletAndroid161.run(this);result.putString("forja_midp","PASS");finish(Activity.RESULT_OK,result);return;}
             if(classic159!=null){
                 check(classic159.matches("6|7|8|9|11|12|13|14|15|16|19|20|23"),"Unknown classic test");
                 File testDir=java.nio.file.Files.createTempDirectory(context.getCacheDir().toPath(),"core159-").toFile();

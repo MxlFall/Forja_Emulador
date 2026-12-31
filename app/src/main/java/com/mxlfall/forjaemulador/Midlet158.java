@@ -23,7 +23,7 @@ final class Midlet158 {
         if(s==null||s.trim().isEmpty()||s.length()>512||s.indexOf(0)>=0)throw new IOException("Campo Java ME inválido: "+key);
         return s;
     }
-    private static Map<String,String> read(InputStream in)throws IOException{
+    static Map<String,String> read(InputStream in)throws IOException{
         try(InputStream src=in;ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
             byte[] block=new byte[2048];int n;
             while((n=src.read(block))!=-1){

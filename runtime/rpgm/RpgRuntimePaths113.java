@@ -83,6 +83,12 @@ final class GameData {
             return new String(out.toByteArray(),StandardCharsets.UTF_8);
         }
     }
+    static void writeSetting161(File file,String value)throws IOException{
+        File parent=file.getParentFile();
+        if(!file.equals(file.getCanonicalFile()))throw new IOException("Configuração inválida.");
+        if("Confs".equals(parent.getName()))ForjaFolders.dir(parent.getParentFile(),"Confs");
+        write(file,value);
+    }
     static void write(File f,String value)throws IOException{
         android.util.AtomicFile atomic=new android.util.AtomicFile(f);FileOutputStream out=null;
         try{out=atomic.startWrite();out.write(value.getBytes(StandardCharsets.UTF_8));atomic.finishWrite(out);}

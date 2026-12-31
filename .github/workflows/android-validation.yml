@@ -13,6 +13,7 @@ on:
       - 'runtime/rar5/**'
       - 'runtime/rpgm/**'
       - 'runtime/retro/**'
+      - 'runtime/j2me/**'
       - 'runtime/psp/**'
       - 'runtime/vn/shared-java/**'
       - 'runtime/vn/legacy-source/runtime/**'
@@ -45,6 +46,7 @@ on:
       - 'runtime/rar5/**'
       - 'runtime/rpgm/**'
       - 'runtime/retro/**'
+      - 'runtime/j2me/**'
       - 'runtime/vn/shared-java/**'
       - 'runtime/vn/legacy-source/runtime/**'
       - 'runtime/vn/legacy-source/app/src/main/java/**'
@@ -167,6 +169,7 @@ jobs:
           node scripts/continue106.mjs
           ruby -c runtime/rpgm/continue.rb
           python3 scripts/test-rpgm-launch.py
+          python3 -B scripts/test-rpgm-lazy161.py
           node scripts/test-rpgm-bridge.mjs
           node scripts/test-retro-restart128.mjs
           javac -encoding UTF-8 -d /tmp/forja-zip-tests runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/RenPyEngineChoice.java runtime/vn/legacy-source/tests/RenPyEngineChoiceTest.java
@@ -428,6 +431,10 @@ jobs:
           set -Eeuo pipefail
           phase=compilar-instrumentacao
           trap 'status=$?; printf "::error title=Validação Android::Falha na fase %s (linha %s, código %s)\n" "$phase" "$LINENO" "$status"' ERR
+          midp_classes=$(find app/build/intermediates/javac/debug -type f -path '*/javax/microedition/midlet/MIDlet.class' -print -quit)
+          python3 scripts/build-midp161.py "${midp_classes%/javax/microedition/midlet/MIDlet.class}" app/src/androidTest/assets/Probe161.jar
+          javac -d "$RUNNER_TEMP/rms161" runtime/j2me/android/javax/microedition/rms/*.java scripts/Rms161Test.java
+          java -cp "$RUNNER_TEMP/rms161" Rms161Test
           gradle --no-daemon :app:assembleDebugAndroidTest
           phase=compilar-base-112
           bash scripts/upgrade113.sh build
@@ -510,6 +517,13 @@ jobs:
             fi
           done
           test "$classic_errors" = 0
+          phase=java-me-161
+          log="$RUNNER_TEMP/midp161.txt"
+          if ! timeout 120 "$adb" shell am instrument -w -r -e midp161 true com.mxlfall.forjaemulador.test/com.mxlfall.forjaemulador.Block7Instrumentation | tee "$log" ||
+             ! python3 scripts/check-instrumentation141.py "$log" forja_midp midp-161; then
+            "$adb" logcat -d -s ForjaMIDP:W AndroidRuntime:E | tail -80
+            exit 1
+          fi
           # Run the actual launcher in a normal app process, outside instrumentation.
           phase=capturas-paineis
           pkg=com.mxlfall.forjaemulador

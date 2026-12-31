@@ -20,6 +20,7 @@ final class GameStorage159 {
     }
     File engine()throws IOException{
         if(sys.equals("vn")||sys.equals("rpgm"))return home;
+        if(sys.equals("j2me"))return child(saves,"RMS");
         return child(saves,sys.equals("psp")?"PSP":"Retro");
     }
     File destination(String path)throws IOException{

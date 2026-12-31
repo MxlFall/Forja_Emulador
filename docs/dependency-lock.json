@@ -1,6 +1,7 @@
 {
   "evidence": "CI 49181521139 (host candidate) and CI 49194831771 (complete Android build, APK validation, archive tests, OSV no known matches). License artifact 16709374240 downloaded and reviewed; archive SHA-256 6805f5176b67210414e0db2d06fa324ecf4dc83af05f8e3f73b41bd0bd98adaf. Observed hashes, not upstream signatures.; offline candidate Android CI 49418660667, artifact 16821573004 SHA-256 52ade288f3c54f7e95798240f95aa96c24e2b3a98c46f27a6508446a94f84aef, 57 unique modules. App union still requires validation; notices not approved by binary lock.",
   "maven": {
+    "com.jakewharton.android.repackaged:dalvik-dx:14.0.0_r21": "9b13bc80bf86f193f8de9c959f52a8ff83fc85a1cc552f5126f1140da9b85a36",
     "org.apache.commons:commons-compress:1.27.1": "293d80f54b536b74095dcd7ea3cf0a29bbfc3402519281332495f4420d370d16",
     "org.tukaani:xz:1.10": "95c63c1a55b22dd6453890a419cc1a640f790bbf7d8ae82db1e30aefefb08888",
     "com.github.junrar:junrar:8.1.2": "6f8204a7fa257af3fb127d0d71176bc5f55d9a572fc576d02d67bf79def19b15",
