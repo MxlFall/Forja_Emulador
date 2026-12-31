@@ -12,6 +12,7 @@ def patch(name,src,replace):
             case "ps1":return CommandEngine.PS1;
             case "psp":return CommandEngine.PSP;
             case "gba":return CommandEngine.GBA;
+            case "sg1000":case "ms":case "md":case "gg":case "cd":case "32x":case "atari":case "2600":case "7800":case "lynx":case "pce":case "pcecd":case "neo":case "ngp":case "ws":case "coleco":case "intv":case "mini":case "x68":
             case "snes":return CommandEngine.SNES;
             case "n64":return CommandEngine.N64;
             default:return null;

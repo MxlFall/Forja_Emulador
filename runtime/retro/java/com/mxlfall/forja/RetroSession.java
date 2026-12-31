@@ -1,5 +1,7 @@
 package com.mxlfall.forja;
 
+import com.mxlfall.forjaemulador.Classic158;
+
 import android.graphics.*;
 import android.media.*;
 import android.os.*;
@@ -14,10 +16,11 @@ import org.json.JSONObject;
 /** Surface presentation, JNI, file IO and stereo playback all run off the UI thread. */
 final class RetroSession {
     final RetroActivity host;
+    final X68Input158 x68;
     final SurfaceHolder holder;
     final HandlerThread thread=new HandlerThread("Forja cartridge",android.os.Process.THREAD_PRIORITY_DISPLAY);
     final Handler worker;
-    final ByteBuffer pixels=ByteBuffer.allocateDirect(1024*512*4);
+    final ByteBuffer pixels;
     final short[] audio=new short[8192];
     final double[] av=new double[4];
     final int[] size=new int[4];
@@ -84,12 +87,15 @@ final class RetroSession {
     private boolean opened,ready,running;
     private final File cart;
     private final String system;
-    private final boolean n64,ps1,gb,gba;
+    private final boolean n64,ps1,gb,gba,measure;
     private final String gameName;
     RetroSession(RetroActivity a,SurfaceHolder surface){
         host=a;holder=surface;system=a.system;n64="n64".equals(system);ps1="ps1".equals(system);
         gb="gb".equals(system)||"gbc".equals(system);gba="gba".equals(system);
+        x68="x68".equals(system)?new X68Input158():null;
+        measure=ps1||n64||Classic158.supports(system);
         gameName=a.gameName;
+        pixels=ByteBuffer.allocateDirect(1024*("x68".equals(system)?1024:512)*4);
         cart=new File(a.getIntent().getStringExtra("rom"));
         thread.start();worker=new Handler(thread.getLooper());
     }
@@ -108,11 +114,11 @@ final class RetroSession {
                 String sha=host.getIntent().getStringExtra("sha");
                 String abi=android.os.Process.is64Bit()?Build.SUPPORTED_64_BIT_ABIS[0]:Build.SUPPORTED_32_BIT_ABIS[0];
                 String version;
-                try(InputStream in=host.getAssets().open("licenses/retro/sources.json")){
+                try(InputStream in=host.getAssets().open("licenses/retro/"+(Classic158.supports(system)?"classics158.json":"sources.json"))){
                     java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
                     byte[] buf=new byte[4096];int n;
                     while((n=in.read(buf))!=-1)bytes.write(buf,0,n);
-                    String sourceKey="gbc".equals(system)?"gb":system;
+                    String sourceKey=Classic158.supports(system)?Classic158.core(system):"gbc".equals(system)?"gb":system;
                     JSONObject row=new JSONObject(bytes.toString("UTF-8")).getJSONObject(sourceKey);
                     version=row.getString("repo")+"@"+row.getString("revision");
                 }
@@ -139,7 +145,24 @@ final class RetroSession {
                     report+=" • BIOS "+activeBios;
                 }else{
                     saves=new RetroSaves(root,recovery147(root,sha),sha,version+"/"+abi+(n64?"/ram"+palette:""));
-                    RetroNative.open(n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
+                    if(Classic158.supports(system)){
+                        File console=new File(vaultPath).getCanonicalFile().getParentFile().getParentFile();
+                        File firmware=new File(console,"BIOS");
+                        int mode=region;
+                        if("neo".equals(system)&&mode==0&&!new File(firmware,"neogeo.zip").exists()&&new File(firmware,"aes.zip").isFile())
+                            mode=1;
+                        String required=Classic158.firmware(system,mode);
+                        if(!firmware.equals(firmware.getCanonicalFile())||firmware.exists()&&!firmware.isDirectory()||
+                            !required.isEmpty()&&!firmware.isDirectory()&&!firmware.mkdir())
+                            throw new IOException("Pasta BIOS indisponível");
+                        try{
+                            RetroNative.openClassic(Classic158.number(system),cart.getPath(),root.getPath(),firmware.getPath(),mode,pixels);
+                        }catch(IOException failure){
+                            if(required.isEmpty())throw failure;
+                            throw new IOException(failure.getMessage()+". Confira o firmware em "+firmware+": "+required+".",failure);
+                        }
+                        discCount=RetroNative.disc(-1);
+                    }else RetroNative.open(n64?2:gba?4:gb?3:system.equals("snes")?1:0,cart.getPath(),cart.getName().endsWith(".fds")?bios().getParent():root.getPath(),region,crop,palette,pixels);
                     opened=true;
                     updateAv();saves.battery(true);
                 }
@@ -153,7 +176,7 @@ final class RetroSession {
                 }
                 report+=String.format(Locale.ROOT," %s %.3f FPS %.0f Hz",av[3]==1?"PAL":"NTSC",av[0],av[1]);
                 ForjaDiagnostics116.record(host,system,report);
-                for(int i=0;i<(n64?360:system.equals("ps1")?180:12)&&frame==null;i++)advance(false);
+                for(int i=0;i<(n64?360:ps1||Classic158.supports(system)?180:12)&&frame==null;i++)advance(false);
                 if(frame==null)throw new IOException("Sem vídeo");
                 // Only the confirmed library restart bypasses restoration.
                 // Do not archive the previous checkpoint until the new core
@@ -294,12 +317,14 @@ final class RetroSession {
             long period=Math.round(1e11/(av[0]*speed));
             present=gpu151?N64Pacing150.presentDirect(now,due,lastDraw,period):N64Pacing150.readVideo(now,due,lastDraw,period);
         }
+        if("coleco".equals(system))RetroNative.axis((buttons&131072)!=0?32767:0,(buttons&65536)!=0?32767:0);
         if(n64||system.equals("ps1")){int v=RetroNative.shapeAxis108(stick,sensitivity108,deadZone108);RetroNative.axis(v>>16,(short)v);RetroNative.videoRead(n64?!stream:present);}
         long coreStart=System.nanoTime();
         if(system.equals("ps1"))pollPads(now);
+        if(x68!=null)x68.flush();
         int samples=RetroNative.run(buttons,audio,size);
         updateAv();
-        if(stream&&(n64||ps1))coreNanos108+=System.nanoTime()-coreStart;
+        if(stream&&measure)coreNanos108+=System.nanoTime()-coreStart;
         if(n64&&size[3]==1)staleBitmap151=true;
         if(size[2]==1&&size[0]>0&&size[1]>0){
             copyPixels151();
@@ -311,9 +336,9 @@ final class RetroSession {
             long drawStart=System.nanoTime();
             draw();
             lastDraw=System.nanoTime();
-            if(n64||ps1){drawNanos108+=lastDraw-drawStart;metricDraws108++;}
+            if(measure){drawNanos108+=lastDraw-drawStart;metricDraws108++;}
         }
-        if(stream){long audioStart=System.nanoTime();audio(samples);if(n64||ps1){audioNanos108+=System.nanoTime()-audioStart;metricFrames108++;}}
+        if(stream){long audioStart=System.nanoTime();audio(samples);if(measure){audioNanos108+=System.nanoTime()-audioStart;metricFrames108++;}}
         frames++;
     }
     private void copyPixels151(){
@@ -334,7 +359,7 @@ final class RetroSession {
         return frame;
     }
     private void destination151(int w,int h){
-        double ratio=aspect==1?4d/3:aspect==3?1d:aspect==4?5d/4:aspect==5?16d/9:aspect==6?16d/10:av[2]>0?av[2]:(double)size[0]/size[1];
+        double ratio=aspect==0&&"ws".equals(system)&&size[1]>0?(double)size[0]/size[1]:aspect==1?4d/3:aspect==3?1d:aspect==4?5d/4:aspect==5?16d/9:aspect==6?16d/10:av[2]>0?av[2]:(double)size[0]/size[1];
         int dw=aspect==2?w:Math.min(w,(int)Math.round(h*ratio));
         int dh=aspect==2?h:Math.min(h,(int)Math.round(w/ratio));
         int[] screen=screen109;
@@ -372,7 +397,7 @@ final class RetroSession {
         }finally{holder.unlockCanvasAndPost(canvas);}
     }
     private void metrics108(boolean stopping){
-        if(!(n64||ps1)||metricStart108==0)return;
+        if(!measure||metricStart108==0)return;
         long now=System.nanoTime(),elapsed=now-metricStart108;
         if(!stopping&&elapsed<30000000000L)return;
         if(elapsed>=2000000000L&&metricFrames108>0){
@@ -395,7 +420,7 @@ final class RetroSession {
         public void run(){
             if(finished||!playing||!ready){running=false;return;}
             try{
-                if((n64||ps1)&&metricStart108==0){metricStart108=System.nanoTime();audioUnderrunsStart108=track==null?0:track.getUnderrunCount();}
+                if(measure&&metricStart108==0){metricStart108=System.nanoTime();audioUnderrunsStart108=track==null?0:track.getUnderrunCount();}
                 long frameStart=System.nanoTime();
                 advance(true);skipUntilPlaying=false;metrics108(false);
                 long now=System.nanoTime();
@@ -442,11 +467,15 @@ final class RetroSession {
             worker.removeCallbacksAndMessages(null);
             metrics108(true);releaseAudio();checkpoint();flush();ready=false;
             try{RetroNative.close();}catch(LinkageError ignored){}
-            if(system.equals("ps1")&&cart.getParentFile().getName().startsWith("ps1-")&&cart.getParentFile().getParentFile().equals(host.getCacheDir())){
+            if((ps1||Classic158.disc(system,cart))&&cart.getParentFile().getName().startsWith("ps1-")&&cart.getParentFile().getParentFile().equals(host.getCacheDir())){
                 File[] tracks=cart.getParentFile().listFiles();
                 if(tracks!=null)for(File track:tracks)track.delete();
                 cart.getParentFile().delete();
-            }else cart.delete();
+            }else{
+                cart.delete();
+                if(Classic158.supports(system)&&cart.getParentFile().getName().startsWith("classic-")&&
+                        cart.getParentFile().getParentFile().equals(host.getCacheDir()))cart.getParentFile().delete();
+            }
             thread.quitSafely();
             host.runOnUiThread(host::closed);
         });

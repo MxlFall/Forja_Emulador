@@ -1,0 +1,175 @@
+{
+  "genesis": {
+    "repo": "Genesis-Plus-GX",
+    "owner": "libretro",
+    "revision": "5d0164bc3f6795c84bc1f0035554743d14604acc",
+    "tree": "a70b6e92bae429e475de0ecddc80b52040dec19b",
+    "license": "NC",
+    "notices": [
+      "LICENSE.txt",
+      "core/sound/tremor/COPYING"
+    ],
+    "jni": "libretro/jni"
+  },
+  "pico": {
+    "repo": "picodrive",
+    "owner": "libretro",
+    "revision": "dbdec263599e9aed2a845899ee7e2c32ee74ef0c",
+    "tree": "06e1820fed17a56efe23e0db646d6cfa7fb2f2d8",
+    "license": "NC",
+    "notices": [
+      "COPYING",
+      "platform/common/tremor/COPYING",
+      "cpu/cyclone/License.txt",
+      "cpu/cyclone/License-GPLv2.txt",
+      "pico/cd/libchdr/LICENSE.txt",
+      "pico/sound/emu2413/LICENSE",
+      "platform/common/dr_libs/LICENSE"
+    ],
+    "jni": "jni",
+    "modules": {
+      "cpu/cyclone": "3ac7cf1bdeecb60e2414980e8dc72ff092f69769",
+      "pico/cd/libchdr": "e62ac5995b1c7ef65ece35293914843b8ee57d49",
+      "pico/sound/emu2413": "a2dfc20ff507e4fd075cd325620bcea655e2c1f7",
+      "platform/common/dr_libs": "dd762b861ecadf5ddd5fb03e9ca1db6707b54fbb",
+      "platform/libpicofe": "9ed5822606dd7ff20a782a882e8fd611cb53ba88"
+    }
+  },
+  "atari": {
+    "repo": "libretro-atari800",
+    "owner": "libretro",
+    "revision": "976efff635e8b9f5503e340964181321d4dba578",
+    "tree": "526d6f118b86c7d89afc526e947df5737e2d8c7c",
+    "license": "GPL2",
+    "notices": [
+      "atari800/COPYING"
+    ],
+    "jni": "jni"
+  },
+  "stella": {
+    "repo": "stella2014-libretro",
+    "owner": "libretro",
+    "revision": "7d1361e407e63f29e52892655069e5fb4096e691",
+    "tree": "e1ba548e83d7493df0fe23a53bef4da0bd7a4feb",
+    "license": "GPL2",
+    "notices": [
+      "stella/license.txt"
+    ],
+    "jni": "jni"
+  },
+  "prosystem": {
+    "repo": "prosystem-libretro",
+    "owner": "libretro",
+    "revision": "8a88014287c7a01cd568067e5a557d0a2b2a051f",
+    "tree": "614a45113c952c3b3b3f6fcfaa64bee1e46384a5",
+    "license": "GPL2",
+    "notices": [
+      "License.txt",
+      "bupboop/License.txt"
+    ],
+    "jni": "jni"
+  },
+  "lynx": {
+    "repo": "libretro-handy",
+    "owner": "libretro",
+    "revision": "bc55d462f0b2d6b073ea93dc552ebd73cec60fd1",
+    "tree": "e8cbeec52b120a52c208037a281072656a899ea9",
+    "license": "zlib",
+    "notices": [
+      "lynx/license.txt"
+    ],
+    "jni": "jni"
+  },
+  "pce": {
+    "repo": "beetle-pce-fast-libretro",
+    "owner": "libretro",
+    "revision": "2e08e70fdb558ad865b738d48ffab5b03c4716e7",
+    "tree": "c00e33b7e4e37c90cb1c0ec3d6fba5a47495b181",
+    "license": "GPL2",
+    "notices": [
+      "COPYING",
+      "deps/lzma-19.00/LICENSE",
+      "deps/zstd/LICENSE"
+    ],
+    "jni": "jni"
+  },
+  "neo": {
+    "repo": "geolith-libretro",
+    "owner": "libretro",
+    "revision": "b165a0dfbfcb3b048f6da3f61cbeab2cc57f9a43",
+    "tree": "58c261488a8f586cfd140b7206182b6d0ac13ce4",
+    "license": "BSD",
+    "notices": [
+      "LICENSE",
+      "src/z80/LICENSE",
+      "deps/miniz/LICENSE"
+    ],
+    "jni": "libretro/jni"
+  },
+  "ngp": {
+    "repo": "beetle-ngp-libretro",
+    "owner": "libretro",
+    "revision": "a50d5ac288a81f2104ddf43195a4efdd15c72227",
+    "tree": "2614efc4a43347f75a16e4b87c536806f7de2ba1",
+    "license": "GPL2",
+    "notices": [
+      "COPYING"
+    ],
+    "jni": "jni"
+  },
+  "ws": {
+    "repo": "beetle-wswan-libretro",
+    "owner": "libretro",
+    "revision": "77d26500ac23f7d30ecfd4014a9ce2bdcbe67963",
+    "tree": "e0769a0261c6799c530d4f404c5eb20b6dc532bd",
+    "license": "GPL2",
+    "notices": [
+      "COPYING"
+    ],
+    "jni": "jni"
+  },
+  "coleco": {
+    "repo": "Gearcoleco",
+    "owner": "drhelius",
+    "revision": "e78b46a6c077a40cc833f77448f22a10edfd3f65",
+    "tree": "396ba9b270389f6e5710dfd2200b80467e3c35f2",
+    "license": "GPL3",
+    "notices": [
+      "LICENSE"
+    ],
+    "jni": "platforms/libretro/jni"
+  },
+  "intv": {
+    "repo": "FreeIntv",
+    "owner": "libretro",
+    "revision": "73d7dc863e0cadc798c0cdf110901dd0a0ed8c36",
+    "tree": "7c678cb4c99e8ad178428a24584c0433ef5189ed",
+    "license": "GPL2+",
+    "notices": [
+      "LICENSE"
+    ],
+    "jni": "jni"
+  },
+  "mini": {
+    "repo": "PokeMini",
+    "owner": "libretro",
+    "revision": "132111b76343559860532a1ccc094f93f1ed5650",
+    "tree": "f37121bcc9dd33740916a17e706ea045fda1411b",
+    "license": "GPL3+",
+    "notices": [
+      "LICENSE"
+    ],
+    "jni": "jni"
+  },
+  "x68": {
+    "repo": "px68k-libretro",
+    "owner": "libretro",
+    "revision": "d61c37ba7d744137642d0f871fd2296ac3337527",
+    "tree": "0c455ce15f06a123ce53a718d3b3d24e0b37a6be",
+    "license": "GPL2",
+    "notices": [
+      "COPYING"
+    ],
+    "jni": "libretro/jni"
+  }
+}

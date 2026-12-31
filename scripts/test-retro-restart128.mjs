@@ -11,9 +11,12 @@ const calls=[],context=vm.createContext({calls,window:{ForjaFolders:{
   launchRetro105:(json,request)=>calls.push(['launch',JSON.parse(json),request]),
   cancelRetro105:request=>calls.push(['cancel',request])
 }}});
+const classic158=vm.runInNewContext(source.match(/const classic158=.*?;/)[0]+'classic158');
+assert.equal(classic158.size,19);
+context.classic158=classic158;
 const setup=`
 let selected=null,modal=null;
-const systems=['nes','snes','n64','gb','gbc','gba','ps1'].map(id=>({id,name:id}));
+const systems=['nes','snes','n64','gb','gbc','gba','ps1',...classic158].map(id=>({id,name:id}));
 const games=systems.map(({id:sys})=>({system:sys,sourceUri53:'content://game/'+sys,filename:'fixture.'+sys,id:'saf53:'+sys+':content://game/'+sys,name:'Fixture '+sys}));
 const prefs={},layouts={},mappings={},V4={configs:{},controlStyles:{},combos:{}},F11={universal:{}};
 function startGame(){calls.push(['prior-start'])}
@@ -34,7 +37,7 @@ vm.runInContext(setup+source.slice(start,end),context);
 const run=code=>vm.runInContext(code,context);
 const launches=()=>calls.filter(x=>x[0]==='launch');
 function finish(){const request=launches().at(-1)[2];run('window.ForjaRetroResult105('+JSON.stringify(request)+',true,"","")')}
-for(let i=0;i<7;i++){
+for(let i=0;i<7+classic158.size;i++){
   run('selected=games['+i+']');
   assert.equal(run('retroRestartAction128(selected)'),'restartRetro128');
   run('startGame()');
@@ -54,7 +57,7 @@ for(let i=0;i<7;i++){
   assert.equal(launches().length,count,'Opening confirmation must not launch');
   run('act("dismiss");act('+JSON.stringify(confirm)+')');
   assert.equal(launches().length,count,'Cancelled confirmation must not launch');
-  run('act("restartRetro128");selected=games['+((i+1)%7)+'];act('+JSON.stringify(confirm)+')');
+  run('act("restartRetro128");selected=games['+((i+1)%(7+classic158.size))+'];act('+JSON.stringify(confirm)+')');
   assert.equal(launches().length,count,'Stale identity must not launch');
   run('selected=games['+i+'];act("restartRetro128");act(modal.action)');
   const last=launches().at(-1);
@@ -73,7 +76,7 @@ assert.equal(run('retroRestartAction128(selected)'),'restartPc130');
 run('selected={system:"n64",demo:true}');
 assert.equal(run('retroRestartAction128(selected)'),'play');
 assert.equal((source.match(/item\('Reiniciar','restart','[^']*',retroRestartAction128\(selected\)\)/g)||[]).length,3);
-console.log('Retro library restart/continue/slots: all seven systems, confirmation, cancellation, stale identity and duplicate launch protection OK');
+console.log('Retro library restart/continue/slots: all 26 systems, confirmation, cancellation, stale identity and duplicate launch protection OK');
 
 // Same library session regression suite: exercise the VN and RPGM routes in addition to retro.
 await import("./test-pc-session130.mjs");

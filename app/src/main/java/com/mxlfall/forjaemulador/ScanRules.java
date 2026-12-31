@@ -12,11 +12,12 @@ import org.json.JSONObject;
  * and game identification so every mode behaves consistently.
  */
 final class ScanRules {
+    static final int MAX_SYSTEMS=46;
     private ScanRules(){}
 
     /** Systems that use cartridge ROM files (not PC game folders). */
     static boolean isCartridgeSystem(String system){
-        return Arrays.asList("nes","snes","n64","gb","gbc","gba","ps1").contains(system);
+        return (Classic158.supports(system)||Arrays.asList("nes","snes","n64","gb","gbc","gba","ps1").contains(system));
     }
 
     /** Systems that are PC game folders (VN, RPG Maker). */
@@ -101,7 +102,7 @@ final class ScanRules {
     /** Build the catalog of known folders to system ids from scan config. */
     static Map<String,String> buildFolderMap(JSONArray config)throws Exception{
         Map<String,String> folders=new HashMap<>();
-        if(config.length()>43)throw new IllegalArgumentException();
+        if(config.length()>ScanRules.MAX_SYSTEMS)throw new IllegalArgumentException();
         for(int i=0;i<config.length();i++){
             JSONObject row=config.getJSONObject(i);
             String id=row.getString("id");
@@ -115,7 +116,7 @@ final class ScanRules {
     /** Build the extension map from scan config. */
     static Map<String,Set<String>> buildExtensionMap(JSONArray config)throws Exception{
         Map<String,Set<String>> ext=new LinkedHashMap<>();
-        if(config.length()>43)throw new IllegalArgumentException();
+        if(config.length()>ScanRules.MAX_SYSTEMS)throw new IllegalArgumentException();
         for(int i=0;i<config.length();i++){
             JSONObject row=config.getJSONObject(i);
             String id=row.getString("id");

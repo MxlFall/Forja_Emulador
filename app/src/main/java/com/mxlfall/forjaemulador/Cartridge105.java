@@ -18,7 +18,7 @@ final class Cartridge105 {
         final java.util.function.BooleanSupplier stop;
         final java.util.Map<File,String> names=new java.util.LinkedHashMap<>();
         final MessageDigest digest;
-        boolean metadataOnly;
+        boolean metadataOnly,keepCue,floppies;
         long totalBytes;
         Discs(File game,File stage,java.util.function.BooleanSupplier stop)throws IOException{
             this.base=game.getCanonicalFile().getParentFile();this.stage=stage;this.stop=stop;
@@ -40,7 +40,7 @@ final class Cartridge105 {
             String ext=file.getName().toLowerCase(Locale.ROOT);
             ext=ext.substring(ext.lastIndexOf('.')+1);
             boolean list=ext.equals("m3u"),cue=ext.equals("cue");
-            if(!accepts("ps1",file.getName())||list&&level!=0||names.size()>=256||file.length()==0)
+            if(!(floppies?Classic158.accepts("x68",file.getName()):accepts("ps1",file.getName()))||list&&level!=0||names.size()>=256||file.length()==0)
                 throw new Invalid("Formato de disco inválido.");
             String name="d"+names.size()+"."+ext;
             names.put(file,name);
@@ -75,7 +75,7 @@ final class Cartridge105 {
                 byte[] data=out.toString().getBytes(StandardCharsets.UTF_8);
                 digest.update(data);
                 // A single cooked 2048-byte data track must be opened directly.
-                if(cue&&out.toString().matches("(?i)FILE \"d[0-9]+\\.(iso|bin|img)\" BINARY\nTRACK +0?1 +MODE1/2048\nINDEX +0?1 +00:00:00\n")){
+                if(cue&&!keepCue&&out.toString().matches("(?i)FILE \"d[0-9]+\\.(iso|bin|img)\" BINARY\nTRACK +0?1 +MODE1/2048\nINDEX +0?1 +00:00:00\n")){
                     String cooked=out.substring(6,out.indexOf("\"",6));
                     names.put(file,cooked);return cooked;
                 }
@@ -93,7 +93,11 @@ final class Cartridge105 {
                         digest.update(buf,0,n);
                     }
                 }
-                if(stage!=null)java.nio.file.Files.createSymbolicLink(target.toPath(),file.toPath());
+                if(stage!=null){
+                    // Floppies may be written by the core. Never link the original.
+                    if(floppies)java.nio.file.Files.copy(file.toPath(),target.toPath());
+                    else java.nio.file.Files.createSymbolicLink(target.toPath(),file.toPath());
+                }
             }
             return name;
         }
@@ -104,9 +108,13 @@ final class Cartridge105 {
         }
     }
     static Cartridge105 disc(File cache,File game,java.util.function.BooleanSupplier stop)throws IOException{
+        return disc(cache,game,stop,"ps1");
+    }
+    static Cartridge105 disc(File cache,File game,java.util.function.BooleanSupplier stop,String system)throws IOException{
+        if(Classic158.disc(system,game))classic(game,system);
         File dir=java.nio.file.Files.createTempDirectory(cache.toPath(),"ps1-").toFile();
         try{
-            Discs discs=new Discs(game,dir,stop);
+            Discs discs=new Discs(game,dir,stop);discs.keepCue=Classic158.disc(system);discs.floppies="x68".equals(system);
             File entry=new File(dir,discs.add(game.getCanonicalFile(),0));
             return new Cartridge105(entry,discs.hash(),"");
         }catch(IOException|RuntimeException e){clearDisc(dir);throw e;}
@@ -117,10 +125,15 @@ final class Cartridge105 {
         dir.delete();
     }
     void discard(){
-        if(file.getParentFile().getName().startsWith("ps1-"))clearDisc(file.getParentFile());
+        if(file.getParentFile().getName().startsWith("ps1-")||file.getParentFile().getName().startsWith("classic-"))clearDisc(file.getParentFile());
         else file.delete();
     }
+    static String classic(File file,String system)throws Invalid{
+        try{Classic158.inspect(system,file);return "";}
+        catch(IOException invalid){throw new Invalid(invalid.getMessage());}
+    }
     static boolean accepts(String system,String name){
+        if(Classic158.supports(system))return Classic158.accepts(system,name);
         String n=name.toLowerCase(Locale.ROOT);
         if("n64".equals(system))return n.endsWith(".n64")||n.endsWith(".z64")||n.endsWith(".v64");
         if("gb".equals(system)||"gbc".equals(system))return n.endsWith(".gb")||n.endsWith(".gbc")||n.endsWith(".dmg");
@@ -129,15 +142,20 @@ final class Cartridge105 {
         return "nes".equals(system)?(n.endsWith(".nes")||n.endsWith(".fds")||n.endsWith(".unf")||n.endsWith(".unif")):"snes".equals(system)&&(n.endsWith(".sfc")||n.endsWith(".smc"));
     }
     static Cartridge105 prepare(File cache,InputStream stream,String system,String name)throws Exception{
-        if(!accepts(system,name))throw new Invalid("Use NES, UNIF, FDS, SFC, SMC, N64, V64, Z64, GB, GBC ou GBA.");
+        if(Classic158.disc(system))throw new Invalid("Abra a pasta completa do disco.");
+        if(!accepts(system,name))throw new Invalid("Arquivo incompatível com "+system+".");
         boolean nes="nes".equals(system),n64="n64".equals(system),gb="gb".equals(system)||"gbc".equals(system),gba="gba".equals(system);
-        File file=File.createTempFile("cart-",n64?".z64":name.substring(name.lastIndexOf('.')).toLowerCase(Locale.ROOT),cache);
+        String suffix=n64?".z64":name.substring(name.lastIndexOf('.')).toLowerCase(Locale.ROOT);
+        // Some cores derive the battery filename from the content basename.
+        // Per-game saves are isolated by the vault, the basename must be stable.
+        File stage=Classic158.supports(system)?java.nio.file.Files.createTempDirectory(cache.toPath(),"classic-").toFile():null;
+        File file=stage==null?File.createTempFile("cart-",suffix,cache):new File(stage,"game"+suffix);
         boolean success=false;
         try{
             try(FileOutputStream out=new FileOutputStream(file)){
                 if(n64)normalize64(stream,out);else {
                 byte[] buf=new byte[65536];int total=0,n;
-                int maxRom=gba?32*1024*1024:gb?8*1024*1024:MAX+512;
+                int maxRom=Classic158.supports(system)?Classic158.limit(system):gba?32*1024*1024:gb?8*1024*1024:MAX+512;
                 while((n=stream.read(buf))!=-1){
                     total+=n;
                     if(total>maxRom)throw new Invalid("ROM acima do limite para este console.");
@@ -145,7 +163,7 @@ final class Cartridge105 {
                 }
             }
             }
-            String title=n64?header64(file)[0]:inspect(file,nes,gb,gba);
+            String title=Classic158.supports(system)?classic(file,system):n64?header64(file)[0]:inspect(file,nes,gb,gba);
             MessageDigest hash=MessageDigest.getInstance("SHA-256");
             try(InputStream in=new FileInputStream(file)){
                 byte[] buf=new byte[65536];int n;
@@ -155,7 +173,7 @@ final class Cartridge105 {
             for(byte b:hash.digest())id.append(String.format(Locale.ROOT,"%02x",b&255));
             success=true;
             return new Cartridge105(file,id.toString(),title);
-        }finally{if(!success)file.delete();}
+        }finally{if(!success){file.delete();if(stage!=null)stage.delete();}}
     }
     static void normalize64(InputStream stream,OutputStream out)throws IOException{
         byte[] buf=new byte[65536];int total=0,flip=0;

@@ -113,7 +113,7 @@ jobs:
           java -cp /tmp/forja-export147 com.mxlfall.forjaemulador.RecoveryScope147Test
           node scripts/test-root-library109.mjs
           mkdir -p /tmp/forja-root109
-          javac -encoding UTF-8 -d /tmp/forja-root109 app/src/main/java/com/mxlfall/forjaemulador/{RootMigration109,RootMigrationJournal109,RootMigrationData109,RootMigrationPreferences109,RootMigrationFile109}.java scripts/RootMigration109Test.java
+          javac -encoding UTF-8 -d /tmp/forja-root109 app/src/main/java/com/mxlfall/forjaemulador/{RootMigration109,RootMigrationJournal109,RootMigrationData109,RootMigrationPreferences109,RootMigrationFile109}.java scripts/RootMigration109Test.java app/src/main/java/com/mxlfall/forjaemulador/Classic158.java
           java -cp /tmp/forja-root109 com.mxlfall.forjaemulador.RootMigration109Test
           python3 scripts/test-legacy-source-locks109.py
           python3 scripts/test-vn-periodic.py
@@ -139,11 +139,11 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.StorageMaintenance134Test
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/GamepadMotion.java scripts/GamepadMotionTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GamepadMotionTest
-          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/LocalGameDiscovery121.java app/src/main/java/com/mxlfall/forjaemulador/PspImage140.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java scripts/PspDiscovery149Test.java
+          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/PcGameValidator.java app/src/main/java/com/mxlfall/forjaemulador/VnLaunchSource.java app/src/main/java/com/mxlfall/forjaemulador/LocalGameDiscovery121.java app/src/main/java/com/mxlfall/forjaemulador/PspImage140.java app/src/main/java/com/mxlfall/forjaemulador/VnWorkspace103.java scripts/VnLaunchSourceTest.java scripts/PspDiscovery149Test.java app/src/main/java/com/mxlfall/forjaemulador/Classic158.java app/src/main/java/com/mxlfall/forjaemulador/Midlet158.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.VnLaunchSourceTest
           mkdir -p app/src/androidTest/assets/psp146
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.PspDiscovery149Test app/src/androidTest/assets/psp146/discovery.iso
-          javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{LibraryData109,PcSaveImport109}.java scripts/LibraryData109Test.java scripts/PcSaveImport109Test.java
+          javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{LibraryData109,PcSaveImport109}.java scripts/LibraryData109Test.java scripts/PcSaveImport109Test.java app/src/main/java/com/mxlfall/forjaemulador/Classic158.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.LibraryData109Test
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.PcSaveImport109Test
           javac -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/PortableState109.java scripts/PortableState109Test.java
@@ -156,8 +156,11 @@ jobs:
           java -cp /tmp/forja-zip-tests com.mxlfall.forja.RetroSlotIndex127Test
           javac -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/RenPyOriginalSaves.java scripts/RenPyOriginalSavesTest.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.RenPyOriginalSavesTest
-          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{Cartridge105,GameTree106}.java scripts/GameTree106Test.java
+          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests app/src/main/java/com/mxlfall/forjaemulador/{Cartridge105,GameTree106}.java scripts/GameTree106Test.java app/src/main/java/com/mxlfall/forjaemulador/Classic158.java
           java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.GameTree106Test
+          javac -cp /tmp/forja-zip-tests -d /tmp/forja-zip-tests runtime/retro/java/com/mxlfall/forja/RetroNative.java runtime/retro/tests/ClassicProbe158.java scripts/{Classic158Test,Midlet158Test}.java
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.Classic158Test
+          java -cp /tmp/forja-zip-tests com.mxlfall.forjaemulador.Midlet158Test
           node scripts/continue106.mjs
           ruby -c runtime/rpgm/continue.rb
           python3 scripts/test-rpgm-launch.py

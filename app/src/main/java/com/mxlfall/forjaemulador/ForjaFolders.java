@@ -925,6 +925,7 @@ public final class ForjaFolders {
         if(game==null)throw new IOException("Jogo não identificado.");
         if(game.root.isFile()&&Arrays.asList("cue","gdi","bin","m3u","ccd","mds","img").contains(LocalGameDiscovery121.extension(game.root)))
             throw new IOException("Disco com arquivos associados. Mantenha a pasta completa na origem.");
+        if(Classic158.supports(game.system))Cartridge105.classic(game.root,game.system);
         if(game.root.isFile()&&Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(game.system)){
             if("n64".equals(game.system))Cartridge105.header64(game.root);
             else Cartridge105.inspect(game.root,"nes".equals(game.system),"gb".equals(game.system)||"gbc".equals(game.system),"gba".equals(game.system));
@@ -1708,9 +1709,9 @@ public final class ForjaFolders {
         }
         return GameTree106.hex(md.digest());
     }
-    private String discStamp115(GameTree106 tree)throws IOException{
+    private String discStamp115(GameTree106 tree,String system)throws IOException{
         Cartridge105.Discs set=new Cartridge105.Discs(tree.root,null,tree.stop);
-        set.metadataOnly=true;
+        set.metadataOnly=true;set.keepCue=Classic158.disc(system);set.floppies="x68".equals(system);
         set.add(tree.root.getCanonicalFile(),0);
         tree.size=set.totalBytes;
         for(File f:set.names.keySet())if(f.lastModified()<=0)return null;
@@ -1727,13 +1728,13 @@ public final class ForjaFolders {
             if(stamp!=null&&stamp.equals(stamp108(tree)))cacheIdentity108(id,stamp,sha,null);
             return sha;
         }
-        if("ps1".equals(system)){
+        if("ps1".equals(system)||Classic158.disc(system,tree.root)){
             // The CUE or M3U may stay unchanged while a referenced track changes.
-            String stamp=discStamp115(tree);
+            String stamp=discStamp115(tree,system);
             String old=activity.getPreferences(0).getString("game."+key(id),"");
             if(stamp!=null&&old.matches("[0-9a-f]{64}")&&(stamp+":"+old).equals(scanCache108().getString(key(id),"")))return old;
             String sha=tree.identity(system);
-            if(stamp!=null&&stamp.equals(discStamp115(tree)))cacheIdentity108(id,stamp,sha,null);
+            if(stamp!=null&&stamp.equals(discStamp115(tree,system)))cacheIdentity108(id,stamp,sha,null);
             return sha;
         }
         boolean pc=tree.root.isDirectory()&&Arrays.asList("vn","rpgm").contains(system);
@@ -2021,6 +2022,14 @@ public final class ForjaFolders {
                     throw new Cartridge105.Invalid(reason!=null&&reason.startsWith("Imagem PSP inválida:")?reason:"Imagem PSP inválida ou inacessível.");
                 }
             }
+            if("j2me".equals(game.system)){
+                try{
+                    Midlet158 midlet=Midlet158.inspect(game.root);
+                    title=midlet.name;version=midlet.version;
+                    info.put("headerVerified113",true).put("midletProfile158",midlet.profile);
+                }catch(IOException e){throw new Cartridge105.Invalid(e.getMessage());}
+            }
+            if(Classic158.supports(game.system))Cartridge105.classic(game.root,game.system);
             if("ps1".equals(game.system)&&!Cartridge105.accepts("ps1",game.root.getName()))throw new Cartridge105.Invalid("Disco incompatível.");
             if("n64".equals(game.system)){
                 String[] h=Cartridge105.header64(game.root);title=h[0];
@@ -2089,7 +2098,7 @@ public final class ForjaFolders {
         void largeLibrary108(){budget=100000;gameLimit=LIBRARY_SCAN_LIMIT108;}
         LocalScan121(JSONArray config,JSONArray groups,java.util.Map<String,java.io.File> roots)throws Exception{
             this.groups=groups;this.roots=roots;
-            if(config.length()>43)throw new IllegalArgumentException();
+            if(config.length()>ScanRules.MAX_SYSTEMS)throw new IllegalArgumentException();
             for(int i=0;i<config.length();i++){
                 JSONObject row=config.getJSONObject(i);String id=row.getString("id");
                 if(!id.matches("[a-z0-9]{1,16}"))throw new IllegalArgumentException();
@@ -2237,7 +2246,7 @@ public final class ForjaFolders {
         ScanJob107 job=newScan107(request);
         scanTask107(job,false,()->{
             try{
-                if(source==null||source.length()>8192||!Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1","psp").contains(system))throw new IOException();
+                if(source==null||source.length()>8192||(!ScanRules.isPcSystem(system)&&!ScanRules.isCartridgeSystem(system)&&!"psp".equals(system)))throw new IOException();
                 Map<String,File> roots=roots121();
                 File file=resolveLocal121(Uri.parse(source),roots);
                 if(!LocalGameDiscovery121.safe(file))throw new IOException();
@@ -2247,7 +2256,7 @@ public final class ForjaFolders {
                     game=new LocalGameDiscovery121.Game(system,"",file,file);
                 else throw new IOException();
                 if(game==null||!system.equals(game.system))throw new IOException();
-                JSONObject row=new JSONObject().put("system",system).put("brand",ScanRules.isPcSystem(system)?"PC":Arrays.asList("ps1","psp").contains(system)?"Sony":"Nintendo")
+                JSONObject row=new JSONObject().put("system",system).put("brand",ScanRules.isPcSystem(system)?"PC":Classic158.brand(system))
                     .put("console",system.equals("vn")?"Visual Novel":system.equals("rpgm")?"RPG Maker":system.equals("psp")?"PlayStation Portable":system);
                 JSONObject group=localGroup121(game,roots,persistent,row);
                 if(!group.has("sha106")||group.optBoolean("incomplete106"))throw new IOException();
@@ -2574,11 +2583,11 @@ public final class ForjaFolders {
         for(int i=0;i<config.length()&&!closed;i++){
             JSONObject row=config.getJSONObject(i);
             String system=row.getString("id");
-            if((ScanRules.isCartridgeSystem(system)||"psp".equals(system))&&row.optBoolean("automatic")){
+            if((ScanRules.isCartridgeSystem(system)||"j2me".equals(system)||"psp".equals(system))&&row.optBoolean("automatic")){
                 LocalScan121 carts=new LocalScan121(new JSONArray().put(row),groups,roots);
                 carts.budget=4096;carts.gameLimit=128;
                 for(File library:libraries){
-                    File brand=PcGameValidator.directory(library,Arrays.asList("ps1","psp").contains(system)?"Sony":"Nintendo");
+                    File brand=PcGameValidator.directory(library,"j2me".equals(system)?"Celular":Classic158.brand(system));
                     for(File parent:new File[]{brand,library}){
                         File base=PcGameValidator.directory(parent,validName(row.getString("folder")));
                         if(base!=null)try{carts.walk(base,0,false);}
@@ -2618,7 +2627,7 @@ public final class ForjaFolders {
             ScanLimit limit=new ScanLimit();
             try {
                 JSONArray config=new JSONArray(json);
-                if(config.length()>43||password.length>0&&(config.length()!=1||config.getJSONObject(0).optString("onlyUri87").isEmpty())) throw new IllegalArgumentException();
+                if(config.length()>ScanRules.MAX_SYSTEMS||password.length>0&&(config.length()!=1||config.getJSONObject(0).optString("onlyUri87").isEmpty())) throw new IllegalArgumentException();
                 Uri tree=managedTree121();
                 String root=tree==null?null:rootId(tree);
                 boolean localPc=false;
@@ -2651,7 +2660,7 @@ public final class ForjaFolders {
                     JSONObject p=config.getJSONObject(i);
                     String system=p.getString("id");
                     boolean pc="vn".equals(system)||"rpgm".equals(system);
-                    if(p.optBoolean("automatic",false)&&(pc||localPc&&ScanRules.isCartridgeSystem(system)))continue;
+                    if(p.optBoolean("automatic",false)&&(pc||localPc&&(ScanRules.isCartridgeSystem(system)||"j2me".equals(system))))continue;
                     ScanEntry brand=scanDirectory(tree,root,validName(p.getString("brand")),limit);
                     if(brand==null) continue;
                     ScanEntry console=scanDirectory(tree,brand.id,validName(p.getString("folder")),limit);
@@ -2681,7 +2690,7 @@ public final class ForjaFolders {
                         }else if(!entry.directory()&&(lower.endsWith(".tar")||lower.endsWith(".gz"))){
                             if(!p.optBoolean("automatic",false))limit.otherArchives++;
                             continue;
-                        }else if(localPc&&!p.optBoolean("automatic")&&java.util.Arrays.asList("vn","rpgm","nes","snes","n64","gb","gbc","gba","ps1").contains(system)){
+                        }else if(localPc&&!p.optBoolean("automatic")&&(ScanRules.isPcSystem(system)||ScanRules.isCartridgeSystem(system)||"j2me".equals(system))){
                             continue;
                         }else if(entry.directory()&&pc){
                             if(localPc)continue; // Direct walk above already covered these folders.
@@ -3134,14 +3143,14 @@ public final class ForjaFolders {
                 if("psp".equals(system)){launchPsp146(data,request);return;}
                 String member=data.optString("member","");
                 String base="saf53:"+system+":"+uri;
-                if(!("nes".equals(system)||"snes".equals(system)||"n64".equals(system)||"gb".equals(system)||"gbc".equals(system)||"gba".equals(system)||"ps1".equals(system))||id.length()>8192||
+                if(!ScanRules.isCartridgeSystem(system)||id.length()>8192||
                     !(id.equals(base)||!member.isEmpty()&&id.equals(base+"\n"+member)))throw new SecurityException();
                 Cartridge105 cart;
-                if("ps1".equals(system)){
+                if("ps1".equals(system)||Classic158.disc(system,new File(member.isEmpty()?data.optString("filename"):member))){
                     String token=data.optString("root","");
                     if(!member.isEmpty()&&token.isEmpty())throw new Cartridge105.Invalid("Extraia a pasta completa do jogo antes de abrir o disco.");
                     File local=token.isEmpty()?resolveLocal121(Uri.parse(uri),roots121()):verifiedEntry115(data,token);
-                    cart=Cartridge105.disc(activity.getCacheDir(),local,()->closed);
+                    cart=Cartridge105.disc(activity.getCacheDir(),local,()->closed,system);
                 }else try(java.io.InputStream in=cartridgeStream(data)){
                     cart=Cartridge105.prepare(activity.getCacheDir(),in,system,member.isEmpty()?data.getString("filename"):member);
                 }
@@ -3587,7 +3596,10 @@ public final class ForjaFolders {
                     if(fields!=null)result.put("catalogue156",fields);
                     result.put("nativeTitle122",metadata[0]).put("nativeVersion122",metadata[1]);
                 }
-                if("ps1".equals(system106)){
+                if(Classic158.supports(system106)){
+                    identified=VnLaunchSource.within(stage,data.getString("member"));
+                    Cartridge105.classic(identified,system106);
+                }else if("ps1".equals(system106)){
                     identified=VnLaunchSource.within(stage,data.getString("member"));
                 }else if(Arrays.asList("nes","snes","n64","gb","gbc","gba").contains(system106)){
                     identified=VnLaunchSource.within(stage,data.getString("member"));
@@ -4144,7 +4156,7 @@ public final class ForjaFolders {
         });
     }
     @JavascriptInterface public void previewConsole109(String system,String source,int index,boolean online,boolean refresh,String request){if(rootFreeze109)return;
-        if(closed||request==null||!request.matches("[0-9]{1,40}")||!Arrays.asList("nes","snes","n64","gb","gbc","gba","ps1").contains(system))return;
+        if(closed||request==null||!request.matches("[0-9]{1,40}")||!ScanRules.isCartridgeSystem(system))return;
         artWorker109.execute(()->{
             String image="";boolean error=false;
             try{

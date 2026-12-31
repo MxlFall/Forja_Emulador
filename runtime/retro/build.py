@@ -101,7 +101,7 @@ def compile_lib(name,src,out,tools,target):
             return dest
         with ThreadPoolExecutor(max_workers=min(os.cpu_count() or 2,6)) as workers:
             files=list(workers.map(compile_unit,enumerate(files)))
-        run(cc if name=='nes' else cxx,*link,*files,'-o',out,'-lm','-ldl')
+        run(cc if name=='nes' else cxx,*files,*link,'-o',out,'-lm','-ldl')
     verify(name,out,tools)
 
 def verify(name,out,tools):
@@ -109,10 +109,10 @@ def verify(name,out,tools):
         run(tools/'llvm-strip','--strip-unneeded',out)
         info=output(tools/'llvm-readelf','-d','-l','--dyn-syms','-W',out)
         deps=set(re.findall(r'NEEDED.*?\[(.*?)\]',info))
-        if deps-({'libz.so'} if name=='ps1' else set())-{'libc.so','libdl.so','libm.so','liblog.so','libGLESv3.so','libGLESv2.so','libEGL.so','libandroid.so'}:raise RuntimeError(deps)
+        if deps-({'libz.so'} if name in ('ps1','pico','neo','atari','prosystem','lynx','genesis','pce','x68') else set())-{'libc.so','libdl.so','libm.so','liblog.so','libGLESv3.so','libGLESv2.so','libEGL.so','libandroid.so'}:raise RuntimeError(deps)
         for line in info.splitlines():
             if line.strip().startswith('LOAD ') and int(line.split()[-1],16)<16384:raise RuntimeError(line)
-        required=(['Java_com_mxlfall_forja_RetroNative_'+m for m in ['open','run','axis','stateBuffer','applyState','releaseState','av','get','put','close','reset','videoRead','presentN64','snapshotN64','detachN64']]
+        required=(['Java_com_mxlfall_forja_RetroNative_'+m for m in ['open','openClassic','x68Input','run','axis','stateBuffer','applyState','releaseState','av','get','put','close','reset','videoRead','presentN64','snapshotN64','detachN64']]
             if name=='retro' else re.findall(r'FN\((retro_\w+)\)',(ROOT/'frontend.cpp').read_text()))
         for symbol in required:
             if not re.search(r'\b'+symbol+r'\b',info):raise RuntimeError(symbol)
@@ -160,4 +160,7 @@ def main():
         dest.mkdir(parents=True,exist_ok=True)
         for name in ['retro','nes','snes','n64','gb','gba','ps1']:
             compile_lib(name,src.get(name,src['nes']),dest/('libforja_'+name+'.so'),tools,ABIS.get(abi))
+    if not args.host:
+        import classics158
+        classics158.build(out,parent,llvm.parents[3],list(ABIS)[:2 if args.arm_only else 3],verify)
 if __name__=='__main__':main()

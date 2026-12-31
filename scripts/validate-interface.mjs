@@ -86,9 +86,10 @@ for(const key of 'add back chip close download eye filter flash folder folderope
   const xml=fs.readFileSync('app/src/main/res/drawable/forja_ui_'+key+'.xml','utf8');
   assert.equal(xml.match(/android:pathData="([^"]+)"/)?.[1],menuPaths[key],'Ícone nativo divergente: '+key);
 }
-assert.equal(systems.length,43);
-assert.equal(new Set(systems.map(s=>s.brand)).size,14);
-// Dark Legacy groups 14 storage brands into 13 destinations, preserving all 43 platforms.
+assert.equal(systems.length,46);
+assert.equal(new Set(systems.map(s=>s.brand)).size,15);
+// The original 13 WebPs are unchanged. Mattel has a text card until supplied with art.
+for(const id of ['sg1000','pcecd','intv'])assert.equal(systems.filter(s=>s.id===id).length,1);
 {
   const start=source.indexOf('const brandOrder='),end=source.indexOf('function manufacturerScreen()',start);
   assert.ok(start>=0&&end>start);
@@ -99,8 +100,13 @@ assert.equal(new Set(systems.map(s=>s.brand)).size,14);
   const names='Nintendo Sony Atari SEGA PC Celular Arcade SNK NEC Panasonic Bandai Coleco Sharp'.split(' ');
   const hashes=["37805caef0eb4e2889f4bb7e82e5b038681138a7d6f8cf6860bd5ed06ed6968f", "d7c0b423fa9a01be1a4818062a94ec13a932e2775823296d9a29d8fbd8b379b7", "4e88392ea9254d1602d60b6e2d03a2f50ca079161c98190d704fcb0dc14f694d", "911eb6d75e888bc5aaf4931fd56d119b5183e4ff258a6de425b2a64d99996961", "6bcd963498c2122038e3cc43ffd2848ef36f1aa1c14a25149afa1acc68396356", "8f0ea493508ac06321f33c0b43167c782eee6af97c8d704c9e22a8339220ef96", "ce731792f0a84e1715f41dac2a9b8566d95edc274982d2fd38e4187fdb3abdad", "91dd11eff0858743cd73dc85ffcd4e42b3644f04a7f7c7d38b4aced914b4e2a2", "f03dcb285989f78c085002c9d5ed0cb20380ca109ec1c8a5dd2dbe352a89c6ec", "ac47cf63c947c1a2ffd17855fc02fe5b46365f5d0f4ae28287b07bc1193ecd6f", "3efcadedaaa4bc6c3c7cf16cfab9fe1b2dacafb50813f36cde6804151ff4d646", "86ffd46d1a99774bbb33e4c8a77efd56b08c5a541333585e99ba68fead007712", "1ec42dfe51856bdb8951c79096aadd6df219628c57b028f24b245b13278dd9cf"];
   assert.equal(brands.match(/<img /g).length,13);
-  assert.equal(brands.match(/data-act="manufacturer:/g).length,13);
+  assert.equal(brands.match(/data-act="manufacturer:/g).length,14);
   for(const [i,card] of brands.split('<button').slice(1).entries()){
+    if(i===files.length){
+      assert.match(card,/manufacturer:Mattel".*>Mattel<\/span>/);
+      assert.doesNotMatch(card,/<img/);
+      continue;
+    }
     const file='dark-legacy/'+files[i]+'.webp';
     assert.ok(card.includes('data-act="manufacturer:'+names[i]+'"')&&card.includes('src="/'+file+'"'));
     assert.equal(createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex'),hashes[i]);
@@ -134,7 +140,7 @@ for(const [file,hash] of Object.entries(reference.approvedBrandAssets))assert.eq
 assert.ok(!/<(?:text|image|use|script|foreignObject|style)\b|\bhref\s*=|\bfont-family\b/i.test(mark101),'Dependência ou conteúdo ativo na marca');
 assert.ok(source.includes(mark101.trim().replace('<svg ','<svg style="display:block;width:4.5em;height:1.125em;max-width:100%" ')),'Marca própria ausente no cabeçalho');
 assert.ok(!source.includes('FORJA<!-- FORJA_WORDMARK_PRIVATE -->'),'Placeholder antigo presente');
-console.log('Interface: sintaxe válida, 43 plataformas, 13 categorias de fabricantes, 494 desenhos.');
+console.log('Interface: sintaxe válida, 46 plataformas, 14 categorias de fabricantes, 494 desenhos.');
 console.log('Aviso: validação estática não substitui comparação visual Android; marca própria integrada; confirmar renderização física.');
 
 const syncStart=source.indexOf('// BEGIN native library reconciliation');
@@ -225,6 +231,7 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   let saved=0,now=1000000;
   const bridge={scanGames:(config,request)=>requests.push({config:JSON.parse(config),request})};
   const ctx=vm.createContext({
+    classic158:vm.runInNewContext(source.match(/const classic158=.*?;/)[0]+'classic158'),
     systems,games:records,prefs:{},window:{ForjaFolders:bridge},document:{hidden:false,getElementById:()=>null},Date:{now:()=>now},
     bottom:()=>'<button>Arquivos</button>',esc:s=>s,layoutTx14:false,
     page:'home',modal:null,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,rootMigrationBusy109:false,
@@ -238,8 +245,9 @@ console.log('Descoberta automática: intervalo por plataforma e limite global ve
   ctx.prefs.automaticDiscovery57=true;
   ctx.rootMigrationBusy109=true;schedule();assert.equal(timers.length,0,'Migração deve pausar a busca automática');ctx.rootMigrationBusy109=false;
   schedule();schedule();assert.equal(timers.length,1);timers.shift()();
-  assert.deepEqual(requests[0].config.map(x=>x.id).sort(),['gb','gba','gbc','n64','nes','ps1','rpgm','snes','vn']);
-  assert.ok(requests[0].config.every(x=>x.automatic&&(['vn','rpgm'].includes(x.id)?x.brand==='PC':x.brand===(x.id==='ps1'?'Sony':'Nintendo'))));
+  const expected158='sg1000 ms md gg cd 32x atari 2600 7800 lynx pce pcecd neo ngp ws coleco intv mini x68 j2me'.split(' ');
+  assert.deepEqual(requests[0].config.map(x=>x.id).sort(),['gb','gba','gbc','n64','nes','ps1','rpgm','snes','vn',...expected158].sort());
+  assert.ok(requests[0].config.every(x=>x.automatic&&(['vn','rpgm'].includes(x.id)?x.brand==='PC':x.brand===(expected158.includes(x.id)?systems.find(s=>s.id===x.id).brand:x.id==='ps1'?'Sony':'Nintendo'))));
   const game={system:'vn',name:'Pasta',nativeTitle122:'Jogo',uri:'content://test/game',dir:true,
     nativeValidated121:true,files:[{name:'script.rpy',path:'game/script.rpy',uri:'content://test/script',size:20}]};
   const data={groups:[game,game,{...game,archive:true},{...game,nativeValidated121:false}]};

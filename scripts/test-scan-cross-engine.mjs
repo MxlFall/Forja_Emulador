@@ -5,16 +5,19 @@ const source=fs.readFileSync('app/src/main/assets/forja-start.js','utf8');
 const systems=vm.runInNewContext(source.slice(source.indexOf('const systems=['),source.indexOf('const paths='))+';systems');
 const modes=['forja','general'];
 const extensions={vn:'script.rpy',rpgm:'Game.ini',nes:'rom.nes',snes:'rom.sfc',n64:'rom.z64',gb:'rom.gb',gbc:'rom.gbc',gba:'rom.gba',ps1:'jogo.m3u',psp:'jogo.ISO'};
+const classic158=vm.runInNewContext(source.match(/const classic158=.*?;/)[0]+'classic158');
+for(const id of [...classic158,'j2me'])extensions[id]='sample.'+systems.find(s=>s.id===id).ext[0];
 const ids=Object.keys(extensions);
+assert.equal(ids.length,30);
 const getGroup=(id,round)=>{
   const pc=['vn','rpgm'].includes(id),uri='content://test/'+id+'/'+round;
-  return {system:id,name:'Pasta '+id,uri,sha106:(ids.indexOf(id)+1).toString(16).repeat(63)+round,dir:pc,nativeValidated121:true,nativeTitle122:'Título '+id+' '+round,nativeVersion122:'1.0',files:[{name:extensions[id],path:extensions[id],uri:pc?uri+'/'+extensions[id]:uri,size:20}]};
+  return {system:id,name:'Pasta '+id,uri,sha106:(ids.indexOf(id)+1).toString(16).padStart(63,"0")+round,dir:pc,headerVerified113:id==='j2me',nativeValidated121:true,nativeTitle122:'Título '+id+' '+round,nativeVersion122:'1.0',files:[{name:extensions[id],path:extensions[id],uri:pc?uri+'/'+extensions[id]:uri,size:20}]};
 };
 for(const mode of modes){
   const records=[],requests=[],timers=[];
   const request=(config,request)=>requests.push({config,request});
   const ctx=vm.createContext({
-    systems,games:records,prefs:{},window:{ForjaFolders:{scanGames:request,scanGeneral121:request,pspAvailable146:()=>true}},document:{hidden:false,getElementById:()=>null},Date:{now:()=>1000000},
+    classic158,systems,games:records,prefs:{},window:{ForjaFolders:{scanGames:request,scanGeneral121:request,pspAvailable146:()=>true}},document:{hidden:false,getElementById:()=>null},Date:{now:()=>1000000},
     bottom:()=>'<button>Arquivos</button>',esc:s=>s,layoutTx14:false,
     page:'home',modal:null,editGame10:null,rootMigrationBusy109:false,category:null,nativeSerial51:0,sourceRequest56:'',nativeWriting52:false,nativeDataRequest55:'',extractRequest61:'',copyRequest62:'',recoverRequest65:'',storageRequest89:'',generalBusy78:false,generalRequest67:'',safeName21:s=>s,save:()=>{},toast:()=>{},render:()=>{},progress106:()=>{},ready106:new Set(),sync106:()=>{},act:()=>{},setTimeout:fn=>{timers.push(fn);return fn},clearTimeout:()=>{}
   });
@@ -43,11 +46,11 @@ for(const mode of modes){
   const bad={...getGroup('gba',3),incomplete106:true,sha106:''};
   ctx.bad=bad;
   assert.equal(vm.runInContext('scanCandidate53(bad).length',ctx),0);
-  for(const id of ids.slice(2)){
+  for(const id of ids.filter(id=>!['vn','rpgm'].includes(id))){
     ctx.pending={...getGroup(id,3),sha106:undefined,incomplete106:true,headerVerified113:true};
     assert.equal(vm.runInContext('scanCandidate53(pending).length',ctx),1);
     ctx.pending.headerVerified113=false;
-    assert.equal(vm.runInContext('scanCandidate53(pending).length',ctx),0);
+    assert.equal(vm.runInContext('scanCandidate53(pending).length',ctx),0,id);
   }
   ctx.prefs.automaticDiscovery57=true;ctx.category='gba';ctx.page='category';ctx.modal=null;
   vm.runInContext('autoCategory57()',ctx);
@@ -77,7 +80,7 @@ for(const mode of modes){
     ctx.manualUri=manual.uri;
     assert.equal(vm.runInContext('scanCandidates53.some(g=>g.sourceUri53===manualUri&&g.bindingUnavailable121&&!g.persistentId106)',ctx),true,'Manual result stays visible with unavailable binding');
   }
-  console.log(mode+' • VN/RPG Maker/NES/SNES/N64/GB/GBC/GBA/PS1/PSP: nova leitura, dez novas entradas, nomes personalizados e duplicatas corretos');
+  console.log(mode+' • 30 plataformas, nova leitura, 30 novas entradas, nomes personalizados e duplicatas corretos');
 }
 {
   const plan=vm.runInNewContext(source.slice(source.indexOf('// BEGIN persistent identity 117'),source.indexOf('// END persistent identity 117'))+source.slice(source.indexOf('// BEGIN native library reconciliation'),source.indexOf('// END native library reconciliation'))+';planNativeLibrary54');

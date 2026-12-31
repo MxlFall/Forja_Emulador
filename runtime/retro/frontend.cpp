@@ -32,7 +32,9 @@ struct Session {
     unsigned second=0,rumble[4]={};
     std::string biosDir;
     retro_disk_control_callback discs{};
-    bool ps1=false,n64=false,gb=false,gba=false,videoRead=true,freshVideo=false,hardwareFrame=false;
+    jboolean keys[324]={};
+    int mouse[4]={};
+    bool tall=false,classic=false,ps1=false,n64=false,gb=false,gba=false,videoRead=true,freshVideo=false,hardwareFrame=false;
     void *lib=nullptr;
     bool init=false,loaded=false,stop=false;
     std::string folder,path;
@@ -61,8 +63,18 @@ bool rumble(unsigned port,enum retro_rumble_effect effect,uint16_t value){
 bool environment(unsigned cmd,void *data){
     switch(cmd){
         case RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE:
-            if(!g->ps1||!data)return false;
+            if((!g->ps1&&!g->classic)||!data)return false;
             g->discs=*static_cast<retro_disk_control_callback*>(data);return true;
+        case RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE:{
+            if(!g->classic||!data)return false;
+            auto *d=static_cast<retro_disk_control_ext_callback*>(data);
+            g->discs={d->set_eject_state,d->get_eject_state,d->get_image_index,d->set_image_index,
+                d->get_num_images,d->replace_image_index,d->add_image_index};
+            return true;
+        }
+        case RETRO_ENVIRONMENT_GET_DISK_CONTROL_INTERFACE_VERSION:
+            if(!g->classic||!data)return false;
+            *static_cast<unsigned*>(data)=1;return true;
         case RETRO_ENVIRONMENT_SET_HW_RENDER:return g->n64&&g->graphics.request(*static_cast<retro_hw_render_callback*>(data));
         case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:static_cast<retro_log_callback*>(data)->log=coreLog;return true;
         case RETRO_ENVIRONMENT_GET_JIT_CAPABLE:
@@ -76,7 +88,7 @@ bool environment(unsigned cmd,void *data){
             if(!g->ps1)return false;
             static_cast<retro_rumble_interface*>(data)->set_rumble_state=rumble;return true;
         case RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY:
-            *static_cast<const char**>(data)=g->ps1?g->biosDir.c_str():g->folder.c_str();return true;
+            *static_cast<const char**>(data)=(g->ps1||g->classic)?g->biosDir.c_str():g->folder.c_str();return true;
         case RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY:
             *static_cast<const char**>(data)=g->folder.c_str();return true;
         case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT:{
@@ -111,7 +123,7 @@ bool environment(unsigned cmd,void *data){
 }
 void video(const void *data,unsigned w,unsigned h,size_t pitch){
     if(!data||!g->pixels)return; // duplicate frame
-    if(!w||!h||w>1024||h>512||(data!=RETRO_HW_FRAME_BUFFER_VALID&&pitch<w*(g->fmt==RETRO_PIXEL_FORMAT_XRGB8888?4:2))){g->stop=true;return;}
+    if(!w||!h||w>1024||h>(g->tall?1024u:512u)||(data!=RETRO_HW_FRAME_BUFFER_VALID&&pitch<w*(g->fmt==RETRO_PIXEL_FORMAT_XRGB8888?4:2))){g->stop=true;return;}
     // Only read a frame when the frontend will present or explicitly capture it.
     // The core still runs its video callback and all emulated frames.
     if(g->n64&&data==RETRO_HW_FRAME_BUFFER_VALID){
@@ -148,6 +160,10 @@ size_t batch(const int16_t *p,size_t n){
 }
 void sample(int16_t l,int16_t r){int16_t p[]={l,r};batch(p,1);}
 int16_t input(unsigned port,unsigned device,unsigned index,unsigned id){
+    if(g->tall&&!port&&!index){
+        if(device==RETRO_DEVICE_KEYBOARD)return id<324?g->keys[id]:0;
+        if(device==RETRO_DEVICE_MOUSE)return id<4?g->mouse[id]:0;
+    }
     if(!port&&device==RETRO_DEVICE_ANALOG&&!index&&id<2)return g->axis[id];
     if(port>1||(port&&!g->ps1))return 0;
     if(g->ps1&&device==RETRO_DEVICE_ANALOG&&index<2&&id<2&&(port||index))
@@ -168,14 +184,24 @@ size_t bytes(int id){
 }
 }
 #define JNI(name) JNICALL Java_com_mxlfall_forja_RetroNative_##name
-extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,jstring dir,jint region,jint crop,jint palette,jobject frame){
+static void openSession(JNIEnv *e,jint system,jstring file,jstring dir,jint region,jint crop,jint palette,jobject frame,jstring bios){
+    // Keep the existing 0..5 ABI. New engines must use an explicit, closed
+    // allowlist and separate firmware and writable save directories.
+    static const char *const cores[]={"libforja_nes.so","libforja_snes.so","libforja_n64.so","libforja_gb.so","libforja_gba.so","libforja_ps1.so","libforja_genesis.so","libforja_genesis.so","libforja_genesis.so","libforja_genesis.so","libforja_genesis.so","libforja_pico.so","libforja_atari.so","libforja_stella.so","libforja_prosystem.so","libforja_lynx.so","libforja_pce.so","libforja_pce.so","libforja_neo.so","libforja_ngp.so","libforja_ws.so","libforja_coleco.so","libforja_intv.so","libforja_mini.so","libforja_x68.so"};
+    if(system<0||size_t(system)>=sizeof cores/sizeof *cores||(system>=6)!=(bios!=nullptr))return error(e,"Console desconhecido");
     if(g)return error(e,"Sessão ocupada");
     g=new Session();
     g->n64=system==2;
     g->gb=system==3;
     g->gba=system==4;
     g->ps1=system==5;
-    const char *lib=g->ps1?"libforja_ps1.so":g->n64?"libforja_n64.so":g->gba?"libforja_gba.so":g->gb?"libforja_gb.so":system==1?"libforja_snes.so":"libforja_nes.so";
+    const char *lib=cores[system];
+    g->classic=system>=6;g->tall=system==24;
+    if(bios)g->biosDir=Utf(e,bios).p;
+    static const char *const sega[]={"sg-1000","master system","mega drive / genesis","game gear"};
+    if(system>=6&&system<=9)g->options["genesis_plus_gx_system_hw"]=sega[system-6];
+    if(system==24)g->options["px68k_joy_mouse"]=region?"enabled":"disabled";
+    if(system==18)g->options["geolith_system_type"]=region?"aes":"mvs";
     g->lib=dlopen(lib,RTLD_NOW|RTLD_LOCAL);
     if(!g->lib)return error(e,"Biblioteca do console indisponível");
 #define FN(name) if(!(g->p_##name=reinterpret_cast<decltype(&name)>(dlsym(g->lib,#name))))return error(e,"API incompleta: " #name);
@@ -183,7 +209,7 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
 #undef FN
     if(g->p_retro_api_version()!=RETRO_API_VERSION)return error(e,"Versão Libretro incompatível");
     g->folder=Utf(e,dir).p;g->path=Utf(e,file).p;
-    if(e->GetDirectBufferCapacity(frame)<1024*512*4)return error(e,"Buffer inválido");
+    if(e->GetDirectBufferCapacity(frame)<1024*(system==24?1024:512)*4)return error(e,"Buffer inválido");
     g->pixels=static_cast<uint32_t*>(e->GetDirectBufferAddress(frame));
     if(g->n64){
         // Preserve the old profile IDs. Restore either framebuffer copy
@@ -240,7 +266,7 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
     if(!info.need_fullpath){
         std::ifstream f(game.path,std::ios::binary|std::ios::ate);
         auto len=f.tellg();
-        size_t maxRom=g->n64?64:g->gba?32:g->gb?8:17;
+        size_t maxRom=system==18?128:g->classic?32:g->n64?64:g->gba?32:g->gb?8:17;
         if(len<=0||len>(long)maxRom*1024*1024)return error(e,"Tamanho da ROM inválido");
         g->rom.resize(size_t(len));f.seekg(0);
         if(!f.read(g->rom.data(),len))return error(e,"Leitura incompleta");
@@ -248,7 +274,10 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
     }
     if(!g->p_retro_load_game(&game))return error(e,"ROM ou placa não suportada pelo núcleo");
     g->loaded=true;
-    g->p_retro_set_controller_port_device(0,g->ps1&&palette?RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_ANALOG,1):RETRO_DEVICE_JOYPAD);
+    unsigned pad=g->ps1&&palette?RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_ANALOG,1):RETRO_DEVICE_JOYPAD;
+    if(system==8||system==10)pad=RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD,1);
+    if(system==6||system==7||system==9)pad=RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD,2);
+    g->p_retro_set_controller_port_device(0,pad);
     if(g->ps1)g->p_retro_set_controller_port_device(1,palette?RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_ANALOG,1):RETRO_DEVICE_JOYPAD);
     g->p_retro_get_system_av_info(&g->av);
     if(g->n64){
@@ -256,6 +285,12 @@ extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,js
         if(!g->graphics.start(g->av.geometry.base_width,g->av.geometry.base_height))
             return error(e,"Nintendo 64 requer OpenGL ES 3.0 e framebuffer compatível.");
     }
+}
+extern "C" JNIEXPORT void JNI(open)(JNIEnv *e,jclass,jint system,jstring file,jstring dir,jint region,jint crop,jint palette,jobject frame){
+    openSession(e,system,file,dir,region,crop,palette,frame,nullptr);
+}
+extern "C" JNIEXPORT void JNI(openClassic)(JNIEnv *e,jclass,jint system,jstring file,jstring dir,jstring bios,jint mode,jobject frame){
+    openSession(e,system,file,dir,mode,0,0,frame,bios);
 }
 extern "C" JNIEXPORT jint JNI(pads)(JNIEnv*,jclass,jint right,jint buttons,jint left2,jint right2){
     if(!g||!g->ps1)return 0;
@@ -267,7 +302,7 @@ extern "C" JNIEXPORT jint JNI(pads)(JNIEnv*,jclass,jint right,jint buttons,jint 
     return int(std::max(g->rumble[0],g->rumble[1])>>8)|(int(std::max(g->rumble[2],g->rumble[3])>>8)<<8);
 }
 extern "C" JNIEXPORT jint JNI(disc)(JNIEnv *e,jclass,jint index){
-    if(!g||!g->loaded||!g->ps1||!g->discs.get_num_images)return 0;
+    if(!g||!g->loaded||(!g->ps1&&!g->classic)||!g->discs.get_num_images)return 0;
     auto &d=g->discs;
     int count=d.get_num_images();
     if(index<0)return count;
@@ -284,6 +319,12 @@ extern "C" JNIEXPORT void JNI(av)(JNIEnv *e,jclass,jdoubleArray out){
     const auto &t=g->av.timing;
     jdouble a[]={t.fps,t.sample_rate,double(g->av.geometry.aspect_ratio),double(g->p_retro_get_region())};
     e->SetDoubleArrayRegion(out,0,4,a);
+}
+extern "C" JNIEXPORT void JNI(x68Input)(JNIEnv *e,jclass,jbooleanArray keys,jint dx,jint dy,jint buttons){
+    if(!g||!g->tall||!keys||e->GetArrayLength(keys)!=324)return;
+    e->GetBooleanArrayRegion(keys,0,324,g->keys);
+    g->mouse[0]=std::clamp(dx,-32767,32767);g->mouse[1]=std::clamp(dy,-32767,32767);
+    g->mouse[2]=buttons&1;g->mouse[3]=(buttons>>1)&1;
 }
 extern "C" JNIEXPORT void JNI(axis)(JNIEnv*,jclass,jint x,jint y){
     if(g){g->axis[0]=x;g->axis[1]=y;}

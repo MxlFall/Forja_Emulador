@@ -21,7 +21,7 @@ final class LocalGameDiscovery121 {
     }
     static boolean ignored(File f){
         String n=f.getName().toLowerCase(Locale.ROOT);
-        return n.startsWith(".")&&!n.equals(".forja")||n.equals("- dados")||n.equals("- dados dos jogos")||n.equals("- capturas de tela")||n.equals("capturas de tela")||n.equals("covers")||n.equals("capas")||Arrays.asList("saves","slots","confs","backups","traduções","traducoes").contains(n);
+        return n.startsWith(".")&&!n.equals(".forja")||n.equals("- dados")||n.equals("- dados dos jogos")||n.equals("- capturas de tela")||n.equals("capturas de tela")||n.equals("covers")||n.equals("capas")||Arrays.asList("bios","saves","slots","confs","backups","traduções","traducoes").contains(n);
     }
     // Reuse the directory listing. A negative result skips expensive repeated
     // scans for absent markers. Only the full validator can accept a game.
@@ -303,7 +303,13 @@ final class LocalGameDiscovery121 {
     }
     static String classify(File file,Map<String,Set<String>> extensions,Map<String,String> folders,String preferred){
         String ext=extension(file);
-        if(ext.equals("cue")&&preferred.isEmpty()){
+        if((ext.equals("cue")||ext.equals("iso")||ext.equals("m3u"))&&(extensions.containsKey("cd")||extensions.containsKey("pcecd")||extensions.containsKey("x68"))){
+            try{
+                String detected=Classic158.discHint(file);
+                if(!detected.isEmpty())return extensions.containsKey(detected)?detected:"";
+            }catch(IOException invalid){return "";}
+        }
+        if((ext.equals("cue")||ext.equals("m3u"))&&preferred.isEmpty()){
             for(File p=file.getParentFile();p!=null;p=p.getParentFile()){
                 String hint=folders.get(p.getName().toLowerCase(Locale.ROOT));
                 if(hint!=null&&extensions.getOrDefault(hint,Collections.emptySet()).contains(ext))return hint;
@@ -428,8 +434,15 @@ final class LocalGameDiscovery121 {
             if(cue!=null){if(!manual)return null;chosen=cue;}
         }
         String system=classify(chosen,extensions,folders,preferred);
+        if("j2me".equals(system)){
+            try{
+                // JAD and JAR represent one suite and get one canonical identity.
+                File suite=Midlet158.inspect(chosen).jar;
+                return safe(suite)?new Game(system,"MIDP",suite,suite):null;
+            }catch(IOException e){return null;}
+        }
         if(system.isEmpty())return null;
-        if(!manual&&system.equals("ps1")&&!ext.equals("m3u")){
+        if(!manual&&(system.equals("ps1")||Classic158.disc(system)||"x68".equals(system))&&!ext.equals("m3u")){
             if(index!=null){if(index.contains(chosen,false))return null;}
             else for(File f:children(chosen.getParentFile()))if(extension(f).equals("m3u")&&safe(f)&&f.isFile()&&f.length()<=65536){
                 try{
