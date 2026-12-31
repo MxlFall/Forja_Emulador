@@ -18,6 +18,13 @@ public final class Probe161 extends MIDlet {
                 protected void paint(Graphics g){
                     g.setColor(value==53?0x2468ac:0xffcc66);
                     g.fillRect(0,0,getWidth(),getHeight());
+                    g.setColor(0);
+                    for(int style=0;style<8;style++){
+                        Font font=Font.getFont(Font.FACE_SYSTEM,style,Font.SIZE_MEDIUM);
+                        if(font.getHeight()<=0||font.stringWidth("Forja")<=0)throw new IllegalStateException();
+                        g.setFont(font);
+                        g.drawString("Forja",4,4+style*24,Graphics.TOP|Graphics.LEFT);
+                    }
                 }
                 protected void keyPressed(int key){
                     if(key!=53)return;
