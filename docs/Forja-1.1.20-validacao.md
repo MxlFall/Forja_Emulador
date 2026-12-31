@@ -12,6 +12,10 @@ A [execução 53024511332](https://github.com/MxlFall/Forja_Emulador/actions/run
 
 No Android 13 passaram os cenários de atualização da 1.1.9 e da 1.1.12. Também passaram a preparação dos dados na 1.1.19 e a verificação desses dados após a instalação da 1.1.20. O cenário seguinte esperava uma pasta ausente, mas o próprio teste da 1.1.19 havia criado Documents/.Forja. Isso bloqueou a assinatura. scripts/storage-route149.sh e scripts/relocate-fixture163.sh agora mantêm os dados na pasta original até confirmar a atualização. Em seguida, apenas no emulador descartável, movem a biblioteca de teste e verificam o save e o slot antes de exigir a recuperação do caminho. scripts/test-storage-fixture163.py cobre a preservação e a recusa de cenários inválidos. Os testes do aplicativo permanecem obrigatórios.
 
+## Correção da recriação do launcher no Android 13
+
+A execução 53035252435 falhou no smoke após a atualização da 1.1.12 com `Launcher recreated during the engine sequence`. O `MainActivity` não declarava `screenLayout|smallestScreenSize` em `configChanges`; a mudança de configuração durante a sequência de motores podia, portanto, recriar o launcher. A correção inclui esses dois flags no manifesto e uma asserção em `scripts/validate-android-launchers.py`. Os testes host de launchers e do fixture de armazenamento passaram. A validação Android 13 completa e a geração do APK pessoal assinado continuam pendentes de revisão técnica; nenhum novo APK é declarado pronto.
+
 As seções abaixo registram as etapas anteriores e seus resultados na época de cada revisão.
 
 ## 1. Auditoria da base

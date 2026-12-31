@@ -12,6 +12,8 @@ app = manifest.find("application")
 assert app is not None and app.get(ns + "banner") == "@drawable/forja_tv_banner"
 activity = next(a for a in app.findall("activity") if a.get(ns + "name") == ".MainActivity")
 assert activity.get(ns + "exported") == "true"
+config_changes = set(activity.get(ns + "configChanges", "").split("|"))
+assert {"orientation", "screenSize", "screenLayout", "smallestScreenSize"} <= config_changes
 filters = [{c.get(ns + "name") for c in f.findall("category")} for f in activity.findall("intent-filter") if any(a.get(ns + "name") == "android.intent.action.MAIN" for a in f.findall("action"))]
 assert {"android.intent.category.LAUNCHER"} in filters
 assert {"android.intent.category.LEANBACK_LAUNCHER"} in filters
