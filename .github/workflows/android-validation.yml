@@ -234,7 +234,7 @@ jobs:
           install_package platform-tools
           install_package emulator
           install_package 'system-images;android-29;google_apis;x86_64'
-          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 || "$GITHUB_REF" == refs/heads/forja/plataformas-120 ]]; then install_package 'system-images;android-33;google_apis;x86_64'; fi
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 || "$GITHUB_REF" == refs/heads/forja/plataformas-120 || "${GITHUB_BASE_REF:-}" == forja/storage-first-launch-111 || "${GITHUB_BASE_REF:-}" == forja/plataformas-120 ]]; then install_package 'system-images;android-33;google_apis;x86_64'; fi
           # sdkmanager can finish successfully even when the version-only query exits nonzero.
           # Record its actual output, and use the AVD listing and actual boot as functional checks.
           if ! "$sdk/emulator/emulator" -version; then
