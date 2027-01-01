@@ -125,6 +125,7 @@ jobs:
           python3 scripts/test-vn-periodic.py
           python3 scripts/test-upgrade138.py
           python3 scripts/test-storage-fixture163.py
+          python3 -B scripts/test-previous-signer165.py
           python3 scripts/test-instrumentation141.py
           mkdir -p /tmp/forja-toggle-tests
           python3 runtime/vn/control_toggle109.py runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java /tmp/forja-toggle-tests/source/ForjaProfileRules.java
