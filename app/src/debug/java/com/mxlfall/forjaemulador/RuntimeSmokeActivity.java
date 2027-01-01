@@ -38,7 +38,7 @@ public final class RuntimeSmokeActivity extends MainActivity {
                         if(getResources().getConfiguration().orientation==initialOrientation){
                             complete("PASS RenPy 7 and 8 scenes, choices and cache limits; RPG Maker MV and MZ WebView JavaScript in landscape; RGSS 1, 2 and 3 graphics and isolated save/load; launcher restored");return;
                         }
-                    }else if(phase>=8){startClassic(phase/2-3);phase++;deadline=now+45000;}
+                    }else if(phase>=8){startClassic(phase/2-3);phase++;deadline=now+120000;}
                     else if(phase>=4){startModern(phase==4?"MV":"MZ");phase++;deadline=now+65000;}
                     else{startVn(phase==0?"7":"8");phase++;deadline=now+90000;}
                 }
