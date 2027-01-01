@@ -230,24 +230,26 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
                 String trustKey=continued.getParentFile().equals(recovery147)?"vault147."+recoveryScope147:gameHash;
                 String trusted=getSharedPreferences("psp-state-trust",0).getString(trustKey,"");
                 if(!trusted.isEmpty()&&trusted.equals(hash(continued))){
-                    ByteBuffer data=null;
-                    try{data=states.codec.read(continued.getParentFile(),"continue.state");}
-                    catch(Exception invalid){
-                        allowContinue=false;
-                        android.util.Log.w("ForjaPsp146","Previous continuation incompatible; preserved");
-                        runOnUiThread(()->notice("Continuidade incompatível preservada; jogo aberto normalmente."));
-                    }
-                    if(data!=null){
-                        try{PspNative145.restore(data,data.remaining());advance(false);restoredContinuation148=true;}
-                        catch(IOException invalid){
-                            // Native restore may have partially mutated the guest. Never continue it.
+                    try(PspBuffer164 memory=new PspBuffer164()){
+                        ByteBuffer data=null;
+                        try{data=states.codec.read(continued.getParentFile(),"continue.state",memory);}
+                        catch(Exception invalid){
                             allowContinue=false;
-                            android.util.Log.w("ForjaPsp146","Previous continuation rejected; reopening cleanly");
-                            PspNative145.close();opened=false;
-                            if(bitmap!=null){bitmap.recycle();bitmap=null;}
-                            if(ending)return;
-                            openCore157();awaitGuest();if(ending)return;
+                            android.util.Log.w("ForjaPsp146","Previous continuation incompatible; preserved");
                             runOnUiThread(()->notice("Continuidade incompatível preservada; jogo aberto normalmente."));
+                        }
+                        if(data!=null){
+                            try{PspNative145.restore(data,data.remaining());advance(false);restoredContinuation148=true;}
+                            catch(IOException invalid){
+                                // Native restore may have partially mutated the guest. Never continue it.
+                                allowContinue=false;
+                                android.util.Log.w("ForjaPsp146","Previous continuation rejected; reopening cleanly");
+                                PspNative145.close();opened=false;
+                                if(bitmap!=null){bitmap.recycle();bitmap=null;}
+                                if(ending)return;
+                                openCore157();awaitGuest();if(ending)return;
+                                runOnUiThread(()->notice("Continuidade incompatível preservada; jogo aberto normalmente."));
+                            }
                         }
                     }
                 }else{allowContinue=false;runOnUiThread(()->notice("Continuidade externa preservada; não será substituída automaticamente."));}
@@ -533,18 +535,27 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
     }
     private void saveSlot(int slot){
         if(!ready||busy||ending)return;menu=true;sync();
-        gameDialog(this).setTitle("Salvar slot "+slot+"?").setMessage("Se estiver ocupado, o estado anterior será substituído. O save normal do jogo será mantido.").setPositiveButton("Salvar",(d,n)->perform(()->states.write(slot,snapshot(),true),"Slot salvo")).setNegativeButton("Cancelar",(d,n)->resumeGame()).setOnCancelListener(d->resumeGame()).show();
+        gameDialog(this).setTitle("Salvar slot "+slot+"?").setMessage("Se estiver ocupado, o estado anterior será substituído. O save normal do jogo será mantido.").setPositiveButton("Salvar",(d,n)->perform(()->{
+            try(PspBuffer164 memory=new PspBuffer164()){states.write(slot,snapshot(memory),true);}
+        },"Slot salvo")).setNegativeButton("Cancelar",(d,n)->resumeGame()).setOnCancelListener(d->resumeGame()).show();
     }
     private void loadSlot(int slot){
         if(!ready||busy||ending)return;menu=true;sync();
-        gameDialog(this).setTitle("Carregar slot "+slot+"?").setMessage("Carregue somente estados de origem confiável. O progresso em memória será substituído.").setPositiveButton("Carregar",(d,n)->perform(()->{finishSave155();ByteBuffer data=states.read(slot);PspNative145.restore(data,data.remaining());advance(false);},"Slot carregado")).setNegativeButton("Cancelar",(d,n)->resumeGame()).setOnCancelListener(d->resumeGame()).show();
+        gameDialog(this).setTitle("Carregar slot "+slot+"?").setMessage("Carregue somente estados de origem confiável. O progresso em memória será substituído.").setPositiveButton("Carregar",(d,n)->perform(()->{
+            finishSave155();
+            try(PspBuffer164 memory=new PspBuffer164()){
+                ByteBuffer data=states.read(slot,memory);
+                PspNative145.restore(data,data.remaining());
+            }
+            advance(false);
+        },"Slot carregado")).setNegativeButton("Cancelar",(d,n)->resumeGame()).setOnCancelListener(d->resumeGame()).show();
     }
-    private ByteBuffer snapshot()throws IOException{
+    private ByteBuffer snapshot(PspBuffer164 memory)throws IOException{
         finishSave155();
         android.util.Log.i("ForjaPsp146","State size begin");
         int n=PspNative145.stateSize();
         android.util.Log.i("ForjaPsp146","State size complete ("+n+" bytes); capture begin");
-        ByteBuffer b=ByteBuffer.allocateDirect(n);
+        ByteBuffer b=memory.allocate(n);
         try{PspNative145.capture(b,n);}
         catch(IOException failure){android.util.Log.w("ForjaPsp146","State capture rejected: "+failure.getMessage());throw failure;}
         android.util.Log.i("ForjaPsp146","State capture complete");return b;
@@ -566,14 +577,21 @@ public final class PspActivity146 extends Activity implements SurfaceHolder.Call
         if(!opened||!allowContinue||lit151==0||frames==checkpoint||frames==lastCheckpointAttempt||states==null||frames==0)return;
         final long at=frames;
         lastCheckpointAttempt=at;
+        PspBuffer164 memory=new PspBuffer164();
+        boolean handedOff=false;
         try{
             long start=SystemClock.elapsedRealtime();
-            ByteBuffer state=snapshot().asReadOnlyBuffer();
+            ByteBuffer state=snapshot(memory).asReadOnlyBuffer();
             snapshotMs155=SystemClock.elapsedRealtime()-start;saveMs155=-1;
             if(!periodic){writeSave155(state,at);return;}
-            pendingSave155=new Thread(()->writeSave155(state,at),"Forja PSP checkpoint");
+            pendingSave155=new Thread(()->{
+                try{writeSave155(state,at);}
+                finally{memory.close();}
+            },"Forja PSP checkpoint");
             pendingSave155.start();
+            handedOff=true;
         }catch(Throwable e){saveFailed155(e);}
+        finally{if(!handedOff)memory.close();}
     }
     private void writeSave155(ByteBuffer state,long at){
         long start=SystemClock.elapsedRealtime();

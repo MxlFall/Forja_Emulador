@@ -12,7 +12,8 @@ import java.nio.file.Files;
 public final class RuntimeSmokeActivity extends MainActivity {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private File root,report,marker,logs,externalSave,originalSave,fixtureVault,fixtureRpgData,fixtureVnSave;
-    private int phase=0,initialOrientation;
+    private int phase=0,initialOrientation,passed;
+    private String runId;
     private long deadline;
     private boolean done;
     private final Runnable tick=this::poll;
@@ -20,6 +21,9 @@ public final class RuntimeSmokeActivity extends MainActivity {
         super.onCreate(state);
         try{
             report=new File(getFilesDir(),"runtime-smoke-result.txt");
+            runId=getIntent().getStringExtra("forjaSmokeRun");
+            if(runId==null)runId="manual";
+            if(!runId.matches("[a-zA-Z0-9_-]{1,96}"))throw new AssertionError("Invalid smoke run ID");
             if(state==null){
                 if(report.exists()&&!report.delete())throw new java.io.IOException("Old smoke result");
                 initialOrientation=getResources().getConfiguration().orientation;
@@ -29,22 +33,37 @@ public final class RuntimeSmokeActivity extends MainActivity {
             if(!done)handler.postDelayed(tick,500);
         }catch(Throwable e){fail(e);}
     }
-    private void restore(Bundle state){
-        if(state.getInt("forja.smoke.version",-1)!=1||!state.containsKey("forja.smoke.root"))
+    private void restore(Bundle state)throws java.io.IOException{
+        if(state.getInt("forja.smoke.version",-1)!=2||!runId.equals(state.getString("forja.smoke.run")))
             throw new AssertionError("Launcher recreated without smoke state");
-        phase=state.getInt("forja.smoke.phase");
+        phase=state.getInt("forja.smoke.phase",-1);
+        passed=state.getInt("forja.smoke.passed",-1);
         initialOrientation=state.getInt("forja.smoke.orientation");
         deadline=state.getLong("forja.smoke.deadline");
-        done=state.getBoolean("forja.smoke.done");
+        SmokeProgress164.require(phase,passed,initialOrientation,deadline,SystemClock.elapsedRealtime());
+        if(state.getBoolean("forja.smoke.done",true))throw new AssertionError("Stale smoke result");
+        int previous=state.getInt("forja.smoke.pid",-1);
+        if(previous<=0)throw new AssertionError("Missing launcher PID");
+        android.util.Log.i("ForjaSmoke","Restoring phase "+phase+" pid "+previous+" -> "+android.os.Process.myPid());
         root=file(state,"root");marker=file(state,"marker");logs=file(state,"logs");
         externalSave=file(state,"externalSave");originalSave=file(state,"originalSave");
         fixtureVault=file(state,"fixtureVault");fixtureRpgData=file(state,"fixtureRpgData");fixtureVnSave=file(state,"fixtureVnSave");
-        if(root==null||!root.isDirectory())throw new AssertionError("Smoke workspace missing");
+        if(root==null||!root.isDirectory()||!root.equals(root.getCanonicalFile())||
+            !getCacheDir().getCanonicalFile().equals(root.getParentFile())||!root.getName().startsWith("runtime-smoke-"))
+            throw new AssertionError("Smoke workspace missing");
+        if(phase>0&&(marker==null||fixtureVault==null||
+            !fixtureVault.getName().endsWith(" "+root.getName())||
+            (phase<=4?fixtureVnSave==null||logs==null:!fixtureVault.equals(fixtureRpgData))||
+            (phase>=9&&(originalSave==null||externalSave==null))))
+            throw new AssertionError("Incomplete smoke fixture at phase "+phase);
     }
     private static File file(Bundle state,String key){String path=state.getString(key);return path==null?null:new File(path);}
     private static void putFile(Bundle state,String key,File file){if(file!=null)state.putString(key,file.getPath());}
     @Override protected void onSaveInstanceState(Bundle state){
-        state.putInt("forja.smoke.version",1);
+        state.putInt("forja.smoke.version",2);
+        state.putString("forja.smoke.run",runId);
+        state.putInt("forja.smoke.pid",android.os.Process.myPid());
+        state.putInt("forja.smoke.passed",passed);
         state.putInt("forja.smoke.phase",phase);
         state.putInt("forja.smoke.orientation",initialOrientation);
         state.putLong("forja.smoke.deadline",deadline);
@@ -54,6 +73,10 @@ public final class RuntimeSmokeActivity extends MainActivity {
         putFile(state,"fixtureVault",fixtureVault);putFile(state,"fixtureRpgData",fixtureRpgData);putFile(state,"fixtureVnSave",fixtureVnSave);
         super.onSaveInstanceState(state);
     }
+    private void verified(long now){
+        passed|=1<<(phase/2);
+        phase++;deadline=now+30000;
+    }
     private void poll(){
         if(done)return;
         try{
@@ -62,7 +85,8 @@ public final class RuntimeSmokeActivity extends MainActivity {
                 if(hasWindowFocus()&&!vnSessionActive110()){
                     if(phase==14){
                         if(getResources().getConfiguration().orientation==initialOrientation){
-                            complete("PASS RenPy 7 and 8 scenes, choices and cache limits; RPG Maker MV and MZ WebView JavaScript in landscape; RGSS 1, 2 and 3 graphics and isolated save/load; launcher restored");return;
+                            SmokeProgress164.require(phase,passed,initialOrientation,deadline,now);
+                            complete("PASS RenPy 7 and 8 scenes, choices and cache limits; RPG Maker MV and MZ WebView JavaScript in landscape; RGSS 1, 2 and 3 graphics and isolated save/load; launcher restored run="+runId);return;
                         }
                     }else if(phase>=8){startClassic(phase/2-3);phase++;deadline=now+120000;}
                     else if(phase>=4){startModern(phase==4?"MV":"MZ");phase++;deadline=now+65000;}
@@ -78,26 +102,26 @@ public final class RuntimeSmokeActivity extends MainActivity {
                         if(version==0||!getString(version).equals(read(new File(getFilesDir(),"vn-runtime/7.8.7/private/forja7_private.version"))))
                             throw new AssertionError("RenPy 7 private runtime was not upgraded");
                     }
-                    phase++;deadline=now+30000;
+                    verified(now);
                 }
             }else if(phase==5&&read(marker).contains("runtime-fixture-js-executed-MV-landscape")){
                 verifyFixtureVault();
                 if(fixtureRpgData==null||!new File(fixtureRpgData,"Saves/MV").isDirectory())
                     throw new AssertionError("MV did not use the direct data path");
                 finishActivity(RPG_REQUEST113);
-                phase=6;deadline=now+30000;
+                verified(now);
             }else if(phase==7&&read(marker).contains("runtime-fixture-js-executed-MZ-landscape")){
                 verifyFixtureVault();
                 if(fixtureRpgData==null||!new File(fixtureRpgData,"Saves/MZ").isDirectory())
                     throw new AssertionError("MZ did not use the direct data path");
                 finishActivity(RPG_REQUEST113);
-                phase=8;deadline=now+30000;
+                verified(now);
             }else if(phase>=9&&read(marker).equals("PASS RGSS "+(phase/2-3))){
                 verifyFixtureVault();
                 if(!externalSave.isFile()||externalSave.length()==0||originalSave.exists())
                     throw new AssertionError("RGSS save outside the expected game data folder");
                 finishActivity(RPG_REQUEST113);
-                phase++;deadline=now+30000;
+                verified(now);
                 // The previous isolated Ruby process terminates after onDestroy.
                 handler.postDelayed(tick,1500);return;
             }

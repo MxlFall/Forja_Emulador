@@ -74,7 +74,9 @@ python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/forja-storage149.txt" 
 "$adb" shell input keyevent 82
 "$adb" shell settings put system user_rotation 0
 "$adb" shell settings put system accelerometer_rotation 0
-"$adb" shell am start -W --activity-clear-task -n "$pkg/.RuntimeSmokeActivity"
+smoke_run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$ANDROID_SERIAL"
+"$adb" logcat -b events -c
+"$adb" shell am start -W --activity-clear-task -n "$pkg/.RuntimeSmokeActivity" --es forjaSmokeRun "$smoke_run"
 deadline=$((SECONDS+600))
 result=""
 while (( SECONDS < deadline )); do
@@ -83,5 +85,12 @@ while (( SECONDS < deadline )); do
   sleep 1
 done
 printf '%s\n' "$result" | tee "$RUNNER_TEMP/forja-runtime-smoke33.txt"
-[[ "$result" == PASS* ]]
+events="$RUNNER_TEMP/forja-smoke-$smoke_run.events"
+"$adb" logcat -b events -d -v brief > "$events"
+grep -E 'am_(proc_start|proc_died|kill|crash|anr).*com[.]mxlfall[.]forjaemulador' "$events" | tail -n 60 || true
+if grep -Eq 'am_(crash|anr).*com[.]mxlfall[.]forjaemulador' "$events"; then
+  echo "::error::Falha ou ANR do Forja durante o teste de motores"
+  exit 1
+fi
+[[ "$result" == PASS*" run=$smoke_run" ]]
 echo "PASS Android 13: $previous_version -> $current"

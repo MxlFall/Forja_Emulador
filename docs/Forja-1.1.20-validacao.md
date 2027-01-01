@@ -12,9 +12,21 @@ A [execução 53024511332](https://github.com/MxlFall/Forja_Emulador/actions/run
 
 No Android 13 passaram os cenários de atualização da 1.1.9 e da 1.1.12. Também passaram a preparação dos dados na 1.1.19 e a verificação desses dados após a instalação da 1.1.20. O cenário seguinte esperava uma pasta ausente, mas o próprio teste da 1.1.19 havia criado Documents/.Forja. Isso bloqueou a assinatura. scripts/storage-route149.sh e scripts/relocate-fixture163.sh agora mantêm os dados na pasta original até confirmar a atualização. Em seguida, apenas no emulador descartável, movem a biblioteca de teste e verificam o save e o slot antes de exigir a recuperação do caminho. scripts/test-storage-fixture163.py cobre a preservação e a recusa de cenários inválidos. Os testes do aplicativo permanecem obrigatórios.
 
-## Correção da recriação do launcher no Android 13
+## Revisão da PR 33 • candidata 1.1.20 (31)
 
-A execução 53035252435 falhou no smoke após a atualização da 1.1.12 com `Launcher recreated during the engine sequence`. O `MainActivity` não declarava `screenLayout|smallestScreenSize` em `configChanges`; a mudança de configuração durante a sequência de motores podia, portanto, recriar o launcher. A correção inclui esses dois flags no manifesto e uma asserção em `scripts/validate-android-launchers.py`. Os testes host de launchers e do fixture de armazenamento passaram. A validação Android 13 completa e a geração do APK pessoal assinado continuam pendentes de revisão técnica; nenhum novo APK é declarado pronto.
+Na execução [53035252435](https://github.com/MxlFall/Forja_Emulador/actions/runs/53035252435), o teste da atualização da 1.1.12 chegou ao retorno do Ren’Py 7. O Android 13 iniciou outro processo para RuntimeSmokeActivity e o teste recusou o estado salvo. A execução [53065553740](https://github.com/MxlFall/Forja_Emulador/actions/runs/53065553740) registrou abertura COLD e falha em onCreate. O log também mostra a janela do Ren’Py saindo. COLD descreve o lançamento solicitado pelo adb. Não identifica qual chamada de onCreate falhou nem prova a causa da recriação. Os registros são insuficientes para atribuir a falha a flags de configuração, memória ou tarefa residual.
+
+A PR acrescenta screenLayout e smallestScreenSize, inicia uma tarefa limpa e permite retomar a sequência de teste. A retomada agora confere o identificador da execução, diretório temporário, fase, marcadores de etapas já verificadas, orientação e prazo original. As sete verificações de motores continuam obrigatórias. Os scripts conferem o identificador no resultado e rejeitam eventos de falha e ANR do Forja durante o teste.
+
+### Falha de memória do PSP no Android 10
+
+A [execução 53072273963](https://github.com/MxlFall/Forja_Emulador/actions/runs/53072273963/job/164342283635) de 646d70d passou pela compilação debug. A sessão gamepad-EBOOT.PBP informou 41.943.040 bytes para a captura. O log registrou OutOfMemoryError antes de concluir a captura e a instrumentação detectou a ausência de continue.state. Os cenários Android 13 dessa execução ficaram sem resultado.
+
+A Activity usa um mapeamento anônimo SharedMemory por operação de captura ou restauração. O gravador assíncrono libera o mapeamento depois da escrita. O estado ainda requer memória física. Permanecem o limite de 128 MiB, formato do arquivo, validação de jogo e núcleo, digest, publicação atômica e verificação de confiança.
+
+O teste JVM PspMapped164Test passou com mapeamento de arquivo de 40 MiB, heap de 24 MiB e limite de 8 MiB para buffers diretos. Cobriu gravação, substituição, leitura, recusa de memória insuficiente e corrupção. SmokeProgress164Test passou para as 15 fases e estados inválidos. A implementação Android de SharedMemory e a restauração via PPSSPP dependem do teste integrado no emulador.
+
+A etapa 8 continua aberta. Exigir validação completa do commit de entrega, revisão e autorização antes da assinatura. A validação da PR é preliminar. Permanecem pendentes o APK pessoal protegido, a conferência do artefato e os testes físicos no Moto E7 e no Redmi 12C.
 
 As seções abaixo registram as etapas anteriores e seus resultados na época de cada revisão.
 
