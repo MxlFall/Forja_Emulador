@@ -14,7 +14,7 @@
     <application android:requestLegacyExternalStorage="true" android:label="Forja" android:banner="@drawable/forja_tv_banner" android:icon="@mipmap/ic_forja_adaptive" android:roundIcon="@mipmap/ic_forja_adaptive" android:theme="@style/ForjaTheme" android:allowBackup="false" android:usesCleartextTraffic="false">
         <service android:name=".Midp161" android:isolatedProcess="true" android:process=":midp" android:exported="false"/>
         <activity android:name=".MidletActivity161" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>
-        <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|uiMode" android:windowSoftInputMode="adjustResize">
+        <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|uiMode|screenLayout|smallestScreenSize" android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

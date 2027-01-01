@@ -51,8 +51,11 @@ final class PspStates146 {
         }finally{Files.deleteIfExists(temp);}
     }
     ByteBuffer read(int slot)throws IOException{
+        return read(slot,ByteBuffer::allocateDirect);
+    }
+    ByteBuffer read(int slot,PspSlot142.Allocator allocator)throws IOException{
         String name=state(slot);
         if(name==null)throw new IOException("Slot vazio");
-        return codec.read(root,name);
+        return codec.read(root,name,allocator);
     }
 }

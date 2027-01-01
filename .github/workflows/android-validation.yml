@@ -35,7 +35,7 @@ on:
       - '.github/workflows/android-validation.yml'
       - '.github/scripts/prune-artifacts.py'
   pull_request:
-    branches: [main]
+    branches: [main, 'forja/storage-first-launch-111']
     paths:
       - 'app/**'
       - '*.gradle'
@@ -43,6 +43,7 @@ on:
       - 'scripts/**'
       - 'docs/dependency-lock.json'
       - 'docs/dependency-notice-sources.json'
+      - 'runtime/psp/**'
       - 'runtime/rar5/**'
       - 'runtime/rpgm/**'
       - 'runtime/retro/**'
@@ -103,11 +104,14 @@ jobs:
           node scripts/test-scan-cross-engine.mjs
           node scripts/test-library-refresh109.mjs
           mkdir -p /tmp/forja-slots152
-          javac -encoding UTF-8 -d /tmp/forja-slots152 app/src/main/java/com/mxlfall/forjaemulador/{PspSlot142,PspStates146}.java scripts/{PspSlot142Test,PspOverwrite152Test}.java
+          javac -encoding UTF-8 -d /tmp/forja-slots152 app/src/main/java/com/mxlfall/forjaemulador/{PspSlot142,PspStates146}.java scripts/{PspSlot142Test,PspOverwrite152Test,PspMapped164Test}.java
           java -cp /tmp/forja-slots152 com.mxlfall.forjaemulador.PspSlot142Test
           java -cp /tmp/forja-slots152 com.mxlfall.forjaemulador.PspOverwrite152Test
+          java -Xmx24m -XX:MaxDirectMemorySize=8m -cp /tmp/forja-slots152 com.mxlfall.forjaemulador.PspMapped164Test
           javac -encoding UTF-8 -d /tmp/forja-slots152 runtime/psp/java/com/mxlfall/forjaemulador/PspPerformance157.java scripts/PspPerformance157Test.java
           java -cp /tmp/forja-slots152 com.mxlfall.forjaemulador.PspPerformance157Test
+          javac -d /tmp/forja-slots152 app/src/debug/java/com/mxlfall/forjaemulador/SmokeProgress164.java scripts/SmokeProgress164Test.java
+          java -cp /tmp/forja-slots152 com.mxlfall.forjaemulador.SmokeProgress164Test
           mkdir -p /tmp/forja-export147
           javac -d /tmp/forja-export147 app/src/main/java/com/mxlfall/forjaemulador/TranslationExport147.java scripts/TranslationExport147Test.java
           java -cp /tmp/forja-export147 com.mxlfall.forjaemulador.TranslationExport147Test
@@ -234,7 +238,7 @@ jobs:
           install_package platform-tools
           install_package emulator
           install_package 'system-images;android-29;google_apis;x86_64'
-          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 || "$GITHUB_REF" == refs/heads/forja/plataformas-120 ]]; then install_package 'system-images;android-33;google_apis;x86_64'; fi
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 || "$GITHUB_REF" == refs/heads/forja/plataformas-120 || "${GITHUB_BASE_REF:-}" == forja/storage-first-launch-111 || "${GITHUB_BASE_REF:-}" == forja/plataformas-120 ]]; then install_package 'system-images;android-33;google_apis;x86_64'; fi
           # sdkmanager can finish successfully even when the version-only query exits nonzero.
           # Record its actual output, and use the AVD listing and actual boot as functional checks.
           if ! "$sdk/emulator/emulator" -version; then
@@ -372,7 +376,7 @@ jobs:
           export TEST_LAUNCHER="$FORJA_VN_GENERATED/webview74/forja-start.js"
           node scripts/browser/interface156.cjs "$RUNNER_TEMP/forja-library-"
       - name: Preparar núcleo PSP oficial e ponte para validação privada
-        if: github.ref == 'refs/heads/forja/psp-110-app' || (github.ref == 'refs/heads/forja/storage-first-launch-111' || github.ref == 'refs/heads/forja/plataformas-120')
+        if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111' || github.ref == 'refs/heads/forja/plataformas-120' || github.base_ref == 'forja/storage-first-launch-111' || github.base_ref == 'forja/plataformas-120'
         timeout-minutes: 100
         run: |
           set -euo pipefail
@@ -538,7 +542,9 @@ jobs:
           "$adb" shell settings put system accelerometer_rotation 0
           test "$("$adb" shell settings get system accelerometer_rotation | tr -d '\r')" = 0
           phase=smoke-motores
-          "$adb" shell am start -W -n "$pkg/.RuntimeSmokeActivity"
+          smoke_run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$ANDROID_SERIAL"
+          "$adb" logcat -b events -c
+          "$adb" shell am start -W --activity-clear-task -n "$pkg/.RuntimeSmokeActivity" --es forjaSmokeRun "$smoke_run"
           deadline=$((SECONDS+280))
           result=""
           while (( SECONDS < deadline )); do
@@ -559,7 +565,14 @@ jobs:
           printf '%s\n' "$result" | tee "$RUNNER_TEMP/forja-runtime-smoke.txt"
           "$adb" logcat -d -v threadtime > "$RUNNER_TEMP/forja-runtime-logcat.txt" || true
           grep -E 'ForjaRetro|ForjaVN|ForjaModern|Python|python|AndroidRuntime|com.mxlfall.forjaemulador|SDL|Fatal signal' "$RUNNER_TEMP/forja-runtime-logcat.txt" | tail -n 500 || true
-          [[ "$result" == PASS* ]]
+          events="$RUNNER_TEMP/forja-smoke-$smoke_run.events"
+          "$adb" logcat -b events -d -v brief > "$events"
+          grep -E 'am_(proc_start|proc_died|kill|crash|anr).*com[.]mxlfall[.]forjaemulador' "$events" | tail -n 60 || true
+          if grep -Eq 'am_(crash|anr).*com[.]mxlfall[.]forjaemulador' "$events"; then
+            echo "::error::Falha ou ANR do Forja durante o teste de motores"
+            exit 1
+          fi
+          [[ "$result" == PASS*" run=$smoke_run" ]]
           phase=capturas-renpy
           test -s "$RUNNER_TEMP/forja-vn-7.png"
           test -s "$RUNNER_TEMP/forja-vn-8.png"
@@ -569,14 +582,14 @@ jobs:
           phase=reinstalacao
           bash scripts/test-reinstall112.sh
       - name: Android 13 — atualização real, armazenamento e lançamento pela biblioteca
-        if: (github.ref == 'refs/heads/forja/storage-first-launch-111' || github.ref == 'refs/heads/forja/plataformas-120')
+        if: github.ref == 'refs/heads/forja/storage-first-launch-111' || github.ref == 'refs/heads/forja/plataformas-120' || github.base_ref == 'forja/storage-first-launch-111' || github.base_ref == 'forja/plataformas-120'
         timeout-minutes: 20
         shell: bash
         env:
           FORJA_DEBUG_APK: app/build/outputs/apk/debug/${{ steps.build-info.outputs.universal_name }}
         run: bash scripts/storage-route149.sh
       - name: Android 13 — atualização direta da 1.1.12 com a biblioteca existente
-        if: (github.ref == 'refs/heads/forja/storage-first-launch-111' || github.ref == 'refs/heads/forja/plataformas-120')
+        if: github.ref == 'refs/heads/forja/storage-first-launch-111' || github.ref == 'refs/heads/forja/plataformas-120' || github.base_ref == 'forja/storage-first-launch-111' || github.base_ref == 'forja/plataformas-120'
         timeout-minutes: 30
         shell: bash
         env:
@@ -585,7 +598,7 @@ jobs:
           bash scripts/upgrade113.sh build 1112
           bash scripts/storage-route149.sh 1112
       - name: Android 13 — atualização direta da 1.1.19 com a biblioteca existente
-        if: (github.ref == 'refs/heads/forja/storage-first-launch-111' || github.ref == 'refs/heads/forja/plataformas-120')
+        if: github.ref == 'refs/heads/forja/storage-first-launch-111' || github.ref == 'refs/heads/forja/plataformas-120' || github.base_ref == 'forja/storage-first-launch-111' || github.base_ref == 'forja/plataformas-120'
         timeout-minutes: 30
         shell: bash
         env:

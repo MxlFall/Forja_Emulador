@@ -90,13 +90,17 @@ final class PspSlot142 {
      * Integrity scan with bounded memory, no native load. File length and both
      * identities cover the whole stream; unexpected trailing data is rejected.
      */
-    int verify(File slots,String name)throws IOException{return readVerified(slots,name,null);}
+    int verify(File slots,String name)throws IOException{return readVerified(slots,name,null,null);}
+    interface Allocator { ByteBuffer allocate(int bytes)throws IOException; }
     /** Read and verify through the same open descriptor. Caller uses the returned
      * snapshot only for trusted app-created state, never a loose import. */
     ByteBuffer read(File slots,String name)throws IOException{
-        ByteBuffer[] target={null};readVerified(slots,name,target);return target[0];
+        return read(slots,name,ByteBuffer::allocateDirect);
     }
-    private int readVerified(File slots,String name,ByteBuffer[] snapshot)throws IOException{
+    ByteBuffer read(File slots,String name,Allocator allocator)throws IOException{
+        ByteBuffer[] target={null};readVerified(slots,name,target,allocator);return target[0];
+    }
+    private int readVerified(File slots,String name,ByteBuffer[] snapshot,Allocator allocator)throws IOException{
         Path target=checked(slots,name);
         try(FileChannel in=FileChannel.open(target,StandardOpenOption.READ,LinkOption.NOFOLLOW_LINKS)){
             long fileSize=in.size();
@@ -105,7 +109,9 @@ final class PspSlot142 {
             byte[] h=new byte[HEADER];take(in,ByteBuffer.wrap(h));int n=readHeader(h);
             if(fileSize!=HEADER+DIGEST+(long)n)throw new IOException("Tamanho do estado PSP inconsistente");
             MessageDigest md=digest();md.update(h);
-            ByteBuffer payload=snapshot==null?null:ByteBuffer.allocateDirect(n);
+            ByteBuffer payload=snapshot==null?null:allocator.allocate(n);
+            if(snapshot!=null&&(payload==null||!payload.isDirect()||payload.isReadOnly()||payload.position()!=0||payload.remaining()!=n))
+                throw new IOException("Memória de leitura PSP inválida");
             byte[] chunk=new byte[CHUNK];
             for(int left=n;left>0;){
                 int count=Math.min(left,chunk.length);take(in,ByteBuffer.wrap(chunk,0,count));
