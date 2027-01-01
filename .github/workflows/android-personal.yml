@@ -118,8 +118,15 @@ jobs:
             echo "::error::Configure FORJA_TEST_PASSWORD no ambiente forja-release: senha aleatória exclusiva de 24 a 128 letras e números."
             exit 1
           fi
+      - name: Conferir certificado publicado da 1.1.19 e retenção do ZIP original
+        id: previous
+        if: github.ref == 'refs/heads/forja/storage-first-launch-111'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORJA_CERT_SHA256: ${{ vars.FORJA_CERT_SHA256 }}
+        run: python3 scripts/previous_signer165.py
       - name: Recuperar APK anterior protegido para conferência do certificado
-        if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
+        if: github.ref == 'refs/heads/forja/psp-110-app' || (github.ref == 'refs/heads/forja/storage-first-launch-111' && steps.previous.outputs.source == 'archive')
         uses: actions/download-artifact@v4
         with:
           name: ${{ github.ref == 'refs/heads/forja/storage-first-launch-111' && 'Forja-v1.1.19-pessoal-protegido-ARM64' || 'Forja-v1.1.10-pessoal-protegido-ARM64' }}
@@ -155,6 +162,7 @@ jobs:
           python3 scripts/test-vn-periodic.py
           python3 scripts/test-upgrade138.py
           python3 scripts/test-storage-fixture163.py
+          python3 -B scripts/test-previous-signer165.py
           python3 scripts/test-instrumentation141.py
           mkdir -p /tmp/forja-toggle-tests
           python3 runtime/vn/control_toggle109.py runtime/vn/legacy-source/app/src/main/java/com/mxlfall/forja/ForjaProfileRules.java /tmp/forja-toggle-tests/source/ForjaProfileRules.java
@@ -225,7 +233,7 @@ jobs:
           test -f "$sdk/platforms/android-35/android.jar"
           test -x "$sdk/build-tools/35.0.0/aapt2"
       - name: Comparar certificado com o APK pessoal anterior real
-        if: github.ref == 'refs/heads/forja/psp-110-app' || github.ref == 'refs/heads/forja/storage-first-launch-111'
+        if: github.ref == 'refs/heads/forja/psp-110-app' || (github.ref == 'refs/heads/forja/storage-first-launch-111' && steps.previous.outputs.source == 'archive')
         env:
           FORJA_TEST_PASSWORD: ${{ secrets.FORJA_TEST_PASSWORD }}
           FORJA_CERT_SHA256: ${{ vars.FORJA_CERT_SHA256 }}
@@ -241,6 +249,9 @@ jobs:
           "$seven" x -p"$FORJA_TEST_PASSWORD" -o"$tmp" "$RUNNER_TEMP/forja-previous-protected/Forja-v${previous_version}-pessoal-ARM64.zip" >/dev/null
           (cd "$tmp" && sha256sum -c SHA256SUMS.txt)
           apk="$tmp/Forja-v${previous_version}-pessoal-ARM64.apk"
+          if [[ "$previous_version" == 1.1.19 ]]; then
+            printf '%s  %s\n' '${{ steps.previous.outputs.apk_sha256 }}' "$apk" | sha256sum -c -
+          fi
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$apk" > "$tmp/badging.txt"
           grep -F "package: name='com.mxlfall.forjaemulador' versionCode='$previous_code' versionName='$previous_version'" "$tmp/badging.txt"
@@ -563,6 +574,9 @@ jobs:
           umask 077
           test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
           test "${#FORJA_CERT_SHA256}" -eq 64
+          if [[ "$GITHUB_REF" == refs/heads/forja/storage-first-launch-111 ]]; then
+            [[ "${{ steps.previous.outputs.source }}" =~ ^(archive|pinned)$ ]]
+          fi
           KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/forja-signing-XXXXXXXX")"
           export KEYSTORE_PATH
           trap 'rm -f "$KEYSTORE_PATH"' EXIT
