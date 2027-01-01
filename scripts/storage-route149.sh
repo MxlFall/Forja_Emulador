@@ -74,7 +74,7 @@ python3 scripts/check-instrumentation141.py "$RUNNER_TEMP/forja-storage149.txt" 
 "$adb" shell input keyevent 82
 "$adb" shell settings put system user_rotation 0
 "$adb" shell settings put system accelerometer_rotation 0
-"$adb" shell am start -W -n "$pkg/.RuntimeSmokeActivity"
+"$adb" shell am start -W --activity-clear-task -n "$pkg/.RuntimeSmokeActivity"
 deadline=$((SECONDS+600))
 result=""
 while (( SECONDS < deadline )); do

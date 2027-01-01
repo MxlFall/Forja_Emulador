@@ -20,13 +20,39 @@ public final class RuntimeSmokeActivity extends MainActivity {
         super.onCreate(state);
         try{
             report=new File(getFilesDir(),"runtime-smoke-result.txt");
-            if(report.exists()&&!report.delete())throw new java.io.IOException("Old smoke result");
-            if(state!=null)throw new AssertionError("Launcher recreated during the engine sequence");
-            initialOrientation=getResources().getConfiguration().orientation;
-            root=Files.createTempDirectory(getCacheDir().toPath(),"runtime-smoke-").toFile().getCanonicalFile();
-            deadline=SystemClock.elapsedRealtime()+30000;
-            handler.postDelayed(tick,500);
+            if(state==null){
+                if(report.exists()&&!report.delete())throw new java.io.IOException("Old smoke result");
+                initialOrientation=getResources().getConfiguration().orientation;
+                root=Files.createTempDirectory(getCacheDir().toPath(),"runtime-smoke-").toFile().getCanonicalFile();
+                deadline=SystemClock.elapsedRealtime()+30000;
+            }else restore(state);
+            if(!done)handler.postDelayed(tick,500);
         }catch(Throwable e){fail(e);}
+    }
+    private void restore(Bundle state){
+        if(state.getInt("forja.smoke.version",-1)!=1||!state.containsKey("forja.smoke.root"))
+            throw new AssertionError("Launcher recreated without smoke state");
+        phase=state.getInt("forja.smoke.phase");
+        initialOrientation=state.getInt("forja.smoke.orientation");
+        deadline=state.getLong("forja.smoke.deadline");
+        done=state.getBoolean("forja.smoke.done");
+        root=file(state,"root");marker=file(state,"marker");logs=file(state,"logs");
+        externalSave=file(state,"externalSave");originalSave=file(state,"originalSave");
+        fixtureVault=file(state,"fixtureVault");fixtureRpgData=file(state,"fixtureRpgData");fixtureVnSave=file(state,"fixtureVnSave");
+        if(root==null||!root.isDirectory())throw new AssertionError("Smoke workspace missing");
+    }
+    private static File file(Bundle state,String key){String path=state.getString(key);return path==null?null:new File(path);}
+    private static void putFile(Bundle state,String key,File file){if(file!=null)state.putString(key,file.getPath());}
+    @Override protected void onSaveInstanceState(Bundle state){
+        state.putInt("forja.smoke.version",1);
+        state.putInt("forja.smoke.phase",phase);
+        state.putInt("forja.smoke.orientation",initialOrientation);
+        state.putLong("forja.smoke.deadline",deadline);
+        state.putBoolean("forja.smoke.done",done);
+        putFile(state,"root",root);putFile(state,"marker",marker);putFile(state,"logs",logs);
+        putFile(state,"externalSave",externalSave);putFile(state,"originalSave",originalSave);
+        putFile(state,"fixtureVault",fixtureVault);putFile(state,"fixtureRpgData",fixtureRpgData);putFile(state,"fixtureVnSave",fixtureVnSave);
+        super.onSaveInstanceState(state);
     }
     private void poll(){
         if(done)return;
