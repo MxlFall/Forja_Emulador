@@ -33,6 +33,20 @@ public final class ProbeRunner162 extends Instrumentation {
                         protected void onReceiveResult(int code,Bundle data){response.offer(code);}
                     });
                 Activity host=startActivitySync(intent);
+                File rms=new File(home,"Saves/RMS/records.dat");
+                if(cycle==0){
+                    awaitRecord(rms,2,40000);
+                    if(response.poll(350,TimeUnit.MILLISECONDS)!=null)throw new AssertionError("Black frame accepted");
+                    runOnMainSync(()->{
+                        View ok=find(host.getWindow().getDecorView(),"OK");
+                        long time=SystemClock.uptimeMillis();
+                        for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}){
+                            MotionEvent event=MotionEvent.obtain(time,time,action,ok.getWidth()/2f,ok.getHeight()/2f,0);
+                            try{if(!ok.dispatchTouchEvent(event))throw new AssertionError("Touch");}
+                            finally{event.recycle();}
+                        }
+                    });
+                }
                 if(!Integer.valueOf(1).equals(response.poll(40,TimeUnit.SECONDS)))throw new AssertionError("Frame "+cycle);
                 if(cycle==0){
                     layout(host,false);
@@ -45,27 +59,30 @@ public final class ProbeRunner162 extends Instrumentation {
                         if(shot.isFile())image=BitmapFactory.decodeFile(shot.getPath());
                     }
                     if(image==null||image.getWidth()!=240||image.getHeight()!=320||
-                        (image.getPixel(0,0)&0xffffff)!=0xffcc66)throw new AssertionError("PNG");
+                        (image.getPixel(0,0)&0xffffff)!=0xffcc66||(image.getPixel(116,44)&0xffffff)!=0xff0000)throw new AssertionError("PNG");
                     image.recycle();
                     runOnMainSync(()->{
                         host.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_5));
                         host.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_5));
                     });
                 }
-                File rms=new File(home,"Saves/RMS/records.dat");
-                boolean matched=false;
-                for(int n=0;n<100&&!matched;n++){
-                    Thread.sleep(40);
-                    if(!rms.exists())continue;
-                    RecordStore.init161(Files.readAllBytes(rms.toPath()),null);
-                    RecordStore rs=RecordStore.openRecordStore("probe",false);
-                    matched=rs.getRecord(1)[0]==(cycle==0?53:54);rs.closeRecordStore();
-                }
-                if(!matched)throw new AssertionError("RMS "+cycle);
+                awaitRecord(rms,cycle==0?53:54,4000);
                 runOnMainSync(host::finish);waitForIdleSync();
             }
             result.putString("forja_midp","PASS");finish(Activity.RESULT_OK,result);
         }catch(Throwable error){result.putString("stack",android.util.Log.getStackTraceString(error));finish(0,result);}
+    }
+    private void awaitRecord(File rms,int value,int timeout)throws Exception{
+        long deadline=SystemClock.elapsedRealtime()+timeout;
+        while(SystemClock.elapsedRealtime()<deadline){
+            Thread.sleep(40);
+            if(!rms.isFile())continue;
+            RecordStore.init161(Files.readAllBytes(rms.toPath()),null);
+            RecordStore rs=RecordStore.openRecordStore("probe",false);
+            try{if(rs.getNumRecords()>0&&rs.getRecord(1)[0]==value)return;}
+            finally{rs.closeRecordStore();}
+        }
+        throw new AssertionError("RMS "+value);
     }
     private View find(View v,String label){
         if(label==null?v instanceof SurfaceView:label.equals(v.getContentDescription()))return v;

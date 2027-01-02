@@ -11,10 +11,16 @@ curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/com/jakewharton/androi
 echo "9b13bc80bf86f193f8de9c959f52a8ff83fc85a1cc552f5126f1140da9b85a36  $dx" | sha256sum -c -
 mkdir -p "$tmp/classes" "$tmp/assets" "$tmp/dex"
 javac --release 8 -encoding UTF-8 -d "$tmp/classes" -cp "$dx:$api" -sourcepath app/src/main/java:runtime/j2me/android $(find runtime/j2me/android -name '*.java') runtime/j2me/tests/ProbeRunner162.java
+javac --release 8 -cp "$tmp/classes" -d "$tmp/unit" scripts/Rms161Test.java runtime/j2me/tests/Layout166Test.java
+java -cp "$tmp/classes:$tmp/unit" Rms161Test
+java -cp "$tmp/classes:$tmp/unit" com.mxlfall.forjaemulador.Layout166Test
 python3 scripts/build-midp161.py "$tmp/classes" "$tmp/assets/Probe.bin"
 python3 -B - "$tmp" <<'ART'
 from pathlib import Path
-import runpy,sys
+import runpy,sys,zipfile
+# Only the standalone runner sends OK to leave the initial black screen.
+with zipfile.ZipFile(Path(sys.argv[1])/'assets/Probe.bin','a') as suite:
+    suite.writestr('wait.bin',b'OK')
 runpy.run_path('runtime/vn/port_controls.py')['stage_art'](Path(sys.argv[1]))
 ART
 cd "$tmp"
