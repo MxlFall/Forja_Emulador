@@ -3186,6 +3186,7 @@ public final class ForjaFolders {
         GameVault106 route=prepareVault108(data);
         evaluate("window.ForjaHash106 && window.ForjaHash106("+JSONObject.quote(id)+","+JSONObject.quote(hash)+")");
         android.content.Intent intent=new android.content.Intent().setClassName(activity,"com.mxlfall.forjaemulador.MidletActivity161")
+            .putExtra("title",data.optString("name",suite.name)).putExtra("capture",vnCaptureDir104(route,"j2me"))
             .putExtra("jar",suite.jar.getAbsolutePath()).putExtra("sha",hash).putExtra("home",route.home.getAbsolutePath())
             .putExtra("ready",new android.os.ResultReceiver(new android.os.Handler(android.os.Looper.getMainLooper())){
                 @Override protected void onReceiveResult(int code,android.os.Bundle extras){

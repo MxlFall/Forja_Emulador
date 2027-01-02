@@ -10,7 +10,7 @@ public final class RecordStore {
     private static final Map<String,Data> stores=new LinkedHashMap<>();
     private static Writer sink;
     private static final class Data {
-        int next=1,open;
+        int next=1,open,revision;
         final Map<Integer,byte[]> map=new LinkedHashMap<>();
     }
     private final String name;
@@ -106,7 +106,7 @@ public final class RecordStore {
             Data d=active();byte[] bytes=copy(b,off,n);
             int id=d.next++;d.map.put(id,bytes);
             try{save();}catch(RecordStoreException e){d.next--;d.map.remove(id);throw e;}
-            return id;
+            d.revision++;return id;
         }
     }
     public void setRecord(int id,byte[] b,int off,int n)throws RecordStoreException{change(id,copy(b,off,n));}
@@ -117,6 +117,62 @@ public final class RecordStore {
             if(old==null)throw new InvalidRecordIDException();
             if(value==null)d.map.remove(id);else d.map.put(id,value);
             try{save();}catch(RecordStoreException e){d.map.put(id,old);throw e;}
+            d.revision++;
         }
+    }
+    public RecordEnumeration enumerateRecords(RecordFilter filter,RecordComparator order,boolean keep)
+            throws RecordStoreNotOpenException {
+        synchronized(stores){active();}
+        return new RecordEnumeration(){
+            private List<Integer> ids;
+            private boolean live=keep,dead;
+            private int index,revision;
+            { rebuild(); }
+            private void check(){
+                if(dead)throw new IllegalStateException();
+                if(live)refresh(false);
+            }
+            private void refresh(boolean reset){
+                Map<Integer,byte[]> values;
+                int version;
+                synchronized(stores){
+                    if(data==null)throw new IllegalStateException();
+                    version=data.revision;
+                    if(!reset&&revision==version)return;
+                    values=new LinkedHashMap<>(data.map);
+                }
+                Integer last=!reset&&index>0?ids.get(index-1):null;
+                List<Integer> fresh=new ArrayList<>();
+                for(Map.Entry<Integer,byte[]> row:values.entrySet())
+                    if(filter==null||filter.matches(row.getValue().clone()))fresh.add(row.getKey());
+                if(order!=null)fresh.sort((a,b)->order.compare(values.get(a).clone(),values.get(b).clone()));
+                index=last==null?0:fresh.indexOf(last)+1;
+                if(last!=null&&index==0){
+                    for(int k=ids.indexOf(last)-1;k>=0;k--){
+                        int at=fresh.indexOf(ids.get(k));
+                        if(at>=0){index=at+1;break;}
+                    }
+                }
+                revision=version;ids=fresh;
+            }
+            public synchronized int numRecords(){check();return ids.size();}
+            public synchronized boolean hasNextElement(){check();return index<ids.size();}
+            public synchronized boolean hasPreviousElement(){check();return index>0;}
+            public synchronized int nextRecordId()throws InvalidRecordIDException{
+                if(!hasNextElement())throw new InvalidRecordIDException();
+                return ids.get(index++);
+            }
+            public synchronized int previousRecordId()throws InvalidRecordIDException{
+                if(!hasPreviousElement())throw new InvalidRecordIDException();
+                return ids.get(--index);
+            }
+            public byte[] nextRecord()throws RecordStoreException{return getRecord(nextRecordId());}
+            public byte[] previousRecord()throws RecordStoreException{return getRecord(previousRecordId());}
+            public synchronized void reset(){check();index=0;}
+            public synchronized void rebuild(){if(dead)throw new IllegalStateException();refresh(true);}
+            public synchronized void keepUpdated(boolean value){check();if(value&&!live)rebuild();live=value;}
+            public synchronized boolean isKeptUpdated(){check();return live;}
+            public synchronized void destroy(){dead=true;ids=null;}
+        };
     }
 }

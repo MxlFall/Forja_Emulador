@@ -17,7 +17,7 @@ import javax.microedition.rms.RecordStore;
 /** One isolated UID per launch. No game paths or host Context go to the suite. */
 public final class Midp161 extends Service {
     static final int OPEN=1,KEY=2,PAUSE=3,PLAY=4,SCREEN=5,TOUCH=6,STOP=7;
-    static final int FRAME=10,ERROR=11,EXIT=12,VIBRATE=13,STORE=14;
+    static final int FRAME=10,ERROR=11,EXIT=12,VIBRATE=13,STORE=14,STAGE=15;
     public static volatile Handler loop;
     public static volatile ClassLoader loader;
     public static volatile Map<String,String> properties;
@@ -71,11 +71,11 @@ public final class Midp161 extends Service {
     }
     private void boot(ParcelFileDescriptor fd,String sha,byte[] rms,SharedMemory video){
         try(InputStream src=new ParcelFileDescriptor.AutoCloseInputStream(fd)){
-            stage=1;
+            stage=1;send(STAGE,stage,null);
             try{pixels=video.mapReadWrite();}finally{video.close();}
-            stage=2;
+            stage=2;send(STAGE,stage,null);
             RecordStore.init161(rms,bytes->send(STORE,0,bytes));
-            stage=3;
+            stage=3;send(STAGE,stage,null);
             MessageDigest digest=MessageDigest.getInstance("SHA-256");
             ByteArrayOutputStream out=new ByteArrayOutputStream();
             byte[] block=new byte[16384];
@@ -83,37 +83,42 @@ public final class Midp161 extends Service {
                 if(n+out.size()>32*1024*1024)throw new IOException();
                 digest.update(block,0,n);out.write(block,0,n);
             }
-            stage=4;
+            stage=4;send(STAGE,stage,null);
             StringBuilder check=new StringBuilder();
             for(byte v:digest.digest())check.append(String.format(Locale.ROOT,"%02x",v&255));
             if(!check.toString().equals(sha))throw new IOException();
-            stage=5;
+            stage=5;send(STAGE,stage,null);
             MidletPackage161 suite=new MidletPackage161(new ByteArrayInputStream(out.toByteArray()));
-            stage=6;
+            stage=6;send(STAGE,stage,null);
             properties=Collections.unmodifiableMap(suite.manifest);
             System.setProperty("microedition.platform","Forja");
             System.setProperty("microedition.configuration","CLDC-1.1");
             System.setProperty("microedition.profiles","MIDP-2.0");
             System.setProperty("microedition.encoding","UTF-8");
             System.setProperty("microedition.locale",Locale.getDefault().toString());
-            stage=7;
+            stage=7;send(STAGE,stage,null);
+            SuiteResources166.install(suite.resources);
             loader=new InMemoryDexClassLoader(ByteBuffer.wrap(suite.dex),new Resources161(getClassLoader(),suite.resources));
             Thread.currentThread().setContextClassLoader(loader);
-            stage=8;
+            stage=8;send(STAGE,stage,null);
             Class<?> type=loader.loadClass(suite.entry);
             if(type.getClassLoader()!=loader)throw new IOException();
-            stage=9;
+            stage=9;send(STAGE,stage,null);
             app=type.asSubclass(MIDlet.class).getDeclaredConstructor().newInstance();
-            stage=10;
+            stage=10;send(STAGE,stage,null);
             app.start161();
         }catch(Throwable e){fail(e);}
     }
     private static void fail(Throwable e){
+        for(int depth=0;depth<5&&e.getCause()!=null;depth++) {
+            if(e instanceof LinkageError)break;
+            e=e.getCause();
+        }
         android.util.Log.w("ForjaMIDP","Falha no MIDlet: "+e.getClass().getName());
         // Isolated UIDs cannot reliably write logcat. Report only bounded
         // numeric diagnostics, never user-supplied text or game paths.
         int kind=e instanceof LinkageError?1:e instanceof IOException?2:e instanceof NullPointerException?3:
-            e instanceof SecurityException?4:e instanceof IllegalStateException?5:e instanceof IllegalArgumentException?6:0;
+            e instanceof SecurityException?4:e instanceof IllegalStateException?5:e instanceof IllegalArgumentException?6:e instanceof OutOfMemoryError?7:e instanceof IndexOutOfBoundsException?8:0;
         int line=0;
         for(StackTraceElement at:e.getStackTrace())if(at.getClassName().equals(Midp161.class.getName())){
             line=Math.max(0,Math.min(999,at.getLineNumber()));break;
@@ -163,6 +168,9 @@ public final class Midp161 extends Service {
     @Override public void onCreate(){
         super.onCreate();
         if(!android.os.Process.isIsolated())throw new SecurityException("MIDP exige isolamento");
+        // This process contains only this suite. A background game loop may
+        // fail after startApp returns. Report it before the host unbinds.
+        Thread.setDefaultUncaughtExceptionHandler((thread,error)->fail(error));
         HandlerThread worker=new HandlerThread("Forja-MIDP");worker.start();loop=new Handler(worker.getLooper());
     }
     @Override public IBinder onBind(Intent intent){return binder;}

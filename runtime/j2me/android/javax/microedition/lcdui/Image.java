@@ -1,7 +1,7 @@
 package javax.microedition.lcdui;
 import android.graphics.*;
 import java.io.*;
-import com.mxlfall.forjaemulador.Midp161;
+import com.mxlfall.forjaemulador.SuiteResources166;
 
 public final class Image {
     final Bitmap bitmap;
@@ -11,7 +11,7 @@ public final class Image {
         b.eraseColor(Color.WHITE);return new Image(b);
     }
     public static Image createImage(String path)throws IOException{
-        try(InputStream in=Midp161.loader.getResourceAsStream(path.startsWith("/")?path.substring(1):path)){
+        try(InputStream in=SuiteResources166.open(Image.class,path)){
             if(in==null)throw new IOException("Recurso ausente");
             return createImage(in);
         }

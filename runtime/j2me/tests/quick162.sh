@@ -12,6 +12,11 @@ echo "9b13bc80bf86f193f8de9c959f52a8ff83fc85a1cc552f5126f1140da9b85a36  $dx" | s
 mkdir -p "$tmp/classes" "$tmp/assets" "$tmp/dex"
 javac --release 8 -encoding UTF-8 -d "$tmp/classes" -cp "$dx:$api" -sourcepath app/src/main/java:runtime/j2me/android $(find runtime/j2me/android -name '*.java') runtime/j2me/tests/ProbeRunner162.java
 python3 scripts/build-midp161.py "$tmp/classes" "$tmp/assets/Probe.bin"
+python3 -B - "$tmp" <<'ART'
+from pathlib import Path
+import runpy,sys
+runpy.run_path('runtime/vn/port_controls.py')['stage_art'](Path(sys.argv[1]))
+ART
 cd "$tmp"
 jar cf source.jar -C classes .
 "$tools/d8" --lib "$api" --min-api 29 --output dex source.jar dx.jar
@@ -40,3 +45,6 @@ trap '"$adb" logcat -d | grep -Ei "avc:|midp|midlet|Binder:|AndroidRuntime|isola
 "$adb" shell am instrument -w -r com.mxlfall.forjaemulador/.ProbeRunner162 |tr -d '\r'|tee result
 grep -Fx 'INSTRUMENTATION_RESULT: forja_midp=PASS' result
 grep -Fx 'INSTRUMENTATION_CODE: -1' result
+for side in portrait landscape; do
+    "$adb" exec-out run-as com.mxlfall.forjaemulador cat "files/midp-$side.png" > "${RUNNER_TEMP:-$tmp}/midp-$side.png"
+done

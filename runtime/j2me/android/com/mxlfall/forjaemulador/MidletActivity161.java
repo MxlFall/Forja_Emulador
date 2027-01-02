@@ -30,7 +30,13 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
     private ByteBuffer pixels;
     private Bitmap video;
     private final Rect bounds=new Rect();
-    private LinearLayout root,pad;
+    private FrameLayout root;
+    private LinearLayout directions,numbers,tools;
+    private final Bitmap[] icons=new Bitmap[2];
+    private boolean capturing;
+    private volatile boolean failed;
+    private int launchStage;
+    private final int[] scan=new int[640];
     private FrameLayout viewport;
     private TextView status;
     private ResultReceiver ready;
@@ -62,14 +68,15 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
                 }catch(Exception e){ui.post(()->fail("Não foi possível gravar o save RMS."));}
                 reply.writeInt(saved?1:0);return true;
             }
+            if(code==STAGE&&p.dataSize()==4){int step=p.readInt();ui.post(()->launchStage=step);return true;}
             if(code<=FRAME||code>VIBRATE||p.dataSize()!=4)return false;
             int value=p.readInt();
             ui.post(()->{
-                if(closed||isFinishing())return;
+                if(closed||isFinishing()||failed)return;
                 if(code==EXIT){finish();}
                 else if(code==ERROR){
                     android.util.Log.w("ForjaMIDP","Etapa "+(value/10000)+" linha "+(value/10%1000)+" tipo "+(value%10));
-                    fail(value%10==1?"Este jogo requer uma API Java ME indisponível.":"Falha ao executar o jogo Java ME.");
+                    fail((value%10==1?"Este jogo requer uma API Java ME indisponível.":"Falha ao executar o jogo Java ME.")+"\nCódigo "+value);
                 }else if(visible&&!menu&&value>0&&SystemClock.elapsedRealtime()-lastBuzz>300){
                     lastBuzz=SystemClock.elapsedRealtime();
                     getSystemService(Vibrator.class).vibrate(VibrationEffect.createOneShot(Math.min(400,value),VibrationEffect.DEFAULT_AMPLITUDE));
@@ -81,7 +88,7 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
     // Only the host owns the Surface. The isolated UID has access to one
     // fixed-size pixel buffer, never to the window's graphics producer.
     private synchronized boolean present(){
-        if(closed||!surfaceReady||pixels==null)return true;
+        if(closed||failed||!surfaceReady||pixels==null)return true;
         SurfaceHolder holder=screen.getHolder();
         try{
             pixels.rewind();
@@ -92,25 +99,45 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
                 bounds.set(0,0,canvas.getWidth(),canvas.getHeight());
                 canvas.drawBitmap(video,null,bounds,null);
             }finally{holder.unlockCanvasAndPost(canvas);}
+            // A cleared buffer is not proof of a working game. Sample only during boot.
             if(!rendered){
+                if(!visiblePixels())return true;
                 rendered=true;
                 ui.post(()->{if(!closed){status.setVisibility(View.GONE);report(1);}});
             }
             return true;
         }catch(RuntimeException e){return !surfaceReady||closed;}
     }
+    private boolean visiblePixels(){
+        int w=video.getWidth();
+        for(int y=0;y<video.getHeight();y++){
+            video.getPixels(scan,0,w,0,y,w,1);
+            for(int x=0;x<w;x++)if((scan[x]&0xffffff)!=0)return true;
+        }
+        return false;
+    }
     private void report(int code){if(ready!=null){ready.send(code,null);ready=null;}}
     private void fail(String reason){
-        if(closed||isFinishing())return;
+        if(closed||isFinishing()||failed||leaving)return;
+        failed=true;menu=true;releaseKeys();event(PAUSE,0,0,0);
         android.util.Log.w("ForjaMIDP",reason);
-        Toast.makeText(this,reason,Toast.LENGTH_LONG).show();report(0);finish();
+        report(0);
+        String details=reason+"\nEtapa "+launchStage+" · "+MODES[mode][0]+" × "+MODES[mode][1]
+            +" · Android "+Build.VERSION.SDK_INT+" · "+(rendered?"após imagem":"sem imagem");
+        new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Forja · Java ME").setMessage(details)
+            .setPositiveButton("Voltar",(d,i)->finish())
+            .setNeutralButton("Copiar diagnóstico",(d,i)->{
+                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Forja Java ME",details));
+                finish();
+            }).setOnCancelListener(d->finish()).show();
     }
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         ready=getIntent().getParcelableExtra("ready");
         home=new File(getIntent().getStringExtra("home"));
-        root=new LinearLayout(this);root.setBackgroundColor(0xff101012);
+        root=new FrameLayout(this);root.setBackgroundColor(0xff101012);
         setContentView(root);
         status=new TextView(this);status.setTextColor(0xffe6c780);status.setText("Abrindo Java ME…");status.setGravity(Gravity.CENTER);
         root.addView(status,-1,-1);
@@ -119,6 +146,7 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
                 store=GameTree106.child(GameTree106.directory(GameTree106.directory(home,"Saves"),"RMS"),"records.dat");
                 byte[] data=read(store,RecordStore.LIMIT);
                 byte[] options=read(GameTree106.child(GameTree106.child(home,"Controles"),"midp.dat"),3);
+                loadIcons();
                 ParcelFileDescriptor fd=ParcelFileDescriptor.open(new File(getIntent().getStringExtra("jar")),ParcelFileDescriptor.MODE_READ_ONLY);
                 ui.post(()->{
                     if(closed||isFinishing()){closeFile(fd);return;}
@@ -149,10 +177,11 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
     }
     private void setup(){
         root.removeAllViews();
-        viewport=new FrameLayout(this);root.addView(viewport);
-        screen=new SurfaceView(this);viewport.addView(screen,new FrameLayout.LayoutParams(1,1,Gravity.CENTER));
+        viewport=new FrameLayout(this);
+        root.addView(viewport,new FrameLayout.LayoutParams(1,1));
+        screen=new SurfaceView(this);viewport.addView(screen,new FrameLayout.LayoutParams(-1,-1));
         viewport.addView(status,-1,-1);
-        viewport.addOnLayoutChangeListener((v,x,y,r,b,ox,oy,or,ob)->fit());
+        root.addOnLayoutChangeListener((v,x,y,r,b,ox,oy,or,ob)->layoutPad());
         screen.getHolder().setFixedSize(MODES[mode][0],MODES[mode][1]);
         screen.getHolder().addCallback(this);
         screen.setOnTouchListener((v,e)->{
@@ -160,14 +189,17 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
                 event(TOUCH,e.getActionMasked(),(int)(e.getX()*MODES[mode][0]/v.getWidth()),(int)(e.getY()*MODES[mode][1]/v.getHeight()));
             return true;
         });
-        pad=new LinearLayout(this);pad.setOrientation(LinearLayout.VERTICAL);
-        root.addView(pad);
-        row(new String[]{"Esq.","▲","Dir.","Forja"},new int[]{-6,-1,-7,0});
-        row(new String[]{"◀","OK","▶","▼"},new int[]{-3,-5,-4,-2});
-        row(new String[]{"1","2","3"},new int[]{49,50,51});
-        row(new String[]{"4","5","6"},new int[]{52,53,54});
-        row(new String[]{"7","8","9"},new int[]{55,56,57});
-        row(new String[]{"*","0","#"},new int[]{42,48,35});
+        tools=new LinearLayout(this);tools.setGravity(Gravity.CENTER);
+        root.addView(tools);
+        launcher(0,"Captura de tela",this::capture);
+        launcher(1,"Forja",this::showMenu);
+        directions=cluster();numbers=cluster();
+        row(directions,new String[]{"Esq.","Dir."},new int[]{-6,-7});
+        row(directions,new String[]{"","▲",""},new int[]{0,-1,0});
+        row(directions,new String[]{"◀","OK","▶"},new int[]{-3,-5,-4});
+        row(directions,new String[]{"","▼",""},new int[]{0,-2,0});
+        for(String line:new String[]{"123","456","789","*0#"})
+            row(numbers,new String[]{line.substring(0,1),line.substring(1,2),line.substring(2)},new int[]{line.charAt(0),line.charAt(1),line.charAt(2)});
         layoutPad();
         try{
             bound=bindIsolatedService(new Intent(this,Midp161.class),BIND_AUTO_CREATE,
@@ -175,32 +207,94 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
             if(!bound)fail("Processo isolado indisponível.");
         }catch(RuntimeException e){android.util.Log.w("ForjaMIDP","bind "+e.getClass().getSimpleName());fail("Falha ao isolar o jogo Java ME.");}
     }
-    private void fit(){
-        int w=MODES[mode][0],h=MODES[mode][1];
-        float ratio=Math.min((float)viewport.getWidth()/w,(float)viewport.getHeight()/h);
-        if(ratio>0)screen.setLayoutParams(new FrameLayout.LayoutParams(Math.round(w*ratio),Math.round(h*ratio),Gravity.CENTER));
+    private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
+    private void loadIcons(){
+        try(java.util.zip.ZipInputStream input=new java.util.zip.ZipInputStream(getAssets().open("forja-art/Forja_Botoes.zip"))){
+            for(java.util.zip.ZipEntry e;(e=input.getNextEntry())!=null;){
+                int i="14_forja/captura_de_tela.png".equals(e.getName())?0:"14_forja/forja.png".equals(e.getName())?1:-1;
+                if(i>=0)icons[i]=android.graphics.BitmapFactory.decodeStream(input);
+                if(icons[0]!=null&&icons[1]!=null)break;
+            }
+        }catch(IOException missing){ /* Standalone test builds use text buttons. */ }
+    }
+    private void launcher(int i,String label,Runnable action){
+        View button;
+        if(icons[i]!=null){
+            ImageButton icon=new ImageButton(this);
+            icon.setImageBitmap(icons[i]);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            icon.setColorFilter(0xfff3da9c);icon.setBackgroundColor(0);
+            icon.setPadding(dp(4),dp(7),dp(4),dp(7));button=icon;
+        }else button=button(i==0?"Captura":label,true);
+        button.setContentDescription(label);
+        button.setOnClickListener(v->action.run());
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(72),-1);
+        lp.setMargins(dp(2),dp(1),dp(2),dp(1));tools.addView(button,lp);
+    }
+    private void capture(){
+        if(capturing||closed||failed)return;
+        if(!rendered){notice("Aguarde a primeira imagem.");return;}
+        capturing=true;
+        io.execute(()->{
+            Bitmap snapshot=null;
+            try{
+                synchronized(this){
+                    if(closed||video==null)return;
+                    snapshot=video.copy(Bitmap.Config.ARGB_8888,false);
+                }
+                String dir=getIntent().getStringExtra("capture");
+                if(dir==null||dir.isEmpty())throw new IOException();
+                GameCapture112.write(new File(dir),getIntent().getStringExtra("title"),snapshot);
+                ui.post(()->notice("Captura salva"));
+            }catch(IOException|RuntimeException error){ui.post(()->notice("Confira a pasta de capturas do Forja."));}
+            finally{if(snapshot!=null)snapshot.recycle();ui.post(()->capturing=false);}
+        });
+    }
+    private void notice(String text){if(!closed)Toast.makeText(this,text,Toast.LENGTH_SHORT).show();}
+    private LinearLayout cluster(){
+        LinearLayout group=new LinearLayout(this);
+        group.setOrientation(LinearLayout.VERTICAL);root.addView(group);
+        return group;
+    }
+    private void place(View view,int x,int y,int w,int h){
+        FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)view.getLayoutParams();
+        if(lp.leftMargin==x&&lp.topMargin==y&&lp.width==w&&lp.height==h)return;
+        lp.gravity=Gravity.TOP|Gravity.LEFT;
+        lp.leftMargin=x;lp.topMargin=y;lp.width=w;lp.height=h;
+        view.setLayoutParams(lp);
     }
     private void layoutPad(){
-        boolean wide=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;
-        root.setOrientation(wide?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
-        viewport.setLayoutParams(new LinearLayout.LayoutParams(wide?0:-1,wide?-1:0,100));
-        pad.setLayoutParams(new LinearLayout.LayoutParams(wide?0:-1,wide?-1:0,size*(wide?.65f:.82f)));
-        pad.setAlpha(opacity/100f);
+        if(root.getWidth()<32||root.getHeight()<32||numbers==null)return;
+        MidpLayout166 l=new MidpLayout166(root.getWidth(),root.getHeight(),getResources().getDisplayMetrics().density,
+            size,MODES[mode][0],MODES[mode][1]);
+        place(tools,0,0,root.getWidth(),l.top);
+        place(viewport,l.screenX,l.screenY,l.screenWidth,l.screenHeight);
+        place(directions,l.left,l.padY,l.padWidth,l.padHeight);
+        place(numbers,l.right,l.padY,l.padWidth,l.padHeight);
+        numbers.setAlpha(opacity/100f);directions.setAlpha(opacity/100f);
     }
-    @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);if(pad!=null)layoutPad();}
-    private void row(String[] labels,int[] codes){
+    @Override public void onConfigurationChanged(Configuration c){
+        super.onConfigurationChanged(c);releaseKeys();root.post(this::layoutPad);
+    }
+    private Button button(String label,boolean accent){
+        Button btn=new Button(this);btn.setText(label);btn.setContentDescription(label);
+        btn.setTextColor(0xfff3da9c);btn.setTextSize(14);btn.setAllCaps(false);btn.setPadding(0,0,0,0);
+        btn.setSingleLine();btn.setMinWidth(0);btn.setMinHeight(0);
+        btn.setAutoSizeTextTypeUniformWithConfiguration(9,15,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        GradientDrawable bg=new GradientDrawable();bg.setColor(accent?0xff46351f:0xff252527);
+        bg.setCornerRadius(dp(8));bg.setStroke(dp(1),accent?0xffc69e58:0xff78603d);btn.setBackground(bg);
+        return btn;
+    }
+    private void row(LinearLayout group,String[] labels,int[] codes){
         LinearLayout line=new LinearLayout(this);
-        pad.addView(line,new LinearLayout.LayoutParams(-1,0,1));
+        group.addView(line,new LinearLayout.LayoutParams(-1,0,1));
         for(int i=0;i<codes.length;i++){
             int code=codes[i];
-            Button btn=new Button(this);btn.setText(labels[i]);btn.setContentDescription(labels[i]);
-            btn.setTextColor(0xfff3da9c);btn.setTextSize(15);btn.setAllCaps(false);btn.setPadding(0,0,0,0);
-            GradientDrawable bg=new GradientDrawable();bg.setColor(code==0?0xff49381f:0xff252527);
-            bg.setCornerRadius(14);bg.setStroke(2,0xff826b40);btn.setBackground(bg);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMargins(4,4,4,4);
-            line.addView(btn,lp);
-            if(code==0)btn.setOnClickListener(v->showMenu());
-            else btn.setOnTouchListener((v,e)->{
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);
+            lp.setMargins(dp(2),dp(2),dp(2),dp(2));
+            if(code==0){line.addView(new Space(this),lp);continue;}
+            Button btn=button(labels[i],code==-5);line.addView(btn,lp);
+            btn.setOnClickListener(v->{key(code,true);key(code,false);});
+            btn.setOnTouchListener((v,e)->{
                 int a=e.getActionMasked();
                 if(a==0||a==1||a==3){key(code,a==0);v.setAlpha(a==0?.55f:1f);}
                 return true;
@@ -277,7 +371,7 @@ public final class MidletActivity161 extends Activity implements SurfaceHolder.C
         finally{p.recycle();}
     }
     private void key(int code,boolean down){
-        if(!menu&&(down?pressed.add(code):pressed.remove(code)))event(KEY,code,down?1:0,0);
+        if(started&&!menu&&(down?pressed.add(code):pressed.remove(code)))event(KEY,code,down?1:0,0);
     }
     private void releaseKeys(){
         for(int key:pressed)event(KEY,key,0,0);

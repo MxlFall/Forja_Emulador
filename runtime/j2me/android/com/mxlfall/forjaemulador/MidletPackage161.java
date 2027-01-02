@@ -43,6 +43,12 @@ final class MidletPackage161 {
                     cl.setAttributeFactory(StdAttributeFactory.THE_ONE);
                     if(!name.equals(cl.getThisClass().getClassType().getClassName()+".class")||cl.getMajorVersion()>52)
                         throw new IOException("Classe inválida");
+                    byte[] adapted=ResourceCalls166.adapt(cl,bytes);
+                    if(adapted!=bytes){
+                        bytes=adapted;
+                        cl=new DirectClassFile(bytes,name,false);
+                        cl.setAttributeFactory(StdAttributeFactory.THE_ONE);
+                    }
                     file.add(CfTranslator.translate(context,cl,bytes,cf,options,file));
                 }else if(!e.isDirectory())resources.put(name,bytes);
             }

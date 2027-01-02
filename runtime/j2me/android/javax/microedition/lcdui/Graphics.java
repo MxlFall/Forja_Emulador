@@ -13,6 +13,16 @@ public final class Graphics {
     Graphics(Bitmap b){c=new android.graphics.Canvas(b);c.save();}
     public void setColor(int rgb){p.setColor(rgb|0xff000000);}
     public void setColor(int r,int g,int b){setColor(Color.rgb(r,g,b));}
+    public void setARGB166(int color){p.setColor(color);}
+    public void fillRoundRect(int x,int y,int w,int h,int aw,int ah){
+        if(w>0&&h>0)c.drawRoundRect(x,y,x+w,y+h,Math.max(0,aw)/2f,Math.max(0,ah)/2f,p);
+    }
+    public void drawRoundRect(int x,int y,int w,int h,int aw,int ah){
+        if(w<0||h<0)return;
+        p.setStyle(Paint.Style.STROKE);
+        try{c.drawRoundRect(x+.5f,y+.5f,x+w+.5f,y+h+.5f,Math.max(0,aw)/2f,Math.max(0,ah)/2f,p);}
+        finally{p.setStyle(Paint.Style.FILL);}
+    }
     public int getColor(){return p.getColor()&0xffffff;}
     public int getDisplayColor(int rgb){return rgb&0xffffff;}
     public void setFont(Font f){font=f==null?Font.getDefaultFont():f;}
@@ -51,6 +61,20 @@ public final class Graphics {
     public void drawSubstring(String s,int off,int len,int x,int y,int a){drawString(s.substring(off,off+len),x,y,a);}
     public void drawRGB(int[] data,int off,int stride,int x,int y,int w,int h,boolean alpha){
         if(w>0&&h>0)c.drawBitmap(data,off,stride,x,y,w,h,alpha,null);
+    }
+    // Draw a scaled orthographic overlay without allocating a viewport-sized bitmap.
+    public void overlay166(int[] data,int sw,int sh,int x,int y,int w,int h,int blend){
+        Paint paint=new Paint();
+        if(blend==65)paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
+        else if(blend==66||blend==67)paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.MULTIPLY));
+        else if(blend==68)paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC));
+        if(sw==1&&sh==1){
+            paint.setColor(data[0]);c.drawRect(x,y,x+w,y+h,paint);
+        }else{
+            c.save();
+            try{c.translate(x,y);c.scale((float)w/sw,(float)h/sh);c.drawBitmap(data,0,sw,0,0,sw,sh,true,paint);}
+            finally{c.restore();}
+        }
     }
     public void drawImage(Image im,int x,int y,int a){drawRegion(im,0,0,im.getWidth(),im.getHeight(),0,x,y,a);}
     public void drawRegion(Image im,int sx,int sy,int w,int h,int t,int x,int y,int a){

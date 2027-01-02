@@ -1,11 +1,17 @@
 name: Java ME isolado no Android
 on:
   push:
-    branches: ['forja/midp-162']
+    branches: ['forja/midp-162', 'forja/java-me-166']
 permissions:
   contents: read
 jobs:
   midp:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 33]
+    env:
+      API: ${{ matrix.api }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -21,14 +27,23 @@ jobs:
           set -euo pipefail
           sudo chown "$(id -u)" /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          sdkmanager "build-tools;35.0.0" "platforms;android-35" "emulator" "system-images;android-29;google_apis;x86_64" >/dev/null
+          sdkmanager "build-tools;35.0.0" "platforms;android-35" "emulator" "system-images;android-${API};google_apis;x86_64" >/dev/null
           export ANDROID_USER_HOME="$RUNNER_TEMP/forja-android-user"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           unset ANDROID_SDK_HOME
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --force -n midp -k 'system-images;android-29;google_apis;x86_64' --path "$ANDROID_AVD_HOME/midp.avd"
+          echo no | avdmanager create avd --force -n midp -k "system-images;android-${API};google_apis;x86_64" --path "$ANDROID_AVD_HOME/midp.avd"
           test -s "$ANDROID_AVD_HOME/midp.ini"
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx midp
           "$ANDROID_HOME/emulator/emulator" -avd midp -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics >"$RUNNER_TEMP/emu.log" 2>&1 &
           trap 'tail -10 "$RUNNER_TEMP/emu.log"' EXIT
+          python3 -m venv "$RUNNER_TEMP/pil"
+          source "$RUNNER_TEMP/pil/bin/activate"
+          pip install Pillow==11.3.0
           timeout 240 bash runtime/j2me/tests/quick162.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: midp-layout-${{ matrix.api }}
+          path: ${{ runner.temp }}/midp-*.png
+          if-no-files-found: error
+          retention-days: 1
